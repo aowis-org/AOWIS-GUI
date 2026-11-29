@@ -186,7 +186,38 @@ Run the script `compile_linux.sh`
 
 Qt's private Gui headers are required (Debian/Ubuntu: `qt6-base-private-dev`): the map's native window capture (Render's `BgfxQtNativeSurface`) and the Wayland orbit pointer lock read the native window and display handles through them.
 
-Find the result in the folder `build-linux`
+Find the result in the folder `build-linux`.
+
+The script defaults to `RelWithDebInfo`: optimized native code with debug
+symbols, including source-built Render/bgfx dependencies. For an unoptimized
+build with debug assertions, use `AOWIS_BUILD_TYPE=Debug ./compile_linux.sh`.
+Both configurations use `build-linux`; changing the configuration can trigger a
+rebuild.
+
+The script raises the application's soft core dump size limit before launch
+and prints the effective limit. If the system restricts this limit or core
+storage, the script still launches the GUI. Core retention depends on the OS
+configuration and available disk space.
+
+On a system using systemd-coredump, after a crash **before rebuilding**:
+
+```sh
+coredumpctl list aowis-server-gui
+coredumpctl debug <PID>
+```
+
+Replace `<PID>` with the crashed process ID. In GDB, run:
+
+```gdb
+set pagination off
+thread apply all bt full
+```
+
+Keep the exact executable and any locally built shared libraries from the
+crashing build until analysis is complete. Optimized builds may show some
+variables as optimized out; system libraries may need separate debug symbols.
+A core dump or full backtrace may contain sensitive application data, so review
+it before sharing.
 
 ### WebAssembly
 The WebAssembly compiler is fully self-contained in an AOWIS-owned Docker image. It does not depend on a prebuilt third-party Qt/Emscripten image.

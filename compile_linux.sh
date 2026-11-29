@@ -48,11 +48,22 @@ fi
 # (no -O flags at all), and the per-frame map work (bgfx, HUD, editor
 # overlay, labels) then costs several times as much as in an optimized build.
 BUILD_TYPE="${AOWIS_BUILD_TYPE:-RelWithDebInfo}"
+printf '=== AOWIS Linux build: %s ===\n' "${BUILD_TYPE}"
 cmake -S "${PROJECT_DIR}" -B "${BUILD_DIR}" -G Ninja \
     -DCMAKE_BUILD_TYPE="${BUILD_TYPE}" \
     -DCMAKE_EXE_LINKER_FLAGS="${LINKER_FLAGS}" \
     -DAOWIS_BGFX_SHADER_TOOLS="${SHADER_TOOLS}" \
     -DBUILD_TESTING=OFF
 cmake --build "${BUILD_DIR}" --target aowis-server-gui --parallel
+
+# Enable core dumps for the application without modifying system-wide settings.
+# Only change the soft limit; a restricted hard limit must not prevent launch.
+if ! ulimit -Sc unlimited 2>/dev/null; then
+    if ! ulimit -Sc "$(ulimit -Hc)" 2>/dev/null; then
+        printf '%s\n' 'WARNING: Unable to raise the core dump size limit.' >&2
+    fi
+    printf 'WARNING: Core dump size limit is restricted to %s (see ulimit -Hc).\n' "$(ulimit -Sc)" >&2
+fi
+printf '=== Launching AOWIS (core dump limit: %s) ===\n' "$(ulimit -Sc)"
 
 "${BUILD_DIR}/aowis-server-gui"
