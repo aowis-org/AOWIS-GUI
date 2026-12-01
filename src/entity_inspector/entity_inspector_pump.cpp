@@ -1,6 +1,7 @@
 #include "entity_inspector/entity_inspector_text.h"
 #include <aowis/model/units/quantity.h>
 #include "entity_inspector/entity_inspector_pump.h"
+#include "widgets/hydraulic_library_reference_widget.h"
 
 #include "config/unit_aware_view.h"
 #include "config/unit_energy_price_spin_box.h"
@@ -117,6 +118,7 @@ EntityInspectorPump::EntityInspectorPump(HydraulicData *hydraulic_data,
 void EntityInspectorPump::addGroupPumpInput()
 {
     GroupBoxCollapsible *group = EntityInspectorText::group(QT_TRANSLATE_NOOP("LiveUiText", "Pump Input"));
+    this->group_pump_input = group;
     QGridLayout *grid = new QGridLayout(group);
 
     QLabel *label_type = LiveUiText::caption<QLabel>(QT_TRANSLATE_NOOP("LiveUiText", "Type"), nullptr);
@@ -125,6 +127,30 @@ void EntityInspectorPump::addGroupPumpInput()
     EntityInspectorText::addChoice(this->combo_type, QT_TRANSLATE_NOOP("LiveUiText", "1-point curve"), static_cast<int>(HydraulicLinkPumpDefinitionType::OnePointCurve));
     EntityInspectorText::addChoice(this->combo_type, QT_TRANSLATE_NOOP("LiveUiText", "3-point curve"), static_cast<int>(HydraulicLinkPumpDefinitionType::ThreePointCurve));
     EntityInspectorText::addChoice(this->combo_type, QT_TRANSLATE_NOOP("LiveUiText", "From Library"), static_cast<int>(HydraulicLinkPumpDefinitionType::Library));
+
+    EntityInspectorText::addChoice(this->combo_type, QT_TRANSLATE_NOOP("LiveUiText", "Multi-Point Curve"), static_cast<int>(HydraulicLinkPumpDefinitionType::MultiPointCurve));
+    this->label_head_curve = LiveUiText::caption<QLabel>(QT_TRANSLATE_NOOP("LiveUiText", "Head Curve"), nullptr);
+    HydraulicLibraryReferenceWidget::Binding head_curve_binding;
+    head_curve_binding.current = [this]() -> std::optional<QUuid>
+    {
+        const std::optional<HydraulicLinkPump> pump = this->hydraulic_data->pump(this->pump_uuid);
+        if (!pump || pump->definition_type == HydraulicLinkPumpDefinitionType::ConstantPower) return std::nullopt;
+        return pump->head_curve_uuid;
+    };
+    head_curve_binding.assign = [this](const QUuid &uuid)
+    {
+        return this->hydraulic_data->setPumpHeadCurveUuid(this->pump_uuid, uuid);
+    };
+    head_curve_binding.createAndAssign = [this](const HydraulicLibraryEditor::Entry &entry) -> QUuid
+    {
+        const HydraulicCurvePumpHead *item = std::get_if<HydraulicCurvePumpHead>(&entry);
+        return item ? this->hydraulic_data->addCurvePumpHeadAndAssign(*item, this->pump_uuid) : QUuid();
+    };
+    head_curve_binding.selectorObjectName = QStringLiteral("entityInspectorPumpHeadCurve");
+    head_curve_binding.unsetText = [] { return LiveUiText::translate(QT_TRANSLATE_NOOP("LiveUiText", "Select curve...")); };
+    head_curve_binding.missingText = [](const QUuid &uuid) { return LiveUiText::translate(
+        QT_TRANSLATE_NOOP("LiveUiText", "[Missing Curve] %1")).arg(uuid.toString(QUuid::WithoutBraces)); };
+    this->head_curve_reference = new HydraulicLibraryReferenceWidget(this->hydraulic_data, 3, head_curve_binding, group);
 
     this->label_constant_power = LiveUiText::caption<QLabel>(QT_TRANSLATE_NOOP("LiveUiText", "Power"), nullptr);
     this->spin_constant_power = new UnitNumericSpinBox(
@@ -182,19 +208,41 @@ void EntityInspectorPump::addGroupPumpInput()
     EntityInspectorText::addChoice(this->combo_status_initial, QT_TRANSLATE_NOOP("LiveUiText", "Off"), static_cast<int>(HydraulicLinkPumpInitialStatus::Off));
 
     QLabel *label_speed_pattern = LiveUiText::caption<QLabel>(QT_TRANSLATE_NOOP("LiveUiText", "Speed Pattern"), nullptr);
-    this->combo_speed_pattern = new QComboBox();
-    constrainComboWidth(this->combo_speed_pattern);
+    HydraulicLibraryReferenceWidget::Binding speed_pattern_binding;
+    speed_pattern_binding.current = [this]() -> std::optional<QUuid>
+    {
+        const std::optional<HydraulicLinkPump> pump = this->hydraulic_data->pump(this->pump_uuid);
+        if (!pump) return std::nullopt;
+        return pump->speed_pattern_uuid;
+    };
+    speed_pattern_binding.assign = [this](const QUuid &uuid)
+    {
+        return this->hydraulic_data->setPumpSpeedPatternUuid(this->pump_uuid, uuid);
+    };
+    speed_pattern_binding.createAndAssign = [this](const HydraulicLibraryEditor::Entry &entry) -> QUuid
+    {
+        const HydraulicPatternTime *item = std::get_if<HydraulicPatternTime>(&entry);
+        return item ? this->hydraulic_data->addPumpSpeedPatternAndAssign(*item, this->pump_uuid) : QUuid();
+    };
+    speed_pattern_binding.selectorObjectName = QStringLiteral("entityInspectorPumpSpeedPattern");
+    speed_pattern_binding.unsetText = [] { return LiveUiText::translate(QT_TRANSLATE_NOOP("LiveUiText", "Fixed speed")); };
+    speed_pattern_binding.missingText = [](const QUuid &uuid) { return LiveUiText::translate(
+        QT_TRANSLATE_NOOP("LiveUiText", "[Missing Pattern] %1")).arg(uuid.toString(QUuid::WithoutBraces)); };
+    this->speed_pattern_reference = new HydraulicLibraryReferenceWidget(this->hydraulic_data, 1, speed_pattern_binding, group);
 
     grid->addWidget(label_type, 0, 0);
     grid->addWidget(this->combo_type, 0, 1);
     grid->addWidget(this->label_constant_power, 1, 0);
     grid->addWidget(this->spin_constant_power, 1, 1);
-    grid->addWidget(label_speed_initial, 2, 0);
-    grid->addWidget(this->spin_speed_initial, 2, 1);
-    grid->addWidget(label_status_initial, 3, 0);
-    grid->addWidget(this->combo_status_initial, 3, 1);
-    grid->addWidget(label_speed_pattern, 4, 0);
-    grid->addWidget(this->combo_speed_pattern, 4, 1);
+    grid->addWidget(this->label_head_curve, 2, 0);
+    grid->addWidget(this->head_curve_reference, 2, 1);
+    grid->addWidget(label_speed_initial, 3, 0);
+    grid->addWidget(this->spin_speed_initial, 3, 1);
+    grid->addWidget(label_status_initial, 4, 0);
+    grid->addWidget(this->combo_status_initial, 4, 1);
+    grid->addWidget(label_speed_pattern, 5, 0);
+    grid->addWidget(this->speed_pattern_reference, 5, 1);
+    connect(group, &GroupBoxCollapsible::signalExpanded, this, [this](GroupBoxCollapsible *) { refreshPump(); });
 
     layoutConfiguration()->addWidget(group);
     // Subscribe once for this small editor region. The view generation updates
@@ -271,8 +319,43 @@ void EntityInspectorPump::addGroupEnergyCostInput()
     QGridLayout *grid = new QGridLayout(group);
 
     QLabel *label_efficiency_curve = LiveUiText::caption<QLabel>(QT_TRANSLATE_NOOP("LiveUiText", "Efficiency Curve"), nullptr);
-    this->combo_efficiency_curve = new QComboBox();
-    constrainComboWidth(this->combo_efficiency_curve);
+    HydraulicLibraryReferenceWidget::Binding efficiency_curve_binding;
+    efficiency_curve_binding.current = [this]() -> std::optional<QUuid>
+    {
+        const std::optional<HydraulicLinkPump> pump = this->hydraulic_data->pump(this->pump_uuid);
+        if (!pump) return std::nullopt;
+        return pump->efficiency_input_type == HydraulicLinkPumpEfficiencyInputType::Curve ? pump->efficiency_curve_uuid : QUuid();
+    };
+    efficiency_curve_binding.assign = [this](const QUuid &uuid)
+    {
+        return this->hydraulic_data->setPumpEfficiencyInput(this->pump_uuid, HydraulicLinkPumpEfficiencyInputType::Curve, uuid);
+    };
+    efficiency_curve_binding.createAndAssign = [this](const HydraulicLibraryEditor::Entry &entry) -> QUuid
+    {
+        const HydraulicCurvePumpEfficiency *item = std::get_if<HydraulicCurvePumpEfficiency>(&entry);
+        return item ? this->hydraulic_data->addCurvePumpEfficiencyAndAssign(*item, this->pump_uuid) : QUuid();
+    };
+    efficiency_curve_binding.selectorObjectName = QStringLiteral("entityInspectorPumpEfficiencyCurve");
+    efficiency_curve_binding.unsetText = [] { return LiveUiText::translate(QT_TRANSLATE_NOOP("LiveUiText", "Select curve...")); };
+    efficiency_curve_binding.missingText = [](const QUuid &uuid) { return LiveUiText::translate(
+        QT_TRANSLATE_NOOP("LiveUiText", "[Missing Curve] %1")).arg(uuid.toString(QUuid::WithoutBraces)); };
+    efficiency_curve_binding.alternatives = [this]() -> QList<HydraulicLibraryReferenceWidget::Alternative>
+    {
+        const std::optional<HydraulicLinkPump> pump = this->hydraulic_data->pump(this->pump_uuid);
+        return { {static_cast<int>(HydraulicLinkPumpEfficiencyInputType::Global), LiveUiText::translate(QT_TRANSLATE_NOOP("LiveUiText", "Global"))},
+                 {static_cast<int>(HydraulicLinkPumpEfficiencyInputType::Constant), LiveUiText::translate(QT_TRANSLATE_NOOP("LiveUiText", "Constant (%1%)")).arg(QString::number(pump ? pump->constant_efficiency_percent : 0.0, 'f', 1))} };
+    };
+    efficiency_curve_binding.currentAlternative = [this]() -> std::optional<int>
+    {
+        const std::optional<HydraulicLinkPump> pump = this->hydraulic_data->pump(this->pump_uuid);
+        if (!pump || pump->efficiency_input_type == HydraulicLinkPumpEfficiencyInputType::Curve) return std::nullopt;
+        return static_cast<int>(pump->efficiency_input_type);
+    };
+    efficiency_curve_binding.assignAlternative = [this](int key)
+    {
+        return this->hydraulic_data->setPumpEfficiencyInput(this->pump_uuid, static_cast<HydraulicLinkPumpEfficiencyInputType>(key), QUuid());
+    };
+    this->efficiency_curve_reference = new HydraulicLibraryReferenceWidget(this->hydraulic_data, 4, efficiency_curve_binding, group);
 
     QLabel *label_energy_price = LiveUiText::caption<QLabel>(QT_TRANSLATE_NOOP("LiveUiText", "Energy Price"), nullptr);
     this->spin_energy_price = new UnitEnergyPriceSpinBox(
@@ -290,15 +373,49 @@ void EntityInspectorPump::addGroupEnergyCostInput()
         }, group);
 
     QLabel *label_price_pattern = LiveUiText::caption<QLabel>(QT_TRANSLATE_NOOP("LiveUiText", "Price Pattern"), nullptr);
-    this->combo_price_pattern = new QComboBox();
-    constrainComboWidth(this->combo_price_pattern);
+    HydraulicLibraryReferenceWidget::Binding price_pattern_binding;
+    price_pattern_binding.current = [this]() -> std::optional<QUuid>
+    {
+        const std::optional<HydraulicLinkPump> pump = this->hydraulic_data->pump(this->pump_uuid);
+        if (!pump) return std::nullopt;
+        return pump->energy_price_input_type == HydraulicLinkPumpEnergyPriceInputType::Pattern ? pump->price_pattern_uuid : QUuid();
+    };
+    price_pattern_binding.assign = [this](const QUuid &uuid)
+    {
+        return this->hydraulic_data->setPumpEnergyPriceInput(this->pump_uuid, HydraulicLinkPumpEnergyPriceInputType::Pattern, uuid);
+    };
+    price_pattern_binding.createAndAssign = [this](const HydraulicLibraryEditor::Entry &entry) -> QUuid
+    {
+        const HydraulicPatternTime *item = std::get_if<HydraulicPatternTime>(&entry);
+        return item ? this->hydraulic_data->addPumpPricePatternAndAssign(*item, this->pump_uuid) : QUuid();
+    };
+    price_pattern_binding.selectorObjectName = QStringLiteral("entityInspectorPumpPricePattern");
+    price_pattern_binding.unsetText = [] { return LiveUiText::translate(QT_TRANSLATE_NOOP("LiveUiText", "[Not set]")); };
+    price_pattern_binding.missingText = [](const QUuid &uuid) { return LiveUiText::translate(
+        QT_TRANSLATE_NOOP("LiveUiText", "[Missing Pattern] %1")).arg(uuid.toString(QUuid::WithoutBraces)); };
+    price_pattern_binding.alternatives = []() -> QList<HydraulicLibraryReferenceWidget::Alternative>
+    {
+        return { {static_cast<int>(HydraulicLinkPumpEnergyPriceInputType::Global), LiveUiText::translate(QT_TRANSLATE_NOOP("LiveUiText", "Global"))},
+                 {static_cast<int>(HydraulicLinkPumpEnergyPriceInputType::Constant), LiveUiText::translate(QT_TRANSLATE_NOOP("LiveUiText", "Constant"))} };
+    };
+    price_pattern_binding.currentAlternative = [this]() -> std::optional<int>
+    {
+        const std::optional<HydraulicLinkPump> pump = this->hydraulic_data->pump(this->pump_uuid);
+        if (!pump || pump->energy_price_input_type == HydraulicLinkPumpEnergyPriceInputType::Pattern) return std::nullopt;
+        return static_cast<int>(pump->energy_price_input_type);
+    };
+    price_pattern_binding.assignAlternative = [this](int key)
+    {
+        return this->hydraulic_data->setPumpEnergyPriceInput(this->pump_uuid, static_cast<HydraulicLinkPumpEnergyPriceInputType>(key), QUuid());
+    };
+    this->price_pattern_reference = new HydraulicLibraryReferenceWidget(this->hydraulic_data, 1, price_pattern_binding, group);
 
     grid->addWidget(label_efficiency_curve, 0, 0);
-    grid->addWidget(this->combo_efficiency_curve, 0, 1);
+    grid->addWidget(this->efficiency_curve_reference, 0, 1);
     grid->addWidget(label_energy_price, 1, 0);
     grid->addWidget(this->spin_energy_price, 1, 1);
     grid->addWidget(label_price_pattern, 2, 0);
-    grid->addWidget(this->combo_price_pattern, 2, 1);
+    grid->addWidget(this->price_pattern_reference, 2, 1);
 
     layoutConfiguration()->addWidget(group);
     new UnitAwareView(this->spin_energy_price, UnitProfileManager::instance().presentation(),
@@ -328,11 +445,6 @@ void EntityInspectorPump::bindPump()
                 this->combo_status_initial->currentData(value_role).toInt());
         this->hydraulic_data->setPumpInitialStatus(this->pump_uuid, initial_status);
     });
-    connect(this->combo_speed_pattern, &QComboBox::currentIndexChanged, this, [this](int)
-    {
-        this->hydraulic_data->setPumpSpeedPatternUuid(
-            this->pump_uuid, this->combo_speed_pattern->currentData(uuid_role).toUuid());
-    });
     connect(this->button_add_control, &QPushButton::clicked, this, [this]()
     {
         const HydraulicControlSimpleType type = static_cast<HydraulicControlSimpleType>(
@@ -341,25 +453,6 @@ void EntityInspectorPump::bindPump()
             ? firstPumpControlTriggerNodeUuid() : QUuid();
         this->hydraulic_data->addPumpSimpleControl(this->pump_uuid, type, trigger_node_uuid);
     });
-    connect(this->combo_efficiency_curve, &QComboBox::currentIndexChanged, this, [this](int)
-    {
-        const HydraulicLinkPumpEfficiencyInputType input_type =
-            static_cast<HydraulicLinkPumpEfficiencyInputType>(
-                this->combo_efficiency_curve->currentData(value_role).toInt());
-        this->hydraulic_data->setPumpEfficiencyInput(
-            this->pump_uuid, input_type,
-            this->combo_efficiency_curve->currentData(uuid_role).toUuid());
-    });
-    connect(this->combo_price_pattern, &QComboBox::currentIndexChanged, this, [this](int)
-    {
-        const HydraulicLinkPumpEnergyPriceInputType input_type =
-            static_cast<HydraulicLinkPumpEnergyPriceInputType>(
-                this->combo_price_pattern->currentData(value_role).toInt());
-        this->hydraulic_data->setPumpEnergyPriceInput(
-            this->pump_uuid, input_type,
-            this->combo_price_pattern->currentData(uuid_role).toUuid());
-    });
-
     connect(this->hydraulic_data, &HydraulicData::signalLinkChanged, this,
             [this](InfrastructureEntity entity_type, const QUuid &uuid)
     {
@@ -383,9 +476,6 @@ void EntityInspectorPump::refreshPump()
 
     const QSignalBlocker type_blocker(this->combo_type);
     const QSignalBlocker status_blocker(this->combo_status_initial);
-    const QSignalBlocker speed_pattern_blocker(this->combo_speed_pattern);
-    const QSignalBlocker efficiency_blocker(this->combo_efficiency_curve);
-    const QSignalBlocker price_pattern_blocker(this->combo_price_pattern);
 
     const int type_index = this->combo_type->findData(
         static_cast<int>(pump->definition_type), value_role);
@@ -394,21 +484,25 @@ void EntityInspectorPump::refreshPump()
     // A pending constant-power edit must not survive switching to a curve or
     // library-defined pump. Display refreshes never write the rounded values.
     if (!constant_power) this->spin_constant_power->cancelEdit();
-    this->label_constant_power->setVisible(constant_power);
-    this->spin_constant_power->setVisible(constant_power);
+    const bool expanded = this->group_pump_input->isChecked();
+    this->label_constant_power->setVisible(expanded && constant_power);
+    this->spin_constant_power->setVisible(expanded && constant_power);
+    this->label_head_curve->setVisible(expanded && !constant_power);
+    this->head_curve_reference->setVisible(expanded && !constant_power);
+    this->head_curve_reference->refresh();
     refreshPumpMeasurements();
 
     const int status_index = this->combo_status_initial->findData(
         static_cast<int>(pump->initial_status), value_role);
     this->combo_status_initial->setCurrentIndex(status_index >= 0 ? status_index : 0);
 
-    populateSpeedPatternCombo(pump->speed_pattern_uuid);
+    this->speed_pattern_reference->refresh();
 
-    populateEfficiencyInputCombo(pump.value());
+    this->efficiency_curve_reference->refresh();
     if (pump->energy_price_input_type != HydraulicLinkPumpEnergyPriceInputType::Constant)
         this->spin_energy_price->cancelEdit();
     refreshPumpEnergyPrice();
-    populatePricePatternCombo(pump.value());
+    this->price_pattern_reference->refresh();
     refreshPumpControls();
 }
 
@@ -835,148 +929,4 @@ void EntityInspectorPump::refreshPumpRuleSummary()
             "EntityInspectorPump",
             "%n rule-based control also targets this pump. The controls above are the pump's simple EPANET controls.",
             nullptr, count));
-}
-
-void EntityInspectorPump::populateSpeedPatternCombo(const QUuid &pattern_uuid)
-{
-    this->combo_speed_pattern->clear();
-    EntityInspectorText::addChoice(this->combo_speed_pattern,
-        QT_TRANSLATE_NOOP("LiveUiText", "Fixed speed"));
-    this->combo_speed_pattern->setItemData(
-        this->combo_speed_pattern->count() - 1, QUuid(), uuid_role);
-
-    bool selected_pattern_exists = pattern_uuid.isNull();
-    const QList<HydraulicPatternTime> &patterns =
-        this->hydraulic_data->networkHydraulicDistribution().patterns_time;
-    for (const HydraulicPatternTime &pattern : patterns)
-    {
-        this->combo_speed_pattern->addItem(entityName(pattern.id, pattern.uuid));
-        this->combo_speed_pattern->setItemData(
-            this->combo_speed_pattern->count() - 1, pattern.uuid, uuid_role);
-        if (pattern.uuid == pattern_uuid)
-            selected_pattern_exists = true;
-    }
-
-    if (!pattern_uuid.isNull() && !selected_pattern_exists)
-    {
-        EntityInspectorText::addFormattedChoice(this->combo_speed_pattern,
-            QT_TRANSLATE_NOOP("LiveUiText", "[Missing Pattern] %1"),
-            pattern_uuid.toString(QUuid::WithoutBraces));
-        this->combo_speed_pattern->setItemData(
-            this->combo_speed_pattern->count() - 1, pattern_uuid, uuid_role);
-    }
-
-    int selected_index = 0;
-    for (int index = 0; index < this->combo_speed_pattern->count(); index++)
-    {
-        if (this->combo_speed_pattern->itemData(index, uuid_role).toUuid() == pattern_uuid)
-        {
-            selected_index = index;
-            break;
-        }
-    }
-    this->combo_speed_pattern->setCurrentIndex(selected_index);
-}
-
-void EntityInspectorPump::populateEfficiencyInputCombo(const HydraulicLinkPump &pump)
-{
-    this->combo_efficiency_curve->clear();
-    EntityInspectorText::addChoice(this->combo_efficiency_curve, QT_TRANSLATE_NOOP("LiveUiText", "Global"), static_cast<int>(HydraulicLinkPumpEfficiencyInputType::Global));
-    EntityInspectorText::addFormattedChoice(this->combo_efficiency_curve,
-        QT_TRANSLATE_NOOP("LiveUiText", "Constant (%1%)"),
-        QString::number(pump.constant_efficiency_percent, 'f', 1),
-        static_cast<int>(HydraulicLinkPumpEfficiencyInputType::Constant));
-
-    bool selected_curve_exists = pump.efficiency_curve_uuid.isNull();
-    const QList<HydraulicCurvePumpEfficiency> &curves =
-        this->hydraulic_data->networkHydraulicDistribution().curves_pump_efficiency;
-    for (const HydraulicCurvePumpEfficiency &curve : curves)
-    {
-        this->combo_efficiency_curve->addItem(
-            entityName(curve.id, curve.uuid),
-            static_cast<int>(HydraulicLinkPumpEfficiencyInputType::Curve));
-        this->combo_efficiency_curve->setItemData(
-            this->combo_efficiency_curve->count() - 1, curve.uuid, uuid_role);
-        if (curve.uuid == pump.efficiency_curve_uuid)
-            selected_curve_exists = true;
-    }
-
-    if (pump.efficiency_input_type == HydraulicLinkPumpEfficiencyInputType::Curve &&
-        !pump.efficiency_curve_uuid.isNull() && !selected_curve_exists)
-    {
-        EntityInspectorText::addFormattedChoice(this->combo_efficiency_curve,
-            QT_TRANSLATE_NOOP("LiveUiText", "[Missing Curve] %1"),
-            pump.efficiency_curve_uuid.toString(QUuid::WithoutBraces),
-            static_cast<int>(HydraulicLinkPumpEfficiencyInputType::Curve));
-        this->combo_efficiency_curve->setItemData(
-            this->combo_efficiency_curve->count() - 1,
-            pump.efficiency_curve_uuid, uuid_role);
-    }
-
-    int selected_index = 0;
-    for (int index = 0; index < this->combo_efficiency_curve->count(); index++)
-    {
-        const HydraulicLinkPumpEfficiencyInputType item_type =
-            static_cast<HydraulicLinkPumpEfficiencyInputType>(
-                this->combo_efficiency_curve->itemData(index, value_role).toInt());
-        const QUuid item_uuid =
-            this->combo_efficiency_curve->itemData(index, uuid_role).toUuid();
-        if (item_type == pump.efficiency_input_type &&
-            (item_type != HydraulicLinkPumpEfficiencyInputType::Curve ||
-             item_uuid == pump.efficiency_curve_uuid))
-        {
-            selected_index = index;
-            break;
-        }
-    }
-    this->combo_efficiency_curve->setCurrentIndex(selected_index);
-}
-
-void EntityInspectorPump::populatePricePatternCombo(const HydraulicLinkPump &pump)
-{
-    this->combo_price_pattern->clear();
-    EntityInspectorText::addChoice(this->combo_price_pattern, QT_TRANSLATE_NOOP("LiveUiText", "Global"), static_cast<int>(HydraulicLinkPumpEnergyPriceInputType::Global));
-    EntityInspectorText::addChoice(this->combo_price_pattern, QT_TRANSLATE_NOOP("LiveUiText", "Constant"), static_cast<int>(HydraulicLinkPumpEnergyPriceInputType::Constant));
-
-    bool selected_pattern_exists = pump.price_pattern_uuid.isNull();
-    const QList<HydraulicPatternTime> &patterns =
-        this->hydraulic_data->networkHydraulicDistribution().patterns_time;
-    for (const HydraulicPatternTime &pattern : patterns)
-    {
-        this->combo_price_pattern->addItem(
-            entityName(pattern.id, pattern.uuid),
-            static_cast<int>(HydraulicLinkPumpEnergyPriceInputType::Pattern));
-        this->combo_price_pattern->setItemData(
-            this->combo_price_pattern->count() - 1, pattern.uuid, uuid_role);
-        if (pattern.uuid == pump.price_pattern_uuid)
-            selected_pattern_exists = true;
-    }
-
-    if (pump.energy_price_input_type == HydraulicLinkPumpEnergyPriceInputType::Pattern &&
-        !pump.price_pattern_uuid.isNull() && !selected_pattern_exists)
-    {
-        EntityInspectorText::addFormattedChoice(this->combo_price_pattern,
-            QT_TRANSLATE_NOOP("LiveUiText", "[Missing Pattern] %1"),
-            pump.price_pattern_uuid.toString(QUuid::WithoutBraces),
-            static_cast<int>(HydraulicLinkPumpEnergyPriceInputType::Pattern));
-        this->combo_price_pattern->setItemData(
-            this->combo_price_pattern->count() - 1, pump.price_pattern_uuid, uuid_role);
-    }
-
-    int selected_index = 0;
-    for (int index = 0; index < this->combo_price_pattern->count(); index++)
-    {
-        const HydraulicLinkPumpEnergyPriceInputType item_type =
-            static_cast<HydraulicLinkPumpEnergyPriceInputType>(
-                this->combo_price_pattern->itemData(index, value_role).toInt());
-        const QUuid item_uuid = this->combo_price_pattern->itemData(index, uuid_role).toUuid();
-        if (item_type == pump.energy_price_input_type &&
-            (item_type != HydraulicLinkPumpEnergyPriceInputType::Pattern ||
-             item_uuid == pump.price_pattern_uuid))
-        {
-            selected_index = index;
-            break;
-        }
-    }
-    this->combo_price_pattern->setCurrentIndex(selected_index);
 }

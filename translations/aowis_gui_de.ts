@@ -4991,6 +4991,14 @@ Dies kann nicht rückgängig gemacht werden.</translation>
       <source>Committing · Editing paused</source>
       <translation>Commit läuft · Bearbeitung pausiert</translation>
     </message>
+    <message>
+      <source>Head Curve</source>
+      <translation>Förderhöhenkurve</translation>
+    </message>
+    <message>
+      <source>Multi-Point Curve</source>
+      <translation>Mehrpunktkennlinie</translation>
+    </message>
   </context>
   <context>
     <name>HistoryDock</name>

@@ -5019,6 +5019,14 @@ This cannot be undone.</source>
       <source>Committing · Editing paused</source>
       <translation>جارٍ الإيداع · التحرير متوقف مؤقتًا</translation>
     </message>
+    <message>
+      <source>Head Curve</source>
+      <translation>منحنى الحمل</translation>
+    </message>
+    <message>
+      <source>Multi-Point Curve</source>
+      <translation>منحنى متعدد النقاط</translation>
+    </message>
   </context>
   <context>
     <name>HistoryDock</name>

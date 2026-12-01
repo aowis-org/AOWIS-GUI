@@ -4991,6 +4991,14 @@ Cette action est irréversible.</translation>
       <source>Committing · Editing paused</source>
       <translation>Validation en cours · Modification en pause</translation>
     </message>
+    <message>
+      <source>Head Curve</source>
+      <translation>Courbe de charge</translation>
+    </message>
+    <message>
+      <source>Multi-Point Curve</source>
+      <translation>Courbe multipoint</translation>
+    </message>
   </context>
   <context>
     <name>HistoryDock</name>

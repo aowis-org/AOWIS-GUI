@@ -16,6 +16,7 @@
 #include "widgets/group_box_collapsible.h"
 
 #include <aowis/model/hydraulic/network_hydraulic_distribution.h>
+class HydraulicLibraryReferenceWidget;
 class UnitNumericSpinBox;
 class UnitEnergyPriceSpinBox;
 
@@ -42,9 +43,6 @@ private:
     bool updatePumpSimpleControl(
         const QUuid &control_uuid,
         const std::function<void(HydraulicControlSimple &)> &mutation);
-    void populateSpeedPatternCombo(const QUuid &pattern_uuid);
-    void populateEfficiencyInputCombo(const HydraulicLinkPump &pump);
-    void populatePricePatternCombo(const HydraulicLinkPump &pump);
 
     HydraulicData *hydraulic_data = nullptr;
     QUuid pump_uuid;
@@ -54,16 +52,19 @@ private:
     UnitNumericSpinBox *spin_constant_power = nullptr;
     UnitNumericSpinBox *spin_speed_initial = nullptr;
     QComboBox *combo_status_initial = nullptr;
-    QComboBox *combo_speed_pattern = nullptr;
+    QLabel *label_head_curve = nullptr;
+    GroupBoxCollapsible *group_pump_input = nullptr;
+    HydraulicLibraryReferenceWidget *head_curve_reference = nullptr;
+    HydraulicLibraryReferenceWidget *speed_pattern_reference = nullptr;
 
     QTableWidget *table_controls = nullptr;
     QComboBox *combo_new_control_type = nullptr;
     QPushButton *button_add_control = nullptr;
     QLabel *label_rule_controls = nullptr;
 
-    QComboBox *combo_efficiency_curve = nullptr;
+    HydraulicLibraryReferenceWidget *efficiency_curve_reference = nullptr;
     UnitEnergyPriceSpinBox *spin_energy_price = nullptr;
-    QComboBox *combo_price_pattern = nullptr;
+    HydraulicLibraryReferenceWidget *price_pattern_reference = nullptr;
 };
 
 #endif // ENTITY_INSPECTOR_PUMP_H

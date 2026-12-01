@@ -1,6 +1,7 @@
 #include "entity_inspector/entity_inspector_text.h"
 #include <aowis/model/units/quantity.h>
 #include "entity_inspector/entity_inspector_valve.h"
+#include "widgets/hydraulic_library_reference_widget.h"
 
 #include "config/unit_aware_view.h"
 #include "config/unit_numeric_spin_box.h"
@@ -9,16 +10,6 @@
 #include <optional>
 
 #include <QSignalBlocker>
-
-namespace
-{
-constexpr int uuid_role = Qt::UserRole + 1;
-
-QString entityName(const QString &id, const QUuid &uuid)
-{
-    return id.isEmpty() ? uuid.toString(QUuid::WithoutBraces) : id;
-}
-}
 
 EntityInspectorValve::EntityInspectorValve(HydraulicData *hydraulic_data, const HydraulicLinkValve &valve, QWidget *parent)
     : EntityInspectorWidget(hydraulic_data, parent),
@@ -47,6 +38,7 @@ EntityInspectorValve::EntityInspectorValve(HydraulicData *hydraulic_data, const 
 void EntityInspectorValve::addGroupValveConfiguration()
 {
     GroupBoxCollapsible *group = EntityInspectorText::group(QT_TRANSLATE_NOOP("LiveUiText", "Valve Configuration"));
+    this->group_configuration = group;
     QGridLayout *grid = new QGridLayout(group);
     
     QLabel *label_valve_type = LiveUiText::caption<QLabel>(QT_TRANSLATE_NOOP("LiveUiText", "Valve Type"), nullptr);
@@ -146,13 +138,58 @@ void EntityInspectorValve::addGroupValveConfiguration()
     
     this->label_setting_curve = new QLabel();
     EntityInspectorText::setCaption(this->label_setting_curve, QT_TRANSLATE_NOOP("LiveUiText", "Curve"));
-    this->combo_setting_curve = new QComboBox();
-    constrainComboWidth(this->combo_setting_curve);
-    EntityInspectorText::addChoice(this->combo_setting_curve,
-        QT_TRANSLATE_NOOP("LiveUiText", "Select curve..."), QUuid());
+    this->stack_setting_curve = new QStackedWidget(group);
+    HydraulicLibraryReferenceWidget::Binding headloss_binding;
+    headloss_binding.current = [this]() -> std::optional<QUuid>
+    {
+        const std::optional<HydraulicLinkValve> valve = this->hydraulic_data->valve(this->valve_uuid);
+        if (!valve || valve->type != HydraulicLinkValveType::GPV) return std::nullopt;
+        return valve->head_loss_curve_uuid;
+    };
+    headloss_binding.assign = [this](const QUuid &uuid)
+    {
+        const std::optional<HydraulicLinkValve> valve = this->hydraulic_data->valve(this->valve_uuid);
+        return valve && valve->type == HydraulicLinkValveType::GPV &&
+            this->hydraulic_data->setValveHeadLossCurveUuid(this->valve_uuid, uuid);
+    };
+    headloss_binding.createAndAssign = [this](const HydraulicLibraryEditor::Entry &entry) -> QUuid
+    {
+        const HydraulicCurveValveHeadloss *curve = std::get_if<HydraulicCurveValveHeadloss>(&entry);
+        return curve ? this->hydraulic_data->addCurveValveHeadlossAndAssign(*curve, this->valve_uuid) : QUuid();
+    };
+    headloss_binding.selectorObjectName = QStringLiteral("entityInspectorValveHeadlossCurve");
+    headloss_binding.unsetText = [] { return LiveUiText::translate(QT_TRANSLATE_NOOP("LiveUiText", "Select curve...")); };
+    headloss_binding.missingText = [](const QUuid &uuid) { return LiveUiText::translate(
+        QT_TRANSLATE_NOOP("LiveUiText", "[Missing Curve] %1")).arg(uuid.toString(QUuid::WithoutBraces)); };
+    this->headloss_reference = new HydraulicLibraryReferenceWidget(this->hydraulic_data, 5, headloss_binding, this->stack_setting_curve);
+    this->stack_setting_curve->addWidget(this->headloss_reference);
+    HydraulicLibraryReferenceWidget::Binding characteristic_binding;
+    characteristic_binding.current = [this]() -> std::optional<QUuid>
+    {
+        const std::optional<HydraulicLinkValve> valve = this->hydraulic_data->valve(this->valve_uuid);
+        if (!valve || valve->type != HydraulicLinkValveType::PCV) return std::nullopt;
+        return valve->characteristic_curve_uuid;
+    };
+    characteristic_binding.assign = [this](const QUuid &uuid)
+    {
+        const std::optional<HydraulicLinkValve> valve = this->hydraulic_data->valve(this->valve_uuid);
+        return valve && valve->type == HydraulicLinkValveType::PCV &&
+            this->hydraulic_data->setValveCharacteristicCurveUuid(this->valve_uuid, uuid);
+    };
+    characteristic_binding.createAndAssign = [this](const HydraulicLibraryEditor::Entry &entry) -> QUuid
+    {
+        const HydraulicCurveValveCharacteristic *curve = std::get_if<HydraulicCurveValveCharacteristic>(&entry);
+        return curve ? this->hydraulic_data->addCurveValveCharacteristicAndAssign(*curve, this->valve_uuid) : QUuid();
+    };
+    characteristic_binding.selectorObjectName = QStringLiteral("entityInspectorValveCharacteristicCurve");
+    characteristic_binding.unsetText = [] { return LiveUiText::translate(QT_TRANSLATE_NOOP("LiveUiText", "Select curve...")); };
+    characteristic_binding.missingText = [](const QUuid &uuid) { return LiveUiText::translate(
+        QT_TRANSLATE_NOOP("LiveUiText", "[Missing Curve] %1")).arg(uuid.toString(QUuid::WithoutBraces)); };
+    this->characteristic_reference = new HydraulicLibraryReferenceWidget(this->hydraulic_data, 6, characteristic_binding, this->stack_setting_curve);
+    this->stack_setting_curve->addWidget(this->characteristic_reference);
     this->label_setting_curve->hide();
-    this->combo_setting_curve->hide();
-    
+    this->stack_setting_curve->hide();
+
     QLabel *label_status_initial = LiveUiText::caption<QLabel>(QT_TRANSLATE_NOOP("LiveUiText", "Initial Status"), nullptr);
     this->combo_status_initial = new QComboBox();
     EntityInspectorText::addChoice(this->combo_status_initial, QT_TRANSLATE_NOOP("LiveUiText", "Active"), static_cast<int>(HydraulicLinkValveInitialStatus::Active));
@@ -193,7 +230,7 @@ void EntityInspectorValve::addGroupValveConfiguration()
     grid->addWidget(this->stack_setting, 2, 1);
 
     grid->addWidget(this->label_setting_curve, 3, 0);
-    grid->addWidget(this->combo_setting_curve, 3, 1);
+    grid->addWidget(this->stack_setting_curve, 3, 1);
     
     grid->addWidget(label_status_initial, 4, 0);
     grid->addWidget(this->combo_status_initial, 4, 1);
@@ -205,6 +242,9 @@ void EntityInspectorValve::addGroupValveConfiguration()
     grid->addWidget(this->spin_loss_coeff, 6, 1);
     
     layoutConfiguration()->addWidget(group);
+    connect(group, &GroupBoxCollapsible::signalExpanded, this, [this](GroupBoxCollapsible *) {
+        if (this->displayed_setting_type_) onValveTypeChanged(*this->displayed_setting_type_);
+    });
     // The active type's tooltip is presentation only. Do not call
     // onValveTypeChanged() from LanguageChange: that cancels numeric drafts
     // when switching between hydraulic setting types.
@@ -233,16 +273,6 @@ void EntityInspectorValve::bindValve()
             this->combo_valve_type->currentData().toInt());
         if (!this->hydraulic_data->setValveType(this->valve_uuid, type))
             refreshValve();
-    });
-    connect(this->combo_setting_curve, &QComboBox::currentIndexChanged, this, [this](int)
-    {
-        const HydraulicLinkValveType type = static_cast<HydraulicLinkValveType>(
-            this->combo_valve_type->currentData().toInt());
-        const QUuid curve_uuid = this->combo_setting_curve->currentData(uuid_role).toUuid();
-        if (type == HydraulicLinkValveType::GPV)
-            this->hydraulic_data->setValveHeadLossCurveUuid(this->valve_uuid, curve_uuid);
-        else if (type == HydraulicLinkValveType::PCV)
-            this->hydraulic_data->setValveCharacteristicCurveUuid(this->valve_uuid, curve_uuid);
     });
     connect(this->combo_status_initial, &QComboBox::currentIndexChanged, this, [this](int)
     {
@@ -274,80 +304,18 @@ void EntityInspectorValve::refreshValve()
         return;
 
     const QSignalBlocker type_blocker(this->combo_valve_type);
-    const QSignalBlocker curve_blocker(this->combo_setting_curve);
     const QSignalBlocker status_blocker(this->combo_status_initial);
 
     const int type_index = this->combo_valve_type->findData(static_cast<int>(valve->type));
     this->combo_valve_type->setCurrentIndex(type_index >= 0 ? type_index : 0);
     onValveTypeChanged(valve->type);
-    QUuid curve_uuid;
-    if (valve->type == HydraulicLinkValveType::GPV)
-        curve_uuid = valve->head_loss_curve_uuid;
-    else if (valve->type == HydraulicLinkValveType::PCV)
-        curve_uuid = valve->characteristic_curve_uuid;
-    populateSettingCurveCombo(valve->type, curve_uuid);
+    this->headloss_reference->refresh();
+    this->characteristic_reference->refresh();
 
     const int status_index =
         this->combo_status_initial->findData(static_cast<int>(valve->initial_status));
     this->combo_status_initial->setCurrentIndex(status_index >= 0 ? status_index : 0);
     refreshValveMeasurements();
-}
-
-void EntityInspectorValve::populateSettingCurveCombo(
-    HydraulicLinkValveType type, const QUuid &curve_uuid)
-{
-    this->combo_setting_curve->clear();
-    EntityInspectorText::addChoice(this->combo_setting_curve,
-        QT_TRANSLATE_NOOP("LiveUiText", "Select curve..."), QUuid());
-    this->combo_setting_curve->setItemData(0, QUuid(), uuid_role);
-
-    bool selected_curve_exists = curve_uuid.isNull();
-    if (type == HydraulicLinkValveType::GPV)
-    {
-        const QList<HydraulicCurveValveHeadloss> &curves =
-            this->hydraulic_data->networkHydraulicDistribution().curves_valve_headloss;
-        for (const HydraulicCurveValveHeadloss &curve : curves)
-        {
-            this->combo_setting_curve->addItem(entityName(curve.id, curve.uuid));
-            this->combo_setting_curve->setItemData(
-                this->combo_setting_curve->count() - 1, curve.uuid, uuid_role);
-            if (curve.uuid == curve_uuid)
-                selected_curve_exists = true;
-        }
-    }
-    else if (type == HydraulicLinkValveType::PCV)
-    {
-        const QList<HydraulicCurveValveCharacteristic> &curves =
-            this->hydraulic_data->networkHydraulicDistribution().curves_valve_characteristic;
-        for (const HydraulicCurveValveCharacteristic &curve : curves)
-        {
-            this->combo_setting_curve->addItem(entityName(curve.id, curve.uuid));
-            this->combo_setting_curve->setItemData(
-                this->combo_setting_curve->count() - 1, curve.uuid, uuid_role);
-            if (curve.uuid == curve_uuid)
-                selected_curve_exists = true;
-        }
-    }
-
-    if (!curve_uuid.isNull() && !selected_curve_exists)
-    {
-        EntityInspectorText::addFormattedChoice(this->combo_setting_curve,
-            QT_TRANSLATE_NOOP("LiveUiText", "[Missing Curve] %1"),
-            curve_uuid.toString(QUuid::WithoutBraces));
-        this->combo_setting_curve->setItemData(
-            this->combo_setting_curve->count() - 1, curve_uuid, uuid_role);
-    }
-
-    int selected_index = 0;
-    for (int index = 0; index < this->combo_setting_curve->count(); index++)
-    {
-        if (this->combo_setting_curve->itemData(index, uuid_role).toUuid() == curve_uuid)
-        {
-            selected_index = index;
-            break;
-        }
-    }
-    this->combo_setting_curve->setCurrentIndex(selected_index);
 }
 
 void EntityInspectorValve::onValveTypeChanged(HydraulicLinkValveType type)
@@ -361,10 +329,11 @@ void EntityInspectorValve::onValveTypeChanged(HydraulicLinkValveType type)
         this->spin_setting_position->cancelEdit();
     }
     this->displayed_setting_type_ = type;
-    this->label_setting->show();
-    this->stack_setting->show();
+    const bool expanded = this->group_configuration->isChecked();
+    this->label_setting->setVisible(expanded);
+    this->stack_setting->setVisible(expanded);
     this->label_setting_curve->hide();
-    this->combo_setting_curve->hide();
+    this->stack_setting_curve->hide();
 
     switch (type) {
     case HydraulicLinkValveType::PRV:
@@ -391,15 +360,17 @@ void EntityInspectorValve::onValveTypeChanged(HydraulicLinkValveType type)
         this->label_setting->hide();
         this->stack_setting->hide();
         EntityInspectorText::setCaption(this->label_setting_curve, QT_TRANSLATE_NOOP("LiveUiText", "Head Loss Curve"));
-        this->label_setting_curve->show();
-        this->combo_setting_curve->show();
+        this->stack_setting_curve->setCurrentWidget(this->headloss_reference);
+        this->label_setting_curve->setVisible(expanded);
+        this->stack_setting_curve->setVisible(expanded);
         break;
     case HydraulicLinkValveType::PCV:
         EntityInspectorText::setCaption(this->label_setting, QT_TRANSLATE_NOOP("LiveUiText", "Position Setting"));
         this->stack_setting->setCurrentWidget(this->spin_setting_position);
         EntityInspectorText::setCaption(this->label_setting_curve, QT_TRANSLATE_NOOP("LiveUiText", "Characteristic Curve"));
-        this->label_setting_curve->show();
-        this->combo_setting_curve->show();
+        this->stack_setting_curve->setCurrentWidget(this->characteristic_reference);
+        this->label_setting_curve->setVisible(expanded);
+        this->stack_setting_curve->setVisible(expanded);
         break;
     }
     refreshValveSettingTooltips();
@@ -433,13 +404,13 @@ void EntityInspectorValve::refreshValveSettingTooltips()
             "LiveUiText", "Throttle setting expressed as a dimensionless loss coefficient.")));
         break;
     case HydraulicLinkValveType::GPV:
-        this->combo_setting_curve->setToolTip(LiveUiText::translate(QT_TRANSLATE_NOOP(
+        this->headloss_reference->setToolTip(LiveUiText::translate(QT_TRANSLATE_NOOP(
             "LiveUiText", "Head-loss curve used by the general purpose valve.")));
         break;
     case HydraulicLinkValveType::PCV:
         this->spin_setting_position->setToolTip(LiveUiText::translate(QT_TRANSLATE_NOOP(
             "LiveUiText", "Valve opening position as a percentage or fraction.<br>PCV support requires EPANET 2.3 or newer.")));
-        this->combo_setting_curve->setToolTip(LiveUiText::translate(QT_TRANSLATE_NOOP(
+        this->characteristic_reference->setToolTip(LiveUiText::translate(QT_TRANSLATE_NOOP(
             "LiveUiText", "Optional valve-characteristic curve used by the positional control valve.")));
         break;
     }

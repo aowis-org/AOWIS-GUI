@@ -11,6 +11,8 @@
 #include <QVariant>
 #include <utility>
 
+namespace { constexpr int alternative_role = Qt::UserRole + 1; }
+
 HydraulicLibraryReferenceWidget::HydraulicLibraryReferenceWidget(
     HydraulicData *data, int collection, Binding binding, QWidget *parent)
     : QWidget(parent), data(data), collection(collection), binding(std::move(binding))
@@ -42,10 +44,19 @@ HydraulicLibraryReferenceWidget::HydraulicLibraryReferenceWidget(
         if (index < 0 || index >= this->selector->count() || !this->data->logicalEditCaptureEnabled() || !this->binding.assign || !this->binding.current)
             return;
         const QUuid uuid = this->selector->itemData(index).toUuid();
+        const QVariant alternative = this->selector->itemData(index, alternative_role);
         const std::optional<QUuid> current = this->binding.current();
+        const std::optional<int> current_alternative = this->binding.currentAlternative
+            ? this->binding.currentAlternative() : std::nullopt;
         const QPointer<HydraulicLibraryReferenceWidget> guard(this);
         const std::function<bool(const QUuid &)> assign = this->binding.assign;
-        if (current && current.value() != uuid)
+        const std::function<bool(int)> assign_alternative = this->binding.assignAlternative;
+        if (current && alternative.isValid() && assign_alternative)
+        {
+            if (!current_alternative || *current_alternative != alternative.toInt())
+                assign_alternative(alternative.toInt());
+        }
+        else if (current && !alternative.isValid() && (current_alternative || *current != uuid))
             assign(uuid);
         if (guard) guard->refresh();
     });
@@ -70,16 +81,27 @@ void HydraulicLibraryReferenceWidget::refresh()
 {
     const QSignalBlocker blocker(this->selector);
     const std::optional<QUuid> current = this->binding.current ? this->binding.current() : std::nullopt;
+    const std::optional<int> current_alternative = this->binding.currentAlternative
+        ? this->binding.currentAlternative() : std::nullopt;
     this->selector->clear();
+    if (this->binding.alternatives)
+        for (const Alternative &alternative : this->binding.alternatives())
+        {
+            this->selector->addItem(alternative.text);
+            this->selector->setItemData(this->selector->count() - 1, alternative.key, alternative_role);
+        }
+    const int unset_index = this->selector->count();
     this->selector->addItem(this->binding.unsetText ? this->binding.unsetText()
         : QCoreApplication::translate("LiveUiText", "[Not set]"), QUuid());
     for (const HydraulicLibraryEditor::Item &item : HydraulicLibraryEditor::items(
              this->data->networkHydraulicDistribution(), this->collection))
         this->selector->addItem(item.id.isEmpty() ? item.uuid.toString(QUuid::WithoutBraces) : item.id, item.uuid);
-    int index = current ? this->selector->findData(current.value()) : -1;
-    const bool resolved = index > 0;
+    int index = current ? (current->isNull() ? unset_index : this->selector->findData(*current)) : -1;
+    if (current_alternative)
+        index = this->selector->findData(*current_alternative, alternative_role);
+    const bool resolved = !current_alternative && index > unset_index;
     // Retain unresolved references explicitly; never present them as unset.
-    if (current && !current->isNull() && index < 0)
+    if (current && !current_alternative && !current->isNull() && index < 0)
     {
         this->selector->addItem(this->binding.missingText ? this->binding.missingText(*current)
             : current->toString(QUuid::WithoutBraces), *current);

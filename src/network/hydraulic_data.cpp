@@ -2918,12 +2918,11 @@ void HydraulicData::requestLibraryEntry(int collection, const QUuid &uuid)
     emit signalLibraryEntryRequested(collection, uuid);
 }
 
-template<typename Entry>
+template<typename Entry, typename Assign>
 QUuid HydraulicData::addLibraryAndAssign(
     Entry entity, const QUuid &asset_uuid,
     QList<Entry> NetworkHydraulicDistribution::*collection,
-    bool (HydraulicNetworkEditor::*assign)(const QUuid &, const QUuid &),
-    const QString &operation, bool is_node)
+    Assign assign, const QString &operation, InfrastructureEntity asset_type)
 {
     if (!this->logical_edit_capture_enabled || asset_uuid.isNull() ||
         this->network_hydraulic_distribution.uuid.isNull() ||
@@ -2946,7 +2945,7 @@ QUuid HydraulicData::addLibraryAndAssign(
     NetworkHydraulicDistribution candidate = this->network_hydraulic_distribution;
     (candidate.*collection).append(std::move(entity));
     HydraulicNetworkEditor candidate_editor(candidate);
-    if (!(candidate_editor.*assign)(asset_uuid, uuid))
+    if (!std::invoke(assign, candidate_editor, asset_uuid, uuid))
         return {};
     const aowis::model::HydraulicDependencyValidation checked =
         aowis::model::validateHydraulicDistributionNetworkWithDependencies(candidate);
@@ -2962,10 +2961,10 @@ QUuid HydraulicData::addLibraryAndAssign(
     this->network_hydraulic_distribution = std::move(candidate);
     markNetworkChanged(NetworkChange::Visual, asset_uuid);
     emit signalLogicalEditRecorded(event.value());
-    if (is_node)
-        emit signalNodeChanged(InfrastructureEntity::Tank, asset_uuid);
+    if (asset_type == InfrastructureEntity::Tank)
+        emit signalNodeChanged(asset_type, asset_uuid);
     else
-        emit signalLinkChanged(InfrastructureEntity::Pipe, asset_uuid);
+        emit signalLinkChanged(asset_type, asset_uuid);
     return uuid;
 }
 
@@ -2973,14 +2972,64 @@ QUuid HydraulicData::addPipeMaterialAndAssign(HydraulicPipeMaterial entity, cons
 {
     return addLibraryAndAssign(std::move(entity), pipe_uuid,
         &NetworkHydraulicDistribution::pipe_materials, &HydraulicNetworkEditor::setPipeMaterialUuid,
-        QStringLiteral("hydraulic.library.pipe_materials.create_and_assign"), false);
+        QStringLiteral("hydraulic.library.pipe_materials.create_and_assign"), InfrastructureEntity::Pipe);
 }
 
 QUuid HydraulicData::addCurveTankVolumeAndAssign(HydraulicCurveTankVolume entity, const QUuid &tank_uuid)
 {
     return addLibraryAndAssign(std::move(entity), tank_uuid,
         &NetworkHydraulicDistribution::curves_tank_volume, &HydraulicNetworkEditor::setTankVolumeCurveUuid,
-        QStringLiteral("hydraulic.library.curves_tank_volume.create_and_assign"), true);
+        QStringLiteral("hydraulic.library.curves_tank_volume.create_and_assign"), InfrastructureEntity::Tank);
+}
+
+QUuid HydraulicData::addCurvePumpHeadAndAssign(HydraulicCurvePumpHead entity, const QUuid &pump_uuid)
+{
+    return addLibraryAndAssign(std::move(entity), pump_uuid,
+        &NetworkHydraulicDistribution::curves_pump_head, &HydraulicNetworkEditor::setPumpHeadCurveUuid,
+        QStringLiteral("hydraulic.library.curves_pump_head.create_and_assign"), InfrastructureEntity::Pump);
+}
+
+QUuid HydraulicData::addCurvePumpEfficiencyAndAssign(HydraulicCurvePumpEfficiency entity, const QUuid &pump_uuid)
+{
+    return addLibraryAndAssign(std::move(entity), pump_uuid,
+        &NetworkHydraulicDistribution::curves_pump_efficiency, [](HydraulicNetworkEditor &editor, const QUuid &target, const QUuid &uuid) {
+            return editor.setPumpEfficiencyInput(target, HydraulicLinkPumpEfficiencyInputType::Curve, uuid);
+        },
+        QStringLiteral("hydraulic.library.curves_pump_efficiency.create_and_assign"), InfrastructureEntity::Pump);
+}
+
+QUuid HydraulicData::addPumpSpeedPatternAndAssign(HydraulicPatternTime entity, const QUuid &pump_uuid)
+{
+    return addLibraryAndAssign(std::move(entity), pump_uuid,
+        &NetworkHydraulicDistribution::patterns_time, &HydraulicNetworkEditor::setPumpSpeedPatternUuid,
+        QStringLiteral("hydraulic.library.patterns_time.pump_speed.create_and_assign"), InfrastructureEntity::Pump);
+}
+
+QUuid HydraulicData::addPumpPricePatternAndAssign(HydraulicPatternTime entity, const QUuid &pump_uuid)
+{
+    return addLibraryAndAssign(std::move(entity), pump_uuid,
+        &NetworkHydraulicDistribution::patterns_time, [](HydraulicNetworkEditor &editor, const QUuid &target, const QUuid &uuid) {
+            return editor.setPumpEnergyPriceInput(target, HydraulicLinkPumpEnergyPriceInputType::Pattern, uuid);
+        },
+        QStringLiteral("hydraulic.library.patterns_time.pump_price.create_and_assign"), InfrastructureEntity::Pump);
+}
+
+QUuid HydraulicData::addCurveValveHeadlossAndAssign(HydraulicCurveValveHeadloss entity, const QUuid &valve_uuid)
+{
+    const std::optional<HydraulicLinkValve> asset = valve(valve_uuid);
+    if (!asset || asset->type != HydraulicLinkValveType::GPV) return {};
+    return addLibraryAndAssign(std::move(entity), valve_uuid,
+        &NetworkHydraulicDistribution::curves_valve_headloss, &HydraulicNetworkEditor::setValveHeadLossCurveUuid,
+        QStringLiteral("hydraulic.library.curves_valve_headloss.create_and_assign"), InfrastructureEntity::Valve);
+}
+
+QUuid HydraulicData::addCurveValveCharacteristicAndAssign(HydraulicCurveValveCharacteristic entity, const QUuid &valve_uuid)
+{
+    const std::optional<HydraulicLinkValve> asset = valve(valve_uuid);
+    if (!asset || asset->type != HydraulicLinkValveType::PCV) return {};
+    return addLibraryAndAssign(std::move(entity), valve_uuid,
+        &NetworkHydraulicDistribution::curves_valve_characteristic, &HydraulicNetworkEditor::setValveCharacteristicCurveUuid,
+        QStringLiteral("hydraulic.library.curves_valve_characteristic.create_and_assign"), InfrastructureEntity::Valve);
 }
 
 // Complete HC-02 library CRUD: every operation has exactly one canonical
@@ -4410,6 +4459,14 @@ bool HydraulicData::setPumpDefinitionType(
     EditScope edit_scope(*this, QStringLiteral("hydraulic.setPumpDefinitionType"), uuid);
     return emitLinkChangedIfSuccessful(
         uuid, this->network_editor.setPumpDefinitionType(uuid, definition_type));
+}
+
+bool HydraulicData::setPumpHeadCurveUuid(const QUuid &uuid, const QUuid &head_curve_uuid)
+{
+    if (!hydraulicReferenceExists(this->network_hydraulic_distribution.curves_pump_head, head_curve_uuid))
+        return false;
+    EditScope edit_scope(*this, QStringLiteral("hydraulic.setPumpHeadCurveUuid"), uuid);
+    return emitLinkChangedIfSuccessful(uuid, this->network_editor.setPumpHeadCurveUuid(uuid, head_curve_uuid));
 }
 
 bool HydraulicData::setPumpConstantPowerKw(const QUuid &uuid, double constant_power_kw)

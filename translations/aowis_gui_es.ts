@@ -4991,6 +4991,14 @@ Esta acción no se puede deshacer.</translation>
       <source>Committing · Editing paused</source>
       <translation>Confirmando · Edición en pausa</translation>
     </message>
+    <message>
+      <source>Head Curve</source>
+      <translation>Curva de carga</translation>
+    </message>
+    <message>
+      <source>Multi-Point Curve</source>
+      <translation>Curva multipunto</translation>
+    </message>
   </context>
   <context>
     <name>HistoryDock</name>

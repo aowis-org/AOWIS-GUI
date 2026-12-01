@@ -339,6 +339,12 @@ public:
     // These require a writable draft; a rejected assignment creates nothing.
     QUuid addPipeMaterialAndAssign(HydraulicPipeMaterial entity, const QUuid &pipe_uuid);
     QUuid addCurveTankVolumeAndAssign(HydraulicCurveTankVolume entity, const QUuid &tank_uuid);
+    QUuid addCurvePumpHeadAndAssign(HydraulicCurvePumpHead entity, const QUuid &pump_uuid);
+    QUuid addCurvePumpEfficiencyAndAssign(HydraulicCurvePumpEfficiency entity, const QUuid &pump_uuid);
+    QUuid addPumpSpeedPatternAndAssign(HydraulicPatternTime entity, const QUuid &pump_uuid);
+    QUuid addPumpPricePatternAndAssign(HydraulicPatternTime entity, const QUuid &pump_uuid);
+    QUuid addCurveValveHeadlossAndAssign(HydraulicCurveValveHeadloss entity, const QUuid &valve_uuid);
+    QUuid addCurveValveCharacteristicAndAssign(HydraulicCurveValveCharacteristic entity, const QUuid &valve_uuid);
     void requestLibraryEntry(int collection, const QUuid &uuid);
     QUuid addPatternTime(HydraulicPatternTime entity);
     bool updatePatternTime(const HydraulicPatternTime &entity);
@@ -496,6 +502,7 @@ public:
 
     bool setPumpDefinitionType(const QUuid &uuid,
                                HydraulicLinkPumpDefinitionType definition_type);
+    bool setPumpHeadCurveUuid(const QUuid &uuid, const QUuid &head_curve_uuid);
     bool setPumpConstantPowerKw(const QUuid &uuid, double constant_power_kw);
     bool setPumpInitialSpeed(const QUuid &uuid, double initial_speed_ratio);
     bool setPumpInitialStatus(const QUuid &uuid,
@@ -546,11 +553,10 @@ public:
     bool deleteValve(const QUuid &uuid);
 
 private:
-    template<typename Entry>
+    template<typename Entry, typename Assign>
     QUuid addLibraryAndAssign(Entry entity, const QUuid &asset_uuid,
                               QList<Entry> NetworkHydraulicDistribution::*collection,
-                              bool (HydraulicNetworkEditor::*assign)(const QUuid &, const QUuid &),
-                              const QString &operation, bool is_node);
+                              Assign assign, const QString &operation, InfrastructureEntity asset_type);
     class EditScope;
 
     enum class NetworkChange

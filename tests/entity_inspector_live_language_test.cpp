@@ -4,6 +4,8 @@
 #include "config/gui_language.h"
 #include "entity_inspector/entity_inspector_tank.h"
 #include "entity_inspector/entity_inspector_pipe.h"
+#include "entity_inspector/entity_inspector_pump.h"
+#include "entity_inspector/entity_inspector_valve.h"
 #include "entity_inspector/entity_inspector_dock.h"
 #include "network/hydraulic_data.h"
 #include "widgets/group_box_collapsible.h"
@@ -552,6 +554,131 @@ bool runContextualLibraryAcceptance(QApplication &app)
     qInfo() << "PASS: real pipe and tank inspectors use shared library editing and derived refresh";
     return true;
 }
+
+bool runPumpValveLibraryAcceptance(QApplication &app)
+{
+    const QString check = QStringLiteral("contextual pump and valve libraries");
+    HydraulicData data;
+    NetworkHydraulicDistribution network;
+    network.uuid = createUuidV7();
+    network.id = QStringLiteral("Pump and valve library fixture");
+    data.replaceNetworkHydraulicDistribution(network, {});
+    CoordinateWGS84 first;
+    first.latitude_deg = 50.0;
+    first.longitude_deg = 8.0;
+    CoordinateWGS84 second = first;
+    second.longitude_deg = 8.1;
+    CoordinateWGS84 third = first;
+    third.longitude_deg = 8.2;
+    const QUuid a = data.addJunction(first);
+    const QUuid b = data.addJunction(second);
+    const QUuid c = data.addJunction(third);
+    const QUuid pump = data.addPump(a, b, first);
+    const QUuid valve = data.addValve(b, c, second);
+    if (!expect(!pump.isNull() && !valve.isNull() &&
+                data.setPumpDefinitionType(pump, HydraulicLinkPumpDefinitionType::Library),
+                check, "invalid fixture")) return false;
+    EntityInspectorPump pump_inspector(&data, data.pump(pump).value());
+    EntityInspectorValve valve_inspector(&data, data.valve(valve).value());
+    pump_inspector.show();
+    valve_inspector.show();
+    pump_inspector.setCurrentTabIndex(1);
+    valve_inspector.setCurrentTabIndex(1);
+    app.processEvents();
+    QComboBox *head = pump_inspector.findChild<QComboBox *>(QStringLiteral("entityInspectorPumpHeadCurve"));
+    QComboBox *speed = pump_inspector.findChild<QComboBox *>(QStringLiteral("entityInspectorPumpSpeedPattern"));
+    QComboBox *efficiency = pump_inspector.findChild<QComboBox *>(QStringLiteral("entityInspectorPumpEfficiencyCurve"));
+    QComboBox *price = pump_inspector.findChild<QComboBox *>(QStringLiteral("entityInspectorPumpPricePattern"));
+    QComboBox *headloss = valve_inspector.findChild<QComboBox *>(QStringLiteral("entityInspectorValveHeadlossCurve"));
+    QComboBox *characteristic = valve_inspector.findChild<QComboBox *>(QStringLiteral("entityInspectorValveCharacteristicCurve"));
+    const std::array<QComboBox *, 6> selectors = {head, speed, efficiency, price, headloss, characteristic};
+    for (QComboBox *selector : selectors)
+        if (!expect(selector && !selector->isEnabled() && libraryAction(selector, QStringLiteral("+ Add")) &&
+                    !libraryAction(selector, QStringLiteral("+ Add"))->isEnabled(),
+                    check, "contextual reference missing or writable in read-only session")) return false;
+    data.setLogicalEditCaptureEnabled(true);
+    QList<QByteArray> events;
+    QObject::connect(&data, &HydraulicData::signalLogicalEditRecorded, &data,
+                     [&events](const QByteArray &event) { events.append(event); });
+    InfrastructureEntity changed_type = InfrastructureEntity::Pipe;
+    QUuid changed_uuid;
+    QObject::connect(&data, &HydraulicData::signalLinkChanged, &data,
+                     [&changed_type, &changed_uuid](InfrastructureEntity type, const QUuid &uuid)
+                     { changed_type = type; changed_uuid = uuid; });
+    const std::array<QString, 6> names = {QStringLiteral("Pump head"), QStringLiteral("Pump speed"),
+        QStringLiteral("Pump efficiency"), QStringLiteral("Pump price"), QStringLiteral("Valve loss"),
+        QStringLiteral("Valve characteristic")};
+    const std::array<QString, 6> values = {QStringLiteral("5, 40\n10, 30"), QStringLiteral("1.0\n0.8"),
+        QStringLiteral("5, 75"), QStringLiteral("1.2"), QStringLiteral("5, 0.4"), QStringLiteral("50, 70")};
+    const std::array<int, 6> collections = {3, 1, 4, 1, 5, 6};
+    int requested_collection = -1;
+    QUuid requested_uuid;
+    QObject::connect(&data, &HydraulicData::signalLibraryEntryRequested, &data,
+                     [&requested_collection, &requested_uuid](int collection, const QUuid &uuid)
+                     { requested_collection = collection; requested_uuid = uuid; });
+    for (int index = 0; index < static_cast<int>(selectors.size()); ++index)
+    {
+        if (index == 4 && !data.setValveType(valve, HydraulicLinkValveType::GPV)) return false;
+        if (index == 5 && !data.setValveType(valve, HydraulicLinkValveType::PCV)) return false;
+        app.processEvents();
+        QComboBox *selector = selectors[index];
+        const int before = events.size();
+        if (!expect(createInspectorLibraryEntry(libraryAction(selector, QStringLiteral("+ Add")), names[index], values[index]) &&
+                    events.size() == before + 1, check, "contextual create must emit one transaction")) return false;
+        QString error;
+        const std::optional<aowis::model::ModelEditTransaction> transaction =
+            aowis::model::ModelEditTransactionCodec::decode(events.last(), &error);
+        if (!expect(transaction && transaction->edits.size() == 2 && error.isEmpty(),
+                    check, "library creation and assignment were not captured together")) return false;
+        const HydraulicLinkPump live_pump = data.pump(pump).value();
+        const HydraulicLinkValve live_valve = data.valve(valve).value();
+        const std::array<QUuid, 6> references = {live_pump.head_curve_uuid, live_pump.speed_pattern_uuid,
+            live_pump.efficiency_curve_uuid, live_pump.price_pattern_uuid, live_valve.head_loss_curve_uuid,
+            live_valve.characteristic_curve_uuid};
+        const QUuid uuid = references[index];
+        if (!expect(!uuid.isNull() && selector->currentData().toUuid() == uuid &&
+                    changed_type == (index < 4 ? InfrastructureEntity::Pump : InfrastructureEntity::Valve) &&
+                    changed_uuid == (index < 4 ? pump : valve), check, "reference or asset notification is wrong")) return false;
+        libraryAction(selector, QStringLiteral("Libraries"))->click();
+        if (!expect(requested_collection == collections[index] && requested_uuid == uuid && events.size() == before + 1,
+                    check, "library navigation did not preserve collection and UUID")) return false;
+    }
+    if (!expect(data.pump(pump)->definition_type == HydraulicLinkPumpDefinitionType::Library &&
+                data.pump(pump)->efficiency_input_type == HydraulicLinkPumpEfficiencyInputType::Curve &&
+                data.pump(pump)->energy_price_input_type == HydraulicLinkPumpEnergyPriceInputType::Pattern,
+                check, "create-and-assign lost the active pump mode")) return false;
+    const QUuid efficiency_uuid = data.pump(pump)->efficiency_curve_uuid;
+    const int before_mode = events.size();
+    const int global = efficiency->findText(QStringLiteral("Global"));
+    if (!expect(global >= 0, check, "Global mode missing")) return false;
+    efficiency->setCurrentIndex(global);
+    if (!expect(events.size() == before_mode, check, "programmatic selection wrote model")) return false;
+    efficiency->activated(global);
+    if (!expect(data.pump(pump)->efficiency_input_type == HydraulicLinkPumpEfficiencyInputType::Global &&
+                data.pump(pump)->efficiency_curve_uuid.isNull() && events.size() == before_mode + 1,
+                check, "Global mode did not clear the active curve")) return false;
+    const int curve_index = efficiency->findData(efficiency_uuid);
+    if (!expect(curve_index >= 0, check, "existing curve missing")) return false;
+    efficiency->activated(curve_index);
+    if (!expect(data.pump(pump)->efficiency_input_type == HydraulicLinkPumpEfficiencyInputType::Curve &&
+                data.pump(pump)->efficiency_curve_uuid == efficiency_uuid && events.size() == before_mode + 2,
+                check, "switching back did not restore curve input")) return false;
+    HydraulicCurvePumpEfficiency renamed = data.networkHydraulicDistribution().curves_pump_efficiency.first();
+    renamed.id = QStringLiteral("Renamed efficiency");
+    if (!expect(data.updateCurvePumpEfficiency(renamed), check, "shared edit failed")) return false;
+    app.processEvents();
+    if (!expect(efficiency->currentText() == renamed.id, check, "shared rename not reflected in inspector")) return false;
+    const int before_wrong_type = events.size();
+    if (!expect(data.addCurveValveHeadlossAndAssign(data.networkHydraulicDistribution().curves_valve_headloss.first(), valve).isNull() &&
+                events.size() == before_wrong_type && !headloss->isEnabled() && characteristic->isEnabled(),
+                check, "inactive GPV field can mutate PCV")) return false;
+    data.setLogicalEditCaptureEnabled(false);
+    for (QComboBox *selector : selectors)
+        if (!expect(!selector->isEnabled() && !libraryAction(selector, QStringLiteral("+ Add"))->isEnabled(),
+                    check, "read-only transition failed")) return false;
+    qInfo() << "PASS: real pump and valve inspectors use all six shared library references";
+    return true;
+}
 }
 
 int runEntityInspectorLanguageAcceptance(QApplication &app)
@@ -721,5 +848,6 @@ int runEntityInspectorLanguageAcceptance(QApplication &app)
     language.select(QStringLiteral("en"));
     qInfo() << "PASS: real EntityInspectorTank survives 9 live language switches without edits";
     if (!runContextualLibraryAcceptance(app)) return 13;
+    if (!runPumpValveLibraryAcceptance(app)) return 14;
     return runAnnotationInspectorAcceptance(app);
 }

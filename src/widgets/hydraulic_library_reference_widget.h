@@ -14,11 +14,17 @@ class QPushButton;
 class HydraulicLibraryReferenceWidget final : public QWidget
 {
 public:
+    // Optional non-library choices (e.g. global or constant pump inputs)
+    // use a separate mode key, never a fabricated UUID.
+    struct Alternative { int key; QString text; };
     struct Binding
     {
         std::function<std::optional<QUuid>()> current;
         std::function<bool(const QUuid &)> assign;
         HydraulicLibraryEditor::Create createAndAssign;
+        std::function<QList<Alternative>()> alternatives;
+        std::function<std::optional<int>()> currentAlternative;
+        std::function<bool(int)> assignAlternative;
         QString selectorObjectName;
         std::function<QString()> unsetText;
         std::function<QString(const QUuid &)> missingText;

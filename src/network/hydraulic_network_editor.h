@@ -191,6 +191,7 @@ public:
 
     bool setPumpDefinitionType(const QUuid &uuid,
                                HydraulicLinkPumpDefinitionType definition_type);
+    bool setPumpHeadCurveUuid(const QUuid &uuid, const QUuid &head_curve_uuid);
     bool setPumpConstantPowerKw(const QUuid &uuid, double constant_power_kw);
     bool setPumpInitialSpeed(const QUuid &uuid, double initial_speed_ratio);
     bool setPumpInitialStatus(const QUuid &uuid,

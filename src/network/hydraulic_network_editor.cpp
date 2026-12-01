@@ -1491,6 +1491,15 @@ bool HydraulicNetworkEditor::setPumpDefinitionType(
     return true;
 }
 
+bool HydraulicNetworkEditor::setPumpHeadCurveUuid(const QUuid &uuid, const QUuid &head_curve_uuid)
+{
+    HydraulicLinkPump *pump = entityByUuid(this->network.links_pumps, uuid);
+    if (!pump || pump->definition_type == HydraulicLinkPumpDefinitionType::ConstantPower)
+        return false;
+    pump->head_curve_uuid = head_curve_uuid;
+    return true;
+}
+
 bool HydraulicNetworkEditor::setPumpConstantPowerKw(const QUuid &uuid, double constant_power_kw)
 {
     HydraulicLinkPump *pump = entityByUuid(this->network.links_pumps, uuid);

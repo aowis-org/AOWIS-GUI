@@ -27,6 +27,7 @@
 #include "common/_sizes.h"
 #include "map/core/map_models.h"
 
+class HydraulicLibraryReferenceWidget;
 class UnitNumericSpinBox;
 
 class EntityInspectorValve : public EntityInspectorWidget
@@ -40,7 +41,6 @@ private:
     void bindValve();
     void refreshValve();
     void refreshValveMeasurements();
-    void populateSettingCurveCombo(HydraulicLinkValveType type, const QUuid &curve_uuid);
     void onValveTypeChanged(HydraulicLinkValveType type);
     void refreshValveSettingTooltips();
 
@@ -56,7 +56,10 @@ private:
     UnitNumericSpinBox *spin_setting_position = nullptr;
     std::optional<HydraulicLinkValveType> displayed_setting_type_;
     QLabel *label_setting_curve = nullptr;
-    QComboBox *combo_setting_curve = nullptr;
+    GroupBoxCollapsible *group_configuration = nullptr;
+    QStackedWidget *stack_setting_curve = nullptr;
+    HydraulicLibraryReferenceWidget *headloss_reference = nullptr;
+    HydraulicLibraryReferenceWidget *characteristic_reference = nullptr;
     
     QComboBox *combo_status_initial = nullptr;
     QDoubleSpinBox *spin_diameter = nullptr;
