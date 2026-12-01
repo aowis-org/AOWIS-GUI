@@ -28,6 +28,8 @@ public:
     bool isInherited(const QString &id) const;
     QStringList upstreams(const QString &id) const;
 
+    static constexpr const char *DefaultProviderId = "c84ccc10-ff57-54d7-babf-e2e68a4dc7d2"; // Google Satellite
+
     bool isProviderEnabled(const QString &id) const override;
     QString firstEnabledProviderId() const override;
     QString sourceForZoom(const QString &id, int zoom) const override;

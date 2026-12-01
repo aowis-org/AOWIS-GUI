@@ -84,7 +84,7 @@ MainWindow::MainWindow(QWidget *parent)
     map_editor( new MapEditorContainer(this->map_model_monitor, this->map_tile_repository,
                                        this->map_terrain_repository, this->hydraulic_data,
                                        this->gps, this->dock_entity_inspector, this->map_monitor, this) ),
-    energy( new EnergyWidget(this) ),
+    energy(nullptr),
     hydraulic_libraries( new HydraulicLibrariesWidget(this->hydraulic_data, this) ),
     hydraulic_controls( new HydraulicControlsWidget(this->hydraulic_data, this) ),
     reservoirs( new ReservoirsWidget(this->hydraulic_data, this) ),
@@ -555,9 +555,9 @@ MainWindow::MainWindow(QWidget *parent)
     this->main_navigation->addPage(this->projects_workspace,
                                   QIcon(":/icon/projects.png"),
                                   QT_TRANSLATE_NOOP("MainNavigationWidget", "Servers and projects"));
-    this->main_navigation->addPage(new QWidget(this->main_navigation),
-                                  QIcon(":/icon/dashboard_global.png"),
-                                  QT_TRANSLATE_NOOP("MainNavigationWidget", "Dashboard"));
+    //this->main_navigation->addPage(new QWidget(this->main_navigation),
+    //                              QIcon(":/icon/dashboard_global.png"),
+    //                              QT_TRANSLATE_NOOP("MainNavigationWidget", "Dashboard"));
 
     //this->main_navigation->addPage(new QWidget(this->main_navigation),
     //                              QIcon(":/icon/site_switcher.png"),
@@ -570,9 +570,10 @@ MainWindow::MainWindow(QWidget *parent)
     this->map_workspace_page_index = this->main_navigation->addPage(this->map_workspace,
                                   QIcon(":/icon/map.png"),
                                   QT_TRANSLATE_NOOP("MainNavigationWidget", "Maps"));
-    this->main_navigation->addPage(this->energy,
-                                  QIcon(":/icon/energy.png"),
-                                  QT_TRANSLATE_NOOP("MainNavigationWidget", "Energy"));
+    //this->energy = new EnergyWidget(this->main_navigation);
+    //this->main_navigation->addPage(this->energy,
+    //                              QIcon(":/icon/energy.png"),
+    //                              QT_TRANSLATE_NOOP("MainNavigationWidget", "Energy"));
     this->main_navigation->addPage(this->hydraulic_libraries,
                                   QIcon(":/icon/hydraulic_library.png"),
                                   QT_TRANSLATE_NOOP("MainNavigationWidget", "Hydraulic Libraries"));
@@ -874,6 +875,24 @@ MainWindow::MainWindow(QWidget *parent)
     // live so a changed value applies to the next drag.
     connect(&guiAvailableMapProviderDirectory(), &GuiAvailableMapProviderDirectory::catalogChanged,
             this->map_model_monitor, &MapModel::providerCatalogChanged);
+    // Prefer Google Satellite at startup even if Render starts on a legacy
+    // preset or the remote catalog arrives asynchronously. Never override an
+    // explicit selection made in either toolbar while waiting for the catalog.
+    const std::function<void()> select_default_provider = [this]()
+    {
+        if (!this->initial_map_provider_pending) return;
+        const QString preferred = QString::fromLatin1(GuiAvailableMapProviderDirectory::DefaultProviderId);
+        if (!guiAvailableMapProviderDirectory().isProviderEnabled(preferred)) return;
+        this->initial_map_provider_pending = false;
+        this->map_model_monitor->setProviderId(preferred);
+    };
+    connect(this->map_editor->mapNavigationWidget(), &MapNavigationWidget::providerSelectionRequested,
+            this, [this]() { this->initial_map_provider_pending = false; });
+    connect(this->map_monitor->mapNavigationWidget(), &MapNavigationWidget::providerSelectionRequested,
+            this, [this]() { this->initial_map_provider_pending = false; });
+    connect(&guiAvailableMapProviderDirectory(), &GuiAvailableMapProviderDirectory::catalogChanged,
+            this, select_default_provider);
+    select_default_provider();
     // Provider URLs may change under stable ids: cached tiles of a changed
     // provider are dropped (the repository is Render's, without the catalog).
     connect(&guiAvailableMapProviderDirectory(), &GuiAvailableMapProviderDirectory::catalogChanged,

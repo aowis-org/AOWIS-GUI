@@ -174,6 +174,7 @@ private:
     MapTileRepository *map_tile_repository;
     MapTerrainRepository *map_terrain_repository;
     MapModel *map_model_monitor;
+    bool initial_map_provider_pending = true;
     MapWidget *map_mon = nullptr;
 
     MainNavigationWidget *main_navigation = nullptr;

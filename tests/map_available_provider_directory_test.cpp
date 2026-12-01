@@ -113,8 +113,11 @@ int main(int argc, char **argv)
                  directory.sourceForZoom(InheritedId, 7).isEmpty() &&
                  directory.maximumSourceZoom(InheritedId) == 14,
                  "inherited imagery source addresses and zoom range")) return 1;
-    if (!require(directory.firstEnabledProviderId() == local.firstEnabledProviderId(),
-                 "local provider stays preferred")) return 1;
+    const QString google = QStringLiteral("c84ccc10-ff57-54d7-babf-e2e68a4dc7d2");
+    const QString expected_default = directory.isProviderEnabled(google)
+        ? google : local.firstEnabledProviderId();
+    if (!require(directory.firstEnabledProviderId() == expected_default,
+                 "Google Satellite preferred when enabled; otherwise local provider stays preferred")) return 1;
 
     MapModel model(&directory);
     QObject::connect(&directory, &GuiAvailableMapProviderDirectory::catalogChanged,

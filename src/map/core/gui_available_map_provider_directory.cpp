@@ -92,6 +92,8 @@ bool GuiAvailableMapProviderDirectory::isProviderEnabled(const QString &id) cons
 
 QString GuiAvailableMapProviderDirectory::firstEnabledProviderId() const
 {
+    const QString preferred = QString::fromLatin1(DefaultProviderId);
+    if (isProviderEnabled(preferred)) return preferred;
     for (const MapProviderEntry &entry : this->entries)
         if (entry.enabled) return entry.id;
     return {};

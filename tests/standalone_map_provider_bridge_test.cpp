@@ -174,6 +174,23 @@ int main(int argc, char **argv)
                     QStringList({QStringLiteral("primary"), QStringLiteral("backup")}),
                 "typed local and inherited catalogs are available")) return 1;
     QString error;
+    const QString google = QStringLiteral("c84ccc10-ff57-54d7-babf-e2e68a4dc7d2");
+    const QVector<Aowis::Map::MapProvider> original_providers = bridge.providers();
+    QVector<Aowis::Map::MapProvider> reordered = original_providers;
+    if (!expect(reordered.size() > 1 && reordered.first().id == google,
+                "Google Satellite is present in the default MAP catalog")) return 1;
+    reordered.move(0, reordered.size() - 1);
+    if (!expect(bridge.saveProviders(reordered, &error) &&
+                local.providers().first().id != google &&
+                directory.firstEnabledProviderId() == google,
+                "GUI prefers Google Satellite regardless of saved catalog order")) return 1;
+    reordered.last().enabled = false;
+    if (!expect(bridge.saveProviders(reordered, &error) &&
+                !directory.isProviderEnabled(google) &&
+                directory.firstEnabledProviderId() == local.firstEnabledProviderId(),
+                "disabled Google Satellite does not override the enabled fallback")) return 1;
+    if (!expect(bridge.saveProviders(original_providers, &error),
+                "restore default catalog after selection tests")) return 1;
     const QString first_id = local.providers().first().id;
     if (!expect(!bridge.setInheritedEnabled(first_id, false, &error) && !error.isEmpty(),
                 "local provider cannot be changed as inherited")) return 1;

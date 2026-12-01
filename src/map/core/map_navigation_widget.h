@@ -88,6 +88,7 @@ private:
     QWidget *createLabelControls();
     
 signals:
+    void providerSelectionRequested();
     void signalSlideOpacityChanged(int opacity);
     void signalIconSizeChanged(int size_percent);
     void signalMonitorIconSizeUnitChanged(NetworkSymbologySizeUnit unit);

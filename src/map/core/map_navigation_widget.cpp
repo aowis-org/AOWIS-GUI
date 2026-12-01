@@ -35,7 +35,7 @@ constexpr GuiShortcutId ProviderShortcutIds[] = {
 // Shortcut slot and dropdown order use provider UUIDs, not Render's legacy
 // four-element MapProvider enum. Custom provider identities stay unaffected.
 constexpr const char *ProviderShortcutUuids[] = {
-    "c84ccc10-ff57-54d7-babf-e2e68a4dc7d2",
+    GuiAvailableMapProviderDirectory::DefaultProviderId,
     "0381bc44-67e9-5af9-aeb0-023ccba36658",
     "178a60e6-178a-507b-af86-f45427150986",
     "49bda1b9-15aa-55e6-8933-2172c785e775",
@@ -190,9 +190,10 @@ MapNavigationWidget::MapNavigationWidget(MapWidget *map, CanvasMode mode, QWidge
         menu->popup(this->combo_provider->mapToGlobal(position));
     });
     this->grid->addWidget(this->combo_provider, 0, 0, 1, 3);
-    connect(this->combo_provider, &QComboBox::currentIndexChanged, this, [this](int index)
+    connect(this->combo_provider, &QComboBox::activated, this, [this](int index)
     {
         if (index < 0) return;
+        emit providerSelectionRequested();
         this->map->model()->setProviderId(this->combo_provider->itemData(index).toString());
     });
     connect(&guiAvailableMapProviderDirectory(), &GuiAvailableMapProviderDirectory::catalogChanged,
@@ -479,6 +480,7 @@ void MapNavigationWidget::syncIconSizeSliderForViewMode(MapViewMode view_mode)
 
 void MapNavigationWidget::activateMapProvider(const QString &provider_id)
 {
+    emit providerSelectionRequested();
     this->map->model()->setProviderId(provider_id);
 
     QWidget *focus_target = this->keyboard_focus_target;
