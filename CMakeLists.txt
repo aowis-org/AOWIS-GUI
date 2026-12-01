@@ -465,6 +465,8 @@ qt_add_executable(aowis-server-gui
     src/tabs/map_workspace_mode.h
     src/tabs/map_mode_tool_panel.cpp
     src/tabs/map_mode_tool_panel.h
+    src/tabs/tab_hydraulic_libraries_controls_widget.cpp
+    src/tabs/tab_hydraulic_libraries_controls_widget.h
     src/tabs/tab_hydraulic_libraries_widget.cpp
     src/tabs/tab_hydraulic_libraries_widget.h
     src/tabs/tab_hydraulic_controls_widget.cpp
@@ -2007,6 +2009,10 @@ if(BUILD_TESTING AND NOT EMSCRIPTEN)
 
     add_executable(aowis-hydraulic-libraries-widget-tests
         tests/hydraulic_libraries_widget_test.cpp
+        src/tabs/tab_hydraulic_libraries_controls_widget.cpp
+        src/tabs/tab_hydraulic_libraries_controls_widget.h
+        src/tabs/tab_hydraulic_controls_widget.cpp
+        src/tabs/tab_hydraulic_controls_widget.h
         src/tabs/tab_hydraulic_libraries_widget.cpp
         src/tabs/tab_hydraulic_libraries_widget.h
         src/network/hydraulic_data.cpp

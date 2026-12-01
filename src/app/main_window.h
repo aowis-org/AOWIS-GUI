@@ -44,8 +44,7 @@
 #include "tabs/tab_map_editor_container.h"
 
 #include "tabs/tab_energy_widget.h"
-#include "tabs/tab_hydraulic_libraries_widget.h"
-#include "tabs/tab_hydraulic_controls_widget.h"
+#include "tabs/tab_hydraulic_libraries_controls_widget.h"
 #include "tabs/tab_reservoirs_widget.h"
 #include "tabs/tab_tanks_widget.h"
 #include "tabs/tab_pumps_widget.h"
@@ -193,8 +192,7 @@ private:
     MapMonitorContainer *map_monitor;
     MapEditorContainer *map_editor;
     EnergyWidget *energy;
-    HydraulicLibrariesWidget *hydraulic_libraries;
-    HydraulicControlsWidget *hydraulic_controls;
+    HydraulicLibrariesControlsWidget *hydraulic_libraries_controls;
     ReservoirsWidget *reservoirs;
     TanksWidget *tanks;
     PumpsWidget *pumps;

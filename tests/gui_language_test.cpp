@@ -390,6 +390,12 @@ int main(int argc, char **argv)
         // Real .qm catalogue coverage complements the synthetic translator
         // test in aowis-hydraulic-libraries-widget. A fresh or already open
         // library page must have localized collection names in all languages.
+        const char *const combined_workspace_names[] = {"Libraries & Controls", "Bibliothèques et commandes",
+            "المكتبات والتحكم", "Bibliotheken & Steuerungen", "Bibliotecas y controles"};
+        if (!matches(code, "combined libraries and controls workspace",
+                     QCoreApplication::translate("MainNavigationWidget", "Libraries & Controls"),
+                     QString::fromUtf8(combined_workspace_names[index])))
+            return 12;
         const char *const collection_names[] = {"Pipe materials", "Matériaux des conduites",
             "مواد الأنابيب", "Rohrmaterialien", "Materiales de tuberías"};
         const char *const library_dialog_titles[] = {"Add hydraulic library item",

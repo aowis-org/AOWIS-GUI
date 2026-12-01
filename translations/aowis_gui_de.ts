@@ -208,6 +208,10 @@
   <context>
     <name>MainNavigationWidget</name>
     <message>
+      <source>Libraries &amp; Controls</source>
+      <translation>Bibliotheken &amp; Steuerungen</translation>
+    </message>
+    <message>
       <source>Servers and projects</source>
       <translation>Server und Projekte</translation>
     </message>
@@ -6826,6 +6830,17 @@ Rechtsklick zum Zurücksetzen.</translation>
     <message>
       <source>Sets how much of the heatmap radius keeps full local opacity before fading to transparency.</source>
       <translation>Legt fest, welcher Anteil des Heatmap-Radius seine volle lokale Deckkraft behält, bevor er transparent wird.</translation>
+    </message>
+  </context>
+  <context>
+    <name>HydraulicLibrariesControlsWidget</name>
+    <message>
+      <source>Libraries</source>
+      <translation>Bibliotheken</translation>
+    </message>
+    <message>
+      <source>Controls</source>
+      <translation>Steuerungen</translation>
     </message>
   </context>
   <context>

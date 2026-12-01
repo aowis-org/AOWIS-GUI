@@ -216,6 +216,10 @@
   <context>
     <name>MainNavigationWidget</name>
     <message>
+      <source>Libraries &amp; Controls</source>
+      <translation>المكتبات والتحكم</translation>
+    </message>
+    <message>
       <source>Servers and projects</source>
       <translation>الخوادم والمشاريع</translation>
     </message>
@@ -6854,6 +6858,17 @@ Right-click to reset.</source>
     <message>
       <source>Sets how much of the heatmap radius keeps full local opacity before fading to transparency.</source>
       <translation>يحدد الجزء من نصف قطر الخريطة الحرارية الذي يحتفظ بالعتامة المحلية الكاملة قبل التلاشي إلى الشفافية.</translation>
+    </message>
+  </context>
+  <context>
+    <name>HydraulicLibrariesControlsWidget</name>
+    <message>
+      <source>Libraries</source>
+      <translation>المكتبات</translation>
+    </message>
+    <message>
+      <source>Controls</source>
+      <translation>التحكم</translation>
     </message>
   </context>
   <context>

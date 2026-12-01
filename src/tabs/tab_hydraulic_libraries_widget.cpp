@@ -2,7 +2,6 @@
 #include "tabs/tab_hydraulic_libraries_widget.h"
 #include "network/hydraulic_data.h"
 
-#include <QComboBox>
 #include <QDialog>
 #include <QDialogButtonBox>
 #include <QEvent>
@@ -15,7 +14,6 @@
 #include <QPlainTextEdit>
 #include <QPushButton>
 #include <QRegularExpression>
-#include <QSignalBlocker>
 #include <QShowEvent>
 #include <QVBoxLayout>
 #include <QVariant>
@@ -218,20 +216,7 @@ HydraulicLibrariesWidget::HydraulicLibrariesWidget(HydraulicData *hydraulic_data
     layout->addWidget(description);
 
     QHBoxLayout *selector = new QHBoxLayout();
-    this->category = new QComboBox(this);
-    this->category->setObjectName(QStringLiteral("hydraulicLibraryCollection"));
-    for (const char *title : collection_titles)
-        this->category->addItem(QCoreApplication::translate("HydraulicLibrariesWidget", title));
-    // Item texts are presentation only. Never repopulate this selector on a
-    // language change: that would emit selection signals and refresh model data.
-    LiveUiText::bind(this->category, [this] {
-        const QSignalBlocker blocker(this->category);
-        for (int index = 0; index < this->category->count(); ++index)
-            this->category->setItemText(
-                index, QCoreApplication::translate("HydraulicLibrariesWidget", collection_titles[index]));
-    });
-    selector->addWidget(LiveUiText::caption<QLabel>(QT_TRANSLATE_NOOP("LiveUiText", "Collection:"), this));
-    selector->addWidget(this->category, 1);
+    selector->addStretch(1);
     QPushButton *add_button = LiveUiText::caption<QPushButton>(QT_TRANSLATE_NOOP("LiveUiText", "+ Add"), this);
     this->edit_button = LiveUiText::caption<QPushButton>(QT_TRANSLATE_NOOP("LiveUiText", "Edit"), this);
     this->delete_button = LiveUiText::caption<QPushButton>(QT_TRANSLATE_NOOP("LiveUiText", "Delete"), this);
@@ -243,8 +228,6 @@ HydraulicLibrariesWidget::HydraulicLibrariesWidget(HydraulicData *hydraulic_data
     this->entries->setSelectionMode(QAbstractItemView::SingleSelection);
     layout->addWidget(this->entries, 1);
 
-    connect(this->category, QOverload<int>::of(&QComboBox::currentIndexChanged),
-            this, [this](int) { refresh(); });
     connect(this->entries, &QListWidget::itemSelectionChanged,
             this, [this]() { updateButtons(); });
     connect(this->entries, &QListWidget::itemDoubleClicked,
@@ -258,6 +241,29 @@ HydraulicLibrariesWidget::HydraulicLibrariesWidget(HydraulicData *hydraulic_data
     connect(this->hydraulic_data, &HydraulicData::signalNetworkLoaded,
             this, [this]() { refresh(); });
     refresh();
+}
+
+QString HydraulicLibrariesWidget::collectionTitle(int index)
+{
+    static_assert(sizeof(collection_titles) / sizeof(collection_titles[0]) == CollectionCount);
+    if (index < 0 || index >= CollectionCount)
+        return QString();
+    return QCoreApplication::translate("HydraulicLibrariesWidget", collection_titles[index]);
+}
+
+int HydraulicLibrariesWidget::currentCollection() const
+{
+    return this->collection_index;
+}
+
+void HydraulicLibrariesWidget::setCollection(int index)
+{
+    if (index < 0 || index >= CollectionCount || index == this->collection_index)
+        return;
+    this->collection_selections[this->collection_index] = selectedUuid();
+    this->collection_index = index;
+    this->entries->clear();
+    refresh(this->collection_selections[index]);
 }
 
 void HydraulicLibrariesWidget::showEvent(QShowEvent *event)
@@ -284,7 +290,7 @@ void HydraulicLibrariesWidget::refresh(const QUuid &select_uuid)
     const QUuid uuid = select_uuid.isNull() ? selectedUuid() : select_uuid;
     this->entries->clear();
     const NetworkHydraulicDistribution &network = this->hydraulic_data->networkHydraulicDistribution();
-    switch (this->category->currentIndex())
+    switch (this->collection_index)
     {
     case 0:
         for (const HydraulicPipeMaterial &item : network.pipe_materials)
@@ -366,7 +372,7 @@ void HydraulicLibrariesWidget::refresh(const QUuid &select_uuid)
 
 void HydraulicLibrariesWidget::editEntry(bool creating)
 {
-    const int collection = this->category->currentIndex();
+    const int collection = this->collection_index;
     const QUuid uuid = creating ? QUuid() : selectedUuid();
     if (!creating && uuid.isNull())
         return;
@@ -693,7 +699,7 @@ void HydraulicLibrariesWidget::deleteEntry()
         != QMessageBox::Yes)
         return;
     bool removed = false;
-    switch (this->category->currentIndex())
+    switch (this->collection_index)
     {
     case 0: removed = this->hydraulic_data->removePipeMaterial(uuid); break;
     case 1: removed = this->hydraulic_data->removePatternTime(uuid); break;

@@ -1,9 +1,9 @@
 #include "network/hydraulic_data.h"
 #include "tabs/tab_hydraulic_libraries_widget.h"
+#include "tabs/tab_hydraulic_libraries_controls_widget.h"
 
 #include <QAbstractButton>
 #include <QApplication>
-#include <QComboBox>
 #include <QCoreApplication>
 #include <QFormLayout>
 #include <QLabel>
@@ -15,6 +15,7 @@
 #include <QPlainTextEdit>
 #include <QPushButton>
 #include <QTextCursor>
+#include <QStackedWidget>
 #include <QTimer>
 #include <QTranslator>
 
@@ -35,7 +36,9 @@ public:
     QString translate(const char *context, const char *source_text,
                       const char *, int) const override
     {
-        if (qstrcmp(context, "HydraulicLibrariesWidget") != 0)
+        if (qstrcmp(context, "HydraulicLibrariesWidget") != 0
+            && qstrcmp(context, "HydraulicLibrariesControlsWidget") != 0
+            && qstrcmp(context, "HydraulicControlsWidget") != 0)
             return QString();
         return QStringLiteral("TEST: ") + QString::fromUtf8(source_text);
     }
@@ -118,14 +121,31 @@ int main(int argc, char **argv)
 {
     QApplication app(argc, argv);
     HydraulicData data;
-    HydraulicLibrariesWidget widget(&data);
-    widget.show();
+    QStackedWidget host;
+    HydraulicLibrariesControlsWidget *workspace = new HydraulicLibrariesControlsWidget(&data, &host);
+    QWidget *other_page = new QWidget(&host);
+    host.addWidget(workspace);
+    host.addWidget(other_page);
+    host.show();
     app.processEvents();
 
-    QComboBox *category = widget.findChild<QComboBox *>();
+    QListWidget *category = workspace->findChild<QListWidget *>(QStringLiteral("hydraulicLibrariesControlsNavigation"));
+    QStackedWidget *pages = workspace->findChild<QStackedWidget *>(QStringLiteral("hydraulicLibrariesControlsPages"));
+    QWidget *library_page = workspace->findChild<QWidget *>(QStringLiteral("hydraulicLibrariesPage"));
+    QWidget *rule_page = workspace->findChild<QWidget *>(QStringLiteral("hydraulicRuleControlsPage"));
+    if (!require(category != nullptr && pages != nullptr && library_page != nullptr && rule_page != nullptr,
+                 "composite workspace navigation or editor missing")) return 1;
+    HydraulicLibrariesWidget &widget = *static_cast<HydraulicLibrariesWidget *>(library_page);
     QListWidget *rows = widget.findChild<QListWidget *>();
-    if (!require(category != nullptr && rows != nullptr, "library selector or list absent"))
-        return 1;
+    const int first_collection_row = 1;
+    const int controls_header_row = first_collection_row + HydraulicLibrariesWidget::CollectionCount;
+    const int rules_row = controls_header_row + 1;
+    if (!require(rows != nullptr && category->count() == rules_row + 1
+                 && pages->count() == 2 && pages->currentWidget() == library_page
+                 && category->currentRow() == first_collection_row
+                 && !(category->item(0)->flags() & Qt::ItemIsSelectable)
+                 && !(category->item(controls_header_row)->flags() & Qt::ItemIsSelectable),
+                 "incorrect composite workspace initial state")) return 1;
 
     const QString initial_values[] = {
         QStringLiteral("0, 110, 0.15, -"), QStringLiteral("1.25"),
@@ -150,7 +170,9 @@ int main(int argc, char **argv)
 
     for (int index = 0; index < 8; ++index)
     {
-        category->setCurrentIndex(index);
+        category->setCurrentRow(first_collection_row + index);
+        if (!require(widget.currentCollection() == index && pages->currentWidget() == library_page,
+                     "sidebar did not activate requested library")) return 1;
         const QString initial_name = QStringLiteral("ITEM_%1").arg(index);
         const QString changed_name = QStringLiteral("RENAMED_%1").arg(index);
         const int before = events;
@@ -205,28 +227,65 @@ int main(int argc, char **argv)
             if (!require(false, "delete did not emit transaction or refresh list")) return 1;
         }
     }
+    // Navigation is presentation only, and each collection remembers its UUID
+    // independently, even when switching to rules or leaving the main tab.
+    category->setCurrentRow(first_collection_row);
+    if (!require(editThroughDialog(&widget, true, QStringLiteral("MATERIAL"), initial_values[0])
+                 && rows->currentItem() != nullptr,
+                 "could not create selection fixture")) return 1;
+    const QUuid material = rows->currentItem()->data(Qt::UserRole).toUuid();
+    category->setCurrentRow(first_collection_row + 1);
+    if (!require(editThroughDialog(&widget, true, QStringLiteral("PATTERN"), initial_values[1])
+                 && rows->currentItem() != nullptr,
+                 "could not create second selection fixture")) return 1;
+    const QUuid pattern = rows->currentItem()->data(Qt::UserRole).toUuid();
+    const int before_navigation = events;
+    category->setCurrentRow(rules_row);
+    if (!require(pages->currentWidget() == rule_page && rule_page->isVisible(),
+                 "rule controls page not reachable")) return 1;
+    host.setCurrentWidget(other_page);
+    host.setCurrentWidget(workspace);
+    if (!require(category->currentRow() == rules_row && pages->currentWidget() == rule_page,
+                 "rule page selection was lost on main tab switch")) return 1;
+    category->setCurrentRow(first_collection_row);
+    if (!require(rows->currentItem() != nullptr
+                 && rows->currentItem()->data(Qt::UserRole).toUuid() == material,
+                 "material selection was not restored by UUID")) return 1;
+    category->setCurrentRow(first_collection_row + 1);
+    host.setCurrentWidget(other_page);
+    host.setCurrentWidget(workspace);
+    if (!require(category->currentRow() == first_collection_row + 1
+                 && rows->currentItem() != nullptr
+                 && rows->currentItem()->data(Qt::UserRole).toUuid() == pattern
+                 && events == before_navigation,
+                 "navigation lost selection or generated a model edit")) return 1;
+
     // Switch the language on an already-constructed, active collection widget.
     // Renaming category captions must not select another collection, reload
     // hydraulic data or emit a logical edit / autosave transaction.
-    category->setCurrentIndex(5);
+    category->setCurrentRow(first_collection_row + 5);
     const int edits_before_language = events;
     int category_changes = 0;
-    QObject::connect(category, QOverload<int>::of(&QComboBox::currentIndexChanged),
+    QObject::connect(category, &QListWidget::currentRowChanged,
                      &widget, [&category_changes](int) { ++category_changes; });
     LibraryTestTranslator translator;
     if (!require(QCoreApplication::installTranslator(&translator),
                  "could not install synthetic library translator")) return 1;
     app.processEvents();
-    if (!require(category->currentIndex() == 5 && category_changes == 0,
+    if (!require(category->currentRow() == first_collection_row + 5 && widget.currentCollection() == 5 && category_changes == 0,
                  "language change replaced the selected library collection")
-        || !require(category->itemText(5) == QStringLiteral("TEST: Valve headloss curves"),
+        || !require(category->item(first_collection_row + 5)->text() == QStringLiteral("TEST: Valve headloss curves"),
                     "live collection title was not retranslated")
+        || !require(category->item(0)->text() == QStringLiteral("TEST: Libraries")
+                    && category->item(controls_header_row)->text() == QStringLiteral("TEST: Controls")
+                    && category->item(rules_row)->text() == QStringLiteral("TEST: Rule controls"),
+                    "composite headings or rule caption not retranslated")
         || !require(events == edits_before_language,
                     "language change generated a hydraulic edit")) return 1;
     QCoreApplication::removeTranslator(&translator);
     app.processEvents();
-    if (!require(category->currentIndex() == 5 && category_changes == 0
-                 && category->itemText(5) == QStringLiteral("Valve headloss curves"),
+    if (!require(category->currentRow() == first_collection_row + 5 && widget.currentCollection() == 5 && category_changes == 0
+                 && category->item(first_collection_row + 5)->text() == QStringLiteral("Valve headloss curves"),
                  "collection did not revert to English in place")) return 1;
 
     // The dialog runs a nested event loop. Language changes must update its
@@ -271,7 +330,7 @@ int main(int argc, char **argv)
             == QStringLiteral("TEST: Save");
         const bool cancel_translated = buttons->button(QDialogButtonBox::Cancel)->text()
             == QStringLiteral("TEST: Cancel");
-        const bool collection_preserved = category->currentIndex() == 5;
+        const bool collection_preserved = category->currentRow() == first_collection_row + 5 && widget.currentCollection() == 5;
         const bool draft_preserved = id_field->text() == QStringLiteral("DRAFT_NOT_SAVED")
             && values->toPlainText() == draft;
         const bool cursor_preserved = values->textCursor().anchor() == 1

@@ -790,8 +790,18 @@ int main(int argc, char **argv)
     QLabel *database_metadata = database_overview_page != nullptr
         ? database_overview_page->findChild<QLabel *>(
               QStringLiteral("projectInspectorMetadata")) : nullptr;
+    QWidget *project_actions = database_overview_page != nullptr
+        ? database_overview_page->findChild<QWidget *>(
+              QStringLiteral("projectsInspectorProjectActions")) : nullptr;
+    QPushButton *paste_clone = project_actions != nullptr
+        ? project_actions->findChild<QPushButton *>(
+              QStringLiteral("projectsInspectorPasteClone")) : nullptr;
+    // Create project and Paste clone share an action row in the Overview.
     if (!require(add_project->isVisible() && add_project->isEnabled()
-                     && add_project->parentWidget() == database_overview_page
+                     && project_actions != nullptr
+                     && project_actions->parentWidget() == database_overview_page
+                     && add_project->parentWidget() == project_actions
+                     && paste_clone != nullptr && paste_clone->parentWidget() == project_actions
                      && personal_banner != nullptr && database_metadata != nullptr
                      && activeInspectorAction(projects, QStringLiteral("projectsInspectorCreateBranch")) == nullptr,
                  "database Overview did not expose its project creation action"))

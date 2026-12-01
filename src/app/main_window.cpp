@@ -85,8 +85,7 @@ MainWindow::MainWindow(QWidget *parent)
                                        this->map_terrain_repository, this->hydraulic_data,
                                        this->gps, this->dock_entity_inspector, this->map_monitor, this) ),
     energy(nullptr),
-    hydraulic_libraries( new HydraulicLibrariesWidget(this->hydraulic_data, this) ),
-    hydraulic_controls( new HydraulicControlsWidget(this->hydraulic_data, this) ),
+    hydraulic_libraries_controls( new HydraulicLibrariesControlsWidget(this->hydraulic_data, this) ),
     reservoirs( new ReservoirsWidget(this->hydraulic_data, this) ),
     tanks( new TanksWidget(this->hydraulic_data, this) ),
     pumps( new PumpsWidget(this->hydraulic_data, this) ),
@@ -574,12 +573,9 @@ MainWindow::MainWindow(QWidget *parent)
     //this->main_navigation->addPage(this->energy,
     //                              QIcon(":/icon/energy.png"),
     //                              QT_TRANSLATE_NOOP("MainNavigationWidget", "Energy"));
-    this->main_navigation->addPage(this->hydraulic_libraries,
+    this->main_navigation->addPage(this->hydraulic_libraries_controls,
                                   QIcon(":/icon/hydraulic_library.png"),
-                                  QT_TRANSLATE_NOOP("MainNavigationWidget", "Hydraulic Libraries"));
-    this->main_navigation->addPage(this->hydraulic_controls,
-                                  QIcon(":/icon/inspector_quality.png"),
-                                  QT_TRANSLATE_NOOP("MainNavigationWidget", "Controls"));
+                                  QT_TRANSLATE_NOOP("MainNavigationWidget", "Libraries & Controls"));
     this->main_navigation->addPage(this->reservoirs,
                                   QIcon(":/icon/reservoir.png"),
                                   QT_TRANSLATE_NOOP("MainNavigationWidget", "Reservoirs"));

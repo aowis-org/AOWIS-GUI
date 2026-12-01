@@ -3,8 +3,9 @@
 #include <QWidget>
 #include <QUuid>
 
+#include <array>
+
 class HydraulicData;
-class QComboBox;
 class QListWidget;
 class QPushButton;
 
@@ -14,6 +15,10 @@ class HydraulicLibrariesWidget : public QWidget
 {
 public:
     explicit HydraulicLibrariesWidget(HydraulicData *hydraulic_data, QWidget *parent = nullptr);
+    static constexpr int CollectionCount = 8;
+    static QString collectionTitle(int index);
+    int currentCollection() const;
+    void setCollection(int index);
     void refresh(const QUuid &select_uuid = QUuid());
 
 protected:
@@ -26,7 +31,8 @@ private:
     void updateButtons();
 
     HydraulicData *hydraulic_data = nullptr;
-    QComboBox *category = nullptr;
+    int collection_index = 0;
+    std::array<QUuid, CollectionCount> collection_selections{};
     QListWidget *entries = nullptr;
     QPushButton *edit_button = nullptr;
     QPushButton *delete_button = nullptr;
