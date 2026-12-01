@@ -521,6 +521,16 @@ EntityInspectorWidget::EntityInspectorWidget(HydraulicData *hydraulic_data, QWid
     this->layout_main->addWidget(this->tabs);
 }
 
+EntityInspectorWidget::~EntityInspectorWidget()
+{
+    // The demand dialog owns row editors whose callbacks refer to this
+    // inspector. Destroy it before the inspector's members are torn down,
+    // rather than leaving it to QWidget's child destruction.
+    this->demands_structure_stale = true;
+    ++this->demands_row_generation;
+    delete this->dialog_demands.data();
+}
+
 HydraulicData *EntityInspectorWidget::hydraulicData() const
 {
     return this->hydraulic_data;
@@ -3343,12 +3353,9 @@ void EntityInspectorWidget::openDemandsEditor()
     grid->addWidget(button_demand, 1, 0);
     grid->addWidget(button_patterns, 1, 1);
 
-    connect(this->dialog_demands, &QObject::destroyed, this, [this]()
-    {
-        this->dialog_demands = nullptr;
-        this->table_demands = nullptr;
-    });
-
+    // QPointer clears both members automatically when their objects die.
+    // A destroyed callback writing to them during parent teardown would
+    // access members that may already have been destroyed.
     new UnitAwareView(this->dialog_demands, UnitProfileManager::instance().presentation(),
         [this] { refreshDemands(true); });
     refreshDemands();

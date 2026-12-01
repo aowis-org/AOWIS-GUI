@@ -41,6 +41,7 @@ class EntityInspectorWidget : public QWidget
     
 public:
     explicit EntityInspectorWidget(HydraulicData *hydraulic_data, QWidget *parent = nullptr);
+    ~EntityInspectorWidget() override;
     void setCurrentTabIndex(int index);
 
 signals:

@@ -42,6 +42,7 @@
 
 #include <array>
 #include <functional>
+#include <memory>
 
 namespace
 {
@@ -691,6 +692,8 @@ bool runPumpValveLibraryAcceptance(QApplication &app)
 bool runPatternInspectorAcceptance(QApplication &app)
 {
     const QString check = QStringLiteral("contextual node and demand patterns");
+    // Keep signal capture storage alive until all inspectors and the model are destroyed.
+    QList<QByteArray> events;
     HydraulicData data;
     NetworkHydraulicDistribution network;
     network.uuid = createUuidV7();
@@ -713,23 +716,24 @@ bool runPatternInspectorAcceptance(QApplication &app)
                 data.setNodeQualitySourceType(reservoir, HydraulicNodeQualitySourceType::Concentration) &&
                 data.setNodeQualitySourceType(tank, HydraulicNodeQualitySourceType::Concentration), check, "invalid fixture")) return false;
     EntityInspectorReservoir reservoir_inspector(&data, reservoir);
-    EntityInspectorJunction junction_inspector(&data, junction);
+    std::unique_ptr<EntityInspectorJunction> junction_inspector =
+        std::make_unique<EntityInspectorJunction>(&data, junction);
     EntityInspectorTank tank_inspector(&data, tank);
-    EntityInspectorDemandPoint point_inspector(&data, point);
+    std::unique_ptr<EntityInspectorDemandPoint> point_inspector =
+        std::make_unique<EntityInspectorDemandPoint>(&data, point);
     reservoir_inspector.show();
-    junction_inspector.show();
+    junction_inspector->show();
     tank_inspector.show();
-    point_inspector.show();
+    point_inspector->show();
     app.processEvents();
     QComboBox *head = reservoir_inspector.findChild<QComboBox *>(QStringLiteral("entityInspectorReservoirHeadPattern"));
     QComboBox *reservoir_quality = reservoir_inspector.findChild<QComboBox *>(QStringLiteral("entityInspectorQualitySourcePattern"));
-    QComboBox *junction_quality = junction_inspector.findChild<QComboBox *>(QStringLiteral("entityInspectorQualitySourcePattern"));
+    QComboBox *junction_quality = junction_inspector->findChild<QComboBox *>(QStringLiteral("entityInspectorQualitySourcePattern"));
     QComboBox *tank_quality = tank_inspector.findChild<QComboBox *>(QStringLiteral("entityInspectorQualitySourcePattern"));
     const std::array<QComboBox *, 4> selectors = {head, reservoir_quality, junction_quality, tank_quality};
     for (QComboBox *selector : selectors)
         if (!expect(selector && !selector->isEnabled(), check, "missing or writable read-only selector")) return false;
     data.setLogicalEditCaptureEnabled(true);
-    QList<QByteArray> events;
     QObject::connect(&data, &HydraulicData::signalLogicalEditRecorded, &data,
                      [&events](const QByteArray &event) { events.append(event); });
     if (!expect(createInspectorLibraryEntry(libraryAction(head, QStringLiteral("+ Add")), QStringLiteral("Head pattern"), QStringLiteral("1.0\n0.8")) &&
@@ -756,7 +760,10 @@ bool runPatternInspectorAcceptance(QApplication &app)
     if (!expect(!tank_quality->isEnabled() && tank_quality->currentData().toUuid() == uuid,
                 check, "inactive quality input did not preserve its value")) return false;
 
-    const std::array<EntityInspectorWidget *, 2> inspectors = {&junction_inspector, &point_inspector};
+    const std::array<EntityInspectorWidget *, 2> inspectors = {junction_inspector.get(), point_inspector.get()};
+    std::array<QPointer<QDialog>, 2> open_dialogs;
+    std::array<QPointer<QTableWidget>, 2> open_tables;
+    int inspector_index = 0;
     for (EntityInspectorWidget *inspector : inspectors)
     {
         QPushButton *open = nullptr;
@@ -779,7 +786,7 @@ bool runPatternInspectorAcceptance(QApplication &app)
         const int before = events.size();
         if (!expect(index >= 0, check, "demand pattern unavailable")) return false;
         selector->activated(index);
-        const std::optional<QList<HydraulicDemand>> demands = inspector == &junction_inspector
+        const std::optional<QList<HydraulicDemand>> demands = inspector == junction_inspector.get()
             ? std::optional<QList<HydraulicDemand>>(data.junction(junction)->demands)
             : std::optional<QList<HydraulicDemand>>(data.demandPoint(point)->demands);
         if (!expect(events.size() == before + 1 && demands->at(1).pattern_uuid == uuid &&
@@ -787,7 +794,7 @@ bool runPatternInspectorAcceptance(QApplication &app)
         // Delete the earlier row and restore the row count with a replacement
         // while the nested editor is open. The old index is still in range
         // but now addresses another category. Reject the stale assignment.
-        if (inspector == &junction_inspector)
+        if (inspector == junction_inspector.get())
         {
             QAction *create = actions->menu()->actions().at(1);
             const int pattern_count = data.networkHydraulicDistribution().patterns_time.size();
@@ -821,10 +828,41 @@ bool runPatternInspectorAcceptance(QApplication &app)
                         data.junction(junction)->demands.last().pattern_uuid.isNull(),
                         check, "stale demand dialog assigned to a different row or created an orphan")) return false;
         }
+
+        // Closing the non-modal demand editor must release its table and
+        // allow a fresh dialog to be opened for the same inspector.
+        QPointer<QDialog> closed_dialog = qobject_cast<QDialog *>(table->window());
+        QPointer<QTableWidget> closed_table = table;
+        if (!expect(closed_dialog && closed_dialog->close(), check, "could not close demand dialog")) return false;
+        QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+        app.processEvents();
+        if (!expect(!closed_dialog && !closed_table, check, "closed demand dialog or table survived")) return false;
+        open->click();
+        app.processEvents();
+        for (QTableWidget *candidate : inspector->findChildren<QTableWidget *>())
+            if (candidate->columnCount() == 6 && candidate->rowCount() == 2 && candidate->cellWidget(1, 2))
+            {
+                open_tables[inspector_index] = candidate;
+                open_dialogs[inspector_index] = qobject_cast<QDialog *>(candidate->window());
+                break;
+            }
+        if (!expect(open_dialogs[inspector_index] && open_tables[inspector_index],
+                    check, "demand dialog did not reopen")) return false;
+        ++inspector_index;
     }
     data.setLogicalEditCaptureEnabled(false);
     if (!expect(!head->isEnabled() && !reservoir_quality->isEnabled(), check, "read-only transition failed")) return false;
-    qInfo() << "PASS: reservoir, source and demand pattern inspectors";
+    // Destroy the actual inspectors while the demand dialogs remain open.
+    // Their child-destruction callbacks previously accessed dead QPointers.
+    data.setLogicalEditCaptureEnabled(true);
+    const int before_teardown = events.size();
+    point_inspector.reset();
+    junction_inspector.reset();
+    QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+    app.processEvents();
+    if (!expect(!open_dialogs[0] && !open_dialogs[1] && !open_tables[0] && !open_tables[1] &&
+                events.size() == before_teardown, check, "inspector teardown leaked demand editors or recorded edits")) return false;
+    qInfo() << "PASS: reservoir, source and demand pattern inspectors, including demand dialog teardown";
     return true;
 }
 
