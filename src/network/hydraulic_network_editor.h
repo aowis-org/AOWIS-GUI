@@ -93,6 +93,8 @@ public:
                                           const QString &category_name);
     bool setDemandPointDemandBaseDemandM3PerH(const QUuid &uuid, int demand_index,
                                               double base_demand_m3_per_h);
+    bool setDemandPointDemandPattern(const QUuid &uuid, int demand_index,
+        HydraulicTimePatternMode pattern_mode, const QUuid &pattern_uuid);
     bool setDemandPointDemandPatternMode(const QUuid &uuid, int demand_index,
                                          HydraulicTimePatternMode pattern_mode);
     bool setDemandPointDemandPatternUuid(const QUuid &uuid, int demand_index,
@@ -128,6 +130,8 @@ public:
                                        const QString &category_name);
     bool setJunctionDemandBaseDemandM3PerH(const QUuid &uuid, int demand_index,
                                            double base_demand_m3_per_h);
+    bool setJunctionDemandPattern(const QUuid &uuid, int demand_index,
+        HydraulicTimePatternMode pattern_mode, const QUuid &pattern_uuid);
     bool setJunctionDemandPatternMode(const QUuid &uuid, int demand_index,
                                       HydraulicTimePatternMode pattern_mode);
     bool setJunctionDemandPatternUuid(const QUuid &uuid, int demand_index,
@@ -150,6 +154,8 @@ public:
     bool setReservoirHeadM(const QUuid &uuid, double hydraulic_head_m);
     bool setReservoirTerrainElevationM(const QUuid &uuid, double terrain_elevation_m);
     bool setReservoirHeadOffsetM(const QUuid &uuid, double hydraulic_head_offset_m);
+    bool setReservoirHeadPattern(const QUuid &uuid,
+        HydraulicTimePatternMode pattern_mode, const QUuid &pattern_uuid);
     bool setReservoirHeadPatternMode(const QUuid &uuid, HydraulicTimePatternMode pattern_mode);
     bool setReservoirHeadPatternUuid(const QUuid &uuid, const QUuid &pattern_uuid);
 

@@ -350,7 +350,13 @@ QUuid HydraulicLibraryEditor::edit(HydraulicData *hydraulic_data, int collection
     default:
         return {};
     }
-    QDialog dialog(parent == nullptr ? nullptr : parent->window());
+    // Contextual editors can be launched from a demand dialog owned by an
+    // inspector. Parent the stack dialog to the outer window so destruction of
+    // that intermediate editor cannot delete it during the nested event loop.
+    QWidget *dialog_parent = parent ? parent->window() : nullptr;
+    while (dialog_parent && dialog_parent->parentWidget())
+        dialog_parent = dialog_parent->parentWidget()->window();
+    QDialog dialog(dialog_parent);
     dialog.setObjectName(QStringLiteral("hydraulicLibraryItemDialog"));
     QVBoxLayout *dialog_layout = new QVBoxLayout(&dialog);
     QFormLayout *fields = new QFormLayout();

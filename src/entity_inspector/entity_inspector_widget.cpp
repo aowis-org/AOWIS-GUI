@@ -8,6 +8,7 @@
 #include "entity_inspector/coordinate_numeric_spin_box.h"
 #include "config/geographic_altitude_presentation.h"
 #include "entity_inspector/emitter_numeric_spin_box.h"
+#include "widgets/hydraulic_library_reference_widget.h"
 
 #include "services/interface_server_map_rest.h"
 #include "services/map_server_transport_factory.h"
@@ -38,8 +39,46 @@ QString inspectorText(const char *source)
     return QCoreApplication::translate("EntityInspectorPresentation", source);
 }
 
-constexpr int pattern_mode_role = Qt::UserRole;
-constexpr int pattern_uuid_role = Qt::UserRole + 1;
+// Preserve the distinction between Constant and a not-yet-assigned time pattern.
+struct PatternReference
+{
+    HydraulicTimePatternMode mode;
+    QUuid uuid;
+};
+
+HydraulicLibraryReferenceWidget::Binding timePatternBinding(
+    const std::function<std::optional<PatternReference>()> &read,
+    const std::function<bool(HydraulicTimePatternMode, const QUuid &)> &write)
+{
+    HydraulicLibraryReferenceWidget::Binding binding;
+    binding.current = [read]() -> std::optional<QUuid> {
+        const std::optional<PatternReference> value = read();
+        if (!value) return std::nullopt;
+        return value->mode == HydraulicTimePatternMode::Constant ? QUuid() : value->uuid;
+    };
+    binding.alternatives = []() -> QList<HydraulicLibraryReferenceWidget::Alternative> {
+        return {{static_cast<int>(HydraulicTimePatternMode::Constant),
+                 LiveUiText::translate(QT_TRANSLATE_NOOP("LiveUiText", "Constant"))}};
+    };
+    binding.currentAlternative = [read]() -> std::optional<int> {
+        const std::optional<PatternReference> value = read();
+        if (value && value->mode == HydraulicTimePatternMode::Constant)
+            return static_cast<int>(HydraulicTimePatternMode::Constant);
+        return std::nullopt;
+    };
+    binding.assign = [write](const QUuid &uuid) { return write(HydraulicTimePatternMode::TimePattern, uuid); };
+    binding.assignAlternative = [write](int key) {
+        return key == static_cast<int>(HydraulicTimePatternMode::Constant) &&
+            write(HydraulicTimePatternMode::Constant, QUuid());
+    };
+    binding.unsetText = [] { return LiveUiText::translate(QT_TRANSLATE_NOOP("LiveUiText", "[Select Pattern]")); };
+    binding.missingText = [](const QUuid &uuid) {
+        return LiveUiText::translate(QT_TRANSLATE_NOOP("LiveUiText", "[Missing Pattern] %1"))
+            .arg(uuid.toString(QUuid::WithoutBraces));
+    };
+    return binding;
+}
+
 QString terrainDatumDisplayName(const QString &datum_id)
 {
     if (datum_id == QStringLiteral("egm2008"))
@@ -1906,6 +1945,7 @@ void EntityInspectorWidget::bindDemandPoint(const QUuid &uuid, const QString &ti
     });
     connect(this->hydraulic_data, &HydraulicData::signalNetworkLoaded, this, [this]()
     {
+        this->demands_structure_stale = true;
         refreshDemandPoint();
         scheduleDemandsRefresh();
     });
@@ -2280,23 +2320,28 @@ void EntityInspectorWidget::addGroupElevation()
     if (this->entity_type == InfrastructureEntity::Reservoir)
     {
         QLabel *label_head_pattern = LiveUiText::caption<QLabel>(QT_TRANSLATE_NOOP("LiveUiText", "Head Pattern"), nullptr);
-        this->combo_head_pattern = new QComboBox();
-        LiveUiText::bind(this->combo_head_pattern, [this] {
-            this->combo_head_pattern->setToolTip(inspectorText(QT_TRANSLATE_NOOP("EntityInspectorPresentation",
+        HydraulicData *data = this->hydraulic_data;
+        const QUuid target = this->entity_uuid;
+        HydraulicLibraryReferenceWidget::Binding binding = timePatternBinding(
+            [data, target]() -> std::optional<PatternReference> {
+                const std::optional<HydraulicNodeReservoir> node = data->reservoir(target);
+                if (!node) return std::nullopt;
+                return PatternReference{node->head_pattern_mode, node->head_pattern_uuid};
+            }, [data, target](HydraulicTimePatternMode mode, const QUuid &uuid) {
+                return data->setReservoirHeadPattern(target, mode, uuid);
+            });
+        binding.createAndAssign = [data, target](const HydraulicLibraryEditor::Entry &entry) -> QUuid {
+            const HydraulicPatternTime *pattern = std::get_if<HydraulicPatternTime>(&entry);
+            return pattern ? data->addReservoirHeadPatternAndAssign(*pattern, target) : QUuid();
+        };
+        binding.selectorObjectName = QStringLiteral("entityInspectorReservoirHeadPattern");
+        this->head_pattern_reference = new HydraulicLibraryReferenceWidget(data, 1, binding, this->group_elevation);
+        LiveUiText::bind(this->head_pattern_reference, [this] {
+            this->head_pattern_reference->setToolTip(inspectorText(QT_TRANSLATE_NOOP("EntityInspectorPresentation",
                 "Select a time pattern for variable reservoir head, or Constant for a fixed head.")));
         });
-        constrainComboWidth(this->combo_head_pattern);
         grid->addWidget(label_head_pattern, 6, 0);
-        grid->addWidget(this->combo_head_pattern, 6, 1);
-
-        connect(this->combo_head_pattern, &QComboBox::currentIndexChanged, this, [this](int)
-        {
-            const HydraulicTimePatternMode pattern_mode = static_cast<HydraulicTimePatternMode>(this->combo_head_pattern->currentData(pattern_mode_role).toInt());
-            const QUuid pattern_uuid = this->combo_head_pattern->currentData(pattern_uuid_role).toUuid();
-
-            this->hydraulic_data->setReservoirHeadPatternMode(this->entity_uuid, pattern_mode);
-            this->hydraulic_data->setReservoirHeadPatternUuid(this->entity_uuid, pattern_uuid);
-        });
+        grid->addWidget(this->head_pattern_reference, 6, 1);
     }
     
     connect(this->button_terrain_elevation, &QPushButton::clicked, this,
@@ -2325,8 +2370,6 @@ void EntityInspectorWidget::refreshHydraulicNodeElevation()
         return;
 
     HydraulicNodeElevationInputType input_type = HydraulicNodeElevationInputType::AbsoluteElevation;
-    HydraulicTimePatternMode head_pattern_mode = HydraulicTimePatternMode::Constant;
-    QUuid head_pattern_uuid;
 
     switch (this->entity_type)
     {
@@ -2348,8 +2391,6 @@ void EntityInspectorWidget::refreshHydraulicNodeElevation()
             return;
 
         input_type = reservoir->head_input_type;
-        head_pattern_mode = reservoir->head_pattern_mode;
-        head_pattern_uuid = reservoir->head_pattern_uuid;
         break;
     }
     case InfrastructureEntity::Tank:
@@ -2379,8 +2420,8 @@ void EntityInspectorWidget::refreshHydraulicNodeElevation()
     static_cast<UnitNumericSpinBox *>(this->spin_elevation_offset)->refreshUnits(context);
     static_cast<UnitNumericSpinBox *>(this->spin_elevation_value)->refreshUnits(context);
 
-    if (this->combo_head_pattern)
-        populateTimePatternCombo(this->combo_head_pattern, head_pattern_mode, head_pattern_uuid);
+    if (this->head_pattern_reference)
+        this->head_pattern_reference->refresh();
 
     updateElevationModeUi();
 }
@@ -2932,35 +2973,13 @@ bool EntityInspectorWidget::setCurrentDemandBaseDemandM3PerH(
     return false;
 }
 
-bool EntityInspectorWidget::setCurrentDemandPatternMode(
-    int demand_index, HydraulicTimePatternMode pattern_mode)
+bool EntityInspectorWidget::setCurrentDemandPattern(
+    int demand_index, HydraulicTimePatternMode pattern_mode, const QUuid &pattern_uuid)
 {
     if (this->entity_type == InfrastructureEntity::Junction)
-    {
-        return this->hydraulic_data->setJunctionDemandPatternMode(
-            this->entity_uuid, demand_index, pattern_mode);
-    }
+        return this->hydraulic_data->setJunctionDemandPattern(this->entity_uuid, demand_index, pattern_mode, pattern_uuid);
     if (this->entity_type == InfrastructureEntity::DemandPoint)
-    {
-        return this->hydraulic_data->setDemandPointDemandPatternMode(
-            this->entity_uuid, demand_index, pattern_mode);
-    }
-    return false;
-}
-
-bool EntityInspectorWidget::setCurrentDemandPatternUuid(
-    int demand_index, const QUuid &pattern_uuid)
-{
-    if (this->entity_type == InfrastructureEntity::Junction)
-    {
-        return this->hydraulic_data->setJunctionDemandPatternUuid(
-            this->entity_uuid, demand_index, pattern_uuid);
-    }
-    if (this->entity_type == InfrastructureEntity::DemandPoint)
-    {
-        return this->hydraulic_data->setDemandPointDemandPatternUuid(
-            this->entity_uuid, demand_index, pattern_uuid);
-    }
+        return this->hydraulic_data->setDemandPointDemandPattern(this->entity_uuid, demand_index, pattern_mode, pattern_uuid);
     return false;
 }
 
@@ -2991,6 +3010,7 @@ bool EntityInspectorWidget::setCurrentDemandNote(int demand_index, const QString
 
 void EntityInspectorWidget::scheduleDemandsRefresh()
 {
+    ++this->demands_revision;
     const auto demands = currentDemands();
     if (this->table_demands && (!demands || demands->size() != this->table_demands->rowCount()))
         this->demands_structure_stale = true;
@@ -3105,6 +3125,7 @@ void EntityInspectorWidget::rebuildDemandRows(const QList<HydraulicDemand> &dema
         editor->cancelEdit();
         editor->setEnabled(false);
     }
+    ++this->demands_row_generation;
     this->demands_structure_stale = false;
     this->table_demands->setUpdatesEnabled(false);
     this->table_demands->clearContents();
@@ -3140,7 +3161,37 @@ void EntityInspectorWidget::addDemandRow(
         0.1, 6, this->table_demands);
     spin_base_demand->setAlignment(Qt::AlignRight);
 
-    QComboBox *combo_pattern = new QComboBox(this->table_demands);
+    const quint64 generation = this->demands_row_generation;
+    const QUuid target = this->entity_uuid;
+    const InfrastructureEntity type = this->entity_type;
+    const std::function<bool()> valid_row = [this, generation, target, type, demand_index]() {
+        if (this->demands_structure_stale || this->demands_row_generation != generation ||
+            this->entity_uuid != target || this->entity_type != type || !this->table_demands)
+            return false;
+        const std::optional<QList<HydraulicDemand>> current = currentDemands();
+        return current && current->size() == this->table_demands->rowCount() &&
+            demand_index >= 0 && demand_index < current->size();
+    };
+    HydraulicLibraryReferenceWidget::Binding pattern_binding = timePatternBinding(
+        [this, valid_row, demand_index]() -> std::optional<PatternReference> {
+            if (!valid_row()) return std::nullopt;
+            const HydraulicDemand value = currentDemands()->at(demand_index);
+            return PatternReference{value.pattern_mode, value.pattern_uuid};
+        }, [this, valid_row, demand_index](HydraulicTimePatternMode mode, const QUuid &uuid) {
+            return valid_row() && setCurrentDemandPattern(demand_index, mode, uuid);
+        });
+    pattern_binding.createAndAssign = [this, valid_row, target, type, demand_index](const HydraulicLibraryEditor::Entry &entry) -> QUuid {
+        const HydraulicPatternTime *pattern = std::get_if<HydraulicPatternTime>(&entry);
+        if (!pattern || !valid_row()) return {};
+        if (type == InfrastructureEntity::Junction)
+            return this->hydraulic_data->addJunctionDemandPatternAndAssign(*pattern, target, demand_index);
+        return this->hydraulic_data->addDemandPointDemandPatternAndAssign(*pattern, target, demand_index);
+    };
+    pattern_binding.creationRevision = [this] { return this->demands_revision; };
+    pattern_binding.compact = true;
+    pattern_binding.selectorObjectName = QStringLiteral("entityInspectorDemandPattern");
+    HydraulicLibraryReferenceWidget *pattern_reference = new HydraulicLibraryReferenceWidget(
+        this->hydraulic_data, 1, pattern_binding, this->table_demands);
 
     QComboBox *combo_source = new QComboBox(this->table_demands);
     EntityInspectorText::addChoice(combo_source, QT_TRANSLATE_NOOP("LiveUiText", "Manual Estimation"), static_cast<int>(HydraulicDemandSourceMethod::ManualEstimation));
@@ -3157,7 +3208,7 @@ void EntityInspectorWidget::addDemandRow(
 
     this->table_demands->setCellWidget(demand_index, 0, line_category);
     this->table_demands->setCellWidget(demand_index, 1, spin_base_demand);
-    this->table_demands->setCellWidget(demand_index, 2, combo_pattern);
+    this->table_demands->setCellWidget(demand_index, 2, pattern_reference);
     this->table_demands->setCellWidget(demand_index, 3, combo_source);
     this->table_demands->setCellWidget(demand_index, 4, line_note);
     this->table_demands->setCellWidget(demand_index, 5, button_delete);
@@ -3168,17 +3219,6 @@ void EntityInspectorWidget::addDemandRow(
             [this, demand_index](const QString &category_name)
     {
         setCurrentDemandCategoryName(demand_index, category_name);
-    });
-    connect(combo_pattern, &QComboBox::currentIndexChanged, this,
-            [this, demand_index, combo_pattern](int)
-    {
-        const HydraulicTimePatternMode pattern_mode =
-            static_cast<HydraulicTimePatternMode>(
-                combo_pattern->currentData(pattern_mode_role).toInt());
-        const QUuid pattern_uuid = combo_pattern->currentData(pattern_uuid_role).toUuid();
-
-        setCurrentDemandPatternMode(demand_index, pattern_mode);
-        setCurrentDemandPatternUuid(demand_index, pattern_uuid);
     });
     connect(combo_source, &QComboBox::currentIndexChanged, this,
             [this, demand_index, combo_source](int)
@@ -3208,7 +3248,7 @@ void EntityInspectorWidget::updateDemandRow(
         this->table_demands->cellWidget(demand_index, 0));
     UnitNumericSpinBox *spin_base_demand = static_cast<UnitNumericSpinBox *>(
         this->table_demands->cellWidget(demand_index, 1));
-    QComboBox *combo_pattern = qobject_cast<QComboBox *>(
+    HydraulicLibraryReferenceWidget *pattern_reference = static_cast<HydraulicLibraryReferenceWidget *>(
         this->table_demands->cellWidget(demand_index, 2));
     QComboBox *combo_source = qobject_cast<QComboBox *>(
         this->table_demands->cellWidget(demand_index, 3));
@@ -3227,8 +3267,8 @@ void EntityInspectorWidget::updateDemandRow(
         spin_base_demand->refreshUnits(UnitProfileManager::instance().presentation());
     }
 
-    if (combo_pattern)
-        populateTimePatternCombo(combo_pattern, demand.pattern_mode, demand.pattern_uuid);
+    if (pattern_reference)
+        pattern_reference->refresh();
 
     if (combo_source)
     {
@@ -3242,111 +3282,6 @@ void EntityInspectorWidget::updateDemandRow(
         const QSignalBlocker note_blocker(line_note);
         line_note->setText(demand.note);
     }
-}
-
-void EntityInspectorWidget::populateTimePatternCombo(
-    QComboBox *combo_pattern, HydraulicTimePatternMode pattern_mode,
-    const QUuid &pattern_uuid)
-{
-    if (!combo_pattern || !this->hydraulic_data)
-        return;
-
-    const QList<HydraulicPatternTime> &patterns =
-        this->hydraulic_data->networkHydraulicDistribution().patterns_time;
-    QString pattern_signature = QString::number(static_cast<int>(pattern_mode));
-    pattern_signature += QLatin1Char(':');
-    pattern_signature += pattern_uuid.toString(QUuid::WithoutBraces);
-    pattern_signature += QLatin1Char('\n');
-
-    for (const HydraulicPatternTime &pattern : patterns)
-    {
-        pattern_signature += pattern.uuid.toString(QUuid::WithoutBraces);
-        pattern_signature += QLatin1Char(':');
-        pattern_signature += pattern.id;
-        pattern_signature += QLatin1Char('\n');
-    }
-
-    bool pattern_exists = false;
-    if (pattern_mode == HydraulicTimePatternMode::TimePattern && !pattern_uuid.isNull())
-    {
-        for (const HydraulicPatternTime &pattern : patterns)
-        {
-            if (pattern.uuid == pattern_uuid)
-            {
-                pattern_exists = true;
-                break;
-            }
-        }
-    }
-
-    const QSignalBlocker pattern_blocker(combo_pattern);
-    if (combo_pattern->property("aowisPatternSignature").toString() != pattern_signature)
-    {
-        combo_pattern->clear();
-
-        EntityInspectorText::addChoice(combo_pattern, QT_TRANSLATE_NOOP("LiveUiText", "Constant"));
-        combo_pattern->setItemData(
-            combo_pattern->count() - 1,
-            static_cast<int>(HydraulicTimePatternMode::Constant), pattern_mode_role);
-        combo_pattern->setItemData(
-            combo_pattern->count() - 1, QUuid(), pattern_uuid_role);
-
-        EntityInspectorText::addChoice(combo_pattern, QT_TRANSLATE_NOOP("LiveUiText", "[Select Pattern]"));
-        combo_pattern->setItemData(
-            combo_pattern->count() - 1,
-            static_cast<int>(HydraulicTimePatternMode::TimePattern), pattern_mode_role);
-        combo_pattern->setItemData(
-            combo_pattern->count() - 1, QUuid(), pattern_uuid_role);
-
-        for (const HydraulicPatternTime &pattern : patterns)
-        {
-            const QString pattern_name = pattern.id.isEmpty()
-                ? pattern.uuid.toString(QUuid::WithoutBraces)
-                : pattern.id;
-            combo_pattern->addItem(pattern_name);
-            combo_pattern->setItemData(
-                combo_pattern->count() - 1,
-                static_cast<int>(HydraulicTimePatternMode::TimePattern), pattern_mode_role);
-            combo_pattern->setItemData(
-                combo_pattern->count() - 1, pattern.uuid, pattern_uuid_role);
-        }
-
-        if (pattern_mode == HydraulicTimePatternMode::TimePattern &&
-            !pattern_uuid.isNull() && !pattern_exists)
-        {
-            combo_pattern->addItem(
-                QStringLiteral("[Missing Pattern] %1").arg(
-                    pattern_uuid.toString(QUuid::WithoutBraces)));
-            combo_pattern->setItemData(
-                combo_pattern->count() - 1,
-                static_cast<int>(HydraulicTimePatternMode::TimePattern), pattern_mode_role);
-            combo_pattern->setItemData(
-                combo_pattern->count() - 1, pattern_uuid, pattern_uuid_role);
-        }
-
-        combo_pattern->setProperty("aowisPatternSignature", pattern_signature);
-    }
-
-    int selected_index = -1;
-    for (int item_index = 0; item_index < combo_pattern->count(); item_index++)
-    {
-        const HydraulicTimePatternMode item_mode =
-            static_cast<HydraulicTimePatternMode>(
-                combo_pattern->itemData(item_index, pattern_mode_role).toInt());
-        const QUuid item_uuid = combo_pattern->itemData(item_index, pattern_uuid_role).toUuid();
-
-        const bool mode_matches = item_mode == pattern_mode;
-        const bool uuid_matches = pattern_mode == HydraulicTimePatternMode::Constant ||
-            item_uuid == pattern_uuid;
-
-        if (mode_matches && uuid_matches)
-        {
-            selected_index = item_index;
-            break;
-        }
-    }
-
-    combo_pattern->setCurrentIndex(selected_index >= 0 ? selected_index : 0);
 }
 
 void EntityInspectorWidget::openDemandsEditor()
@@ -3388,7 +3323,8 @@ void EntityInspectorWidget::openDemandsEditor()
     this->table_demands->horizontalHeader()->setSectionResizeMode(4, QHeaderView::Stretch);
     this->table_demands->horizontalHeader()->setSectionResizeMode(5, QHeaderView::Fixed);
     this->table_demands->setColumnWidth(0, 150);
-    this->table_demands->setColumnWidth(2, 150);
+    this->table_demands->setColumnWidth(2, 210);
+    this->table_demands->verticalHeader()->setSectionResizeMode(QHeaderView::ResizeToContents);
     this->table_demands->setColumnWidth(5, 35);
 
     QPushButton *button_demand = LiveUiText::caption<QPushButton>(QT_TRANSLATE_NOOP("LiveUiText", "Add Demand"), nullptr);
@@ -3399,6 +3335,9 @@ void EntityInspectorWidget::openDemandsEditor()
     });
 
     QPushButton *button_patterns = LiveUiText::caption<QPushButton>(QT_TRANSLATE_NOOP("LiveUiText", "Manage Patterns"), nullptr);
+    connect(button_patterns, &QPushButton::clicked, this, [this]() {
+        this->hydraulic_data->requestLibraryEntry(1, QUuid());
+    });
 
     grid->addWidget(this->table_demands, 0, 0, 1, 2);
     grid->addWidget(button_demand, 1, 0);
@@ -3478,8 +3417,43 @@ void EntityInspectorWidget::addGroupNodeQualityInputs()
     constrainSpinWidth(this->spin_quality_source_mass_flow);
 
     QLabel *label_source_pattern = LiveUiText::caption<QLabel>(QT_TRANSLATE_NOOP("LiveUiText", "Source Pattern"), nullptr);
-    this->combo_quality_source_pattern = new QComboBox();
-    constrainComboWidth(this->combo_quality_source_pattern);
+    HydraulicData *data = this->hydraulic_data;
+    const QUuid target = this->entity_uuid;
+    const InfrastructureEntity type = this->entity_type;
+    HydraulicLibraryReferenceWidget::Binding source_binding;
+    source_binding.current = [data, target, type]() -> std::optional<QUuid> {
+        switch (type) {
+        case InfrastructureEntity::Junction: {
+            const std::optional<HydraulicNodeJunction> node = data->junction(target);
+            return node ? std::optional<QUuid>(node->quality_source.pattern_uuid) : std::nullopt;
+        }
+        case InfrastructureEntity::Reservoir: {
+            const std::optional<HydraulicNodeReservoir> node = data->reservoir(target);
+            return node ? std::optional<QUuid>(node->quality_source.pattern_uuid) : std::nullopt;
+        }
+        case InfrastructureEntity::Tank: {
+            const std::optional<HydraulicNodeTank> node = data->tank(target);
+            return node ? std::optional<QUuid>(node->quality_source.pattern_uuid) : std::nullopt;
+        }
+        default: return std::nullopt;
+        }
+    };
+    source_binding.assign = [data, target, type](const QUuid &uuid) {
+        const std::optional<HydraulicNodeQualitySourceType> source_type = readNodeQualitySourceType(data, type, target);
+        return source_type && *source_type != HydraulicNodeQualitySourceType::None &&
+            data->setNodeQualitySourcePatternUuid(target, uuid);
+    };
+    source_binding.createAndAssign = [data, target](const HydraulicLibraryEditor::Entry &entry) -> QUuid {
+        const HydraulicPatternTime *pattern = std::get_if<HydraulicPatternTime>(&entry);
+        return pattern ? data->addNodeQualitySourcePatternAndAssign(*pattern, target) : QUuid();
+    };
+    source_binding.selectorObjectName = QStringLiteral("entityInspectorQualitySourcePattern");
+    source_binding.unsetText = [] { return LiveUiText::translate(QT_TRANSLATE_NOOP("LiveUiText", "None")); };
+    source_binding.missingText = [](const QUuid &uuid) {
+        return LiveUiText::translate(QT_TRANSLATE_NOOP("LiveUiText", "[Missing Pattern] %1"))
+            .arg(uuid.toString(QUuid::WithoutBraces));
+    };
+    this->quality_source_pattern_reference = new HydraulicLibraryReferenceWidget(data, 1, source_binding, group_chemical);
 
     grid_chemical->addWidget(label_initial_chemical, chemical_row, 0);
     grid_chemical->addWidget(this->spin_quality_initial_chemical, chemical_row++, 1);
@@ -3490,7 +3464,7 @@ void EntityInspectorWidget::addGroupNodeQualityInputs()
     grid_chemical->addWidget(label_source_mass_flow, chemical_row, 0);
     grid_chemical->addWidget(this->spin_quality_source_mass_flow, chemical_row++, 1);
     grid_chemical->addWidget(label_source_pattern, chemical_row, 0);
-    grid_chemical->addWidget(this->combo_quality_source_pattern, chemical_row++, 1);
+    grid_chemical->addWidget(this->quality_source_pattern_reference, chemical_row++, 1);
 
     GroupBoxCollapsible *group_water_age = EntityInspectorText::group(QT_TRANSLATE_NOOP("LiveUiText", "Water Age — Node Inputs"));
     QGridLayout *grid_water_age = new QGridLayout(group_water_age);
@@ -3537,13 +3511,6 @@ void EntityInspectorWidget::addGroupNodeQualityInputs()
         this->hydraulic_data->setNodeQualitySourceType(this->entity_uuid, source_type);
         updateQualitySourceInputUi();
     });
-    connect(this->combo_quality_source_pattern, &QComboBox::currentIndexChanged,
-            this, [this](int)
-    {
-        this->hydraulic_data->setNodeQualitySourcePatternUuid(
-            this->entity_uuid, this->combo_quality_source_pattern->currentData().toUuid());
-    });
-
     connect(this->button_source_trace_origin_inspect, &QPushButton::clicked, this, [this]()
     {
         inspectHydraulicEndpoint(this->hydraulic_data->sourceTraceOriginNodeUuid());
@@ -3770,25 +3737,6 @@ void EntityInspectorWidget::addGroupNoEntitySpecificQualityInputs(const QString 
     layoutQuality()->addWidget(group);
 }
 
-void EntityInspectorWidget::populateQualitySourcePatternCombo(const QUuid &pattern_uuid)
-{
-    if (this->combo_quality_source_pattern == nullptr)
-        return;
-
-    const QSignalBlocker blocker(this->combo_quality_source_pattern);
-    this->combo_quality_source_pattern->clear();
-    EntityInspectorText::addChoice(this->combo_quality_source_pattern, QT_TRANSLATE_NOOP("LiveUiText", "None"), QUuid());
-    for (const HydraulicPatternTime &pattern : this->hydraulic_data->networkHydraulicDistribution().patterns_time)
-    {
-        const QString label = pattern.id.isEmpty()
-            ? pattern.uuid.toString(QUuid::WithoutBraces)
-            : pattern.id;
-        this->combo_quality_source_pattern->addItem(label, pattern.uuid);
-    }
-    const int index = this->combo_quality_source_pattern->findData(pattern_uuid);
-    this->combo_quality_source_pattern->setCurrentIndex(index >= 0 ? index : 0);
-}
-
 void EntityInspectorWidget::updateQualitySourceInputUi()
 {
     if (this->combo_quality_source_type == nullptr)
@@ -3802,7 +3750,8 @@ void EntityInspectorWidget::updateQualitySourceInputUi()
 
     this->spin_quality_source_concentration->setEnabled(uses_concentration);
     this->spin_quality_source_mass_flow->setEnabled(uses_mass_flow);
-    this->combo_quality_source_pattern->setEnabled(has_source);
+    this->quality_source_pattern_reference->setEnabled(has_source);
+    this->quality_source_pattern_reference->refresh();
 }
 
 void EntityInspectorWidget::refreshNodeQualityInputs()
@@ -3852,7 +3801,6 @@ void EntityInspectorWidget::refreshNodeQualityInputs()
     this->combo_quality_source_type->setCurrentIndex(source_index >= 0 ? source_index : 0);
     static_cast<UnitNumericSpinBox *>(this->spin_quality_source_concentration)->refreshUnits(context);
     static_cast<UnitNumericSpinBox *>(this->spin_quality_source_mass_flow)->refreshUnits(context);
-    populateQualitySourcePatternCombo(quality_source.pattern_uuid);
     updateQualitySourceInputUi();
 }
 

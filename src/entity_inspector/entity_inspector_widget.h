@@ -33,6 +33,7 @@
 class InterfaceServerMap;
 class QMessageBox;
 class QGridLayout;
+class HydraulicLibraryReferenceWidget;
 
 class EntityInspectorWidget : public QWidget
 {
@@ -114,7 +115,7 @@ protected:
     QDoubleSpinBox *spin_elevation_offset = nullptr;
     QLabel *label_elevation_value = nullptr;
     QDoubleSpinBox *spin_elevation_value = nullptr;
-    QComboBox *combo_head_pattern = nullptr;
+    HydraulicLibraryReferenceWidget *head_pattern_reference = nullptr;
     
     void addGroupDemands(bool include_emitter = true);
     QLabel *label_demands_summary = nullptr;
@@ -196,7 +197,6 @@ private:
     void refreshPumpEnergySummary(const HydraulicSimulationResultTimeline &timeline);
     void refreshNodeQualityInputs();
     void refreshSourceTraceInputs();
-    void populateQualitySourcePatternCombo(const QUuid &pattern_uuid);
     void updateQualitySourceInputUi();
     QString sourceTraceNodeDisplayName(const QUuid &uuid) const;
     void requestUseCurrentNodeAsSourceTraceOrigin();
@@ -223,11 +223,9 @@ private:
     bool removeCurrentDemand(int demand_index);
     bool setCurrentDemandCategoryName(int demand_index, const QString &category_name);
     bool setCurrentDemandBaseDemandM3PerH(int demand_index, double base_demand_m3_per_h);
-    bool setCurrentDemandPatternMode(int demand_index, HydraulicTimePatternMode pattern_mode);
-    bool setCurrentDemandPatternUuid(int demand_index, const QUuid &pattern_uuid);
+    bool setCurrentDemandPattern(int demand_index, HydraulicTimePatternMode pattern_mode, const QUuid &pattern_uuid);
     bool setCurrentDemandSourceMethod(int demand_index, HydraulicDemandSourceMethod source_method);
     bool setCurrentDemandNote(int demand_index, const QString &note);
-    void populateTimePatternCombo(QComboBox *combo_pattern, HydraulicTimePatternMode pattern_mode, const QUuid &pattern_uuid);
     void updateElevationModeUi();
     void updateCalculatedElevation();
     void requestTerrainElevation();
@@ -252,6 +250,8 @@ private:
     QString entity_title_prefix;
     bool demands_refresh_pending = false;
     bool demands_structure_stale = false;
+    quint64 demands_revision = 0;
+    quint64 demands_row_generation = 0;
     InterfaceServerMap *terrain_elevation_client = nullptr;
     QPointer<QMessageBox> terrain_elevation_message_box = nullptr;
     QPointer<QMessageBox> source_trace_origin_message_box = nullptr;
@@ -270,7 +270,7 @@ private:
     QComboBox *combo_quality_source_type = nullptr;
     QDoubleSpinBox *spin_quality_source_concentration = nullptr;
     QDoubleSpinBox *spin_quality_source_mass_flow = nullptr;
-    QComboBox *combo_quality_source_pattern = nullptr;
+    HydraulicLibraryReferenceWidget *quality_source_pattern_reference = nullptr;
     QLabel *label_source_trace_origin_value = nullptr;
     QPushButton *button_source_trace_origin_inspect = nullptr;
     QCheckBox *check_source_trace_origin_current_node = nullptr;

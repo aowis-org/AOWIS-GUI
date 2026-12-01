@@ -7,10 +7,13 @@
 
 class QComboBox;
 class QPushButton;
+class QAction;
 
 // A reusable reference field. The binding is owned by the inspector and must
-// address a fixed asset UUID (not the currently selected row or list index).
-// A missing optional means the target no longer exists; a null UUID means unset.
+// address a fixed asset UUID, never a currently selected row. Embedded demand
+// categories are index-addressed and must also guard their row generation and
+// pending creation revision. A missing optional means the target is no longer
+// available; a null UUID means unset.
 class HydraulicLibraryReferenceWidget final : public QWidget
 {
 public:
@@ -25,6 +28,10 @@ public:
         std::function<QList<Alternative>()> alternatives;
         std::function<std::optional<int>()> currentAlternative;
         std::function<bool(int)> assignAlternative;
+        // Compact tables use one menu rather than three action buttons.
+        bool compact = false;
+        // Index-addressed targets can invalidate pending creation on a change.
+        std::function<quint64()> creationRevision;
         QString selectorObjectName;
         std::function<QString()> unsetText;
         std::function<QString(const QUuid &)> missingText;
@@ -43,4 +50,8 @@ private:
     QPushButton *edit_button = nullptr;
     QPushButton *create_button = nullptr;
     QPushButton *library_button = nullptr;
+    QAction *edit_action = nullptr;
+    QAction *create_action = nullptr;
+    QAction *library_action = nullptr;
+    void openLibrary();
 };

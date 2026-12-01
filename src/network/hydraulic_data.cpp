@@ -2961,7 +2961,10 @@ QUuid HydraulicData::addLibraryAndAssign(
     this->network_hydraulic_distribution = std::move(candidate);
     markNetworkChanged(NetworkChange::Visual, asset_uuid);
     emit signalLogicalEditRecorded(event.value());
-    if (asset_type == InfrastructureEntity::Tank)
+    if (asset_type == InfrastructureEntity::DemandPoint)
+        emit signalDemandPointChanged(asset_uuid);
+    else if (asset_type == InfrastructureEntity::Tank || asset_type == InfrastructureEntity::Reservoir ||
+             asset_type == InfrastructureEntity::Junction)
         emit signalNodeChanged(asset_type, asset_uuid);
     else
         emit signalLinkChanged(asset_type, asset_uuid);
@@ -2996,6 +2999,59 @@ QUuid HydraulicData::addCurvePumpEfficiencyAndAssign(HydraulicCurvePumpEfficienc
             return editor.setPumpEfficiencyInput(target, HydraulicLinkPumpEfficiencyInputType::Curve, uuid);
         },
         QStringLiteral("hydraulic.library.curves_pump_efficiency.create_and_assign"), InfrastructureEntity::Pump);
+}
+
+QUuid HydraulicData::addReservoirHeadPatternAndAssign(HydraulicPatternTime entity, const QUuid &uuid)
+{
+    return addLibraryAndAssign(std::move(entity), uuid,
+        &NetworkHydraulicDistribution::patterns_time,
+        [](HydraulicNetworkEditor &editor, const QUuid &target, const QUuid &pattern) {
+            return editor.setReservoirHeadPattern(target, HydraulicTimePatternMode::TimePattern, pattern);
+        }, QStringLiteral("hydraulic.library.patterns_time.reservoir_head.create_and_assign"), InfrastructureEntity::Reservoir);
+}
+
+QUuid HydraulicData::addJunctionDemandPatternAndAssign(HydraulicPatternTime entity, const QUuid &uuid, int demand_index)
+{
+    return addLibraryAndAssign(std::move(entity), uuid,
+        &NetworkHydraulicDistribution::patterns_time,
+        [demand_index](HydraulicNetworkEditor &editor, const QUuid &target, const QUuid &pattern) {
+            return editor.setJunctionDemandPattern(target, demand_index, HydraulicTimePatternMode::TimePattern, pattern);
+        }, QStringLiteral("hydraulic.library.patterns_time.junction_demand.create_and_assign"), InfrastructureEntity::Junction);
+}
+
+QUuid HydraulicData::addDemandPointDemandPatternAndAssign(HydraulicPatternTime entity, const QUuid &uuid, int demand_index)
+{
+    return addLibraryAndAssign(std::move(entity), uuid,
+        &NetworkHydraulicDistribution::patterns_time,
+        [demand_index](HydraulicNetworkEditor &editor, const QUuid &target, const QUuid &pattern) {
+            return editor.setDemandPointDemandPattern(target, demand_index, HydraulicTimePatternMode::TimePattern, pattern);
+        }, QStringLiteral("hydraulic.library.patterns_time.demand_point.create_and_assign"), InfrastructureEntity::DemandPoint);
+}
+
+QUuid HydraulicData::addNodeQualitySourcePatternAndAssign(HydraulicPatternTime entity, const QUuid &uuid)
+{
+    const std::optional<InfrastructureEntity> type = nodeEntityType(uuid);
+    if (!type) return {};
+    bool active = false;
+    if (*type == InfrastructureEntity::Junction)
+    {
+        const std::optional<HydraulicNodeJunction> node = junction(uuid);
+        active = node && node->quality_source.type != HydraulicNodeQualitySourceType::None;
+    }
+    else if (*type == InfrastructureEntity::Reservoir)
+    {
+        const std::optional<HydraulicNodeReservoir> node = reservoir(uuid);
+        active = node && node->quality_source.type != HydraulicNodeQualitySourceType::None;
+    }
+    else if (*type == InfrastructureEntity::Tank)
+    {
+        const std::optional<HydraulicNodeTank> node = tank(uuid);
+        active = node && node->quality_source.type != HydraulicNodeQualitySourceType::None;
+    }
+    if (!active) return {};
+    return addLibraryAndAssign(std::move(entity), uuid,
+        &NetworkHydraulicDistribution::patterns_time, &HydraulicNetworkEditor::setNodeQualitySourcePatternUuid,
+        QStringLiteral("hydraulic.library.patterns_time.quality_source.create_and_assign"), *type);
 }
 
 QUuid HydraulicData::addPumpSpeedPatternAndAssign(HydraulicPatternTime entity, const QUuid &pump_uuid)
@@ -3867,6 +3923,22 @@ bool HydraulicData::setDemandPointDemandBaseDemandM3PerH(
     return true;
 }
 
+bool HydraulicData::setDemandPointDemandPattern(const QUuid &uuid, int demand_index,
+    HydraulicTimePatternMode pattern_mode, const QUuid &pattern_uuid)
+{
+    if (pattern_mode != HydraulicTimePatternMode::Constant && pattern_mode != HydraulicTimePatternMode::TimePattern)
+        return false;
+    if (pattern_mode == HydraulicTimePatternMode::TimePattern &&
+        !hydraulicReferenceExists(this->network_hydraulic_distribution.patterns_time, pattern_uuid))
+        return false;
+    EditScope edit_scope(*this, QStringLiteral("hydraulic.setDemandPointDemandPattern"), uuid);
+    if (!this->network_editor.setDemandPointDemandPattern(uuid, demand_index, pattern_mode, pattern_uuid))
+        return false;
+    markNetworkChanged(NetworkChange::Visual, uuid);
+    emit signalDemandPointChanged(uuid);
+    return true;
+}
+
 bool HydraulicData::setDemandPointDemandPatternMode(
     const QUuid &uuid, int demand_index, HydraulicTimePatternMode pattern_mode)
 {
@@ -4080,6 +4152,18 @@ bool HydraulicData::setJunctionDemandBaseDemandM3PerH(
                   uuid, demand_index, base_demand_m3_per_h));
 }
 
+bool HydraulicData::setJunctionDemandPattern(const QUuid &uuid, int demand_index,
+    HydraulicTimePatternMode pattern_mode, const QUuid &pattern_uuid)
+{
+    if (pattern_mode != HydraulicTimePatternMode::Constant && pattern_mode != HydraulicTimePatternMode::TimePattern)
+        return false;
+    if (pattern_mode == HydraulicTimePatternMode::TimePattern &&
+        !hydraulicReferenceExists(this->network_hydraulic_distribution.patterns_time, pattern_uuid))
+        return false;
+    EditScope edit_scope(*this, QStringLiteral("hydraulic.setJunctionDemandPattern"), uuid);
+    return emitNodeChangedIfSuccessful(uuid, this->network_editor.setJunctionDemandPattern(uuid, demand_index, pattern_mode, pattern_uuid));
+}
+
 bool HydraulicData::setJunctionDemandPatternMode(
     const QUuid &uuid, int demand_index, HydraulicTimePatternMode pattern_mode)
 {
@@ -4202,6 +4286,18 @@ bool HydraulicData::setReservoirHeadOffsetM(const QUuid &uuid, double hydraulic_
     return emitNodeChangedIfSuccessful(
         uuid, this->network_editor.setReservoirHeadOffsetM(uuid, hydraulic_head_offset_m),
         NetworkChange::Geometry);
+}
+
+bool HydraulicData::setReservoirHeadPattern(const QUuid &uuid,
+    HydraulicTimePatternMode pattern_mode, const QUuid &pattern_uuid)
+{
+    if (pattern_mode != HydraulicTimePatternMode::Constant && pattern_mode != HydraulicTimePatternMode::TimePattern)
+        return false;
+    if (pattern_mode == HydraulicTimePatternMode::TimePattern &&
+        !hydraulicReferenceExists(this->network_hydraulic_distribution.patterns_time, pattern_uuid))
+        return false;
+    EditScope edit_scope(*this, QStringLiteral("hydraulic.setReservoirHeadPattern"), uuid);
+    return emitNodeChangedIfSuccessful(uuid, this->network_editor.setReservoirHeadPattern(uuid, pattern_mode, pattern_uuid));
 }
 
 bool HydraulicData::setReservoirHeadPatternMode(const QUuid &uuid, HydraulicTimePatternMode pattern_mode)

@@ -1374,6 +1374,130 @@ void testHydraulicLibraryCreateAndAssign()
                             "undo reconstructs the original network exactly");
 }
 
+void testHydraulicPatternCreateAndAssign()
+{
+    HydraulicData data;
+    NetworkHydraulicDistribution root;
+    root.uuid = createUuidV7();
+    root.id = QStringLiteral("Atomic pattern assignments");
+    data.replaceNetworkHydraulicDistribution(root, {});
+    const QUuid junction = data.addJunction(coordinate(50.0, 8.0));
+    const QUuid reservoir = data.addReservoir(coordinate(50.1, 8.1));
+    const QUuid tank = data.addTank(coordinate(50.2, 8.2));
+    const QUuid point = data.addDemandPoint(coordinate(50.3, 8.3));
+    HydraulicDemand first;
+    first.category_name = QStringLiteral("First");
+    HydraulicDemand second;
+    second.category_name = QStringLiteral("Second");
+    if (!data.addJunctionDemand(junction, first) || !data.addJunctionDemand(junction, second) ||
+        !data.addDemandPointDemand(point, first) || !data.addDemandPointDemand(point, second) ||
+        !data.setNodeQualitySourceType(junction, HydraulicNodeQualitySourceType::Concentration) ||
+        !data.setNodeQualitySourceType(reservoir, HydraulicNodeQualitySourceType::Concentration) ||
+        !data.setNodeQualitySourceType(tank, HydraulicNodeQualitySourceType::Concentration))
+    {
+        test_harness.expectTrue(false, "valid pattern assignment fixture");
+        return;
+    }
+    const NetworkHydraulicDistribution base = data.networkHydraulicDistribution();
+    QList<QByteArray> events;
+    QObject::connect(&data, &HydraulicData::signalLogicalEditRecorded, &data,
+                     [&events](const QByteArray &event) { events.append(event); });
+    int nodes_changed = 0;
+    int points_changed = 0;
+    int links_changed = 0;
+    QObject::connect(&data, &HydraulicData::signalNodeChanged, &data,
+                     [&nodes_changed](InfrastructureEntity, const QUuid &) { ++nodes_changed; });
+    QObject::connect(&data, &HydraulicData::signalDemandPointChanged, &data,
+                     [&points_changed](const QUuid &) { ++points_changed; });
+    QObject::connect(&data, &HydraulicData::signalLinkChanged, &data,
+                     [&links_changed](InfrastructureEntity, const QUuid &) { ++links_changed; });
+    HydraulicPatternTime pattern;
+    pattern.id = QStringLiteral("Pattern");
+    pattern.multipliers.append(1.0);
+    test_harness.expectTrue(data.addReservoirHeadPatternAndAssign(pattern, reservoir).isNull(),
+                            "read-only pattern creation refused");
+    data.setLogicalEditCaptureEnabled(true);
+    test_harness.expectTrue(data.addJunctionDemandPatternAndAssign(pattern, junction, 2).isNull() &&
+                            data.addDemandPointDemandPatternAndAssign(pattern, point, -1).isNull() &&
+                            data.addNodeQualitySourcePatternAndAssign(pattern, point).isNull() &&
+                            !data.setReservoirHeadPattern(reservoir, HydraulicTimePatternMode::TimePattern, createUuidV7()) &&
+                            !data.setJunctionDemandPattern(junction, 0, HydraulicTimePatternMode::TimePattern, createUuidV7()) &&
+                            !data.setDemandPointDemandPattern(point, 0, HydraulicTimePatternMode::TimePattern, createUuidV7()) &&
+                            events.isEmpty() && data.networkHydraulicDistribution().patterns_time.isEmpty(),
+                            "invalid targets and missing references do not mutate the model");
+    const QUuid head = data.addReservoirHeadPatternAndAssign(pattern, reservoir);
+    pattern.id = QStringLiteral("Junction demand");
+    const QUuid demand = data.addJunctionDemandPatternAndAssign(pattern, junction, 1);
+    pattern.id = QStringLiteral("Point demand");
+    const QUuid point_pattern = data.addDemandPointDemandPatternAndAssign(pattern, point, 1);
+    pattern.id = QStringLiteral("Junction quality");
+    const QUuid junction_quality = data.addNodeQualitySourcePatternAndAssign(pattern, junction);
+    pattern.id = QStringLiteral("Reservoir quality");
+    const QUuid reservoir_quality = data.addNodeQualitySourcePatternAndAssign(pattern, reservoir);
+    pattern.id = QStringLiteral("Tank quality");
+    const QUuid tank_quality = data.addNodeQualitySourcePatternAndAssign(pattern, tank);
+    const bool created = !head.isNull() && !demand.isNull() && !point_pattern.isNull() &&
+        !junction_quality.isNull() && !reservoir_quality.isNull() && !tank_quality.isNull();
+    test_harness.expectTrue(created && events.size() == 6 && nodes_changed == 5 &&
+                            points_changed == 1 && links_changed == 0,
+                            "six atomic creations notify the correct asset families");
+    if (!created || events.size() != 6) return;
+    test_harness.expectTrue(data.reservoir(reservoir)->head_pattern_mode == HydraulicTimePatternMode::TimePattern &&
+                            data.reservoir(reservoir)->head_pattern_uuid == head &&
+                            data.junction(junction)->demands.at(1).pattern_uuid == demand &&
+                            data.junction(junction)->demands.at(1).pattern_mode == HydraulicTimePatternMode::TimePattern &&
+                            data.junction(junction)->demands.at(0).pattern_uuid.isNull() &&
+                            data.demandPoint(point)->demands.at(1).pattern_uuid == point_pattern &&
+                            data.demandPoint(point)->demands.at(1).pattern_mode == HydraulicTimePatternMode::TimePattern &&
+                            data.demandPoint(point)->demands.at(0).pattern_uuid.isNull() &&
+                            data.junction(junction)->quality_source.pattern_uuid == junction_quality &&
+                            data.reservoir(reservoir)->quality_source.pattern_uuid == reservoir_quality &&
+                            data.tank(tank)->quality_source.pattern_uuid == tank_quality,
+                            "references and demand indices preserved");
+    test_harness.expectTrue(data.setReservoirHeadPattern(reservoir, HydraulicTimePatternMode::Constant, {}) &&
+                            data.setJunctionDemandPattern(junction, 1, HydraulicTimePatternMode::Constant, {}) &&
+                            data.setDemandPointDemandPattern(point, 1, HydraulicTimePatternMode::Constant, {}) &&
+                            events.size() == 9 && data.reservoir(reservoir)->head_pattern_uuid.isNull() &&
+                            data.junction(junction)->demands.at(1).pattern_uuid.isNull() &&
+                            data.demandPoint(point)->demands.at(1).pattern_uuid.isNull(),
+                            "clearing mode and UUID is one transaction per asset");
+    if (events.size() != 9) return;
+    NetworkHydraulicDistribution staged = base;
+    QList<PersonalWorkingCopyChange> records;
+    QList<HydraulicDraftMembershipEdit> membership;
+    QString error;
+    for (int index = 0; index < events.size(); ++index)
+    {
+        const QByteArray bytes = events.at(index);
+        const std::optional<aowis::model::ModelEditTransaction> event = decoded(bytes);
+        const bool creating = index < 6;
+        test_harness.expectTrue(event && event->edits.size() == (creating ? 2 : 1), "pattern edit transaction size");
+        const bool prepared = HydraulicDraftEventAdapter::prepareWithMembership(bytes, staged, records, membership, &error);
+        test_harness.expectTrue(prepared && records.size() == (creating ? 2 : 1) &&
+                                membership.size() == (creating ? 1 : 0), "pattern transaction replay");
+        if (!prepared) return;
+    }
+    test_harness.expectTrue(aowis::model::ModelCodec<NetworkHydraulicDistribution>::encode(staged) ==
+                            aowis::model::ModelCodec<NetworkHydraulicDistribution>::encode(data.networkHydraulicDistribution()),
+                            "pattern replay matches live model");
+    for (int index = events.size() - 1; index >= 0; --index)
+    {
+        const std::optional<aowis::model::ModelEditTransaction> event = decoded(events.at(index));
+        if (!event) return;
+        aowis::model::ModelEditTransaction inverse = *event;
+        inverse.transactionId = createUuidV7();
+        for (aowis::model::ModelEntityEdit &edit : inverse.edits)
+            std::swap(edit.before, edit.after);
+        const bool reverted = HydraulicDraftEventAdapter::prepareWithMembership(
+            aowis::model::ModelEditTransactionCodec::encode(inverse), staged, records, membership, &error);
+        test_harness.expectTrue(reverted, "pattern edit inverse replay");
+        if (!reverted) return;
+    }
+    test_harness.expectTrue(aowis::model::ModelCodec<NetworkHydraulicDistribution>::encode(staged) ==
+                            aowis::model::ModelCodec<NetworkHydraulicDistribution>::encode(base),
+                            "pattern undo reconstructs original network exactly");
+}
+
 // A deletion must be refused if the library UUID is still used anywhere in
 // the NetworkHydraulicDistribution model (including the network-root options).
 void testHydraulicLibraryDeleteReferences()
@@ -3638,6 +3762,7 @@ int main(int argc, char **argv)
     test_harness.runCase("Hydraulic library reference guards", testHydraulicLibraryReferenceValidation);
     test_harness.runCase("Hydraulic library CRUD and draft replay", testHydraulicLibraryCrud);
     test_harness.runCase("Atomic library create and assign", testHydraulicLibraryCreateAndAssign);
+    test_harness.runCase("Atomic contextual pattern assignments", testHydraulicPatternCreateAndAssign);
     test_harness.runCase("Hydraulic library deletion dependency guards", testHydraulicLibraryDeleteReferences);
     test_harness.runCase("Cascading node deletion", testCascadingNodeDeletionIsOneTransaction);
     test_harness.runCase("Hydraulic event to canonical DVMDB records", testOrderedHydraulicDraftRecordMapping);

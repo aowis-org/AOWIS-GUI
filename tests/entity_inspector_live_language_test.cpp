@@ -3,6 +3,9 @@
 // as a user session without launching MainWindow or initializing bgfx.
 #include "config/gui_language.h"
 #include "entity_inspector/entity_inspector_tank.h"
+#include "entity_inspector/entity_inspector_reservoir.h"
+#include "entity_inspector/entity_inspector_junction.h"
+#include "entity_inspector/entity_inspector_demand_point.h"
 #include "entity_inspector/entity_inspector_pipe.h"
 #include "entity_inspector/entity_inspector_pump.h"
 #include "entity_inspector/entity_inspector_valve.h"
@@ -15,6 +18,12 @@
 #include <aowis/model/serialization/model_codec.h>
 
 #include <QApplication>
+#include <QAction>
+#include <QMenu>
+#include <QToolButton>
+#include <QMessageBox>
+#include <QTableWidget>
+#include <QPointer>
 #include <QComboBox>
 #include <QCheckBox>
 #include <QCoreApplication>
@@ -679,6 +688,146 @@ bool runPumpValveLibraryAcceptance(QApplication &app)
     qInfo() << "PASS: real pump and valve inspectors use all six shared library references";
     return true;
 }
+bool runPatternInspectorAcceptance(QApplication &app)
+{
+    const QString check = QStringLiteral("contextual node and demand patterns");
+    HydraulicData data;
+    NetworkHydraulicDistribution network;
+    network.uuid = createUuidV7();
+    network.id = QStringLiteral("Pattern inspector fixture");
+    data.replaceNetworkHydraulicDistribution(network, {});
+    CoordinateWGS84 coordinate;
+    coordinate.latitude_deg = 50.0;
+    coordinate.longitude_deg = 8.0;
+    const QUuid reservoir = data.addReservoir(coordinate);
+    const QUuid junction = data.addJunction(coordinate);
+    const QUuid tank = data.addTank(coordinate);
+    const QUuid point = data.addDemandPoint(coordinate);
+    HydraulicDemand first;
+    first.category_name = QStringLiteral("First");
+    HydraulicDemand second;
+    second.category_name = QStringLiteral("Second");
+    if (!expect(data.addJunctionDemand(junction, first) && data.addJunctionDemand(junction, second) &&
+                data.addDemandPointDemand(point, first) && data.addDemandPointDemand(point, second) &&
+                data.setNodeQualitySourceType(junction, HydraulicNodeQualitySourceType::Concentration) &&
+                data.setNodeQualitySourceType(reservoir, HydraulicNodeQualitySourceType::Concentration) &&
+                data.setNodeQualitySourceType(tank, HydraulicNodeQualitySourceType::Concentration), check, "invalid fixture")) return false;
+    EntityInspectorReservoir reservoir_inspector(&data, reservoir);
+    EntityInspectorJunction junction_inspector(&data, junction);
+    EntityInspectorTank tank_inspector(&data, tank);
+    EntityInspectorDemandPoint point_inspector(&data, point);
+    reservoir_inspector.show();
+    junction_inspector.show();
+    tank_inspector.show();
+    point_inspector.show();
+    app.processEvents();
+    QComboBox *head = reservoir_inspector.findChild<QComboBox *>(QStringLiteral("entityInspectorReservoirHeadPattern"));
+    QComboBox *reservoir_quality = reservoir_inspector.findChild<QComboBox *>(QStringLiteral("entityInspectorQualitySourcePattern"));
+    QComboBox *junction_quality = junction_inspector.findChild<QComboBox *>(QStringLiteral("entityInspectorQualitySourcePattern"));
+    QComboBox *tank_quality = tank_inspector.findChild<QComboBox *>(QStringLiteral("entityInspectorQualitySourcePattern"));
+    const std::array<QComboBox *, 4> selectors = {head, reservoir_quality, junction_quality, tank_quality};
+    for (QComboBox *selector : selectors)
+        if (!expect(selector && !selector->isEnabled(), check, "missing or writable read-only selector")) return false;
+    data.setLogicalEditCaptureEnabled(true);
+    QList<QByteArray> events;
+    QObject::connect(&data, &HydraulicData::signalLogicalEditRecorded, &data,
+                     [&events](const QByteArray &event) { events.append(event); });
+    if (!expect(createInspectorLibraryEntry(libraryAction(head, QStringLiteral("+ Add")), QStringLiteral("Head pattern"), QStringLiteral("1.0\n0.8")) &&
+                events.size() == 1, check, "reservoir creation failed")) return false;
+    const QUuid uuid = data.reservoir(reservoir)->head_pattern_uuid;
+    if (!expect(!uuid.isNull() && head->currentData().toUuid() == uuid, check, "reservoir assignment failed")) return false;
+    const int constant = head->findText(QStringLiteral("Constant"));
+    if (!expect(constant >= 0, check, "constant mode missing")) return false;
+    head->activated(constant);
+    if (!expect(events.size() == 2 && data.reservoir(reservoir)->head_pattern_uuid.isNull() &&
+                data.reservoir(reservoir)->head_pattern_mode == HydraulicTimePatternMode::Constant,
+                check, "constant mode not atomic")) return false;
+    app.processEvents();
+    for (QComboBox *selector : {reservoir_quality, junction_quality, tank_quality})
+    {
+        const int index = selector->findData(uuid);
+        if (!expect(index >= 0 && selector->isEnabled(), check, "shared pattern unavailable")) return false;
+        selector->activated(index);
+    }
+    if (!expect(events.size() == 5 && data.reservoir(reservoir)->quality_source.pattern_uuid == uuid &&
+                data.junction(junction)->quality_source.pattern_uuid == uuid && data.tank(tank)->quality_source.pattern_uuid == uuid,
+                check, "quality references failed")) return false;
+    data.setNodeQualitySourceType(tank, HydraulicNodeQualitySourceType::None);
+    if (!expect(!tank_quality->isEnabled() && tank_quality->currentData().toUuid() == uuid,
+                check, "inactive quality input did not preserve its value")) return false;
+
+    const std::array<EntityInspectorWidget *, 2> inspectors = {&junction_inspector, &point_inspector};
+    for (EntityInspectorWidget *inspector : inspectors)
+    {
+        QPushButton *open = nullptr;
+        for (QPushButton *button : inspector->findChildren<QPushButton *>())
+            if (button->text() == QStringLiteral("Open Editor")) { open = button; break; }
+        if (!expect(open != nullptr, check, "demand editor missing")) return false;
+        open->click();
+        app.processEvents();
+        QTableWidget *table = nullptr;
+        for (QTableWidget *candidate : inspector->findChildren<QTableWidget *>())
+            if (candidate->columnCount() == 6 && candidate->rowCount() == 2 && candidate->cellWidget(1, 2))
+            { table = candidate; break; }
+        if (!expect(table != nullptr, check, "demand table missing")) return false;
+        QWidget *field = table->cellWidget(1, 2);
+        QComboBox *selector = field->findChild<QComboBox *>(QStringLiteral("entityInspectorDemandPattern"));
+        QToolButton *actions = field->findChild<QToolButton *>(QStringLiteral("hydraulicLibraryReferenceActions"));
+        if (!expect(selector && actions && actions->menu() && actions->menu()->actions().size() == 3,
+                    check, "compact demand actions missing")) return false;
+        const int index = selector->findData(uuid);
+        const int before = events.size();
+        if (!expect(index >= 0, check, "demand pattern unavailable")) return false;
+        selector->activated(index);
+        const std::optional<QList<HydraulicDemand>> demands = inspector == &junction_inspector
+            ? std::optional<QList<HydraulicDemand>>(data.junction(junction)->demands)
+            : std::optional<QList<HydraulicDemand>>(data.demandPoint(point)->demands);
+        if (!expect(events.size() == before + 1 && demands->at(1).pattern_uuid == uuid &&
+                    demands->at(0).pattern_uuid.isNull(), check, "wrong demand row or multiple edits")) return false;
+        // Delete the earlier row and restore the row count with a replacement
+        // while the nested editor is open. The old index is still in range
+        // but now addresses another category. Reject the stale assignment.
+        if (inspector == &junction_inspector)
+        {
+            QAction *create = actions->menu()->actions().at(1);
+            const int pattern_count = data.networkHydraulicDistribution().patterns_time.size();
+            const int before_delete = events.size();
+            bool attempted = false;
+            QTimer::singleShot(0, &data, [&data, junction, &attempted]() {
+                QDialog *dialog = qobject_cast<QDialog *>(QApplication::activeModalWidget());
+                if (!dialog) return;
+                QLineEdit *id = dialog->findChild<QLineEdit *>();
+                const QList<QPlainTextEdit *> fields = dialog->findChildren<QPlainTextEdit *>();
+                QDialogButtonBox *buttons = dialog->findChild<QDialogButtonBox *>();
+                if (!id || fields.size() != 2 || !buttons || !buttons->button(QDialogButtonBox::Save))
+                { dialog->reject(); return; }
+                id->setText(QStringLiteral("Stale pattern"));
+                fields.at(1)->setPlainText(QStringLiteral("1.0"));
+                HydraulicDemand replacement;
+                replacement.category_name = QStringLiteral("Replacement");
+                attempted = data.removeJunctionDemand(junction, 0) && data.addJunctionDemand(junction, replacement);
+                QTimer::singleShot(0, dialog, []() {
+                    QMessageBox *warning = qobject_cast<QMessageBox *>(QApplication::activeModalWidget());
+                    if (warning) warning->accept();
+                });
+                buttons->button(QDialogButtonBox::Save)->click();
+                dialog->reject();
+            });
+            create->trigger();
+            if (!expect(attempted && events.size() == before_delete + 2 &&
+                        data.networkHydraulicDistribution().patterns_time.size() == pattern_count &&
+                        data.junction(junction)->demands.size() == 2 &&
+                        data.junction(junction)->demands.first().pattern_uuid == uuid &&
+                        data.junction(junction)->demands.last().pattern_uuid.isNull(),
+                        check, "stale demand dialog assigned to a different row or created an orphan")) return false;
+        }
+    }
+    data.setLogicalEditCaptureEnabled(false);
+    if (!expect(!head->isEnabled() && !reservoir_quality->isEnabled(), check, "read-only transition failed")) return false;
+    qInfo() << "PASS: reservoir, source and demand pattern inspectors";
+    return true;
+}
+
 }
 
 int runEntityInspectorLanguageAcceptance(QApplication &app)
@@ -849,5 +998,6 @@ int runEntityInspectorLanguageAcceptance(QApplication &app)
     qInfo() << "PASS: real EntityInspectorTank survives 9 live language switches without edits";
     if (!runContextualLibraryAcceptance(app)) return 13;
     if (!runPumpValveLibraryAcceptance(app)) return 14;
+    if (!runPatternInspectorAcceptance(app)) return 15;
     return runAnnotationInspectorAcceptance(app);
 }

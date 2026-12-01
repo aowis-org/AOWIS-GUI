@@ -652,6 +652,19 @@ bool HydraulicNetworkEditor::setDemandPointDemandBaseDemandM3PerH(
     return true;
 }
 
+bool HydraulicNetworkEditor::setDemandPointDemandPattern(const QUuid &uuid, int demand_index,
+    HydraulicTimePatternMode pattern_mode, const QUuid &pattern_uuid)
+{
+    if (pattern_mode != HydraulicTimePatternMode::Constant && pattern_mode != HydraulicTimePatternMode::TimePattern)
+        return false;
+    HydraulicDemandPoint *point = entityByUuid(this->network.demand_points, uuid);
+    if (!point || demand_index < 0 || demand_index >= point->demands.size())
+        return false;
+    point->demands[demand_index].pattern_mode = pattern_mode;
+    point->demands[demand_index].pattern_uuid = pattern_mode == HydraulicTimePatternMode::Constant ? QUuid() : pattern_uuid;
+    return true;
+}
+
 bool HydraulicNetworkEditor::setDemandPointDemandPatternMode(
     const QUuid &uuid, int demand_index, HydraulicTimePatternMode pattern_mode)
 {
@@ -946,6 +959,19 @@ bool HydraulicNetworkEditor::setJunctionDemandBaseDemandM3PerH(
     return true;
 }
 
+bool HydraulicNetworkEditor::setJunctionDemandPattern(const QUuid &uuid, int demand_index,
+    HydraulicTimePatternMode pattern_mode, const QUuid &pattern_uuid)
+{
+    if (pattern_mode != HydraulicTimePatternMode::Constant && pattern_mode != HydraulicTimePatternMode::TimePattern)
+        return false;
+    HydraulicNodeJunction *junction = entityByUuid(this->network.nodes_junctions, uuid);
+    if (!junction || demand_index < 0 || demand_index >= junction->demands.size())
+        return false;
+    junction->demands[demand_index].pattern_mode = pattern_mode;
+    junction->demands[demand_index].pattern_uuid = pattern_mode == HydraulicTimePatternMode::Constant ? QUuid() : pattern_uuid;
+    return true;
+}
+
 bool HydraulicNetworkEditor::setJunctionDemandPatternMode(
     const QUuid &uuid, int demand_index, HydraulicTimePatternMode pattern_mode)
 {
@@ -1127,6 +1153,19 @@ bool HydraulicNetworkEditor::setReservoirHeadOffsetM(const QUuid &uuid, double h
         return false;
 
     reservoir->hydraulic_head_offset_m = hydraulic_head_offset_m;
+    return true;
+}
+
+bool HydraulicNetworkEditor::setReservoirHeadPattern(const QUuid &uuid,
+    HydraulicTimePatternMode pattern_mode, const QUuid &pattern_uuid)
+{
+    if (pattern_mode != HydraulicTimePatternMode::Constant && pattern_mode != HydraulicTimePatternMode::TimePattern)
+        return false;
+    HydraulicNodeReservoir *reservoir = entityByUuid(this->network.nodes_reservoirs, uuid);
+    if (!reservoir)
+        return false;
+    reservoir->head_pattern_mode = pattern_mode;
+    reservoir->head_pattern_uuid = pattern_mode == HydraulicTimePatternMode::Constant ? QUuid() : pattern_uuid;
     return true;
 }
 
