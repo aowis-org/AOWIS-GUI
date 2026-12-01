@@ -1,6 +1,7 @@
 #pragma once
 
 #include <QWidget>
+#include <QUuid>
 
 class HydraulicData;
 class HydraulicLibrariesWidget;
@@ -14,6 +15,8 @@ class HydraulicLibrariesControlsWidget : public QWidget
 public:
     explicit HydraulicLibrariesControlsWidget(HydraulicData *hydraulic_data,
                                               QWidget *parent = nullptr);
+
+    void openCollection(int collection, const QUuid &uuid = {});
 
 private:
     void retranslateNavigation();

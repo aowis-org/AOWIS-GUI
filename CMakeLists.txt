@@ -375,6 +375,7 @@ qt_add_executable(aowis-server-gui
     src/network/wireguard_runtime_status.h
     src/network/hydraulic_data.cpp
     src/network/hydraulic_data.h
+    src/network/hydraulic_library_references.h
     src/network/hydraulic_edit_transaction_capture.cpp
     src/network/hydraulic_edit_transaction_capture.h
     src/projects/personal_edit_queue.cpp
@@ -469,6 +470,10 @@ qt_add_executable(aowis-server-gui
     src/tabs/tab_hydraulic_libraries_controls_widget.h
     src/tabs/tab_hydraulic_libraries_widget.cpp
     src/tabs/tab_hydraulic_libraries_widget.h
+    src/tabs/hydraulic_library_editor.cpp
+    src/tabs/hydraulic_library_editor.h
+    src/widgets/hydraulic_library_reference_widget.cpp
+    src/widgets/hydraulic_library_reference_widget.h
     src/tabs/tab_hydraulic_controls_widget.cpp
     src/tabs/tab_hydraulic_controls_widget.h
     src/tabs/tab_map_editor_container.cpp
@@ -2015,6 +2020,10 @@ if(BUILD_TESTING AND NOT EMSCRIPTEN)
         src/tabs/tab_hydraulic_controls_widget.h
         src/tabs/tab_hydraulic_libraries_widget.cpp
         src/tabs/tab_hydraulic_libraries_widget.h
+        src/tabs/hydraulic_library_editor.cpp
+        src/tabs/hydraulic_library_editor.h
+        src/widgets/hydraulic_library_reference_widget.cpp
+        src/widgets/hydraulic_library_reference_widget.h
         src/network/hydraulic_data.cpp
         src/network/hydraulic_data.h
     )

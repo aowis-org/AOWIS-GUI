@@ -115,3 +115,11 @@ void HydraulicLibrariesControlsWidget::activateNavigationRow(int row)
             ? rules_row : first_collection_row + this->libraries->currentCollection());
     }
 }
+
+void HydraulicLibrariesControlsWidget::openCollection(int collection, const QUuid &uuid)
+{
+    if (collection < 0 || collection >= HydraulicLibrariesWidget::CollectionCount)
+        return;
+    this->navigation->setCurrentRow(first_collection_row + collection);
+    this->libraries->refresh(uuid);
+}

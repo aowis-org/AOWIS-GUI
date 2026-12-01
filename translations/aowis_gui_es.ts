@@ -6846,6 +6846,10 @@ Clic derecho para restablecer.</translation>
   <context>
     <name>HydraulicLibrariesWidget</name>
     <message>
+      <source>Referencing records: %1. Editing this entry affects every reference.</source>
+      <translation>Registros que hacen referencia: %1. Editar esta entrada afecta a todas las referencias.</translation>
+    </message>
+    <message>
       <source>Pipe materials</source>
       <translation>Materiales de tuberías</translation>
     </message>

@@ -1453,7 +1453,7 @@ int main(int argc, char **argv)
     QPushButton *branch_delete = projects.findChild<QPushButton *>(
         QStringLiteral("projectsRevisionBranchDelete"));
     if (!require(revision_delete != nullptr && branch_delete != nullptr
-                     && revision_delete->text().contains(QStringLiteral("Delete revision"))
+                     && revision_delete->text() == QStringLiteral("Delete revision and later history…")
                      && !revision_delete->isEnabled() && !branch_delete->isEnabled()
                      && revision_delete->parentWidget() != nullptr
                      && branch_delete->parentWidget() == revision_branch_tab,
@@ -1527,10 +1527,14 @@ int main(int argc, char **argv)
                          QStringLiteral("projectsHeadInspectorWorkingCopies")) == nullptr,
                  "selecting a HEAD card did not open its HEAD/Revision Inspector or retained the working-copy button"))
         return 1;
+    // north-main already has a committed revision. Its HEAD action discards
+    // only uncommitted changes, rather than deleting the HEAD or its history.
+    // The preview has no persisted draft and neither destructive action is enabled.
     if (!require(revision_delete != nullptr && branch_delete != nullptr
-                     && revision_delete->text().contains(QStringLiteral("HEAD"))
+                     && revision_delete->text() == QStringLiteral("Discard uncommitted changes…")
+                     && revision_delete->toolTip().contains(QStringLiteral("Nothing to discard"))
                      && !revision_delete->isEnabled() && !branch_delete->isEnabled(),
-                 "preview HEAD exposed destructive operations or lacked contextual Delete"))
+                 "committed preview HEAD lacks the disabled discard action or exposes deletion"))
         return 1;
     QPushButton *head_branch = activeInspectorAction(projects,
         QStringLiteral("projectsInspectorCreateBranch"));

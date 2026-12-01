@@ -1,6 +1,9 @@
 #include "network/hydraulic_data.h"
 #include "tabs/tab_hydraulic_libraries_widget.h"
 #include "tabs/tab_hydraulic_libraries_controls_widget.h"
+#include "widgets/hydraulic_library_reference_widget.h"
+#include <aowis/model/uuid.h>
+#include <QComboBox>
 
 #include <QAbstractButton>
 #include <QApplication>
@@ -59,7 +62,7 @@ QPushButton *buttonWithText(QWidget *widget, const QString &text)
     return nullptr;
 }
 
-bool editThroughDialog(HydraulicLibrariesWidget *widget, bool creating,
+bool editThroughDialog(QWidget *widget, bool creating,
                        const QString &id, const QString &data)
 {
     QPushButton *button = buttonWithText(widget, creating ? QStringLiteral("+ Add")
@@ -366,6 +369,82 @@ int main(int argc, char **argv)
     if (!require(checked_modal_switch, "open library dialog did not retranslate while preserving draft")
         || !require(events == before_dialog, "modal language switch created an autosave edit")
         || !require(category_changes == 0, "modal language switch changed collection")) return 1;
+
+    // Exercise the same editor outside the central page with an asset-bound
+    // selector. Programmatic refresh/translation never writes references.
+    NetworkHydraulicDistribution base;
+    base.uuid = createUuidV7();
+    base.id = QStringLiteral("Contextual library test");
+    data.replaceNetworkHydraulicDistribution(base, {});
+    CoordinateWGS84 a;
+    a.latitude_deg = 50.0;
+    a.longitude_deg = 8.0;
+    CoordinateWGS84 b = a;
+    b.longitude_deg = 8.1;
+    const QUuid first = data.addJunction(a);
+    const QUuid second = data.addJunction(b);
+    const QUuid pipe = data.addPipe(first, second, {});
+    if (!require(!pipe.isNull(), "could not build contextual pipe fixture")) return 1;
+    HydraulicLibraryReferenceWidget::Binding binding;
+    binding.current = [&data, pipe]() -> std::optional<QUuid>
+    {
+        const std::optional<HydraulicLinkPipe> asset = data.pipe(pipe);
+        return asset ? std::optional<QUuid>(asset->material_uuid) : std::nullopt;
+    };
+    binding.assign = [&data, pipe](const QUuid &uuid) { return data.setPipeMaterialUuid(pipe, uuid); };
+    binding.createAndAssign = [&data, pipe](const HydraulicLibraryEditor::Entry &entry) -> QUuid
+    {
+        const HydraulicPipeMaterial *material = std::get_if<HydraulicPipeMaterial>(&entry);
+        return material ? data.addPipeMaterialAndAssign(*material, pipe) : QUuid();
+    };
+    HydraulicLibraryReferenceWidget reference(&data, 0, binding);
+    reference.show();
+    app.processEvents();
+    QComboBox *selector = reference.findChild<QComboBox *>();
+    QPushButton *create_button = buttonWithText(&reference, QStringLiteral("+ Add"));
+    QPushButton *edit_button = buttonWithText(&reference, QStringLiteral("Edit"));
+    QPushButton *library_button = buttonWithText(&reference, QStringLiteral("Libraries"));
+    if (!require(selector && create_button && edit_button && library_button &&
+                 !selector->isEnabled() && !create_button->isEnabled() && !edit_button->isEnabled(),
+                 "read-only contextual field still offers edits")) return 1;
+    data.setLogicalEditCaptureEnabled(true);
+    const int before_context = events;
+    QTimer::singleShot(0, &reference, []()
+    {
+        QDialog *dialog = qobject_cast<QDialog *>(QApplication::activeModalWidget());
+        if (dialog) dialog->reject();
+    });
+    create_button->click();
+    if (!require(events == before_context && data.networkHydraulicDistribution().pipe_materials.isEmpty(),
+                 "cancelled contextual creation changed the model")) return 1;
+    if (!require(editThroughDialog(&reference, true, QStringLiteral("CONTEXT MATERIAL"), initial_values[0]) &&
+                 events == before_context + 1 && data.networkHydraulicDistribution().pipe_materials.size() == 1,
+                 "contextual create and assign did not produce exactly one event")) return 1;
+    const QUuid assigned = data.pipe(pipe)->material_uuid;
+    if (!require(!assigned.isNull() && selector->currentData().toUuid() == assigned &&
+                 HydraulicLibraryEditor::referenceCount(data.networkHydraulicDistribution(), 0, assigned) == 1,
+                 "contextual selector or shared reference count is incorrect")) return 1;
+    QObject::connect(&data, &HydraulicData::signalLibraryEntryRequested, workspace,
+                     [workspace](int collection, const QUuid &uuid) { workspace->openCollection(collection, uuid); });
+    library_button->click();
+    if (!require(widget.currentCollection() == 0 && rows->currentItem() &&
+                 rows->currentItem()->data(Qt::UserRole).toUuid() == assigned && events == before_context + 1,
+                 "contextual library navigation did not select the entry by UUID")) return 1;
+    if (!require(editThroughDialog(&reference, false, QStringLiteral("CONTEXT RENAMED"), updated_values[0]) &&
+                 events == before_context + 2, "contextual edit did not reuse central editor")) return 1;
+    app.processEvents();
+    if (!require(selector->currentText() == QStringLiteral("CONTEXT RENAMED") &&
+                 rows->currentItem() && rows->currentItem()->text() == QStringLiteral("CONTEXT RENAMED"),
+                 "contextual edit did not synchronize the central list")) return 1;
+    selector->setCurrentIndex(0);
+    if (!require(events == before_context + 2, "programmatic selection wrote a reference")) return 1;
+    selector->activated(0);
+    if (!require(events == before_context + 3 && data.pipe(pipe)->material_uuid.isNull(),
+                 "user selection did not assign the selected UUID")) return 1;
+    data.setLogicalEditCaptureEnabled(false);
+    if (!require(!selector->isEnabled() && !create_button->isEnabled() &&
+                 !buttonWithText(&widget, QStringLiteral("+ Add"))->isEnabled(),
+                 "capture disable did not make both editing surfaces read-only")) return 1;
 
     std::puts("Hydraulic libraries GUI: eight collections and live language switching passed");
     return 0;

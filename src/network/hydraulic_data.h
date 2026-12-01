@@ -335,6 +335,11 @@ public:
     QUuid addPipeMaterial(HydraulicPipeMaterial entity);
     bool updatePipeMaterial(const HydraulicPipeMaterial &entity);
     bool removePipeMaterial(const QUuid &uuid);
+    // Create a library item and assign it to an existing asset in one event.
+    // These require a writable draft; a rejected assignment creates nothing.
+    QUuid addPipeMaterialAndAssign(HydraulicPipeMaterial entity, const QUuid &pipe_uuid);
+    QUuid addCurveTankVolumeAndAssign(HydraulicCurveTankVolume entity, const QUuid &tank_uuid);
+    void requestLibraryEntry(int collection, const QUuid &uuid);
     QUuid addPatternTime(HydraulicPatternTime entity);
     bool updatePatternTime(const HydraulicPatternTime &entity);
     bool removePatternTime(const QUuid &uuid);
@@ -541,6 +546,11 @@ public:
     bool deleteValve(const QUuid &uuid);
 
 private:
+    template<typename Entry>
+    QUuid addLibraryAndAssign(Entry entity, const QUuid &asset_uuid,
+                              QList<Entry> NetworkHydraulicDistribution::*collection,
+                              bool (HydraulicNetworkEditor::*assign)(const QUuid &, const QUuid &),
+                              const QString &operation, bool is_node);
     class EditScope;
 
     enum class NetworkChange
@@ -670,6 +680,7 @@ signals:
     void signalLogicalEditRecorded(const QByteArray &encoded_transaction);
     void signalLogicalEditCaptureFailed(const QString &reason);
     void signalNetworkLoaded();
+    void signalLibraryEntryRequested(int collection, const QUuid &uuid);
     void signalMapAnnotationsChanged();
     // Logical-edit capture switched on or off (a private draft became
     // editable, or editing stopped).

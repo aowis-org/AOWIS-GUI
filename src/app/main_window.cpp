@@ -573,9 +573,15 @@ MainWindow::MainWindow(QWidget *parent)
     //this->main_navigation->addPage(this->energy,
     //                              QIcon(":/icon/energy.png"),
     //                              QT_TRANSLATE_NOOP("MainNavigationWidget", "Energy"));
-    this->main_navigation->addPage(this->hydraulic_libraries_controls,
+    const int libraries_page_index = this->main_navigation->addPage(this->hydraulic_libraries_controls,
                                   QIcon(":/icon/hydraulic_library.png"),
                                   QT_TRANSLATE_NOOP("MainNavigationWidget", "Libraries & Controls"));
+    connect(this->hydraulic_data, &HydraulicData::signalLibraryEntryRequested, this,
+            [this, libraries_page_index](int collection, const QUuid &uuid)
+    {
+        this->hydraulic_libraries_controls->openCollection(collection, uuid);
+        this->main_navigation->setCurrentIndex(libraries_page_index);
+    });
     this->main_navigation->addPage(this->reservoirs,
                                   QIcon(":/icon/reservoir.png"),
                                   QT_TRANSLATE_NOOP("MainNavigationWidget", "Reservoirs"));

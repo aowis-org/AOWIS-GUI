@@ -6874,6 +6874,10 @@ Right-click to reset.</source>
   <context>
     <name>HydraulicLibrariesWidget</name>
     <message>
+      <source>Referencing records: %1. Editing this entry affects every reference.</source>
+      <translation>السجلات المرجِعة: %1. يؤثر تعديل هذا العنصر على جميع المراجع.</translation>
+    </message>
+    <message>
       <source>Pipe materials</source>
       <translation>مواد الأنابيب</translation>
     </message>

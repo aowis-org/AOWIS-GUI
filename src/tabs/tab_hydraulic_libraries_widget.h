@@ -34,6 +34,7 @@ private:
     int collection_index = 0;
     std::array<QUuid, CollectionCount> collection_selections{};
     QListWidget *entries = nullptr;
+    QPushButton *add_button = nullptr;
     QPushButton *edit_button = nullptr;
     QPushButton *delete_button = nullptr;
 };

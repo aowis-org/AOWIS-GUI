@@ -9,6 +9,7 @@
 #include <aowis/model/serialization/model_validation.h>
 #include <aowis/model/uuid.h>
 #include "network/hydraulic_rule_dependencies.h"
+#include "network/hydraulic_library_references.h"
 #include "network/network_render_snapshot_builder.h"
 #include "network/network_symbology_values.h"
 
@@ -113,80 +114,6 @@ bool hydraulicRuleReferencesValid(const NetworkHydraulicDistribution &network,
     for (const HydraulicControlRuleAction &action : rule.actions_else)
         if (!hydraulicLinkReferenceExists(network, action.link_uuid)) return false;
     return true;
-}
-
-bool pipeMaterialReferenced(const NetworkHydraulicDistribution &network, const QUuid &uuid)
-{
-    for (const HydraulicLinkPipe &pipe : network.links_pipes)
-        if (pipe.material_uuid == uuid) return true;
-    return false;
-}
-
-bool timePatternReferenced(const NetworkHydraulicDistribution &network, const QUuid &uuid)
-{
-    if (network.options_hydraulic.default_demand_pattern_uuid == uuid ||
-        network.options_energy.global_energy_price_pattern_uuid == uuid)
-        return true;
-    for (const HydraulicNodeJunction &node : network.nodes_junctions)
-    {
-        if (node.quality_source.pattern_uuid == uuid) return true;
-        for (const HydraulicDemand &demand : node.demands)
-            if (demand.pattern_uuid == uuid) return true;
-    }
-    for (const HydraulicNodeReservoir &node : network.nodes_reservoirs)
-        if (node.head_pattern_uuid == uuid || node.quality_source.pattern_uuid == uuid)
-            return true;
-    for (const HydraulicNodeTank &node : network.nodes_tanks)
-        if (node.quality_source.pattern_uuid == uuid) return true;
-    for (const HydraulicDemandPoint &point : network.demand_points)
-        for (const HydraulicDemand &demand : point.demands)
-            if (demand.pattern_uuid == uuid) return true;
-    for (const HydraulicLinkPump &pump : network.links_pumps)
-        if (pump.speed_pattern_uuid == uuid || pump.price_pattern_uuid == uuid)
-            return true;
-    for (const MultiSpeciesNodeSource &source : network.multi_species.sources)
-        if (source.pattern_uuid == uuid) return true;
-    return false;
-}
-
-bool tankVolumeCurveReferenced(const NetworkHydraulicDistribution &network, const QUuid &uuid)
-{
-    for (const HydraulicNodeTank &tank : network.nodes_tanks)
-        if (tank.volume_curve_uuid == uuid) return true;
-    return false;
-}
-
-bool pumpHeadCurveReferenced(const NetworkHydraulicDistribution &network, const QUuid &uuid)
-{
-    for (const HydraulicLinkPump &pump : network.links_pumps)
-        if (pump.head_curve_uuid == uuid) return true;
-    return false;
-}
-
-bool pumpEfficiencyCurveReferenced(const NetworkHydraulicDistribution &network, const QUuid &uuid)
-{
-    for (const HydraulicLinkPump &pump : network.links_pumps)
-        if (pump.efficiency_curve_uuid == uuid) return true;
-    return false;
-}
-
-bool valveHeadlossCurveReferenced(const NetworkHydraulicDistribution &network, const QUuid &uuid)
-{
-    for (const HydraulicLinkValve &valve : network.links_valves)
-        if (valve.head_loss_curve_uuid == uuid) return true;
-    return false;
-}
-
-bool valveCharacteristicCurveReferenced(const NetworkHydraulicDistribution &network, const QUuid &uuid)
-{
-    for (const HydraulicLinkValve &valve : network.links_valves)
-        if (valve.characteristic_curve_uuid == uuid) return true;
-    return false;
-}
-
-bool noLibraryReference(const NetworkHydraulicDistribution &, const QUuid &)
-{
-    return false;
 }
 
 bool coordinateWgs84Valid(const CoordinateWGS84 &coordinate)
@@ -2986,6 +2913,76 @@ bool HydraulicData::removeRuleControl(const QUuid &uuid)
     return false;
 }
 
+void HydraulicData::requestLibraryEntry(int collection, const QUuid &uuid)
+{
+    emit signalLibraryEntryRequested(collection, uuid);
+}
+
+template<typename Entry>
+QUuid HydraulicData::addLibraryAndAssign(
+    Entry entity, const QUuid &asset_uuid,
+    QList<Entry> NetworkHydraulicDistribution::*collection,
+    bool (HydraulicNetworkEditor::*assign)(const QUuid &, const QUuid &),
+    const QString &operation, bool is_node)
+{
+    if (!this->logical_edit_capture_enabled || asset_uuid.isNull() ||
+        this->network_hydraulic_distribution.uuid.isNull() ||
+        asset_uuid == this->network_hydraulic_distribution.uuid ||
+        hydraulicUuidOccurrences(this->network_hydraulic_distribution, asset_uuid) != 1)
+        return {};
+    entity.uuid = createUuidV7();
+    const QUuid uuid = entity.uuid;
+    if (uuid.isNull() || uuid == this->network_hydraulic_distribution.uuid ||
+        hydraulicUuidOccurrences(this->network_hydraulic_distribution, uuid) != 0 ||
+        aowis::model::ModelCodec<Entry>::encode(entity).isEmpty())
+        return {};
+
+    // Stage both edits without touching the live model. Qt's implicitly shared
+    // lists detach only when changed. Reuse the normal reference setter.
+    HydraulicEditTransactionCapture capture(operation);
+    if (!capture.watchCreated(uuid) ||
+        !capture.watch(this->network_hydraulic_distribution, asset_uuid))
+        return {};
+    NetworkHydraulicDistribution candidate = this->network_hydraulic_distribution;
+    (candidate.*collection).append(std::move(entity));
+    HydraulicNetworkEditor candidate_editor(candidate);
+    if (!(candidate_editor.*assign)(asset_uuid, uuid))
+        return {};
+    const aowis::model::HydraulicDependencyValidation checked =
+        aowis::model::validateHydraulicDistributionNetworkWithDependencies(candidate);
+    if (!checked.report.valid())
+        return {};
+    QString error;
+    const std::optional<QByteArray> event = capture.finish(candidate, &error);
+    if (!error.isEmpty() || !event.has_value())
+        return {};
+    if (!finishMapAnnotationEdit() || !this->logical_edit_capture_enabled)
+        return {};
+
+    this->network_hydraulic_distribution = std::move(candidate);
+    markNetworkChanged(NetworkChange::Visual, asset_uuid);
+    emit signalLogicalEditRecorded(event.value());
+    if (is_node)
+        emit signalNodeChanged(InfrastructureEntity::Tank, asset_uuid);
+    else
+        emit signalLinkChanged(InfrastructureEntity::Pipe, asset_uuid);
+    return uuid;
+}
+
+QUuid HydraulicData::addPipeMaterialAndAssign(HydraulicPipeMaterial entity, const QUuid &pipe_uuid)
+{
+    return addLibraryAndAssign(std::move(entity), pipe_uuid,
+        &NetworkHydraulicDistribution::pipe_materials, &HydraulicNetworkEditor::setPipeMaterialUuid,
+        QStringLiteral("hydraulic.library.pipe_materials.create_and_assign"), false);
+}
+
+QUuid HydraulicData::addCurveTankVolumeAndAssign(HydraulicCurveTankVolume entity, const QUuid &tank_uuid)
+{
+    return addLibraryAndAssign(std::move(entity), tank_uuid,
+        &NetworkHydraulicDistribution::curves_tank_volume, &HydraulicNetworkEditor::setTankVolumeCurveUuid,
+        QStringLiteral("hydraulic.library.curves_tank_volume.create_and_assign"), true);
+}
+
 // Complete HC-02 library CRUD: every operation has exactly one canonical
 // entity edit, with no mutation if UUID or reference validation fails.
 QUuid HydraulicData::addPipeMaterial(HydraulicPipeMaterial entity)
@@ -3025,7 +3022,7 @@ bool HydraulicData::updatePipeMaterial(const HydraulicPipeMaterial &entity)
 bool HydraulicData::removePipeMaterial(const QUuid &uuid)
 {
     if (uuid.isNull() || hydraulicUuidOccurrences(this->network_hydraulic_distribution, uuid) != 1 ||
-        pipeMaterialReferenced(this->network_hydraulic_distribution, uuid))
+        hydraulic_library_references::count(this->network_hydraulic_distribution, 0, uuid) != 0)
         return false;
     QList<HydraulicPipeMaterial> &entities = this->network_hydraulic_distribution.pipe_materials;
     if (editableLibraryItem(entities, uuid) == nullptr)
@@ -3079,7 +3076,7 @@ bool HydraulicData::updatePatternTime(const HydraulicPatternTime &entity)
 bool HydraulicData::removePatternTime(const QUuid &uuid)
 {
     if (uuid.isNull() || hydraulicUuidOccurrences(this->network_hydraulic_distribution, uuid) != 1 ||
-        timePatternReferenced(this->network_hydraulic_distribution, uuid))
+        hydraulic_library_references::count(this->network_hydraulic_distribution, 1, uuid) != 0)
         return false;
     QList<HydraulicPatternTime> &entities = this->network_hydraulic_distribution.patterns_time;
     if (editableLibraryItem(entities, uuid) == nullptr)
@@ -3133,7 +3130,7 @@ bool HydraulicData::updateCurveTankVolume(const HydraulicCurveTankVolume &entity
 bool HydraulicData::removeCurveTankVolume(const QUuid &uuid)
 {
     if (uuid.isNull() || hydraulicUuidOccurrences(this->network_hydraulic_distribution, uuid) != 1 ||
-        tankVolumeCurveReferenced(this->network_hydraulic_distribution, uuid))
+        hydraulic_library_references::count(this->network_hydraulic_distribution, 2, uuid) != 0)
         return false;
     QList<HydraulicCurveTankVolume> &entities = this->network_hydraulic_distribution.curves_tank_volume;
     if (editableLibraryItem(entities, uuid) == nullptr)
@@ -3187,7 +3184,7 @@ bool HydraulicData::updateCurvePumpHead(const HydraulicCurvePumpHead &entity)
 bool HydraulicData::removeCurvePumpHead(const QUuid &uuid)
 {
     if (uuid.isNull() || hydraulicUuidOccurrences(this->network_hydraulic_distribution, uuid) != 1 ||
-        pumpHeadCurveReferenced(this->network_hydraulic_distribution, uuid))
+        hydraulic_library_references::count(this->network_hydraulic_distribution, 3, uuid) != 0)
         return false;
     QList<HydraulicCurvePumpHead> &entities = this->network_hydraulic_distribution.curves_pump_head;
     if (editableLibraryItem(entities, uuid) == nullptr)
@@ -3241,7 +3238,7 @@ bool HydraulicData::updateCurvePumpEfficiency(const HydraulicCurvePumpEfficiency
 bool HydraulicData::removeCurvePumpEfficiency(const QUuid &uuid)
 {
     if (uuid.isNull() || hydraulicUuidOccurrences(this->network_hydraulic_distribution, uuid) != 1 ||
-        pumpEfficiencyCurveReferenced(this->network_hydraulic_distribution, uuid))
+        hydraulic_library_references::count(this->network_hydraulic_distribution, 4, uuid) != 0)
         return false;
     QList<HydraulicCurvePumpEfficiency> &entities = this->network_hydraulic_distribution.curves_pump_efficiency;
     if (editableLibraryItem(entities, uuid) == nullptr)
@@ -3295,7 +3292,7 @@ bool HydraulicData::updateCurveValveHeadloss(const HydraulicCurveValveHeadloss &
 bool HydraulicData::removeCurveValveHeadloss(const QUuid &uuid)
 {
     if (uuid.isNull() || hydraulicUuidOccurrences(this->network_hydraulic_distribution, uuid) != 1 ||
-        valveHeadlossCurveReferenced(this->network_hydraulic_distribution, uuid))
+        hydraulic_library_references::count(this->network_hydraulic_distribution, 5, uuid) != 0)
         return false;
     QList<HydraulicCurveValveHeadloss> &entities = this->network_hydraulic_distribution.curves_valve_headloss;
     if (editableLibraryItem(entities, uuid) == nullptr)
@@ -3349,7 +3346,7 @@ bool HydraulicData::updateCurveValveCharacteristic(const HydraulicCurveValveChar
 bool HydraulicData::removeCurveValveCharacteristic(const QUuid &uuid)
 {
     if (uuid.isNull() || hydraulicUuidOccurrences(this->network_hydraulic_distribution, uuid) != 1 ||
-        valveCharacteristicCurveReferenced(this->network_hydraulic_distribution, uuid))
+        hydraulic_library_references::count(this->network_hydraulic_distribution, 6, uuid) != 0)
         return false;
     QList<HydraulicCurveValveCharacteristic> &entities = this->network_hydraulic_distribution.curves_valve_characteristic;
     if (editableLibraryItem(entities, uuid) == nullptr)
@@ -3403,7 +3400,7 @@ bool HydraulicData::updateCurveGeneric(const HydraulicCurveGeneric &entity)
 bool HydraulicData::removeCurveGeneric(const QUuid &uuid)
 {
     if (uuid.isNull() || hydraulicUuidOccurrences(this->network_hydraulic_distribution, uuid) != 1 ||
-        noLibraryReference(this->network_hydraulic_distribution, uuid))
+        hydraulic_library_references::count(this->network_hydraulic_distribution, 7, uuid) != 0)
         return false;
     QList<HydraulicCurveGeneric> &entities = this->network_hydraulic_distribution.curves_generic;
     if (editableLibraryItem(entities, uuid) == nullptr)

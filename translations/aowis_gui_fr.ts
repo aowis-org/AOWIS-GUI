@@ -6846,6 +6846,10 @@ Clic droit pour réinitialiser.</translation>
   <context>
     <name>HydraulicLibrariesWidget</name>
     <message>
+      <source>Referencing records: %1. Editing this entry affects every reference.</source>
+      <translation>Enregistrements référents : %1. La modification de cette entrée affecte toutes les références.</translation>
+    </message>
+    <message>
       <source>Pipe materials</source>
       <translation>Matériaux des conduites</translation>
     </message>

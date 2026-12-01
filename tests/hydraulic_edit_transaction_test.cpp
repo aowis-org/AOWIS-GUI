@@ -1286,6 +1286,94 @@ void testHydraulicLibraryCrud()
         &HydraulicData::updateCurveGeneric, &HydraulicData::removeCurveGeneric);
 }
 
+void testHydraulicLibraryCreateAndAssign()
+{
+    HydraulicData data;
+    NetworkHydraulicDistribution root;
+    root.uuid = createUuidV7();
+    root.id = QStringLiteral("Atomic library assignment");
+    data.replaceNetworkHydraulicDistribution(root, {});
+    const QUuid junction = data.addJunction(coordinate(50.0, 8.0));
+    const QUuid tank = data.addTank(coordinate(50.1, 8.1));
+    const QUuid pipe = data.addPipe(junction, tank, {});
+    test_harness.expectTrue(!junction.isNull() && !tank.isNull() && !pipe.isNull(),
+                            "valid library assignment fixture");
+    if (junction.isNull() || tank.isNull() || pipe.isNull()) return;
+    const NetworkHydraulicDistribution base = data.networkHydraulicDistribution();
+    QList<QByteArray> events;
+    QObject::connect(&data, &HydraulicData::signalLogicalEditRecorded,
+                     &data, [&events](const QByteArray &bytes) { events.append(bytes); });
+    HydraulicPipeMaterial material;
+    material.id = QStringLiteral("HDPE");
+    HydraulicPipeMaterialRoughnessAtAge roughness;
+    roughness.age_years = 0;
+    roughness.roughness_hazen_williams = 120.0;
+    material.roughness_by_age.append(roughness);
+    HydraulicCurveTankVolume curve;
+    curve.id = QStringLiteral("Tank volume");
+    HydraulicCurveTankVolumePoint first;
+    first.water_level_m = 0.0;
+    first.volume_m3 = 0.0;
+    HydraulicCurveTankVolumePoint second;
+    second.water_level_m = 5.0;
+    second.volume_m3 = 100.0;
+    curve.points.append(first);
+    curve.points.append(second);
+    test_harness.expectTrue(data.addPipeMaterialAndAssign(material, pipe).isNull() && events.isEmpty(),
+                            "read-only create-and-assign is refused");
+    data.setLogicalEditCaptureEnabled(true);
+    test_harness.expectTrue(data.addPipeMaterialAndAssign(material, tank).isNull() &&
+                            data.addCurveTankVolumeAndAssign(curve, pipe).isNull() &&
+                            data.addPipeMaterialAndAssign(material, createUuidV7()).isNull() &&
+                            events.isEmpty() && data.networkHydraulicDistribution().pipe_materials.isEmpty() &&
+                            data.networkHydraulicDistribution().curves_tank_volume.isEmpty(),
+                            "wrong or missing asset leaves no orphan library entry or event");
+    const QUuid material_uuid = data.addPipeMaterialAndAssign(material, pipe);
+    const QUuid curve_uuid = data.addCurveTankVolumeAndAssign(curve, tank);
+    test_harness.expectTrue(!material_uuid.isNull() && !curve_uuid.isNull() && events.size() == 2 &&
+                            data.pipe(pipe)->material_uuid == material_uuid &&
+                            data.tank(tank)->volume_curve_uuid == curve_uuid,
+                            "two create-and-assign operations each generate one event");
+    if (events.size() != 2 || material_uuid.isNull() || curve_uuid.isNull()) return;
+    NetworkHydraulicDistribution staged = base;
+    QList<PersonalWorkingCopyChange> records;
+    QList<HydraulicDraftMembershipEdit> membership;
+    QString error;
+    for (const QByteArray &bytes : events)
+    {
+        const std::optional<aowis::model::ModelEditTransaction> event = decoded(bytes);
+        test_harness.expectTrue(event && event->edits.size() == 2,
+                                "library creation and asset assignment are in the same transaction");
+        const bool prepared = HydraulicDraftEventAdapter::prepareWithMembership(
+            bytes, staged, records, membership, &error);
+        test_harness.expectTrue(prepared && records.size() == 2 && membership.size() == 1 &&
+                                membership.first().inserted,
+                                "DVMDB preparation emits two records and one insertion intent");
+        if (!prepared) return;
+    }
+    test_harness.expectTrue(aowis::model::ModelCodec<NetworkHydraulicDistribution>::encode(staged) ==
+                            aowis::model::ModelCodec<NetworkHydraulicDistribution>::encode(data.networkHydraulicDistribution()),
+                            "both events replay to the exact live network");
+    for (int index = events.size() - 1; index >= 0; --index)
+    {
+        const std::optional<aowis::model::ModelEditTransaction> event = decoded(events.at(index));
+        if (!event) return;
+        aowis::model::ModelEditTransaction inverse = *event;
+        inverse.transactionId = createUuidV7();
+        for (aowis::model::ModelEntityEdit &edit : inverse.edits)
+            std::swap(edit.before, edit.after);
+        const bool reverted = HydraulicDraftEventAdapter::prepareWithMembership(
+            aowis::model::ModelEditTransactionCodec::encode(inverse), staged, records, membership, &error);
+        test_harness.expectTrue(reverted && records.size() == 2 && membership.size() == 1 &&
+                                !membership.first().inserted,
+                                "undo removes the library entry and restores its asset reference together");
+        if (!reverted) return;
+    }
+    test_harness.expectTrue(aowis::model::ModelCodec<NetworkHydraulicDistribution>::encode(staged) ==
+                            aowis::model::ModelCodec<NetworkHydraulicDistribution>::encode(base),
+                            "undo reconstructs the original network exactly");
+}
+
 // A deletion must be refused if the library UUID is still used anywhere in
 // the NetworkHydraulicDistribution model (including the network-root options).
 void testHydraulicLibraryDeleteReferences()
@@ -3549,6 +3637,7 @@ int main(int argc, char **argv)
                          testAnnotationDetachmentForAllTargetTypes);
     test_harness.runCase("Hydraulic library reference guards", testHydraulicLibraryReferenceValidation);
     test_harness.runCase("Hydraulic library CRUD and draft replay", testHydraulicLibraryCrud);
+    test_harness.runCase("Atomic library create and assign", testHydraulicLibraryCreateAndAssign);
     test_harness.runCase("Hydraulic library deletion dependency guards", testHydraulicLibraryDeleteReferences);
     test_harness.runCase("Cascading node deletion", testCascadingNodeDeletionIsOneTransaction);
     test_harness.runCase("Hydraulic event to canonical DVMDB records", testOrderedHydraulicDraftRecordMapping);

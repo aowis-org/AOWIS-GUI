@@ -6846,6 +6846,10 @@ Rechtsklick zum Zurücksetzen.</translation>
   <context>
     <name>HydraulicLibrariesWidget</name>
     <message>
+      <source>Referencing records: %1. Editing this entry affects every reference.</source>
+      <translation>Referenzierende Datensätze: %1. Änderungen an diesem Eintrag wirken sich auf alle Referenzen aus.</translation>
+    </message>
+    <message>
       <source>Pipe materials</source>
       <translation>Rohrmaterialien</translation>
     </message>
