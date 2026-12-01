@@ -33,17 +33,16 @@ when the designated server is unreachable.
    generation, base revision, writer fencing, network identity and exact
    destination coordinate. DVMDB reconstructs and verifies the destination,
    then atomically changes its private candidate and cursor.
-4. The response contains a sparse `historyDelta` (version 2): canonical
-   changed MODEL images, collection membership/order moves, `orderedTypes`
-   (collections whose membership changed) and `fromSha256`/`toSha256`. The
-   digests cover the network settings image and the member order of the
-   listed collections only, so neither side encodes the whole network. The
-   GUI verifies the source digest and every before-image, applies the changes
-   to a temporary model, then checks the destination digest before publishing
-   it to the editor. Membership changes and moves outside `orderedTypes` are
-   refused. Moves are applied in one pass per collection and must be the
-   server's forward placement (positions ascending, each member moved once,
-   forward). The same reply carries `annotationDelta` (version 1) for the
+4. The response contains a sparse `historyDelta` (version 3): canonical
+   changed MODEL images, `orderedTypes` (collections whose membership
+   changed) and `fromSha256`/`toSha256`. The digests cover the network
+   settings image and the member sets (canonical UUID order) of the listed
+   collections only, so neither side encodes the whole network. Collections
+   are sets: there are no member positions, and the local in-memory order is
+   irrelevant. The GUI verifies the source digest and every before-image,
+   applies the changes to a temporary model, then checks the destination
+   digest before publishing it to the editor. Membership changes outside
+   `orderedTypes` are refused. The same reply carries `annotationDelta` (version 1) for the
    network's annotation layer: changed annotation images, insertion positions
    or the complete member order, and order digests. The GUI applies it to a
    copy of its verified annotations the same way (`map_annotation_history_delta.h`).

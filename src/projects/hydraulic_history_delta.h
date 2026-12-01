@@ -5,6 +5,8 @@
 #include <aowis/model/edit/hydraulic_distribution_root_edit.h>
 #include <aowis/model/serialization/model_codec.h>
 
+#include <algorithm>
+
 #include <QByteArray>
 #include <QCryptographicHash>
 #include <QJsonArray>
@@ -29,8 +31,10 @@
 // canonical digest has been checked.
 //
 // `digest()` is the complete-network SHA-256 (reconcile receipt, navigation
-// intents). The delta itself (version 2) uses `orderDigest()`, which needs
-// no whole-network encoding.
+// intents). The delta itself (version 3) uses `orderDigest()`, which needs
+// no whole-network encoding. The 17 entity collections are sets (MODEL
+// canonical UUID order): a delta carries no member positions, and the local
+// in-memory order of a collection never matters.
 namespace HydraulicHistoryDelta
 {
 inline bool error(QString *message, const QString &detail)
@@ -75,7 +79,8 @@ inline std::optional<int> typeOrdinal(const QString &type)
     return std::nullopt;
 }
 
-// Member UUIDs of one collection, in collection order.
+// Member UUIDs of one collection, in canonical UUID order (a set: the
+// in-memory order of the collection does not matter).
 inline std::optional<QList<QUuid>> collectionOrder(const NetworkHydraulicDistribution &network,
                                                    const QString &type)
 {
@@ -86,6 +91,7 @@ inline std::optional<QList<QUuid>> collectionOrder(const NetworkHydraulicDistrib
         members.reserve(network.name.size()); \
         for (qsizetype index = 0; index < network.name.size(); ++index) \
             members.append(network.name.at(index).uuid); \
+        std::sort(members.begin(), members.end(), aowis::model::canonicalUuidLess); \
         return members; \
     }
     AOWIS_HYDRAULIC_DRAFT_ENTITY_TYPES(HISTORY_COLLECTION_ORDER)
@@ -93,15 +99,15 @@ inline std::optional<QList<QUuid>> collectionOrder(const NetworkHydraulicDistrib
     return std::nullopt;
 }
 
-// historyDelta version 2 digest (docs/history-transport.md in DVMDB):
-// SHA-256 of "AOWIS-HISTORY-DELTA-2" + u32be-length root settings image +
+// historyDelta version 3 digest (docs/history-transport.md in DVMDB):
+// SHA-256 of "AOWIS-HISTORY-DELTA-3" + u32be-length root settings image +
 // for each listed type: u32be-length UTF-8 name, u32be count, 16-byte RFC
-// 4122 UUIDs in collection order. Empty for an unknown type. It covers only
-// settings and member order; changed content is checked via before-images.
+// 4122 UUIDs in canonical UUID order. Empty for an unknown type. It covers
+// only settings and member sets; changed content is checked via before-images.
 inline QString orderDigest(const NetworkHydraulicDistribution &network,
                            const QStringList &ordered_types)
 {
-    QByteArray bytes("AOWIS-HISTORY-DELTA-2");
+    QByteArray bytes("AOWIS-HISTORY-DELTA-3");
     const std::function<void(quint32)> u32 = [&bytes](quint32 value)
     {
         for (int shift = 24; shift >= 0; shift -= 8)
@@ -132,8 +138,9 @@ struct EntityEdit
 };
 
 // Applies all edits of ONE collection with a UUID lookup table: updates in
-// place, then deletions, then insertions appended in edit order. Same result
-// as applying them one by one, without a linear search per edit.
+// place, then deletions, then insertions appended. Same result as applying
+// them one by one, without a linear search per edit. The collection is a
+// set, so where an insertion lands is irrelevant.
 template<typename T>
 inline bool applyEntities(QList<T> &collection, const std::vector<const EntityEdit *> &edits,
                           QString *message)
@@ -184,98 +191,23 @@ inline bool applyEntities(QList<T> &collection, const std::vector<const EntityEd
     return true;
 }
 
-struct MembershipMove
-{
-    QUuid id;
-    qsizetype position = 0;
-};
-
-// Applies the moves of ONE collection in one pass (D5). DVMDB places members
-// forward: positions ascend, and each move takes a member that no earlier
-// position holds yet. For such a list the result equals applying the moves
-// one by one; any other list is refused. A moved member is fetched through a
-// UUID table instead of a linear search per move.
-template<typename T>
-inline bool applyMoves(QList<T> &collection, const std::vector<MembershipMove> &moves,
-                       QString *message)
-{
-    if (moves.empty()) return true;
-    const qsizetype count = collection.size();
-    QHash<QUuid, qsizetype> location;
-    location.reserve(count);
-    for (qsizetype index = 0; index < count; ++index)
-    {
-        if (location.contains(collection.at(index).uuid))
-            return error(message, QStringLiteral("Duplicate History move entity UUID"));
-        location.insert(collection.at(index).uuid, index);
-    }
-    QHash<QUuid, qsizetype> order; // moved member -> index of its move
-    order.reserve(static_cast<qsizetype>(moves.size()));
-    qsizetype previous = -1;
-    for (std::size_t index = 0; index < moves.size(); ++index)
-    {
-        const MembershipMove &move = moves[index];
-        if (move.position <= previous || move.position >= count)
-            return error(message, QStringLiteral("Invalid History membership position"));
-        if (!location.contains(move.id))
-            return error(message, QStringLiteral("History move refers to missing entity"));
-        if (order.contains(move.id))
-            return error(message, QStringLiteral("Duplicate History move entity UUID"));
-        order.insert(move.id, static_cast<qsizetype>(index));
-        previous = move.position;
-    }
-    QList<T> result;
-    result.reserve(count);
-    qsizetype next = 0;
-    // Fill up to `limit` with members not moved, skipping members already
-    // moved (or moved now, `current`). A member whose move comes later sits
-    // before its final position: not a forward placement.
-    const std::function<bool(qsizetype, qsizetype)> fill =
-        [&collection, &order, &result, &next, count](qsizetype limit, qsizetype current)
-    {
-        while (result.size() < limit)
-        {
-            while (next < count)
-            {
-                const qsizetype moved = order.value(collection.at(next).uuid, -1);
-                if (moved < 0 || moved > current) break;
-                ++next;
-            }
-            if (next >= count || order.contains(collection.at(next).uuid)) return false;
-            result.append(std::move(collection[next]));
-            ++next;
-        }
-        return true;
-    };
-    for (std::size_t index = 0; index < moves.size(); ++index)
-    {
-        if (!fill(moves[index].position, static_cast<qsizetype>(index)))
-            return error(message, QStringLiteral("History moves are not a forward placement"));
-        // Copied: the skip loop above may still read this member's UUID.
-        result.append(collection.at(location.value(moves[index].id)));
-    }
-    if (!fill(count, static_cast<qsizetype>(moves.size())))
-        return error(message, QStringLiteral("History moves are not a forward placement"));
-    collection = std::move(result);
-    return true;
-}
-
 inline bool apply(const QJsonObject &delta, const NetworkHydraulicDistribution &source,
                   NetworkHydraulicDistribution &destination, QString *message = nullptr)
 {
     if (message) message->clear();
-    if (delta.size() != 7 || delta.value(QStringLiteral("version")) != QJsonValue(2) ||
+    // Version 3: no member positions (collections are sets). Version 2 with
+    // its order "moves" is refused, like version 1.
+    if (delta.size() != 6 || delta.value(QStringLiteral("version")) != QJsonValue(3) ||
         delta.value(QStringLiteral("networkId")).toString() !=
             source.uuid.toString(QUuid::WithoutBraces) ||
         !delta.value(QStringLiteral("fromSha256")).isString() ||
         !delta.value(QStringLiteral("toSha256")).isString() ||
         !delta.value(QStringLiteral("orderedTypes")).isArray() ||
-        !delta.value(QStringLiteral("edits")).isArray() ||
-        !delta.value(QStringLiteral("moves")).isArray())
+        !delta.value(QStringLiteral("edits")).isArray())
         return error(message, QStringLiteral("Invalid History delta envelope"));
 
     // Collections whose membership changed: known types, canonical order,
-    // no duplicates. Only these may gain, lose or reorder members.
+    // no duplicates. Only these may gain or lose members.
     QStringList orderedTypes;
     int lastOrdinal = -1;
     for (const QJsonValue &value : delta.value(QStringLiteral("orderedTypes")).toArray())
@@ -294,11 +226,9 @@ inline bool apply(const QJsonObject &delta, const NetworkHydraulicDistribution &
     if (from.size() != 64 || to.size() != 64 || orderDigest(source, orderedTypes) != from)
         return error(message, QStringLiteral("History delta source digest mismatch"));
     const QJsonArray edits = delta.value(QStringLiteral("edits")).toArray();
-    const QJsonArray moves = delta.value(QStringLiteral("moves")).toArray();
     // DVMDB holds at most 20,000 changes per draft, so a delta between two
-    // drafts has at most 40,000 entity edits plus the root edit. A move
-    // targets a final index, which is bounded below.
-    if (edits.size() > 40001 || moves.size() > 2000000)
+    // drafts has at most 40,000 entity edits plus the root edit.
+    if (edits.size() > 40001)
         return error(message, QStringLiteral("History delta exceeds entity limit"));
 
     NetworkHydraulicDistribution next = source;
@@ -357,41 +287,6 @@ inline bool apply(const QJsonObject &delta, const NetworkHydraulicDistribution &
     }
     AOWIS_HYDRAULIC_DRAFT_ENTITY_TYPES(APPLY_HISTORY_ENTITIES)
 #undef APPLY_HISTORY_ENTITIES
-    std::map<QString, std::vector<MembershipMove>> movesByType;
-    for (const QJsonValue &value : moves)
-    {
-        if (!value.isObject())
-            return error(message, QStringLiteral("History move is not an object"));
-        const QJsonObject move = value.toObject();
-        if (move.size() != 3 || !move.value(QStringLiteral("type")).isString() ||
-            !move.value(QStringLiteral("id")).isString() ||
-            !move.value(QStringLiteral("position")).isDouble())
-            return error(message, QStringLiteral("Malformed History membership move"));
-        const QString type = move.value(QStringLiteral("type")).toString();
-        const QString idText = move.value(QStringLiteral("id")).toString();
-        const QUuid id(idText);
-        if (id.isNull() || id.toString(QUuid::WithoutBraces) != idText)
-            return error(message, QStringLiteral("Invalid History membership UUID"));
-        if (!membershipTypes.contains(type))
-            return error(message, QStringLiteral("History move outside orderedTypes"));
-        if (!typeOrdinal(type))
-            return error(message, QStringLiteral("Unknown History membership kind"));
-        const double requested = move.value(QStringLiteral("position")).toDouble(-1);
-        if (requested < 0 || requested > 2000000 ||
-            requested != static_cast<int>(requested))
-            return error(message, QStringLiteral("Invalid History membership index"));
-        movesByType[type].push_back(MembershipMove{id, static_cast<qsizetype>(requested)});
-    }
-    // Collections are independent, so each one's moves apply in one pass.
-#define MOVE_HISTORY_ENTITIES(name, entity_type, storage_kind, ordinal) \
-    { \
-        const std::map<QString, std::vector<MembershipMove>>::const_iterator found = \
-            movesByType.find(QStringLiteral(#entity_type)); \
-        if (found != movesByType.end() && !applyMoves(next.name, found->second, message)) \
-            return false; \
-    }
-    AOWIS_HYDRAULIC_DRAFT_ENTITY_TYPES(MOVE_HISTORY_ENTITIES)
-#undef MOVE_HISTORY_ENTITIES
     if (orderDigest(next, orderedTypes) != to)
         return error(message, QStringLiteral("History destination digest mismatch"));
     destination = std::move(next);

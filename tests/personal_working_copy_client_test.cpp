@@ -654,15 +654,14 @@ public:
                                             aowis::model::hydraulicDistributionRootImage(destination).toBase64())}});
                                 }
                                 document.insert(QStringLiteral("historyDelta"), QJsonObject{
-                                    {QStringLiteral("version"), 2},
+                                    {QStringLiteral("version"), 3},
                                     {QStringLiteral("networkId"), requested},
                                     {QStringLiteral("fromSha256"),
                                      HydraulicHistoryDelta::orderDigest(network, {})},
                                     {QStringLiteral("toSha256"),
                                      HydraulicHistoryDelta::orderDigest(destination, {})},
                                     {QStringLiteral("orderedTypes"), QJsonArray{}},
-                                    {QStringLiteral("edits"), edits},
-                                    {QStringLiteral("moves"), QJsonArray{}}});
+                                    {QStringLiteral("edits"), edits}});
                                 const QUuid layer = distributionMapAnnotationLayerId(QUuid(requested));
                                 QJsonArray annotation_edits;
                                 if (this->history_annotation_rename && !this->layer_annotations.isEmpty())
@@ -1122,11 +1121,12 @@ QJsonObject historyJunctionEdit(const std::optional<HydraulicNodeJunction> &befo
               : std::nullopt);
 }
 
-// Independent byte-for-byte rendering of the version 2 digest from
+// Independent byte-for-byte rendering of the version 3 digest from
 // docs/history-transport.md, so a wrong orderDigest() cannot test itself.
+// Members are listed in canonical UUID order, whatever the local order.
 QString historyDigestReference(const NetworkHydraulicDistribution &network, bool with_junctions)
 {
-    QByteArray bytes("AOWIS-HISTORY-DELTA-2");
+    QByteArray bytes("AOWIS-HISTORY-DELTA-3");
     const QByteArray settings = aowis::model::hydraulicDistributionRootImage(network);
     QByteArray length(4, '\0');
     qToBigEndian<quint32>(static_cast<quint32>(settings.size()), length.data());
@@ -1138,8 +1138,12 @@ QString historyDigestReference(const NetworkHydraulicDistribution &network, bool
         bytes.append(length).append(name);
         qToBigEndian<quint32>(static_cast<quint32>(network.nodes_junctions.size()), length.data());
         bytes.append(length);
+        QList<QUuid> members;
         for (const HydraulicNodeJunction &junction : network.nodes_junctions)
-            bytes.append(junction.uuid.toRfc4122());
+            members.append(junction.uuid);
+        std::sort(members.begin(), members.end(), aowis::model::canonicalUuidLess);
+        for (const QUuid &member : members)
+            bytes.append(member.toRfc4122());
     }
     return QString::fromLatin1(QCryptographicHash::hash(bytes, QCryptographicHash::Sha256).toHex());
 }
@@ -1152,19 +1156,18 @@ HydraulicNodeJunction historyJunction(const QString &name)
     return junction;
 }
 
-QJsonObject historyDeltaV2(const NetworkHydraulicDistribution &source,
+QJsonObject historyDeltaV3(const NetworkHydraulicDistribution &source,
                            const NetworkHydraulicDistribution &desired,
                            const QStringList &ordered_types,
-                           const QJsonArray &edits, const QJsonArray &moves)
+                           const QJsonArray &edits)
 {
     return QJsonObject{
-        {QStringLiteral("version"), 2},
+        {QStringLiteral("version"), 3},
         {QStringLiteral("networkId"), historyUuid(source.uuid)},
         {QStringLiteral("fromSha256"), HydraulicHistoryDelta::orderDigest(source, ordered_types)},
         {QStringLiteral("toSha256"), HydraulicHistoryDelta::orderDigest(desired, ordered_types)},
         {QStringLiteral("orderedTypes"), QJsonArray::fromStringList(ordered_types)},
-        {QStringLiteral("edits"), edits},
-        {QStringLiteral("moves"), moves}};
+        {QStringLiteral("edits"), edits}};
 }
 }
 
@@ -1184,23 +1187,22 @@ bool testVerifiedHistoryDelta()
                    historyDigestReference(source, true) &&
                HydraulicHistoryDelta::orderDigest(desired, {}) ==
                    historyDigestReference(desired, false),
-               "History v2 digest differs from the documented byte layout")) return false;
-    const QJsonObject delta = historyDeltaV2(source, desired, junctions, QJsonArray{
+               "History v3 digest differs from the documented byte layout")) return false;
+    const QJsonObject delta = historyDeltaV3(source, desired, junctions, QJsonArray{
             historyEdit(QString::fromLatin1(aowis::model::hydraulicDistributionRootEditType),
                         source.uuid, aowis::model::hydraulicDistributionRootImage(source),
                         aowis::model::hydraulicDistributionRootImage(desired)),
-            historyJunctionEdit(std::nullopt, added)},
-        QJsonArray{QJsonObject{
-            {QStringLiteral("type"), QStringLiteral("HydraulicNodeJunction")},
-            {QStringLiteral("id"), historyUuid(added.uuid)},
-            {QStringLiteral("position"), 0}}});
+            historyJunctionEdit(std::nullopt, added)});
     NetworkHydraulicDistribution actual;
     QString error;
+    // `desired` holds the insertion first; the applied network appends it.
+    // Collections are sets: the canonical digests agree anyway.
     if (!check(HydraulicHistoryDelta::apply(delta, source, actual, &error) &&
                HydraulicHistoryDelta::digest(actual) ==
                    HydraulicHistoryDelta::digest(desired) &&
-               actual.nodes_junctions.first().uuid == added.uuid &&
-               actual.nodes_junctions.last().uuid == original.uuid,
+               actual.nodes_junctions.size() == 2 &&
+               actual.nodes_junctions.first().uuid == original.uuid &&
+               actual.nodes_junctions.last().uuid == added.uuid,
                "History delta did not reconstruct canonical structural/root state")) return false;
     QJsonObject stale = delta;
     stale.insert(QStringLiteral("fromSha256"), QString(64, QLatin1Char('0')));
@@ -1229,18 +1231,23 @@ bool testVerifiedHistoryDelta()
     if (!check(!HydraulicHistoryDelta::apply(version1, source, actual, &error),
                "History delta accepted version 1")) return false;
 
-    // A membership change must be listed in orderedTypes (otherwise its
-    // final order would be unchecked), and so must a move.
-    QJsonObject unlisted = historyDeltaV2(source, desired, {}, QJsonArray{
-        historyJunctionEdit(std::nullopt, added)}, QJsonArray{});
+    // Version 2 (with order moves) is no longer accepted either.
+    QJsonObject version2 = delta;
+    version2.insert(QStringLiteral("version"), 2);
+    version2.insert(QStringLiteral("moves"), QJsonArray{});
+    if (!check(!HydraulicHistoryDelta::apply(version2, source, actual, &error),
+               "History delta accepted version 2")) return false;
+    QJsonObject withMoves = delta;
+    withMoves.insert(QStringLiteral("moves"), QJsonArray{});
+    if (!check(!HydraulicHistoryDelta::apply(withMoves, source, actual, &error),
+               "History delta version 3 accepted member moves")) return false;
+
+    // A membership change must be listed in orderedTypes (otherwise the
+    // final member set would be unchecked).
+    QJsonObject unlisted = historyDeltaV3(source, desired, {}, QJsonArray{
+        historyJunctionEdit(std::nullopt, added)});
     if (!check(!HydraulicHistoryDelta::apply(unlisted, source, actual, &error),
                "History delta accepted an insertion outside orderedTypes")) return false;
-    QJsonObject unlistedMove = historyDeltaV2(source, source, {}, QJsonArray{}, QJsonArray{
-        QJsonObject{{QStringLiteral("type"), QStringLiteral("HydraulicNodeJunction")},
-                    {QStringLiteral("id"), historyUuid(original.uuid)},
-                    {QStringLiteral("position"), 0}}});
-    if (!check(!HydraulicHistoryDelta::apply(unlistedMove, source, actual, &error),
-               "History delta accepted a move outside orderedTypes")) return false;
 
     // orderedTypes: known names in canonical order, each once.
     const QList<QJsonArray> badTypes{
@@ -1256,17 +1263,17 @@ bool testVerifiedHistoryDelta()
                    "History delta accepted invalid orderedTypes")) return false;
     }
 
-    // A wrong final order is caught by the destination digest.
-    QJsonObject wrongOrder = delta;
-    wrongOrder.insert(QStringLiteral("moves"), QJsonArray{});
-    if (!check(!HydraulicHistoryDelta::apply(wrongOrder, source, actual, &error) &&
+    // A wrong final member set is caught by the destination digest.
+    QJsonObject wrongSet = delta;
+    wrongSet.insert(QStringLiteral("toSha256"), HydraulicHistoryDelta::orderDigest(source, junctions));
+    if (!check(!HydraulicHistoryDelta::apply(wrongSet, source, actual, &error) &&
                error.contains(QStringLiteral("destination digest")),
-               "History delta accepted a wrong final member order")) return false;
+               "History delta accepted a wrong final member set")) return false;
     return true;
 }
 
 // The shapes DVMDB sends: updates only (collection not listed), and a listed
-// collection with deletion + update + insertion + reorder in one delta.
+// collection with deletion + update + insertion in one delta.
 bool testVerifiedHistoryDeltaCollections()
 {
     NetworkHydraulicDistribution source;
@@ -1279,12 +1286,11 @@ bool testVerifiedHistoryDeltaCollections()
     QString error;
     NetworkHydraulicDistribution actual;
 
-    // Update without membership change: no orderedTypes, no moves.
+    // Update without membership change: no orderedTypes.
     NetworkHydraulicDistribution renamed = source;
     renamed.nodes_junctions[2].id = QStringLiteral("J2 renamed");
-    const QJsonObject update = historyDeltaV2(source, renamed, {}, QJsonArray{
-        historyJunctionEdit(source.nodes_junctions.at(2), renamed.nodes_junctions.at(2))},
-        QJsonArray{});
+    const QJsonObject update = historyDeltaV3(source, renamed, {}, QJsonArray{
+        historyJunctionEdit(source.nodes_junctions.at(2), renamed.nodes_junctions.at(2))});
     if (!check(HydraulicHistoryDelta::apply(update, source, actual, &error) &&
                HydraulicHistoryDelta::digest(actual) == HydraulicHistoryDelta::digest(renamed),
                "History delta did not apply an update-only change")) return false;
@@ -1295,169 +1301,96 @@ bool testVerifiedHistoryDeltaCollections()
                error.contains(QStringLiteral("before-image")),
                "History delta ignored a stale before-image")) return false;
 
-    // Delete J1, update J3, insert N at the front, swap J4/J5.
+    // Delete J1, update J3, insert N at the front, swap J4/J5. The swap is
+    // only a local order: no edit, no move, the same canonical member set.
     const HydraulicNodeJunction inserted = historyJunction(QStringLiteral("N"));
     NetworkHydraulicDistribution desired = source;
     desired.nodes_junctions.removeAt(1);
     desired.nodes_junctions[2].id = QStringLiteral("J3 changed"); // was index 3
     desired.nodes_junctions.prepend(inserted);
     desired.nodes_junctions.move(4, 5);                          // J4 <-> J5
-    // Server order: deletions/updates in source order, insertions in
-    // destination order; moves after appending, in final index order.
     const QJsonArray edits{
         historyJunctionEdit(source.nodes_junctions.at(1), std::nullopt),
         historyJunctionEdit(source.nodes_junctions.at(3), desired.nodes_junctions.at(3)),
         historyJunctionEdit(std::nullopt, inserted)};
-    QList<QUuid> projected;
-    for (const HydraulicNodeJunction &junction : source.nodes_junctions)
-        if (junction.uuid != members.at(1).uuid) projected.append(junction.uuid);
-    projected.append(inserted.uuid);
-    QJsonArray moves;
-    for (qsizetype index = 0; index < desired.nodes_junctions.size(); ++index)
-    {
-        const QUuid wanted = desired.nodes_junctions.at(index).uuid;
-        if (projected.at(index) == wanted) continue;
-        projected.move(projected.indexOf(wanted, index + 1), index);
-        moves.append(QJsonObject{{QStringLiteral("type"), QStringLiteral("HydraulicNodeJunction")},
-                                 {QStringLiteral("id"), historyUuid(wanted)},
-                                 {QStringLiteral("position"), static_cast<int>(index)}});
-    }
     const QStringList junctions{QStringLiteral("HydraulicNodeJunction")};
-    const QJsonObject mixed = historyDeltaV2(source, desired, junctions, edits, moves);
+    const QJsonObject mixed = historyDeltaV3(source, desired, junctions, edits);
     if (!check(HydraulicHistoryDelta::apply(mixed, source, actual, &error) &&
                HydraulicHistoryDelta::digest(actual) == HydraulicHistoryDelta::digest(desired),
-               "History delta did not apply delete + update + insert + reorder")) return false;
+               "History delta did not apply delete + update + insert")) return false;
 
     // Removing a missing member, or inserting an existing one, is refused.
-    if (!check(!HydraulicHistoryDelta::apply(historyDeltaV2(desired, desired, junctions,
-                   QJsonArray{historyJunctionEdit(members.at(1), std::nullopt)}, QJsonArray{}),
+    if (!check(!HydraulicHistoryDelta::apply(historyDeltaV3(desired, desired, junctions,
+                   QJsonArray{historyJunctionEdit(members.at(1), std::nullopt)}),
                    desired, actual, &error),
                "History delta removed a missing member")) return false;
-    if (!check(!HydraulicHistoryDelta::apply(historyDeltaV2(source, source, junctions,
-                   QJsonArray{historyJunctionEdit(std::nullopt, members.at(0))}, QJsonArray{}),
+    if (!check(!HydraulicHistoryDelta::apply(historyDeltaV3(source, source, junctions,
+                   QJsonArray{historyJunctionEdit(std::nullopt, members.at(0))}),
                    source, actual, &error),
                "History delta inserted an existing member")) return false;
 
     // Duplicate UUIDs in the local collection are refused when touched.
     NetworkHydraulicDistribution duplicate = source;
     duplicate.nodes_junctions.append(duplicate.nodes_junctions.at(2));
-    const QJsonObject touchDuplicate = historyDeltaV2(duplicate, duplicate, {}, QJsonArray{
-        historyJunctionEdit(duplicate.nodes_junctions.at(2), renamed.nodes_junctions.at(2))},
-        QJsonArray{});
+    const QJsonObject touchDuplicate = historyDeltaV3(duplicate, duplicate, {}, QJsonArray{
+        historyJunctionEdit(duplicate.nodes_junctions.at(2), renamed.nodes_junctions.at(2))});
     return check(!HydraulicHistoryDelta::apply(touchDuplicate, duplicate, actual, &error) &&
                  error.contains(QStringLiteral("Duplicate")),
                  "History delta updated a duplicated local member");
 }
 
-// DVMDB's forward placement (docs/history-transport.md): move each desired
-// member in turn from its later index to its final index.
-QJsonArray forwardMoves(QList<QUuid> projected, const QList<QUuid> &desired)
-{
-    QJsonArray moves;
-    for (qsizetype index = 0; index < desired.size(); ++index)
-    {
-        if (projected.at(index) == desired.at(index)) continue;
-        projected.move(projected.indexOf(desired.at(index), index + 1), index);
-        moves.append(QJsonObject{{QStringLiteral("type"), QStringLiteral("HydraulicNodeJunction")},
-                                 {QStringLiteral("id"), historyUuid(desired.at(index))},
-                                 {QStringLiteral("position"), static_cast<int>(index)}});
-    }
-    return moves;
-}
-
-QJsonObject junctionMove(const QUuid &id, int position)
-{
-    return QJsonObject{{QStringLiteral("type"), QStringLiteral("HydraulicNodeJunction")},
-                       {QStringLiteral("id"), historyUuid(id)},
-                       {QStringLiteral("position"), position}};
-}
-
-// D5: moves of one collection are applied in one pass. Every forward
-// placement gives the same result as applying its moves one by one; other
-// move lists are refused; a large reversal stays fast.
-bool testHistoryDeltaForwardMoves()
+// Collections are sets: any local order of the same members has the same
+// History digest, a pure reorder needs no delta content at all, and a delta
+// for a large collection applies in one pass whatever the local order.
+bool testHistoryDeltaIgnoresLocalOrder()
 {
     const QStringList junctions{QStringLiteral("HydraulicNodeJunction")};
-    QRandomGenerator random(20261123);
+    QRandomGenerator random(20261201);
     QString error;
     NetworkHydraulicDistribution actual;
-    for (int round = 0; round < 300; ++round)
+    for (int round = 0; round < 100; ++round)
     {
         NetworkHydraulicDistribution source;
         source.uuid = QUuid(PersonalWorkingCopyClient::newSessionUuidV7());
         const int count = static_cast<int>(random.bounded(1, 14));
         for (int index = 0; index < count; ++index)
             source.nodes_junctions.append(historyJunction(QStringLiteral("R%1").arg(index)));
-        NetworkHydraulicDistribution desired = source;
-        const int shuffles = static_cast<int>(random.bounded(0, 4));
-        for (int step = 0; step < shuffles; ++step)
-            desired.nodes_junctions.move(random.bounded(count), random.bounded(count));
-        if (round % 5 == 0)
-            for (qsizetype index = desired.nodes_junctions.size() - 1; index > 0; --index)
-                desired.nodes_junctions.swapItemsAt(index, random.bounded(static_cast<int>(index) + 1));
-        QList<QUuid> from;
-        QList<QUuid> to;
-        for (const HydraulicNodeJunction &junction : source.nodes_junctions) from.append(junction.uuid);
-        for (const HydraulicNodeJunction &junction : desired.nodes_junctions) to.append(junction.uuid);
-        const QJsonObject delta = historyDeltaV2(source, desired, junctions, QJsonArray{},
-                                                 forwardMoves(from, to));
-        if (!check(HydraulicHistoryDelta::apply(delta, source, actual, &error) &&
-                   HydraulicHistoryDelta::digest(actual) == HydraulicHistoryDelta::digest(desired),
-                   "a forward placement was not applied like its moves one by one")) return false;
+        NetworkHydraulicDistribution shuffled = source;
+        for (qsizetype index = shuffled.nodes_junctions.size() - 1; index > 0; --index)
+            shuffled.nodes_junctions.swapItemsAt(index, random.bounded(static_cast<int>(index) + 1));
+        if (!check(HydraulicHistoryDelta::orderDigest(shuffled, junctions) ==
+                       HydraulicHistoryDelta::orderDigest(source, junctions) &&
+                   HydraulicHistoryDelta::digest(shuffled) == HydraulicHistoryDelta::digest(source),
+                   "a local reorder changed a History digest")) return false;
+        // The server's view of the same set, applied to a shuffled local copy.
+        if (!check(HydraulicHistoryDelta::apply(historyDeltaV3(source, source, junctions, QJsonArray{}),
+                                                shuffled, actual, &error) &&
+                   HydraulicHistoryDelta::digest(actual) == HydraulicHistoryDelta::digest(source),
+                   "a History delta depended on the local member order")) return false;
     }
 
-    // A, B, C, D: moving B to 2, then A to 3 is valid one by one ([C, B, D, A]),
-    // but A already sits before its final position: not a forward placement.
-    NetworkHydraulicDistribution source;
-    source.uuid = QUuid(PersonalWorkingCopyClient::newSessionUuidV7());
-    for (int index = 0; index < 4; ++index)
-        source.nodes_junctions.append(historyJunction(QStringLiteral("F%1").arg(index)));
-    const QList<HydraulicNodeJunction> &f = source.nodes_junctions;
-    NetworkHydraulicDistribution backward = source;
-    backward.nodes_junctions = {f.at(2), f.at(1), f.at(3), f.at(0)};
-    const std::function<bool(const NetworkHydraulicDistribution &, const QJsonArray &)> refused =
-        [&](const NetworkHydraulicDistribution &desired, const QJsonArray &moves)
-    {
-        NetworkHydraulicDistribution untouched = source;
-        const bool applied = HydraulicHistoryDelta::apply(
-            historyDeltaV2(source, desired, junctions, QJsonArray{}, moves), source, untouched, &error);
-        return !applied && HydraulicHistoryDelta::digest(untouched) == HydraulicHistoryDelta::digest(source);
-    };
-    NetworkHydraulicDistribution swapped = source;
-    swapped.nodes_junctions.swapItemsAt(1, 2);
-    if (!check(refused(backward, QJsonArray{junctionMove(f.at(1).uuid, 2), junctionMove(f.at(0).uuid, 3)}) &&
-               error.contains(QStringLiteral("forward placement")) &&
-               refused(swapped, QJsonArray{junctionMove(f.at(2).uuid, 1), junctionMove(f.at(2).uuid, 2)}) &&
-               refused(swapped, QJsonArray{junctionMove(f.at(2).uuid, 2), junctionMove(f.at(3).uuid, 1)}) &&
-               refused(swapped, QJsonArray{junctionMove(f.at(2).uuid, 4)}) &&
-               refused(swapped, QJsonArray{junctionMove(
-                   QUuid(PersonalWorkingCopyClient::newSessionUuidV7()), 1)}),
-               "a move list that is not a forward placement was applied")) return false;
-    // The valid list for the same swap still works.
-    if (!check(HydraulicHistoryDelta::apply(historyDeltaV2(source, swapped, junctions, QJsonArray{},
-                   QJsonArray{junctionMove(f.at(2).uuid, 1)}), source, actual, &error) &&
-               HydraulicHistoryDelta::digest(actual) == HydraulicHistoryDelta::digest(swapped),
-               "a one-move forward placement was refused")) return false;
-
-    // 50,000 members reversed: 49,999 moves. One by one this was quadratic.
+    // 50,000 members, local order reversed, one deletion and one insertion.
     NetworkHydraulicDistribution large;
     large.uuid = QUuid(PersonalWorkingCopyClient::newSessionUuidV7());
     for (int index = 0; index < 50000; ++index)
         large.nodes_junctions.append(historyJunction(QStringLiteral("L%1").arg(index)));
     NetworkHydraulicDistribution reversed = large;
     std::reverse(reversed.nodes_junctions.begin(), reversed.nodes_junctions.end());
-    QJsonArray reversal;
-    for (qsizetype index = 0; index + 1 < reversed.nodes_junctions.size(); ++index)
-        reversal.append(junctionMove(reversed.nodes_junctions.at(index).uuid, static_cast<int>(index)));
+    NetworkHydraulicDistribution next = large;
+    const HydraulicNodeJunction removed = next.nodes_junctions.takeAt(100);
+    const HydraulicNodeJunction inserted = historyJunction(QStringLiteral("L-new"));
+    next.nodes_junctions.append(inserted);
     QElapsedTimer timer;
     timer.start();
-    const bool reversedOk = HydraulicHistoryDelta::apply(
-        historyDeltaV2(large, reversed, junctions, QJsonArray{}, reversal), large, actual, &error);
+    const bool appliedOk = HydraulicHistoryDelta::apply(
+        historyDeltaV3(large, next, junctions, QJsonArray{
+            historyJunctionEdit(removed, std::nullopt),
+            historyJunctionEdit(std::nullopt, inserted)}), reversed, actual, &error);
     const qint64 elapsed = timer.elapsed();
-    return check(reversedOk &&
-                     HydraulicHistoryDelta::digest(actual) == HydraulicHistoryDelta::digest(reversed) &&
+    return check(appliedOk &&
+                     HydraulicHistoryDelta::digest(actual) == HydraulicHistoryDelta::digest(next) &&
                      elapsed < 10000,
-                 "a 50,000-member reversal was not applied in one pass");
+                 "a 50,000-member History delta was not applied in one pass");
 }
 
 // An archived selection is writable only after the server verifies that a
@@ -2397,7 +2330,7 @@ int main(int argc, char **argv)
     QCoreApplication application(argc, argv);
     if (!testVerifiedHistoryDelta()) return 1;
     if (!testVerifiedHistoryDeltaCollections()) return 1;
-    if (!testHistoryDeltaForwardMoves()) return 1;
+    if (!testHistoryDeltaIgnoresLocalOrder()) return 1;
     if (!testVerifiedAnnotationHistoryDelta()) return 1;
     if (!testAnnotationLayerPages(application)) return 1;
     if (!testArchivedHistoryCaptureGate(application)) return 1;

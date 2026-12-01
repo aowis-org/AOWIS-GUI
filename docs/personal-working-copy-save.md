@@ -89,8 +89,8 @@ For a verified, unambiguous hydraulic network the GUI reads the authoritative
 `POST /working-copies/{draftId}/history/navigate` selects an adjacent Undo,
 Redo or exact eligible action boundary, including actions archived across
 Commits. DVMDB verifies and atomically publishes the private candidate and
-cursor, returning canonical sparse changed-entity images, collection moves,
-and source/destination SHA-256 digests. The GUI applies/validates these in a
+cursor, returning canonical sparse changed-entity images (collections are
+sets, so no member positions) and source/destination SHA-256 digests. The GUI applies/validates these in a
 temporary model before publishing to its editor. **Ordinary navigation does
 not reopen the draft or GET a full network.**
 

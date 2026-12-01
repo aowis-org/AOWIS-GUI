@@ -54,13 +54,14 @@ MODEL owns canonical `ModelCodec<T>`, `ModelEditTransaction`, and reversible
 entity/root images. The GUI's `HydraulicEditTransactionCapture` watches model
 UUIDs around a logical edit and records create/update/delete images; no-op
 operations do not produce an edit. The GUI adapter verifies images and
-collection ordering against the previous staged candidate and emits typed
+collection membership against the previous staged candidate and emits typed
 record changes and membership intents. DVMDB alone materializes native
 network manifests and membership chunks; the GUI never authors those bytes.
 
 A new AOWIS logical object has UUIDv7; valid imported MODEL entity IDs can
 have other UUID versions, such as deterministic EPANET-import UUIDv5.
-Network membership preserves canonical collection order. The same event
+Network collections are sets: MODEL encodes them in canonical UUID order, so
+the editor's in-memory order never reaches DVMDB or a digest. The same event
 can contain network-root metadata and typed entity/membership changes;
 this **mixed-event** path exists in source and must be qualified with real
 HTTP/Standalone acceptance tests before it is considered finished. A node
