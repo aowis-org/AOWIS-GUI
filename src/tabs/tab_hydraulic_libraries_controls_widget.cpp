@@ -77,6 +77,11 @@ HydraulicLibrariesControlsWidget::HydraulicLibrariesControlsWidget(
     this->navigation->setCurrentRow(first_collection_row);
 }
 
+HydraulicLibrariesControlsWidget::~HydraulicLibrariesControlsWidget()
+{
+    disconnect(this->navigation, nullptr, this, nullptr);
+}
+
 void HydraulicLibrariesControlsWidget::retranslateNavigation()
 {
     const QSignalBlocker blocker(this->navigation);

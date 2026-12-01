@@ -75,9 +75,15 @@ silently split into separate hydraulic and annotation transactions.
 
 `HydraulicData` owns changes to the in-memory network. Node/pipe placement,
 movement, split/rejoin and dependency cascades, simple/rule controls and
-eight library collections have logical capture paths. **Hydraulic
-Libraries** and **Controls** pages edit their corresponding model collections with guarded references and canonical
-transactions. Root settings use `setNetworkRootMetadata()` and emit a root
+eight library collections have logical capture paths. The composite
+**Libraries & Controls** workspace and the contextual asset
+inspectors use the same editors and guarded UUID references. Creating and
+assigning a library item from an inspector stages the new entry and its asset
+reference together, validates the candidate network and emits one reversible
+MODEL transaction (two entity changes and one library membership insertion).
+Pattern mode and UUID changes are captured together. Library deletion is
+blocked while a reference exists. See [Libraries & Controls](libraries-and-controls.md).
+Root settings use `setNetworkRootMetadata()` and emit a root
 MODEL event; mixed root/entity events are accepted by the current adapter.
 
 The 2D map and 3D terrain editor share the same hydraulic model and editing

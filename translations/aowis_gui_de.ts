@@ -6938,6 +6938,10 @@ Rechtsklick zum Zurücksetzen.</translation>
       <translation>Bibliothekselement kann nicht gespeichert werden</translation>
     </message>
     <message>
+      <source>The library entry or network changed while this editor was open. Reopen the editor to continue.</source>
+      <translation>Der Bibliothekseintrag oder das Netz wurde geändert, während dieser Editor geöffnet war. Öffnen Sie den Editor erneut, um fortzufahren.</translation>
+    </message>
+    <message>
       <source>The network rejected this edit.</source>
       <translation>Das Netzwerk hat diese Änderung abgelehnt.</translation>
     </message>

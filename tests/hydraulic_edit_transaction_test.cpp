@@ -1374,6 +1374,113 @@ void testHydraulicLibraryCreateAndAssign()
                             "undo reconstructs the original network exactly");
 }
 
+// Each contextual pump/valve assignment must replay independently, including
+// its mode changes, and restore the exact prior network on inverse replay.
+void testPumpValveLibraryAssignmentReplay()
+{
+    HydraulicData data;
+    NetworkHydraulicDistribution root;
+    root.uuid = createUuidV7();
+    root.id = QStringLiteral("Pump and valve assignment replay");
+    data.replaceNetworkHydraulicDistribution(root, {});
+    const QUuid a = data.addJunction(coordinate(50.0, 8.0));
+    const QUuid b = data.addJunction(coordinate(50.1, 8.1));
+    const QUuid c = data.addJunction(coordinate(50.2, 8.2));
+    const QUuid pump = data.addPump(a, b, coordinate(50.0, 8.0));
+    const QUuid valve = data.addValve(b, c, coordinate(50.1, 8.1));
+    const bool fixture = !pump.isNull() && !valve.isNull() &&
+        data.setPumpDefinitionType(pump, HydraulicLinkPumpDefinitionType::Library) &&
+        data.setValveType(valve, HydraulicLinkValveType::GPV);
+    test_harness.expectTrue(fixture, "valid pump and valve assignment fixture");
+    if (!fixture) return;
+
+    QList<QByteArray> events;
+    QObject::connect(&data, &HydraulicData::signalLogicalEditRecorded, &data,
+                     [&events](const QByteArray &event) { events.append(event); });
+    data.setLogicalEditCaptureEnabled(true);
+    const std::function<void(const std::function<QUuid()> &, int, int, const QUuid &)> check =
+        [&](const std::function<QUuid()> &assign, int kind, int ordinal, const QUuid &asset) {
+        const NetworkHydraulicDistribution before = data.networkHydraulicDistribution();
+        const int count = events.size();
+        const QUuid created = assign();
+        test_harness.expectTrue(!created.isNull() && events.size() == count + 1,
+                                "contextual assignment emits exactly one event");
+        if (created.isNull() || events.size() != count + 1) return;
+        const std::optional<aowis::model::ModelEditTransaction> event = decoded(events.last());
+        if (!event) return;
+        test_harness.expectTrue(event->edits.size() == 2, "assignment captures both entities");
+        NetworkHydraulicDistribution staged = before;
+        QList<PersonalWorkingCopyChange> records;
+        QList<HydraulicDraftMembershipEdit> membership;
+        QString error;
+        const bool prepared = HydraulicDraftEventAdapter::prepareWithMembership(
+            events.last(), staged, records, membership, &error);
+        test_harness.expectTrue(prepared && records.size() == 2 && membership.size() == 1 &&
+                                membership.first().inserted && membership.first().kind == kind &&
+                                membership.first().collection_index == ordinal &&
+                                membership.first().entity_id == created,
+                                "assignment replay has one correct library membership insertion");
+        if (!prepared) return;
+        const int asset_kind = asset == pump ? 205 : 206;
+        bool correct_asset = false;
+        for (const PersonalWorkingCopyChange &record : records)
+            if (record.kind == asset_kind && !record.deleted && QUuid(record.uuid) == asset)
+                correct_asset = true;
+        test_harness.expectTrue(correct_asset &&
+            aowis::model::ModelCodec<NetworkHydraulicDistribution>::encode(staged) ==
+            aowis::model::ModelCodec<NetworkHydraulicDistribution>::encode(data.networkHydraulicDistribution()),
+            "assignment replay matches exact live model and asset kind");
+        aowis::model::ModelEditTransaction inverse = *event;
+        inverse.transactionId = createUuidV7();
+        for (aowis::model::ModelEntityEdit &edit : inverse.edits)
+            std::swap(edit.before, edit.after);
+        const bool reverted = HydraulicDraftEventAdapter::prepareWithMembership(
+            aowis::model::ModelEditTransactionCodec::encode(inverse), staged, records, membership, &error);
+        test_harness.expectTrue(reverted && records.size() == 2 && membership.size() == 1 &&
+                                !membership.first().inserted && membership.first().entity_id == created &&
+                                aowis::model::ModelCodec<NetworkHydraulicDistribution>::encode(staged) ==
+                                aowis::model::ModelCodec<NetworkHydraulicDistribution>::encode(before),
+                                "assignment inverse removes the new entry and restores exact prior model");
+    };
+    HydraulicCurvePumpHead head;
+    head.id = QStringLiteral("Head");
+    HydraulicCurvePumpHeadPoint head_point;
+    head_point.flow_m3_per_h = 5.0;
+    head_point.head_gain_m = 40.0;
+    head.points.append(head_point);
+    check([&]() { return data.addCurvePumpHeadAndAssign(head, pump); }, 211, 3, pump);
+    HydraulicCurvePumpEfficiency efficiency;
+    efficiency.id = QStringLiteral("Efficiency");
+    HydraulicCurvePumpEfficiencyPoint efficiency_point;
+    efficiency_point.flow_m3_per_h = 5.0;
+    efficiency_point.efficiency_percent = 75.0;
+    efficiency.points.append(efficiency_point);
+    check([&]() { return data.addCurvePumpEfficiencyAndAssign(efficiency, pump); }, 212, 4, pump);
+    HydraulicPatternTime pattern;
+    pattern.id = QStringLiteral("Speed");
+    pattern.multipliers = {1.0, 0.8};
+    check([&]() { return data.addPumpSpeedPatternAndAssign(pattern, pump); }, 209, 1, pump);
+    pattern.id = QStringLiteral("Price");
+    check([&]() { return data.addPumpPricePatternAndAssign(pattern, pump); }, 209, 1, pump);
+    HydraulicCurveValveHeadloss headloss;
+    headloss.id = QStringLiteral("Loss");
+    HydraulicCurveValveHeadlossPoint headloss_point;
+    headloss_point.flow_m3_per_h = 5.0;
+    headloss_point.head_loss_m = 0.4;
+    headloss.points.append(headloss_point);
+    check([&]() { return data.addCurveValveHeadlossAndAssign(headloss, valve); }, 213, 5, valve);
+    const bool changed_type = data.setValveType(valve, HydraulicLinkValveType::PCV);
+    test_harness.expectTrue(changed_type, "PCV fixture mode change");
+    if (!changed_type) return;
+    HydraulicCurveValveCharacteristic characteristic;
+    characteristic.id = QStringLiteral("Characteristic");
+    HydraulicCurveValveCharacteristicPoint characteristic_point;
+    characteristic_point.position_percent = 50.0;
+    characteristic_point.relative_flow_percent = 70.0;
+    characteristic.points.append(characteristic_point);
+    check([&]() { return data.addCurveValveCharacteristicAndAssign(characteristic, valve); }, 214, 6, valve);
+}
+
 void testHydraulicPatternCreateAndAssign()
 {
     HydraulicData data;
@@ -3762,6 +3869,7 @@ int main(int argc, char **argv)
     test_harness.runCase("Hydraulic library reference guards", testHydraulicLibraryReferenceValidation);
     test_harness.runCase("Hydraulic library CRUD and draft replay", testHydraulicLibraryCrud);
     test_harness.runCase("Atomic library create and assign", testHydraulicLibraryCreateAndAssign);
+    test_harness.runCase("Pump and valve library assignment replay", testPumpValveLibraryAssignmentReplay);
     test_harness.runCase("Atomic contextual pattern assignments", testHydraulicPatternCreateAndAssign);
     test_harness.runCase("Hydraulic library deletion dependency guards", testHydraulicLibraryDeleteReferences);
     test_harness.runCase("Cascading node deletion", testCascadingNodeDeletionIsOneTransaction);

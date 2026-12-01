@@ -6938,6 +6938,10 @@ Clic derecho para restablecer.</translation>
       <translation>No se puede guardar el elemento de biblioteca</translation>
     </message>
     <message>
+      <source>The library entry or network changed while this editor was open. Reopen the editor to continue.</source>
+      <translation>La entrada de la biblioteca o la red cambió mientras este editor estaba abierto. Vuelva a abrir el editor para continuar.</translation>
+    </message>
+    <message>
       <source>The network rejected this edit.</source>
       <translation>La red rechazó esta modificación.</translation>
     </message>

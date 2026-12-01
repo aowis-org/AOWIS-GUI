@@ -14,6 +14,7 @@ class HydraulicControlsWidget : public QWidget
 public:
     explicit HydraulicControlsWidget(HydraulicData *hydraulic_data, QWidget *parent = nullptr,
                                      const QUuid &entity_filter = {}, bool node_filter = false);
+    ~HydraulicControlsWidget() override;
     void refresh(const QUuid &select_uuid = QUuid());
 
 protected:
@@ -44,6 +45,7 @@ public:
     explicit HydraulicSimpleControlsWidget(HydraulicData *hydraulic_data,
                                            QWidget *parent = nullptr,
                                            const QUuid &entity_filter = {}, bool node_filter = false);
+    ~HydraulicSimpleControlsWidget() override;
     void refresh(const QUuid &select_uuid = {});
 
 private:

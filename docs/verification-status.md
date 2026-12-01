@@ -150,3 +150,22 @@ headless mocks verify descriptor configuration, not actual z-buffer contents.
 These are **Linux GPU** commands; Windows and Mobile were reported working
 by the user separately (14 November 2026). Desktop and WebAssembly builds have been reported working, but
 additional Arabic text/layout visual qualification is documented separately.
+
+## Hydraulic libraries and controls (1 December 2026)
+
+The shared **Libraries & Controls** workspace, contextual reference editors,
+associated control sections and graphical curve/pattern previews are present
+in the December 1 GUI snapshot. See the [product guide](libraries-and-controls.md)
+for the current functionality and focused test command.
+
+| Evidence | Status and scope |
+|---|---|
+| Linux GUI suite, earlier inspector integration snapshot | User reported **93/93** passing; does not establish acceptance of later curve editor changes |
+| Linux GUI suite, engineering-table snapshot (log `20261201-032105`) | GUI and tests built, **92/93** passed; `aowis-hydraulic-libraries-widget` failed its engineering-table check. The subsequent preview/test initialization fix is present in the newer snapshot; a new passing result was not supplied. |
+| Latest source review and localization audit (December 1) | 2,142 detected explicit keys; zero missing in German, French, Spanish or Arabic; zero unmapped ordinary `tr()` calls or suspicious literal captions detected |
+| Stale library draft, control deselection and additional pump/valve transaction replay checks | Regression code present; execution not yet verified on the reviewed snapshot |
+
+Qualification still requires a clean full Linux test run, visual checks of
+curves and inspector controls, actual working-copy save/reopen and history
+navigation across Commit boundaries, and Windows/WebAssembly runtime checks.
+These are acceptance gates, not missing features of the core workspace.

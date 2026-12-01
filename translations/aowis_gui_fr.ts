@@ -6938,6 +6938,10 @@ Clic droit pour réinitialiser.</translation>
       <translation>Impossible d’enregistrer l’élément de bibliothèque</translation>
     </message>
     <message>
+      <source>The library entry or network changed while this editor was open. Reopen the editor to continue.</source>
+      <translation>L’entrée de bibliothèque ou le réseau a changé pendant que cet éditeur était ouvert. Rouvrez l’éditeur pour continuer.</translation>
+    </message>
+    <message>
       <source>The network rejected this edit.</source>
       <translation>Le réseau a refusé cette modification.</translation>
     </message>

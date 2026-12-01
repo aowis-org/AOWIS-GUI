@@ -30,6 +30,16 @@ path. **Autosave/Save is not Commit**; the HEAD's Commit action creates a
 revision separately. For repository behavior, see [Projects workspace](projects-workspace.md)
 and [private working-copy save](personal-working-copy-save.md).
 
+## Libraries and operating controls
+
+Select an asset to access its applicable material, curve and pattern references
+in the inspector. Use **Libraries** to open the corresponding collection in
+**Libraries & Controls**, or edit/create a shared entry directly from the
+reference field. Expand **Controls** in the Configuration tab of a hydraulic
+node or link to see and manage the associated simple and rule controls.
+See [Libraries & Controls](libraries-and-controls.md) for the full reference
+and control matrix, curve diagrams and transaction behaviour.
+
 ## Mouse and keyboard controls
 
 | Action | Input |

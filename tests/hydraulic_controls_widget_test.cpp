@@ -16,6 +16,7 @@
 #include <QDialogButtonBox>
 #include <QLineEdit>
 #include <QListWidget>
+#include <QItemSelectionModel>
 #include <QMessageBox>
 #include <QPushButton>
 #include <QTimer>
@@ -211,6 +212,12 @@ int main(int argc, char **argv)
                  && data.networkHydraulicDistribution().controls_rules.first().premises.size() == 1
                  && data.networkHydraulicDistribution().controls_rules.first().actions_then.size() == 1,
                  "create multi-clause rule must emit transaction")) return 1;
+    rows->clearSelection();
+    if (!require(!buttonWithText(&widget, QStringLiteral("Edit"))->isEnabled() &&
+                 !buttonWithText(&widget, QStringLiteral("Delete"))->isEnabled() &&
+                 !buttonWithText(&widget, QStringLiteral("Locate asset"))->isEnabled() && events.size() == 1,
+                 "deselected rule retained actionable current row")) return 1;
+    rows->setCurrentRow(0, QItemSelectionModel::ClearAndSelect);
     if (!require(ruleDialog(&widget, false, QStringLiteral("R2"))
                  && rows->count() == 1 && events.size() == 2
                  && data.networkHydraulicDistribution().controls_rules.first().id == QStringLiteral("R2"),
@@ -317,6 +324,12 @@ int main(int argc, char **argv)
     if (!require(accepted && events.size() == before_simple + 1 && simple_rows->count() == 1 && pump_rows->count() == 1,
                  "central create did not synchronize the pump inspector in one transaction")) return 1;
     const QUuid simple_uuid = data.networkHydraulicDistribution().controls_simple.first().uuid;
+    simple_rows->clearSelection();
+    if (!require(!buttonWithText(&simple, QStringLiteral("Edit"))->isEnabled() &&
+                 !buttonWithText(&simple, QStringLiteral("Delete"))->isEnabled() &&
+                 !buttonWithText(&simple, QStringLiteral("Locate asset"))->isEnabled() && events.size() == before_simple + 1,
+                 "deselected simple control retained actionable current row")) return 1;
+    simple_rows->setCurrentRow(0, QItemSelectionModel::ClearAndSelect);
     pump_rows->setCurrentRow(0);
     bool edited_simple = false;
     QTimer::singleShot(0, &pump_controls, [&] {

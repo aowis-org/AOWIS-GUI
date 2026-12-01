@@ -96,6 +96,19 @@ terrain and elevation behavior, editing limitations and relevant tests. The
 [Map annotations guide](docs/map-annotations.md) describes revisioned text
 annotations, their Inspector, anchors and remaining live-DVMDB qualification.
 
+## Libraries & Controls
+
+The **Libraries & Controls** workspace manages network-specific pipe
+materials, time patterns, six curve collections, simple controls and rule
+controls. Curve and pattern diagrams are visible when browsing, including
+read-only revisions. The relevant asset inspectors provide shared library
+selection, editing and atomic create-and-assign, as well as associated
+controls. All changes use the existing hydraulic transactions and working-copy
+autosave; there is no separate library database.
+
+See the [Libraries & Controls guide](docs/libraries-and-controls.md) for
+supported references, editor behaviour, control types and verification.
+
 ## Map and rendering
 
 The map (2D and the 3D terrain globe, imagery, terrain, network, labels, HUD)

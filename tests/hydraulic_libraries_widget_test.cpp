@@ -234,6 +234,47 @@ bool checkEngineeringTable(QWidget *parent)
     return require(saved && untouched == uuid && edits == 1, "engineering table conversion, validation or precision preservation failed");
 }
 
+bool checkStaleLibraryDraft(QWidget *parent)
+{
+    HydraulicData data;
+    QCoreApplication::processEvents();
+    data.setLogicalEditCaptureEnabled(true);
+    HydraulicPatternTime pattern;
+    pattern.id = QStringLiteral("Original pattern");
+    pattern.multipliers = {1.0, 2.0};
+    const QUuid uuid = data.addPatternTime(pattern);
+    if (!require(!uuid.isNull(), "stale draft fixture failed")) return false;
+    int edits = 0;
+    QObject::connect(&data, &HydraulicData::signalLogicalEditRecorded, &data,
+                     [&edits](const QByteArray &) { ++edits; });
+    bool changed = false;
+    bool warned = false;
+    QTimer::singleShot(0, &data, [&]() {
+        QDialog *dialog = qobject_cast<QDialog *>(QApplication::activeModalWidget());
+        if (!dialog) return;
+        QLineEdit *id = dialog->findChild<QLineEdit *>(QStringLiteral("hydraulicLibraryId"));
+        QDialogButtonBox *buttons = dialog->findChild<QDialogButtonBox *>();
+        if (!id || !buttons) { dialog->reject(); return; }
+        id->setText(QStringLiteral("Stale draft"));
+        HydraulicPatternTime updated = data.networkHydraulicDistribution().patterns_time.first();
+        updated.id = QStringLiteral("Newer pattern");
+        updated.multipliers = {3.0, 4.0};
+        changed = data.updatePatternTime(updated);
+        QTimer::singleShot(0, dialog, [&]() {
+            QMessageBox *warning = qobject_cast<QMessageBox *>(QApplication::activeModalWidget());
+            if (warning) { warned = true; warning->accept(); }
+        });
+        buttons->button(QDialogButtonBox::Save)->click();
+        if (dialog->isVisible()) dialog->reject();
+    });
+    const QUuid result = HydraulicLibraryEditor::edit(&data, 1, uuid, parent);
+    const QList<HydraulicPatternTime> patterns = data.networkHydraulicDistribution().patterns_time;
+    return require(changed && warned && result.isNull() && edits == 1 && patterns.size() == 1 &&
+                   patterns.first().id == QStringLiteral("Newer pattern") &&
+                   patterns.first().multipliers == QList<double>{3.0, 4.0},
+                   "stale library draft overwrote a newer edit");
+}
+
 }
 
 int main(int argc, char **argv)
@@ -626,7 +667,7 @@ int main(int argc, char **argv)
                  rule_entries->currentItem()->data(Qt::UserRole).toUuid() == rule_uuid && events == before_control_navigation,
                  "rule navigation did not select UUID or generated edits")) return 1;
 
-    if (!checkEngineeringTable(&host)) return 1;
+    if (!checkEngineeringTable(&host) || !checkStaleLibraryDraft(&host)) return 1;
     std::puts("Hydraulic libraries GUI: eight collections, engineering tables and live language switching passed");
     return 0;
 }

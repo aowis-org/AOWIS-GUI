@@ -1086,10 +1086,16 @@ void HydraulicControlsWidget::showEvent(QShowEvent *event)
     refresh(selectedUuid());
 }
 
+HydraulicControlsWidget::~HydraulicControlsWidget()
+{
+    // The list can emit selection signals during child destruction.
+    disconnect(this->entries, nullptr, this, nullptr);
+}
+
 QUuid HydraulicControlsWidget::selectedUuid() const
 {
     const QListWidgetItem *item = this->entries->currentItem();
-    return item ? item->data(Qt::UserRole).toUuid() : QUuid();
+    return item && item->isSelected() ? item->data(Qt::UserRole).toUuid() : QUuid();
 }
 
 void HydraulicControlsWidget::updateButtons()
@@ -1255,10 +1261,16 @@ HydraulicSimpleControlsWidget::HydraulicSimpleControlsWidget(HydraulicData *hydr
     new UnitAwareView(this, UnitProfileManager::instance().presentation(), [this] { refresh(); });
 }
 
+HydraulicSimpleControlsWidget::~HydraulicSimpleControlsWidget()
+{
+    // The list can emit selection signals during child destruction.
+    disconnect(this->entries, nullptr, this, nullptr);
+}
+
 QUuid HydraulicSimpleControlsWidget::selectedUuid() const
 {
     const QListWidgetItem *item = this->entries->currentItem();
-    return item ? item->data(Qt::UserRole).toUuid() : QUuid();
+    return item && item->isSelected() ? item->data(Qt::UserRole).toUuid() : QUuid();
 }
 
 void HydraulicSimpleControlsWidget::updateButtons()

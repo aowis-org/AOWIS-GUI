@@ -52,6 +52,8 @@ and [numeric formatting](numeric-formatting.md).
 | Hydraulic inspector | Explicit quantity binding; no hidden write from refresh or selecting an entity |
 | Entity tables and filters | Format for display, but sort/filter using canonical typed values |
 | Map Monitor and Editor | Scale/HUD labels follow length profile; terrain/network geometry stays in its own physical coordinate system |
+| Library curves and patterns | Central previews follow the active profile; shared modal table editors pin units/locale until closed and preserve unchanged canonical values |
+| Simple controls | Quantity-aware threshold and setting fields; rule premise/action dialogs retain explicitly labelled canonical numeric inputs |
 | Simulation results | Format solver measurements by declared quantity; changing display profile does not rerun the solver |
 | Imported/exported projects | Convert according to the external format's explicit units, independently of GUI preference |
 | UUIDs, timestamps, pixels, zoom, CRS coordinates | Not automatically converted as hydraulic quantities |

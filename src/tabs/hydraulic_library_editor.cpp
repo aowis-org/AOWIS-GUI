@@ -213,10 +213,11 @@ protected:
         if (plot.width() < 20 || plot.height() < 20) return;
         painter.drawText(QRectF(8, 2, width() - 16, line), Qt::AlignLeft,
                          metrics.elidedText(this->y_, Qt::ElideRight, width() - 16));
-        painter.drawText(QRectF(0, plot.top() - line / 2.0, left - 6, line), Qt::AlignRight, ymaxText);
+        painter.drawText(QRectF(0, (ymin == ymax ? plot.center().y() : plot.top()) - line / 2.0,
+                                 left - 6, line), Qt::AlignRight, ymaxText);
         if (ymin != ymax)
             painter.drawText(QRectF(0, plot.bottom() - line / 2.0, left - 6, line), Qt::AlignRight, yminText);
-        painter.drawText(QRectF(plot.left(), plot.bottom() + 2, plot.width(), line), Qt::AlignLeft,
+        painter.drawText(QRectF(plot.left(), plot.bottom() + 2, plot.width(), line), xmin == xmax ? Qt::AlignHCenter : Qt::AlignLeft,
                          this->locale_.toString(xmin, 'g', 6));
         if (xmin != xmax)
             painter.drawText(QRectF(plot.left(), plot.bottom() + 2, plot.width(), line), Qt::AlignRight,
@@ -693,6 +694,7 @@ QUuid HydraulicLibraryEditor::edit(HydraulicData *hydraulic_data, int collection
     if (collection < 0 || collection > 7 ||
         (!creating && !readLibraryEntry(network, collection, uuid, id, comment, data)))
         return {};
+    const QUuid network_uuid = network.uuid;
     // Contextual editors can be launched from a demand dialog owned by an
     // inspector. Parent the stack dialog to the outer window so destruction of
     // that intermediate editor cannot delete it during the nested event loop.
@@ -700,6 +702,8 @@ QUuid HydraulicLibraryEditor::edit(HydraulicData *hydraulic_data, int collection
     while (dialog_parent && dialog_parent->parentWidget())
         dialog_parent = dialog_parent->parentWidget()->window();
     QDialog dialog(dialog_parent);
+    if (parent && parent != dialog_parent)
+        QObject::connect(parent, &QObject::destroyed, &dialog, &QDialog::reject);
     dialog.setObjectName(QStringLiteral("hydraulicLibraryItemDialog"));
     QVBoxLayout *dialog_layout = new QVBoxLayout(&dialog);
     QFormLayout *fields = new QFormLayout();
@@ -753,7 +757,7 @@ QUuid HydraulicLibraryEditor::edit(HydraulicData *hydraulic_data, int collection
     QObject::connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
     QObject::connect(buttons, &QDialogButtonBox::accepted, &dialog, [hydraulic_data, &dialog, id_edit,
                                                              comment_edit, data_edit,
-                                                             collection, creating, uuid, create]()
+                                                             collection, creating, uuid, create, network_uuid, id, comment, data]()
     {
         if (!hydraulic_data->logicalEditCaptureEnabled())
         {
@@ -768,6 +772,19 @@ QUuid HydraulicLibraryEditor::edit(HydraulicData *hydraulic_data, int collection
             return;
         }
         const NetworkHydraulicDistribution &current = hydraulic_data->networkHydraulicDistribution();
+        QString current_id;
+        QString current_comment;
+        NumericRows current_rows;
+        // Do not overwrite another edit made while this modal draft was open.
+        if (current.uuid != network_uuid || (!creating &&
+            (!readLibraryEntry(current, collection, uuid, current_id, current_comment, current_rows) ||
+             current_id != id || current_comment != comment || current_rows != data)))
+        {
+            QMessageBox::warning(&dialog, QCoreApplication::translate("HydraulicLibrariesWidget", "Cannot save library item"),
+                QCoreApplication::translate("HydraulicLibrariesWidget", "The library entry or network changed while this editor was open. Reopen the editor to continue."));
+            dialog.reject();
+            return;
+        }
         const QString description = comment_edit->toPlainText();
         data_edit->finishEditing();
         NumericRows content;

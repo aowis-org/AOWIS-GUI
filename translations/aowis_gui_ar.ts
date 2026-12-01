@@ -6966,6 +6966,10 @@ Right-click to reset.</source>
       <translation>تعذّر حفظ عنصر المكتبة</translation>
     </message>
     <message>
+      <source>The library entry or network changed while this editor was open. Reopen the editor to continue.</source>
+      <translation>تغيّر عنصر المكتبة أو الشبكة أثناء فتح هذا المحرر. أعد فتح المحرر للمتابعة.</translation>
+    </message>
+    <message>
       <source>The network rejected this edit.</source>
       <translation>رفضت الشبكة هذا التعديل.</translation>
     </message>
