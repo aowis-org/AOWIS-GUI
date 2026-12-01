@@ -453,6 +453,39 @@ int main(int argc, char **argv)
                  !buttonWithText(&widget, QStringLiteral("+ Add"))->isEnabled(),
                  "capture disable did not make both editing surfaces read-only")) return 1;
 
+    data.setLogicalEditCaptureEnabled(true);
+    HydraulicControlSimple simple;
+    simple.link_uuid = pipe;
+    simple.type = HydraulicControlSimpleType::Timer;
+    simple.action = HydraulicControlActionType::Open;
+    const QUuid simple_uuid = data.addSimpleControl(simple);
+    HydraulicControlRule rule;
+    rule.id = QStringLiteral("navigation fixture");
+    HydraulicControlRulePremise premise;
+    premise.object = HydraulicControlRuleObject::System;
+    premise.variable = HydraulicControlRuleVariable::Time;
+    premise.elapsed_time_s = 60;
+    rule.premises = {premise};
+    HydraulicControlRuleAction action;
+    action.link_uuid = pipe;
+    action.status = HydraulicControlRuleStatus::Open;
+    rule.actions_then = {action};
+    const QUuid rule_uuid = data.addRuleControl(rule);
+    if (!require(!simple_uuid.isNull() && !rule_uuid.isNull(), "control navigation fixtures missing")) return 1;
+    const int before_control_navigation = events;
+    QObject::connect(&data, &HydraulicData::signalControlEntryRequested, workspace,
+                     [workspace](bool rule, const QUuid &uuid) { workspace->openControl(rule, uuid); });
+    data.requestControlEntry(false, simple_uuid);
+    QListWidget *simple_entries = workspace->findChild<QListWidget *>(QStringLiteral("simpleControlEntries"));
+    if (!require(simple_entries && pages->currentWidget()->objectName() == QStringLiteral("hydraulicSimpleControlsPage") &&
+                 simple_entries->currentItem() && simple_entries->currentItem()->data(Qt::UserRole).toUuid() == simple_uuid,
+                 "simple control navigation did not select UUID")) return 1;
+    data.requestControlEntry(true, rule_uuid);
+    QListWidget *rule_entries = workspace->findChild<QListWidget *>(QStringLiteral("ruleControlEntries"));
+    if (!require(rule_entries && pages->currentWidget() == rule_page && rule_entries->currentItem() &&
+                 rule_entries->currentItem()->data(Qt::UserRole).toUuid() == rule_uuid && events == before_control_navigation,
+                 "rule navigation did not select UUID or generated edits")) return 1;
+
     std::puts("Hydraulic libraries GUI: eight collections and live language switching passed");
     return 0;
 }

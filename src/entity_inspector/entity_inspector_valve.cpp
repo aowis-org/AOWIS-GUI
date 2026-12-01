@@ -30,6 +30,7 @@ EntityInspectorValve::EntityInspectorValve(HydraulicData *hydraulic_data, const 
     addGroupAlerts();
     addGroupHistory();
     
+    addGroupControls();
     addStretches();
 
     bindValve();

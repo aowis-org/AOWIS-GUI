@@ -2904,6 +2904,11 @@ void HydraulicData::requestEntityLocate(InfrastructureEntity entity_type, const 
     emit signalEntityLocateRequested(entity_type, uuid);
 }
 
+void HydraulicData::requestControlEntry(bool rule, const QUuid &uuid)
+{
+    emit signalControlEntryRequested(rule, uuid);
+}
+
 void HydraulicData::requestControlAsset(const QUuid &uuid)
 {
     std::optional<InfrastructureEntity> type = linkEntityType(uuid);

@@ -133,6 +133,7 @@ protected:
     QPointer<QDialog> dialog_demands = nullptr;
     QPointer<QTableWidget> table_demands = nullptr;
     
+    void addGroupControls();
     void addGroupAlerts();
     void addGroupHistory();
     

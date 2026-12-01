@@ -376,6 +376,137 @@ int main(int argc, char **argv)
     if (!require(simple_rows->count() == 0 && pump_rows->count() == 0,
                  "deleted controls remained in the editors")) return 1;
 
+    // Contextual scopes include trigger nodes, link premises and ELSE targets.
+    HydraulicSimpleControlsWidget node_controls(&data, nullptr, from.uuid, true);
+    HydraulicSimpleControlsWidget unrelated_simple(&data, nullptr, to.uuid, true);
+    HydraulicControlsWidget node_rules(&data, nullptr, from.uuid, true);
+    HydraulicControlsWidget link_rules(&data, nullptr, pipe.uuid);
+    HydraulicControlsWidget else_rules(&data, nullptr, valve.uuid);
+    HydraulicControlsWidget unrelated_rules(&data, nullptr, to.uuid, true);
+    node_controls.show();
+    node_rules.show();
+    link_rules.show();
+    app.processEvents();
+    QListWidget *node_simple_rows = node_controls.findChild<QListWidget *>(QStringLiteral("simpleControlEntries"));
+    QListWidget *node_rule_rows = node_rules.findChild<QListWidget *>(QStringLiteral("ruleControlEntries"));
+    QListWidget *link_rule_rows = link_rules.findChild<QListWidget *>(QStringLiteral("ruleControlEntries"));
+    QListWidget *else_rule_rows = else_rules.findChild<QListWidget *>(QStringLiteral("ruleControlEntries"));
+    QPushButton *node_add = buttonWithText(&node_controls, QStringLiteral("+ Add"));
+    if (!require(node_simple_rows && node_rule_rows && link_rule_rows && else_rule_rows && node_add,
+                 "associated control widgets missing")) return 1;
+    const int before_context = events.size();
+    bool node_seeded = false;
+    QTimer::singleShot(0, &node_controls, [&] {
+        QDialog *dialog = qobject_cast<QDialog *>(QApplication::activeModalWidget());
+        if (!dialog) return;
+        QComboBox *node = dialog->findChild<QComboBox *>(QStringLiteral("simpleControlNode"));
+        QComboBox *trigger = dialog->findChild<QComboBox *>(QStringLiteral("simpleControlTrigger"));
+        QComboBox *link = dialog->findChild<QComboBox *>(QStringLiteral("simpleControlLink"));
+        if (node && trigger && link && node->currentData().toUuid() == from.uuid &&
+            trigger->currentData().toInt() == int(HydraulicControlSimpleType::LowLevel))
+        {
+            link->setCurrentIndex(link->findData(pump.uuid));
+            node_seeded = clickSave(dialog);
+        }
+        else dialog->reject();
+    });
+    node_add->click();
+    app.processEvents();
+    if (!require(node_seeded && events.size() == before_context + 1 && node_simple_rows->count() == 1 &&
+                 pump_rows->count() == 1 && simple_rows->count() == 1 &&
+                 unrelated_simple.findChild<QListWidget *>()->count() == 0,
+                 "node control creation or synchronization failed")) return 1;
+    const QUuid contextual_simple = node_simple_rows->item(0)->data(Qt::UserRole).toUuid();
+
+    HydraulicControlRule related_rule;
+    related_rule.id = QStringLiteral("RELATED");
+    HydraulicControlRulePremise node_premise;
+    node_premise.object = HydraulicControlRuleObject::Node;
+    node_premise.object_uuid = from.uuid;
+    node_premise.variable = HydraulicControlRuleVariable::Head;
+    node_premise.hydraulic_head_m = 10.0;
+    HydraulicControlRulePremise link_premise;
+    link_premise.object = HydraulicControlRuleObject::Link;
+    link_premise.object_uuid = pipe.uuid;
+    link_premise.variable = HydraulicControlRuleVariable::Flow;
+    link_premise.flow_m3_per_h = 1.0;
+    link_premise.logical_operator = HydraulicControlRuleLogicalOperator::And;
+    related_rule.premises = {node_premise, link_premise};
+    HydraulicControlRuleAction then_action;
+    then_action.link_uuid = pipe.uuid;
+    then_action.status = HydraulicControlRuleStatus::Open;
+    HydraulicControlRuleAction else_action = then_action;
+    else_action.link_uuid = valve.uuid;
+    else_action.status = HydraulicControlRuleStatus::Closed;
+    related_rule.actions_then = {then_action};
+    related_rule.actions_else = {else_action};
+    const QUuid related_uuid = data.addRuleControl(related_rule);
+    app.processEvents();
+    if (!require(!related_uuid.isNull() && node_rule_rows->count() == 1 && link_rule_rows->count() == 1 &&
+                 else_rule_rows->count() == 1 && unrelated_rules.findChild<QListWidget *>()->count() == 0 &&
+                 link_rule_rows->item(0)->text().contains(QStringLiteral("Premises")) &&
+                 link_rule_rows->item(0)->text().contains(QStringLiteral("THEN actions")) &&
+                 else_rule_rows->item(0)->text().contains(QStringLiteral("ELSE actions")),
+                 "rule condition/THEN/ELSE filtering or roles incorrect")) return 1;
+    node_rule_rows->setCurrentRow(0);
+    if (!require(ruleDialog(&node_rules, false, QStringLiteral("RELATED-EDITED")), "contextual rule edit failed")) return 1;
+    app.processEvents();
+    if (!require(events.size() == before_context + 3 && rows->count() == 1 &&
+                 rows->item(0)->text() == QStringLiteral("RELATED-EDITED") &&
+                 else_rule_rows->item(0)->text().contains(QStringLiteral("RELATED-EDITED")),
+                 "contextual rule edit did not synchronize other views")) return 1;
+
+    // Opening a new clause uses the inspected entity, without saving a draft.
+    QPushButton *add_node_rule = buttonWithText(&node_rules, QStringLiteral("+ Add"));
+    bool premise_seeded = false;
+    QTimer::singleShot(0, &node_rules, [&] {
+        QDialog *dialog = qobject_cast<QDialog *>(QApplication::activeModalWidget());
+        if (!dialog) return;
+        QPushButton *add = buttonWithText(dialog, QStringLiteral("+ Premise"));
+        if (add)
+        {
+            QTimer::singleShot(0, dialog, [&] {
+                QDialog *premise = qobject_cast<QDialog *>(QApplication::activeModalWidget());
+                if (!premise || premise == dialog) return;
+                QComboBox *object = premise->findChild<QComboBox *>(QStringLiteral("premiseObject"));
+                // Only the asset-reference combo contains this UUID.
+                for (QComboBox *combo : premise->findChildren<QComboBox *>())
+                    if (object && object->currentIndex() == int(HydraulicControlRuleObject::Node) &&
+                        combo->currentData().toUuid() == from.uuid) premise_seeded = true;
+                premise->reject();
+            });
+            add->click();
+        }
+        dialog->reject();
+    });
+    if (!require(add_node_rule && add_node_rule->isEnabled(), "contextual rule Add missing")) return 1;
+    add_node_rule->click();
+    if (!require(premise_seeded && events.size() == before_context + 3,
+                 "rule premise not preselected or cancel generated an edit")) return 1;
+
+    // Read-only users can navigate to the exact rule, but not edit it.
+    QUuid requested;
+    bool requested_rule = false;
+    QObject::connect(&data, &HydraulicData::signalControlEntryRequested, &node_rules,
+                     [&requested, &requested_rule](bool rule, const QUuid &uuid) {
+        requested = uuid;
+        requested_rule = rule;
+    });
+    data.setLogicalEditCaptureEnabled(false);
+    QPushButton *navigate = node_rules.findChild<QPushButton *>(QStringLiteral("openControlWorkspace"));
+    if (!require(navigate && navigate->isEnabled() && !add_node_rule->isEnabled() && !node_add->isEnabled(),
+                 "contextual read-only permissions incorrect")) return 1;
+    navigate->click();
+    if (!require(requested_rule && requested == related_uuid && events.size() == before_context + 3,
+                 "contextual navigation did not request selected rule UUID")) return 1;
+    data.setLogicalEditCaptureEnabled(true);
+    if (!require(data.removeRuleControl(related_uuid) && data.removeSimpleControl(contextual_simple),
+                 "contextual control cleanup failed")) return 1;
+    app.processEvents();
+    if (!require(node_rule_rows->count() == 0 && link_rule_rows->count() == 0 && else_rule_rows->count() == 0 &&
+                 node_simple_rows->count() == 0 && pump_rows->count() == 0,
+                 "associated control views did not refresh after deletion")) return 1;
+
     QString error;
     for (const QByteArray &event : events)
     {

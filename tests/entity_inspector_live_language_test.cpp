@@ -36,6 +36,7 @@
 #include <QElapsedTimer>
 #include <QEvent>
 #include <QLineEdit>
+#include <QListWidget>
 #include <QPlainTextEdit>
 #include <QPushButton>
 #include <QTabWidget>
@@ -487,6 +488,13 @@ bool runContextualLibraryAcceptance(QApplication &app)
     data.setTankWaterLevelMaximumM(tank, 5.0);
     EntityInspectorPipe pipe_inspector(&data, data.pipe(pipe).value());
     EntityInspectorTank tank_inspector(&data, tank);
+    for (QWidget *inspector : {static_cast<QWidget *>(&pipe_inspector), static_cast<QWidget *>(&tank_inspector)})
+    {
+        QWidget *group = inspector->findChild<QWidget *>(QStringLiteral("associatedControlsGroup"));
+        if (!expect(group && group->findChild<QListWidget *>(QStringLiteral("simpleControlEntries")) &&
+                    group->findChild<QListWidget *>(QStringLiteral("ruleControlEntries")), check,
+                    "pipe or tank associated controls absent")) return false;
+    }
     pipe_inspector.show();
     tank_inspector.show();
     pipe_inspector.setCurrentTabIndex(1);
@@ -590,6 +598,13 @@ bool runPumpValveLibraryAcceptance(QApplication &app)
                 check, "invalid fixture")) return false;
     EntityInspectorPump pump_inspector(&data, data.pump(pump).value());
     EntityInspectorValve valve_inspector(&data, data.valve(valve).value());
+    for (QWidget *inspector : {static_cast<QWidget *>(&pump_inspector), static_cast<QWidget *>(&valve_inspector)})
+    {
+        QWidget *group = inspector->findChild<QWidget *>(QStringLiteral("associatedControlsGroup"));
+        if (!expect(group && group->findChild<QListWidget *>(QStringLiteral("simpleControlEntries")) &&
+                    group->findChild<QListWidget *>(QStringLiteral("ruleControlEntries")), check,
+                    "pump or valve associated controls absent")) return false;
+    }
     pump_inspector.show();
     valve_inspector.show();
     pump_inspector.setCurrentTabIndex(1);
@@ -721,6 +736,15 @@ bool runPatternInspectorAcceptance(QApplication &app)
     EntityInspectorTank tank_inspector(&data, tank);
     std::unique_ptr<EntityInspectorDemandPoint> point_inspector =
         std::make_unique<EntityInspectorDemandPoint>(&data, point);
+    for (QWidget *inspector : {static_cast<QWidget *>(&reservoir_inspector), static_cast<QWidget *>(junction_inspector.get())})
+    {
+        QWidget *group = inspector->findChild<QWidget *>(QStringLiteral("associatedControlsGroup"));
+        if (!expect(group && group->findChild<QListWidget *>(QStringLiteral("simpleControlEntries")) &&
+                    group->findChild<QListWidget *>(QStringLiteral("ruleControlEntries")), check,
+                    "reservoir or junction associated controls absent")) return false;
+    }
+    if (!expect(!point_inspector->findChild<QWidget *>(QStringLiteral("associatedControlsGroup")), check,
+                "demand point cannot be a control reference")) return false;
     reservoir_inspector.show();
     junction_inspector->show();
     tank_inspector.show();

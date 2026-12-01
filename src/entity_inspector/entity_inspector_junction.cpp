@@ -15,6 +15,7 @@ EntityInspectorJunction::EntityInspectorJunction(HydraulicData *hydraulic_data, 
     addGroupWaterQualitySimulation();
     addGroupQuality();
     addGroupAlerts();
+    addGroupControls();
     addStretches();
 }
 

@@ -14,6 +14,7 @@ EntityInspectorReservoir::EntityInspectorReservoir(HydraulicData *hydraulic_data
     addGroupQuality();
     addGroupAlerts();
     addGroupHistory();
+    addGroupControls();
     addStretches();
 }
 

@@ -136,3 +136,10 @@ void HydraulicLibrariesControlsWidget::openCollection(int collection, const QUui
     this->navigation->setCurrentRow(first_collection_row + collection);
     this->libraries->refresh(uuid);
 }
+
+void HydraulicLibrariesControlsWidget::openControl(bool rule, const QUuid &uuid)
+{
+    this->navigation->setCurrentRow(rule ? rules_row : simple_row);
+    if (rule) this->controls->refresh(uuid);
+    else this->simple_controls->refresh(uuid);
+}

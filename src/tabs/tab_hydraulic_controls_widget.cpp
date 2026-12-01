@@ -1,6 +1,7 @@
 #include "config/live_ui_text.h"
 #include "tabs/tab_hydraulic_controls_widget.h"
 #include "network/hydraulic_data.h"
+#include "network/hydraulic_rule_dependencies.h"
 #include "config/unit_numeric_spin_box.h"
 #include "config/unit_profile_manager.h"
 #include "config/unit_aware_view.h"
@@ -31,6 +32,7 @@
 #include <QScrollArea>
 #include <QSignalBlocker>
 #include <QShowEvent>
+#include <QSizePolicy>
 #include <QVBoxLayout>
 
 #include <cmath>
@@ -506,7 +508,8 @@ QString actionSummary(const NetworkHydraulicDistribution &network, const Hydraul
 }
 
 void clauseEditor(QDialog *dialog, QVBoxLayout *layout, const char *label,
-                  const NetworkHydraulicDistribution &network, QList<HydraulicControlRulePremise> *premises)
+                  const NetworkHydraulicDistribution &network, QList<HydraulicControlRulePremise> *premises,
+                  const QUuid &entity_filter, bool node_filter)
 {
     QLabel *heading = new QLabel(dialog);
     LiveUiText::bind(heading, [heading, label]() { heading->setText(controlText(label)); });
@@ -533,9 +536,15 @@ void clauseEditor(QDialog *dialog, QVBoxLayout *layout, const char *label,
         for (int index = 0; index < list->count() && index < premises->size(); ++index)
             list->item(index)->setText(premiseSummary(network, premises->at(index)));
     });
-    QObject::connect(add, &QPushButton::clicked, dialog, [dialog, &network, premises, redraw]()
+    QObject::connect(add, &QPushButton::clicked, dialog, [dialog, &network, premises, redraw, entity_filter, node_filter]()
     {
         HydraulicControlRulePremise item;
+        if (!entity_filter.isNull())
+        {
+            item.object = node_filter ? HydraulicControlRuleObject::Node : HydraulicControlRuleObject::Link;
+            item.object_uuid = entity_filter;
+            item.variable = node_filter ? HydraulicControlRuleVariable::Head : HydraulicControlRuleVariable::Flow;
+        }
         if (!editPremise(dialog, network, &item)) return;
         premises->append(item);
         redraw(premises->size() - 1);
@@ -559,7 +568,8 @@ void clauseEditor(QDialog *dialog, QVBoxLayout *layout, const char *label,
 }
 
 void clauseEditor(QDialog *dialog, QVBoxLayout *layout, const char *label,
-                  const NetworkHydraulicDistribution &network, QList<HydraulicControlRuleAction> *actions)
+                  const NetworkHydraulicDistribution &network, QList<HydraulicControlRuleAction> *actions,
+                  const QUuid &link_filter)
 {
     QLabel *heading = new QLabel(dialog);
     LiveUiText::bind(heading, [heading, label]() { heading->setText(controlText(label)); });
@@ -586,9 +596,10 @@ void clauseEditor(QDialog *dialog, QVBoxLayout *layout, const char *label,
         for (int index = 0; index < list->count() && index < actions->size(); ++index)
             list->item(index)->setText(actionSummary(network, actions->at(index)));
     });
-    QObject::connect(add, &QPushButton::clicked, dialog, [dialog, &network, actions, redraw]()
+    QObject::connect(add, &QPushButton::clicked, dialog, [dialog, &network, actions, redraw, link_filter]()
     {
         HydraulicControlRuleAction item;
+        item.link_uuid = link_filter;
         if (!editAction(dialog, network, &item)) return;
         actions->append(item);
         redraw(actions->size() - 1);
@@ -613,7 +624,8 @@ void clauseEditor(QDialog *dialog, QVBoxLayout *layout, const char *label,
 
 void rejectOnSessionChange(HydraulicData *data, QDialog *dialog);
 
-bool editRule(QWidget *parent, HydraulicData *data, const NetworkHydraulicDistribution &network, HydraulicControlRule *rule)
+bool editRule(QWidget *parent, HydraulicData *data, const NetworkHydraulicDistribution &network, HydraulicControlRule *rule,
+              const QUuid &entity_filter, bool node_filter)
 {
     HydraulicControlRule edited = *rule;
     QDialog dialog(parent->window());
@@ -633,9 +645,9 @@ bool editRule(QWidget *parent, HydraulicData *data, const NetworkHydraulicDistri
     localizeRow(form, priority, QT_TRANSLATE_NOOP("HydraulicControlsWidget", "Priority"), &dialog);
     localizeRow(form, enabled, QT_TRANSLATE_NOOP("HydraulicControlsWidget", "Enabled"), &dialog);
     layout->addLayout(form);
-    clauseEditor(&dialog, layout, QT_TRANSLATE_NOOP("HydraulicControlsWidget", "Premises (IF / AND / OR)"), network, &edited.premises);
-    clauseEditor(&dialog, layout, QT_TRANSLATE_NOOP("HydraulicControlsWidget", "THEN actions"), network, &edited.actions_then);
-    clauseEditor(&dialog, layout, QT_TRANSLATE_NOOP("HydraulicControlsWidget", "ELSE actions"), network, &edited.actions_else);
+    clauseEditor(&dialog, layout, QT_TRANSLATE_NOOP("HydraulicControlsWidget", "Premises (IF / AND / OR)"), network, &edited.premises, entity_filter, node_filter);
+    clauseEditor(&dialog, layout, QT_TRANSLATE_NOOP("HydraulicControlsWidget", "THEN actions"), network, &edited.actions_then, node_filter ? QUuid() : entity_filter);
+    clauseEditor(&dialog, layout, QT_TRANSLATE_NOOP("HydraulicControlsWidget", "ELSE actions"), network, &edited.actions_else, node_filter ? QUuid() : entity_filter);
     addDialogButtons(&dialog, layout);
     QDialogButtonBox *buttons = dialog.findChild<QDialogButtonBox *>();
     QObject::connect(buttons, &QDialogButtonBox::accepted, &dialog, [&]()
@@ -964,18 +976,67 @@ bool editSimple(QWidget *parent, HydraulicData *data, const NetworkHydraulicDist
     return dialog.exec() == QDialog::Accepted;
 }
 
+bool scopeAvailable(HydraulicData *data, const QUuid &uuid, bool node_filter)
+{
+    return uuid.isNull() || (node_filter ? data->nodeEntityType(uuid).has_value()
+                                        : data->linkEntityType(uuid).has_value());
 }
 
-HydraulicControlsWidget::HydraulicControlsWidget(HydraulicData *hydraulic_data, QWidget *parent)
-    : QWidget(parent), hydraulic_data(hydraulic_data)
+bool simpleReferences(const HydraulicControlSimple &control, const QUuid &uuid, bool node_filter)
+{
+    return uuid.isNull() || (node_filter ? levelControl(control.type) && control.trigger_node_uuid == uuid
+                                        : control.link_uuid == uuid);
+}
+
+QStringList ruleRoles(const HydraulicControlRule &rule, const QUuid &uuid)
+{
+    QStringList roles;
+    for (const HydraulicControlRulePremise &premise : rule.premises)
+        if (premise.object != HydraulicControlRuleObject::System && premise.object_uuid == uuid)
+        {
+            roles.append(controlText(QT_TRANSLATE_NOOP("HydraulicControlsWidget", "Premises (IF / AND / OR)")));
+            break;
+        }
+    for (const HydraulicControlRuleAction &action : rule.actions_then)
+        if (action.link_uuid == uuid)
+        {
+            roles.append(controlText(QT_TRANSLATE_NOOP("HydraulicControlsWidget", "THEN actions")));
+            break;
+        }
+    for (const HydraulicControlRuleAction &action : rule.actions_else)
+        if (action.link_uuid == uuid)
+        {
+            roles.append(controlText(QT_TRANSLATE_NOOP("HydraulicControlsWidget", "ELSE actions")));
+            break;
+        }
+    return roles;
+}
+
+QPushButton *workspaceButton(QWidget *parent, QVBoxLayout *layout)
+{
+    QPushButton *button = new QPushButton(parent);
+    button->setObjectName(QStringLiteral("openControlWorkspace"));
+    LiveUiText::bind(button, [button] {
+        button->setText(QCoreApplication::translate("MainNavigationWidget", "Libraries & Controls"));
+    });
+    layout->addWidget(button);
+    return button;
+}
+}
+
+HydraulicControlsWidget::HydraulicControlsWidget(HydraulicData *hydraulic_data, QWidget *parent,
+    const QUuid &entity_filter, bool node_filter)
+    : QWidget(parent), hydraulic_data(hydraulic_data), entity_filter(entity_filter), node_filter(node_filter)
 {
     QVBoxLayout *layout = new QVBoxLayout(this);
+    if (!this->entity_filter.isNull()) layout->setContentsMargins(0, 0, 0, 0);
     QLabel *description = LiveUiText::caption<QLabel>(QT_TRANSLATE_NOOP("LiveUiText", "Rule controls belong to the currently loaded hydraulic network. "
         "Changes use its durable working-copy autosave transactions."), this);
     description->setWordWrap(true);
     layout->addWidget(description);
+    if (!this->entity_filter.isNull()) description->hide();
     QHBoxLayout *toolbar = new QHBoxLayout();
-    toolbar->addStretch(1);
+    if (this->entity_filter.isNull()) toolbar->addStretch(1);
     this->add_button = LiveUiText::caption<QPushButton>(QT_TRANSLATE_NOOP("LiveUiText", "+ Add"), this);
     this->edit_button = LiveUiText::caption<QPushButton>(QT_TRANSLATE_NOOP("LiveUiText", "Edit"), this);
     this->delete_button = LiveUiText::caption<QPushButton>(QT_TRANSLATE_NOOP("LiveUiText", "Delete"), this);
@@ -984,10 +1045,26 @@ HydraulicControlsWidget::HydraulicControlsWidget(HydraulicData *hydraulic_data, 
     toolbar->addWidget(this->add_button);
     toolbar->addWidget(this->edit_button);
     toolbar->addWidget(this->delete_button);
-    toolbar->addWidget(this->locate_button);
+    if (this->entity_filter.isNull()) toolbar->addWidget(this->locate_button);
+    else this->locate_button->hide();
     layout->addLayout(toolbar);
     this->entries = new QListWidget(this);
+    this->entries->setObjectName(QStringLiteral("ruleControlEntries"));
+    if (!this->entity_filter.isNull())
+    {
+        this->entries->setWordWrap(true);
+        this->entries->setTextElideMode(Qt::ElideNone);
+        this->entries->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
+        this->entries->setMinimumHeight(110);
+    }
     layout->addWidget(this->entries, 1);
+    if (!this->entity_filter.isNull())
+    {
+        this->workspace_button = workspaceButton(this, layout);
+        connect(this->workspace_button, &QPushButton::clicked, this, [this] {
+            this->hydraulic_data->requestControlEntry(true, selectedUuid());
+        });
+    }
     connect(this->entries, &QListWidget::itemSelectionChanged,
             this, [this]() { updateButtons(); });
     connect(this->entries, &QListWidget::itemDoubleClicked,
@@ -1018,7 +1095,8 @@ QUuid HydraulicControlsWidget::selectedUuid() const
 void HydraulicControlsWidget::updateButtons()
 {
     const bool selected = !selectedUuid().isNull();
-    const bool writable = this->hydraulic_data->logicalEditCaptureEnabled();
+    const bool writable = this->hydraulic_data->logicalEditCaptureEnabled() &&
+        scopeAvailable(this->hydraulic_data, this->entity_filter, this->node_filter);
     this->add_button->setEnabled(writable);
     this->edit_button->setEnabled(selected && writable);
     this->delete_button->setEnabled(selected && writable);
@@ -1027,12 +1105,16 @@ void HydraulicControlsWidget::updateButtons()
 
 void HydraulicControlsWidget::refresh(const QUuid &select_uuid)
 {
+    const QUuid uuid = select_uuid.isNull() ? selectedUuid() : select_uuid;
     const QSignalBlocker blocker(this->entries);
     this->entries->clear();
     const NetworkHydraulicDistribution &network = this->hydraulic_data->networkHydraulicDistribution();
     for (const HydraulicControlRule &rule : network.controls_rules)
     {
-        QListWidgetItem *item = new QListWidgetItem(rule.id, this->entries);
+        if (!this->entity_filter.isNull() && !hydraulic_rule_dependencies::referencesEntity(rule, this->entity_filter)) continue;
+        const QString caption = this->entity_filter.isNull() ? rule.id : QStringLiteral("%1 — %2").arg(
+            rule.id, ruleRoles(rule, this->entity_filter).join(QStringLiteral(" / ")));
+        QListWidgetItem *item = new QListWidgetItem(caption, this->entries);
         item->setData(Qt::UserRole, rule.uuid);
         QStringList details;
         for (const HydraulicControlRulePremise &premise : rule.premises) details.append(premiseSummary(network, premise));
@@ -1045,7 +1127,7 @@ void HydraulicControlsWidget::refresh(const QUuid &select_uuid)
     }
     for (int index = 0; index < this->entries->count(); ++index)
     {
-        if (this->entries->item(index)->data(Qt::UserRole).toUuid() != select_uuid) continue;
+        if (this->entries->item(index)->data(Qt::UserRole).toUuid() != uuid) continue;
         this->entries->setCurrentRow(index);
         break;
     }
@@ -1054,7 +1136,8 @@ void HydraulicControlsWidget::refresh(const QUuid &select_uuid)
 
 void HydraulicControlsWidget::editEntry(bool creating)
 {
-    if (!this->hydraulic_data->logicalEditCaptureEnabled()) return;
+    if (!this->hydraulic_data->logicalEditCaptureEnabled() ||
+        !scopeAvailable(this->hydraulic_data, this->entity_filter, this->node_filter)) return;
     const QUuid uuid = creating ? QUuid() : selectedUuid();
     if (!creating && uuid.isNull()) return;
     const NetworkHydraulicDistribution network = this->hydraulic_data->networkHydraulicDistribution();
@@ -1067,8 +1150,9 @@ void HydraulicControlsWidget::editEntry(bool creating)
         rule = *existing;
     }
     const QPointer<HydraulicControlsWidget> guard(this);
-    if (!editRule(this, this->hydraulic_data, network, &rule) || !guard || !this->hydraulic_data->logicalEditCaptureEnabled() ||
-        this->hydraulic_data->networkHydraulicDistribution().uuid != network.uuid) return;
+    if (!editRule(this, this->hydraulic_data, network, &rule, this->entity_filter, this->node_filter) || !guard || !this->hydraulic_data->logicalEditCaptureEnabled() ||
+        this->hydraulic_data->networkHydraulicDistribution().uuid != network.uuid ||
+        !scopeAvailable(this->hydraulic_data, this->entity_filter, this->node_filter)) return;
     if (!creating)
     {
         const HydraulicControlRule *before = lookup(network.controls_rules, uuid);
@@ -1078,6 +1162,7 @@ void HydraulicControlsWidget::editEntry(bool creating)
     }
     if (creating) changed = this->hydraulic_data->addRuleControl(rule);
     else if (this->hydraulic_data->updateRuleControl(rule)) changed = rule.uuid;
+    if (!guard) return;
     if (changed.isNull())
     {
         QMessageBox::warning(this, controlText(QT_TRANSLATE_NOOP("HydraulicControlsWidget", "Cannot save hydraulic edit")),
@@ -1091,6 +1176,11 @@ void HydraulicControlsWidget::deleteEntry()
 {
     const QUuid uuid = selectedUuid();
     if (uuid.isNull() || !this->hydraulic_data->logicalEditCaptureEnabled()) return;
+    const NetworkHydraulicDistribution &network = this->hydraulic_data->networkHydraulicDistribution();
+    const QUuid network_uuid = network.uuid;
+    const HydraulicControlRule *before = lookup(network.controls_rules, uuid);
+    if (!before) return;
+    const QByteArray original = aowis::model::ModelCodec<HydraulicControlRule>::encode(*before);
     QMessageBox confirmation(QMessageBox::Question,
         controlText(QT_TRANSLATE_NOOP("HydraulicControlsWidget", "Delete hydraulic entity")),
         controlText(QT_TRANSLATE_NOOP("HydraulicControlsWidget", "Delete the selected entry from this network?")),
@@ -1100,7 +1190,12 @@ void HydraulicControlsWidget::deleteEntry()
     confirmation.setDefaultButton(QMessageBox::No);
     rejectOnSessionChange(this->hydraulic_data, &confirmation);
     if (confirmation.exec() != QMessageBox::Yes || !guard || !this->hydraulic_data->logicalEditCaptureEnabled()) return;
+    const NetworkHydraulicDistribution &current = this->hydraulic_data->networkHydraulicDistribution();
+    const HydraulicControlRule *now = lookup(current.controls_rules, uuid);
+    if (current.uuid != network_uuid || !now ||
+        aowis::model::ModelCodec<HydraulicControlRule>::encode(*now) != original) return;
     const bool removed = this->hydraulic_data->removeRuleControl(uuid);
+    if (!guard) return;
     if (!removed)
     {
         QMessageBox::warning(this, controlText(QT_TRANSLATE_NOOP("HydraulicControlsWidget", "Cannot delete")),
@@ -1111,11 +1206,11 @@ void HydraulicControlsWidget::deleteEntry()
 }
 
 HydraulicSimpleControlsWidget::HydraulicSimpleControlsWidget(HydraulicData *hydraulic_data,
-    QWidget *parent, const QUuid &link_filter)
-    : QWidget(parent), hydraulic_data(hydraulic_data), link_filter(link_filter)
+    QWidget *parent, const QUuid &entity_filter, bool node_filter)
+    : QWidget(parent), hydraulic_data(hydraulic_data), entity_filter(entity_filter), node_filter(node_filter)
 {
     QVBoxLayout *layout = new QVBoxLayout(this);
-    if (!link_filter.isNull()) layout->setContentsMargins(0, 0, 0, 0);
+    if (!this->entity_filter.isNull()) layout->setContentsMargins(0, 0, 0, 0);
     QHBoxLayout *toolbar = new QHBoxLayout();
     this->add_button = LiveUiText::caption<QPushButton>(QT_TRANSLATE_NOOP("LiveUiText", "+ Add"), this);
     this->edit_button = LiveUiText::caption<QPushButton>(QT_TRANSLATE_NOOP("LiveUiText", "Edit"), this);
@@ -1127,15 +1222,26 @@ HydraulicSimpleControlsWidget::HydraulicSimpleControlsWidget(HydraulicData *hydr
     toolbar->addWidget(this->add_button);
     toolbar->addWidget(this->edit_button);
     toolbar->addWidget(this->delete_button);
-    if (link_filter.isNull()) toolbar->addWidget(this->locate_button);
+    if (this->entity_filter.isNull()) toolbar->addWidget(this->locate_button);
     else this->locate_button->hide();
     layout->addLayout(toolbar);
     this->entries = new QListWidget(this);
     this->entries->setObjectName(QStringLiteral("simpleControlEntries"));
     this->entries->setWordWrap(true);
     this->entries->setTextElideMode(Qt::ElideNone);
-    if (!link_filter.isNull()) this->entries->setMinimumHeight(110);
+    if (!this->entity_filter.isNull())
+    {
+        this->entries->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
+        this->entries->setMinimumHeight(110);
+    }
     layout->addWidget(this->entries, 1);
+    if (!this->entity_filter.isNull())
+    {
+        this->workspace_button = workspaceButton(this, layout);
+        connect(this->workspace_button, &QPushButton::clicked, this, [this] {
+            this->hydraulic_data->requestControlEntry(false, selectedUuid());
+        });
+    }
     connect(this->entries, &QListWidget::itemSelectionChanged, this, [this] { updateButtons(); });
     connect(this->entries, &QListWidget::itemDoubleClicked, this, [this](QListWidgetItem *) { editEntry(false); });
     connect(this->add_button, &QPushButton::clicked, this, [this] { editEntry(true); });
@@ -1157,9 +1263,10 @@ QUuid HydraulicSimpleControlsWidget::selectedUuid() const
 
 void HydraulicSimpleControlsWidget::updateButtons()
 {
-    const bool writable = this->hydraulic_data->logicalEditCaptureEnabled();
+    const bool writable = this->hydraulic_data->logicalEditCaptureEnabled() &&
+        scopeAvailable(this->hydraulic_data, this->entity_filter, this->node_filter);
     const bool selected = !selectedUuid().isNull();
-    this->add_button->setEnabled(writable && (this->link_filter.isNull() || this->hydraulic_data->linkEntityType(this->link_filter).has_value()));
+    this->add_button->setEnabled(writable);
     this->edit_button->setEnabled(writable && selected);
     this->delete_button->setEnabled(writable && selected);
     this->locate_button->setEnabled(selected);
@@ -1173,9 +1280,13 @@ void HydraulicSimpleControlsWidget::refresh(const QUuid &select_uuid)
     const NetworkHydraulicDistribution &network = this->hydraulic_data->networkHydraulicDistribution();
     for (const HydraulicControlSimple &control : network.controls_simple)
     {
-        if (!this->link_filter.isNull() && control.link_uuid != this->link_filter) continue;
+        if (!simpleReferences(control, this->entity_filter, this->node_filter)) continue;
         QString caption = QStringLiteral("%1 — %2 — %3 — %4").arg(control.id, assetName(network, control.link_uuid),
             simpleCondition(network, control), simpleAction(network, control));
+        if (!this->entity_filter.isNull())
+            caption += QStringLiteral("\n") + (this->node_filter
+                ? controlText(QT_TRANSLATE_NOOP("HydraulicControlsWidget", "Trigger node"))
+                : controlText(QT_TRANSLATE_NOOP("HydraulicControlsWidget", "Target link")));
         QListWidgetItem *row = new QListWidgetItem(caption, this->entries);
         row->setData(Qt::UserRole, control.uuid);
         row->setToolTip(caption);
@@ -1187,28 +1298,30 @@ void HydraulicSimpleControlsWidget::refresh(const QUuid &select_uuid)
 
 void HydraulicSimpleControlsWidget::editEntry(bool creating)
 {
-    if (!this->hydraulic_data->logicalEditCaptureEnabled()) return;
+    if (!this->hydraulic_data->logicalEditCaptureEnabled() ||
+        !scopeAvailable(this->hydraulic_data, this->entity_filter, this->node_filter)) return;
     const NetworkHydraulicDistribution snapshot = this->hydraulic_data->networkHydraulicDistribution();
     HydraulicControlSimple draft;
     QByteArray original;
     if (creating)
     {
-        draft.link_uuid = this->link_filter;
-        draft.type = HydraulicControlSimpleType::Timer;
+        draft.link_uuid = this->node_filter ? QUuid() : this->entity_filter;
+        draft.trigger_node_uuid = this->node_filter ? this->entity_filter : QUuid();
+        draft.type = this->node_filter ? HydraulicControlSimpleType::LowLevel : HydraulicControlSimpleType::Timer;
         draft.action = HydraulicControlActionType::Open;
     }
     else
     {
         const HydraulicControlSimple *stored = lookup(snapshot.controls_simple, selectedUuid());
-        if (!stored || (!this->link_filter.isNull() && stored->link_uuid != this->link_filter)) return;
+        if (!stored || !simpleReferences(*stored, this->entity_filter, this->node_filter)) return;
         draft = *stored;
         original = aowis::model::ModelCodec<HydraulicControlSimple>::encode(draft);
     }
     const QPointer<HydraulicSimpleControlsWidget> guard(this);
-    if (!editSimple(this, this->hydraulic_data, snapshot, this->link_filter, &draft) || !guard ||
+    if (!editSimple(this, this->hydraulic_data, snapshot, this->node_filter ? QUuid() : this->entity_filter, &draft) || !guard ||
         !this->hydraulic_data->logicalEditCaptureEnabled()) return;
     const NetworkHydraulicDistribution &current = this->hydraulic_data->networkHydraulicDistribution();
-    if (current.uuid != snapshot.uuid) return;
+    if (current.uuid != snapshot.uuid || !scopeAvailable(this->hydraulic_data, this->entity_filter, this->node_filter)) return;
     if (!creating)
     {
         const HydraulicControlSimple *stored = lookup(current.controls_simple, draft.uuid);
@@ -1219,6 +1332,7 @@ void HydraulicSimpleControlsWidget::editEntry(bool creating)
     QUuid saved;
     if (creating) saved = this->hydraulic_data->addSimpleControl(draft);
     else if (this->hydraulic_data->updateSimpleControl(draft)) saved = draft.uuid;
+    if (!guard) return;
     if (saved.isNull())
     {
         QMessageBox::warning(this, controlText(QT_TRANSLATE_NOOP("HydraulicControlsWidget", "Cannot save hydraulic edit")),
@@ -1232,6 +1346,11 @@ void HydraulicSimpleControlsWidget::deleteEntry()
 {
     const QUuid uuid = selectedUuid();
     if (uuid.isNull() || !this->hydraulic_data->logicalEditCaptureEnabled()) return;
+    const NetworkHydraulicDistribution &network = this->hydraulic_data->networkHydraulicDistribution();
+    const QUuid network_uuid = network.uuid;
+    const HydraulicControlSimple *before = lookup(network.controls_simple, uuid);
+    if (!before) return;
+    const QByteArray original = aowis::model::ModelCodec<HydraulicControlSimple>::encode(*before);
     QMessageBox confirmation(QMessageBox::Question,
         controlText(QT_TRANSLATE_NOOP("HydraulicControlsWidget", "Delete hydraulic entity")),
         controlText(QT_TRANSLATE_NOOP("HydraulicControlsWidget", "Delete the selected entry from this network?")),
@@ -1241,7 +1360,11 @@ void HydraulicSimpleControlsWidget::deleteEntry()
     confirmation.setDefaultButton(QMessageBox::No);
     rejectOnSessionChange(this->hydraulic_data, &confirmation);
     if (confirmation.exec() != QMessageBox::Yes || !guard || !this->hydraulic_data->logicalEditCaptureEnabled()) return;
-    if (this->hydraulic_data->removeSimpleControl(uuid)) refresh();
+    const NetworkHydraulicDistribution &current = this->hydraulic_data->networkHydraulicDistribution();
+    const HydraulicControlSimple *now = lookup(current.controls_simple, uuid);
+    if (current.uuid != network_uuid || !now ||
+        aowis::model::ModelCodec<HydraulicControlSimple>::encode(*now) != original) return;
+    if (this->hydraulic_data->removeSimpleControl(uuid) && guard) refresh();
 }
 
 void HydraulicSimpleControlsWidget::locateEntry()

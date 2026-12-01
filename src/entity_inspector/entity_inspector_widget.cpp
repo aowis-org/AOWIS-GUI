@@ -9,6 +9,7 @@
 #include "config/geographic_altitude_presentation.h"
 #include "entity_inspector/emitter_numeric_spin_box.h"
 #include "widgets/hydraulic_library_reference_widget.h"
+#include "tabs/tab_hydraulic_controls_widget.h"
 
 #include "services/interface_server_map_rest.h"
 #include "services/map_server_transport_factory.h"
@@ -3825,6 +3826,29 @@ void EntityInspectorWidget::addGroupHistory()
     
     
     layoutOverview()->addWidget(group);
+}
+
+void EntityInspectorWidget::addGroupControls()
+{
+    const bool node_filter = this->hydraulic_data->nodeEntityType(this->entity_uuid).has_value();
+    if (this->entity_uuid.isNull() || (!node_filter && !this->hydraulic_data->linkEntityType(this->entity_uuid).has_value())) return;
+    GroupBoxCollapsible *group = EntityInspectorText::group(QT_TRANSLATE_NOOP("LiveUiText", "Controls"));
+    group->setObjectName(QStringLiteral("associatedControlsGroup"));
+    QVBoxLayout *layout = new QVBoxLayout(group);
+    QLabel *simple_title = new QLabel(group);
+    LiveUiText::bind(simple_title, [simple_title] {
+        simple_title->setText(QCoreApplication::translate("HydraulicControlsWidget", "Simple controls"));
+    });
+    layout->addWidget(simple_title);
+    layout->addWidget(new HydraulicSimpleControlsWidget(this->hydraulic_data, group, this->entity_uuid, node_filter));
+    QLabel *rule_title = new QLabel(group);
+    LiveUiText::bind(rule_title, [rule_title] {
+        rule_title->setText(QCoreApplication::translate("HydraulicControlsWidget", "Rule controls"));
+    });
+    layout->addWidget(rule_title);
+    layout->addWidget(new HydraulicControlsWidget(this->hydraulic_data, group, this->entity_uuid, node_filter));
+    layoutConfiguration()->addWidget(group);
+    group->setCollapsed(true);
 }
 
 void EntityInspectorWidget::addStretches()

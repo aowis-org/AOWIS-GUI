@@ -582,6 +582,12 @@ MainWindow::MainWindow(QWidget *parent)
         this->hydraulic_libraries_controls->openCollection(collection, uuid);
         this->main_navigation->setCurrentIndex(libraries_page_index);
     });
+    connect(this->hydraulic_data, &HydraulicData::signalControlEntryRequested, this,
+            [this, libraries_page_index](bool rule, const QUuid &uuid)
+    {
+        this->hydraulic_libraries_controls->openControl(rule, uuid);
+        this->main_navigation->setCurrentIndex(libraries_page_index);
+    });
     connect(this->hydraulic_data, &HydraulicData::signalControlAssetRequested, this,
             [this](InfrastructureEntity type, const QUuid &uuid)
     {

@@ -12,7 +12,8 @@ class QPushButton;
 class HydraulicControlsWidget : public QWidget
 {
 public:
-    explicit HydraulicControlsWidget(HydraulicData *hydraulic_data, QWidget *parent = nullptr);
+    explicit HydraulicControlsWidget(HydraulicData *hydraulic_data, QWidget *parent = nullptr,
+                                     const QUuid &entity_filter = {}, bool node_filter = false);
     void refresh(const QUuid &select_uuid = QUuid());
 
 protected:
@@ -26,20 +27,23 @@ private:
     void locateEntry();
 
     HydraulicData *hydraulic_data = nullptr;
+    QUuid entity_filter;
+    bool node_filter = false;
     QListWidget *entries = nullptr;
     QPushButton *add_button = nullptr;
     QPushButton *locate_button = nullptr;
+    QPushButton *workspace_button = nullptr;
     QPushButton *edit_button = nullptr;
     QPushButton *delete_button = nullptr;
 };
 
-// One editor for all simple controls, optionally scoped to a single action link.
+// One editor for all simple controls, optionally scoped to a trigger node or action link.
 class HydraulicSimpleControlsWidget : public QWidget
 {
 public:
     explicit HydraulicSimpleControlsWidget(HydraulicData *hydraulic_data,
                                            QWidget *parent = nullptr,
-                                           const QUuid &link_filter = {});
+                                           const QUuid &entity_filter = {}, bool node_filter = false);
     void refresh(const QUuid &select_uuid = {});
 
 private:
@@ -50,10 +54,12 @@ private:
     void locateEntry();
 
     HydraulicData *hydraulic_data = nullptr;
-    QUuid link_filter;
+    QUuid entity_filter;
+    bool node_filter = false;
     QListWidget *entries = nullptr;
     QPushButton *add_button = nullptr;
     QPushButton *edit_button = nullptr;
     QPushButton *delete_button = nullptr;
     QPushButton *locate_button = nullptr;
+    QPushButton *workspace_button = nullptr;
 };

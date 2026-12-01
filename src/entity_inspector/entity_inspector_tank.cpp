@@ -57,6 +57,7 @@ EntityInspectorTank::EntityInspectorTank(HydraulicData *hydraulic_data, const QU
     addGroupQuality();
     addGroupAlerts();
     addGroupHistory();
+    addGroupControls();
     addStretches();
 }
 

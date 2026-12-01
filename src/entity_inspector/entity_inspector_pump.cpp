@@ -2,7 +2,6 @@
 #include <aowis/model/units/quantity.h>
 #include "entity_inspector/entity_inspector_pump.h"
 #include "widgets/hydraulic_library_reference_widget.h"
-#include "tabs/tab_hydraulic_controls_widget.h"
 
 #include "config/unit_aware_view.h"
 #include "config/unit_energy_price_spin_box.h"
@@ -25,21 +24,6 @@
 namespace
 {
 constexpr int value_role = Qt::UserRole;
-int ruleCountForPump(const NetworkHydraulicDistribution &network, const QUuid &pump_uuid)
-{
-    int count = 0;
-    for (const HydraulicControlRule &rule : network.controls_rules)
-    {
-        bool targets_pump = false;
-        for (const HydraulicControlRuleAction &action : rule.actions_then)
-            targets_pump = targets_pump || action.link_uuid == pump_uuid;
-        for (const HydraulicControlRuleAction &action : rule.actions_else)
-            targets_pump = targets_pump || action.link_uuid == pump_uuid;
-        if (targets_pump)
-            count++;
-    }
-    return count;
-}
 }
 
 EntityInspectorPump::EntityInspectorPump(HydraulicData *hydraulic_data,
@@ -205,24 +189,6 @@ void EntityInspectorPump::addGroupPumpInput()
         [this] { refreshPumpMeasurements(); });
 }
 
-void EntityInspectorPump::addGroupControls()
-{
-    GroupBoxCollapsible *group = EntityInspectorText::group(QT_TRANSLATE_NOOP("LiveUiText", "Controls"));
-    QVBoxLayout *layout = new QVBoxLayout(group);
-
-    this->simple_controls = new HydraulicSimpleControlsWidget(this->hydraulic_data, group, this->pump_uuid);
-    layout->addWidget(this->simple_controls);
-
-    this->label_rule_controls = new QLabel(group);
-    this->label_rule_controls->setWordWrap(true);
-    this->label_rule_controls->setVisible(false);
-    layout->addWidget(this->label_rule_controls);
-    LiveUiText::bind(this->label_rule_controls, [this] { refreshPumpRuleSummary(); });
-
-    layoutConfiguration()->addWidget(group);
-
-}
-
 void EntityInspectorPump::addGroupEnergyCostInput()
 {
     GroupBoxCollapsible *group = EntityInspectorText::group(QT_TRANSLATE_NOOP("LiveUiText", "Energy Cost Input"));
@@ -364,7 +330,6 @@ void EntityInspectorPump::bindPump()
     connect(this->hydraulic_data, &HydraulicData::signalNetworkLoaded,
             this, &EntityInspectorPump::refreshPump);
 
-    connect(this->hydraulic_data, &HydraulicData::signalLogicalEditRecorded, this, [this] { refreshPumpRuleSummary(); }, Qt::QueuedConnection);
     refreshPump();
 }
 
@@ -406,7 +371,6 @@ void EntityInspectorPump::refreshPump()
         this->spin_energy_price->cancelEdit();
     refreshPumpEnergyPrice();
     this->price_pattern_reference->refresh();
-    refreshPumpRuleSummary();
 }
 
 void EntityInspectorPump::refreshPumpEnergyPrice()
@@ -426,17 +390,4 @@ void EntityInspectorPump::refreshPumpMeasurements()
     const UnitPresentationContext &context = UnitProfileManager::instance().presentation();
     this->spin_constant_power->refreshUnits(context);
     this->spin_speed_initial->refreshUnits(context);
-}
-
-void EntityInspectorPump::refreshPumpRuleSummary()
-{
-    if (!this->hydraulic_data || !this->label_rule_controls)
-        return;
-    const int count = ruleCountForPump(this->hydraulic_data->networkHydraulicDistribution(), this->pump_uuid);
-    this->label_rule_controls->setVisible(count > 0);
-    if (count > 0)
-        this->label_rule_controls->setText(QCoreApplication::translate(
-            "EntityInspectorPump",
-            "%n rule-based control also targets this pump. The controls above are the pump's simple EPANET controls.",
-            nullptr, count));
 }

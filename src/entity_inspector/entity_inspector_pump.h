@@ -17,7 +17,6 @@
 
 #include <aowis/model/hydraulic/network_hydraulic_distribution.h>
 class HydraulicLibraryReferenceWidget;
-class HydraulicSimpleControlsWidget;
 class UnitNumericSpinBox;
 class UnitEnergyPriceSpinBox;
 
@@ -30,14 +29,12 @@ public:
 
 private:
     void addGroupPumpInput();
-    void addGroupControls();
     void addGroupEnergyCostInput();
     void addGroupEnergy();
     void bindPump();
     void refreshPump();
     void refreshPumpMeasurements();
     void refreshPumpEnergyPrice();
-    void refreshPumpRuleSummary();
 
     HydraulicData *hydraulic_data = nullptr;
     QUuid pump_uuid;
@@ -51,9 +48,6 @@ private:
     GroupBoxCollapsible *group_pump_input = nullptr;
     HydraulicLibraryReferenceWidget *head_curve_reference = nullptr;
     HydraulicLibraryReferenceWidget *speed_pattern_reference = nullptr;
-
-    HydraulicSimpleControlsWidget *simple_controls = nullptr;
-    QLabel *label_rule_controls = nullptr;
 
     HydraulicLibraryReferenceWidget *efficiency_curve_reference = nullptr;
     UnitEnergyPriceSpinBox *spin_energy_price = nullptr;

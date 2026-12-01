@@ -321,6 +321,7 @@ public:
     void setSelectedUuid(InfrastructureEntity entity_type, const QUuid &uuid);
     void requestEntityLocate(InfrastructureEntity entity_type, const QUuid &uuid);
     void requestControlAsset(const QUuid &uuid);
+    void requestControlEntry(bool rule, const QUuid &uuid);
     void requestDemandPointAttachmentSelection(const QUuid &uuid);
 
     // Transaction-safe hydraulic libraries. Add assigns UUIDv7 and returns the
@@ -702,6 +703,7 @@ signals:
     void signalNetworkLoaded();
     void signalLibraryEntryRequested(int collection, const QUuid &uuid);
     void signalControlAssetRequested(InfrastructureEntity entity_type, const QUuid &uuid);
+    void signalControlEntryRequested(bool rule, const QUuid &uuid);
     void signalMapAnnotationsChanged();
     // Logical-edit capture switched on or off (a private draft became
     // editable, or editing stopped).

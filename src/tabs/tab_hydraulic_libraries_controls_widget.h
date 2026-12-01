@@ -18,6 +18,7 @@ public:
                                               QWidget *parent = nullptr);
 
     void openCollection(int collection, const QUuid &uuid = {});
+    void openControl(bool rule, const QUuid &uuid = {});
 
 private:
     void retranslateNavigation();
