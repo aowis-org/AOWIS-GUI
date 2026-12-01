@@ -4,6 +4,7 @@
 
 #include <QComboBox>
 #include <QHBoxLayout>
+#include <QVBoxLayout>
 #include <QPointer>
 #include <QPushButton>
 #include <QSignalBlocker>
@@ -14,22 +15,28 @@ HydraulicLibraryReferenceWidget::HydraulicLibraryReferenceWidget(
     HydraulicData *data, int collection, Binding binding, QWidget *parent)
     : QWidget(parent), data(data), collection(collection), binding(std::move(binding))
 {
-    QHBoxLayout *layout = new QHBoxLayout(this);
+    QVBoxLayout *layout = new QVBoxLayout(this);
     layout->setContentsMargins(0, 0, 0, 0);
     this->selector = new QComboBox(this);
     this->selector->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon);
     this->selector->setMinimumContentsLength(8);
-    this->selector->setObjectName(QStringLiteral("hydraulicLibraryReferenceSelector"));
+    this->selector->setObjectName(this->binding.selectorObjectName.isEmpty()
+        ? QStringLiteral("hydraulicLibraryReferenceSelector") : this->binding.selectorObjectName);
     this->edit_button = LiveUiText::caption<QPushButton>(QT_TRANSLATE_NOOP("LiveUiText", "Edit"), this);
     this->create_button = LiveUiText::caption<QPushButton>(QT_TRANSLATE_NOOP("LiveUiText", "+ Add"), this);
     this->library_button = new QPushButton(this);
     LiveUiText::bind(this->library_button, [this]() {
         this->library_button->setText(QCoreApplication::translate("HydraulicLibrariesControlsWidget", "Libraries"));
     });
-    layout->addWidget(this->selector, 1);
-    layout->addWidget(this->edit_button);
-    layout->addWidget(this->create_button);
-    layout->addWidget(this->library_button);
+    // Keep the selector full-width even in the narrow map inspector dock.
+    layout->setSpacing(4);
+    layout->addWidget(this->selector);
+    QHBoxLayout *actions = new QHBoxLayout();
+    actions->setSpacing(4);
+    actions->addWidget(this->edit_button);
+    actions->addWidget(this->create_button);
+    actions->addWidget(this->library_button);
+    layout->addLayout(actions);
     connect(this->selector, &QComboBox::activated, this, [this](int index)
     {
         if (index < 0 || index >= this->selector->count() || !this->data->logicalEditCaptureEnabled() || !this->binding.assign || !this->binding.current)
@@ -64,16 +71,24 @@ void HydraulicLibraryReferenceWidget::refresh()
     const QSignalBlocker blocker(this->selector);
     const std::optional<QUuid> current = this->binding.current ? this->binding.current() : std::nullopt;
     this->selector->clear();
-    this->selector->addItem(QCoreApplication::translate("LiveUiText", "[Not set]"), QUuid());
+    this->selector->addItem(this->binding.unsetText ? this->binding.unsetText()
+        : QCoreApplication::translate("LiveUiText", "[Not set]"), QUuid());
     for (const HydraulicLibraryEditor::Item &item : HydraulicLibraryEditor::items(
              this->data->networkHydraulicDistribution(), this->collection))
-        this->selector->addItem(item.id, item.uuid);
-    const int index = current ? this->selector->findData(current.value()) : -1;
-    // Do not display an unresolved UUID as "None" or write it back.
+        this->selector->addItem(item.id.isEmpty() ? item.uuid.toString(QUuid::WithoutBraces) : item.id, item.uuid);
+    int index = current ? this->selector->findData(current.value()) : -1;
+    const bool resolved = index > 0;
+    // Retain unresolved references explicitly; never present them as unset.
+    if (current && !current->isNull() && index < 0)
+    {
+        this->selector->addItem(this->binding.missingText ? this->binding.missingText(*current)
+            : current->toString(QUuid::WithoutBraces), *current);
+        index = this->selector->count() - 1;
+    }
     this->selector->setCurrentIndex(index);
     const bool writable = current.has_value() && this->data->logicalEditCaptureEnabled();
     this->selector->setEnabled(writable && static_cast<bool>(this->binding.assign));
-    this->edit_button->setEnabled(writable && index > 0);
+    this->edit_button->setEnabled(writable && resolved);
     this->create_button->setEnabled(writable && static_cast<bool>(this->binding.createAndAssign));
     this->library_button->setEnabled(current.has_value());
 }

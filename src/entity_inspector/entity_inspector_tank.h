@@ -16,6 +16,8 @@
 
 #include <aowis/model/hydraulic/network_hydraulic_distribution.h>
 
+class HydraulicLibraryReferenceWidget;
+
 class EntityInspectorTank : public EntityInspectorWidget
 {
     Q_OBJECT
@@ -27,7 +29,6 @@ private:
     void addGroupGeometry();
     void bindGeometry();
     void refreshGeometry();
-    void populateVolumeCurveCombo(const QUuid &volume_curve_uuid);
     void updateGeometryModeUi(HydraulicNodeTankGeometryInputType geometry_input_type);
     void updateDerivedGeometry(const HydraulicNodeTank &tank);
     std::optional<double> volumeCurveVolumeAtLevel(const QUuid &curve_uuid, double water_level_m) const;
@@ -57,7 +58,7 @@ private:
     QLabel *label_volume_maximum = nullptr;
     QDoubleSpinBox *spin_volume_maximum = nullptr;
     QLabel *label_volume_curve = nullptr;
-    QComboBox *combo_volume_curve = nullptr;
+    HydraulicLibraryReferenceWidget *volume_curve_reference = nullptr;
 
     void addGroupQuality();
     void refreshQuality();

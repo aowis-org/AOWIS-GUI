@@ -2,6 +2,7 @@
 #include "entity_inspector/tank_inspector_presentation.h"
 #include <aowis/model/units/quantity.h>
 #include "entity_inspector/entity_inspector_tank.h"
+#include "widgets/hydraulic_library_reference_widget.h"
 
 #include "config/unit_aware_view.h"
 #include "config/unit_bulk_reaction_display.h"
@@ -15,7 +16,6 @@
 
 namespace
 {
-constexpr int volume_curve_uuid_role = Qt::UserRole;
 // The bindings own all unit-dependent editor state (range, decimals, step and
 // suffix). Presentation-only styling must not overwrite the active profile.
 constexpr double geometry_spin_minimum = -1000000.0;
@@ -170,13 +170,33 @@ void EntityInspectorTank::addGroupGeometry()
     this->label_volume_maximum = LiveUiText::caption<QLabel>(QT_TRANSLATE_NOOP("LiveUiText", "Maximum Volume"), nullptr);
     this->label_volume_maximum->setWordWrap(true);
     this->spin_volume_maximum = geometry_editor(3);
+    this->spin_volume_maximum->setObjectName(QStringLiteral("entityInspectorTankMaximumVolume"));
     configureTankSpinAppearance(this->spin_volume_maximum);
 
     this->label_volume_curve = LiveUiText::caption<QLabel>(QT_TRANSLATE_NOOP("LiveUiText", "Volume Curve"), nullptr);
-    this->combo_volume_curve = new QComboBox();
-    this->combo_volume_curve->setObjectName(QStringLiteral("entityInspectorTankVolumeCurve"));
-    constrainComboWidth(this->combo_volume_curve);
-    TankInspectorPresentation::bindCurveChoices(this->combo_volume_curve);
+    HydraulicLibraryReferenceWidget::Binding curve_binding;
+    curve_binding.current = [this]() -> std::optional<QUuid>
+    {
+        const std::optional<HydraulicNodeTank> tank = this->hydraulic_data->tank(this->tank_uuid);
+        return tank ? std::optional<QUuid>(tank->volume_curve_uuid) : std::nullopt;
+    };
+    curve_binding.assign = [this](const QUuid &uuid)
+    {
+        const std::optional<HydraulicNodeTank> tank = this->hydraulic_data->tank(this->tank_uuid);
+        return tank && tank->geometry_input_type == HydraulicNodeTankGeometryInputType::VolumeCurve &&
+            this->hydraulic_data->setTankVolumeCurveUuid(this->tank_uuid, uuid);
+    };
+    curve_binding.createAndAssign = [this](const HydraulicLibraryEditor::Entry &entry) -> QUuid
+    {
+        const std::optional<HydraulicNodeTank> tank = this->hydraulic_data->tank(this->tank_uuid);
+        const HydraulicCurveTankVolume *curve = std::get_if<HydraulicCurveTankVolume>(&entry);
+        return curve && tank && tank->geometry_input_type == HydraulicNodeTankGeometryInputType::VolumeCurve
+            ? this->hydraulic_data->addCurveTankVolumeAndAssign(*curve, this->tank_uuid) : QUuid();
+    };
+    curve_binding.selectorObjectName = QStringLiteral("entityInspectorTankVolumeCurve");
+    curve_binding.unsetText = [] { return TankInspectorPresentation::selectCurveText(); };
+    curve_binding.missingText = [](const QUuid &uuid) { return TankInspectorPresentation::missingCurveText(uuid); };
+    this->volume_curve_reference = new HydraulicLibraryReferenceWidget(this->hydraulic_data, 2, curve_binding, this->group_geometry);
 
     grid->addWidget(label_level_initial, 0, 0);
     grid->addWidget(this->spin_level_initial, 0, 1);
@@ -195,8 +215,8 @@ void EntityInspectorTank::addGroupGeometry()
     grid->addWidget(this->spin_volume_minimum, 7, 1);
     grid->addWidget(this->label_volume_maximum, 8, 0);
     grid->addWidget(this->spin_volume_maximum, 8, 1);
-    grid->addWidget(this->label_volume_curve, 9, 0);
-    grid->addWidget(this->combo_volume_curve, 9, 1);
+    grid->addWidget(this->label_volume_curve, 9, 0, 1, 2);
+    grid->addWidget(this->volume_curve_reference, 10, 0, 1, 2);
 
     layoutConfiguration()->addWidget(this->group_geometry);
 }
@@ -208,11 +228,6 @@ void EntityInspectorTank::bindGeometry()
         this->hydraulic_data->setTankCanOverflow(this->tank_uuid, can_overflow);
     });
     connect(this->combo_geometry_type, &QComboBox::currentIndexChanged, this, &EntityInspectorTank::onGeometryTypeChanged);
-    connect(this->combo_volume_curve, &QComboBox::currentIndexChanged, this, [this](int)
-    {
-        const QUuid curve_uuid = this->combo_volume_curve->currentData(volume_curve_uuid_role).toUuid();
-        this->hydraulic_data->setTankVolumeCurveUuid(this->tank_uuid, curve_uuid);
-    });
     connect(this->hydraulic_data, &HydraulicData::signalNodeChanged, this, [this](InfrastructureEntity entity_type, const QUuid &uuid)
     {
         if (entity_type == InfrastructureEntity::Tank && uuid == this->tank_uuid)
@@ -220,6 +235,13 @@ void EntityInspectorTank::bindGeometry()
     });
     connect(this->hydraulic_data, &HydraulicData::signalNetworkLoaded, this, &EntityInspectorTank::refreshGeometry);
 
+    // Shared volume-curve edits do not emit a tank-specific change signal.
+    connect(this->hydraulic_data, &HydraulicData::signalLogicalEditRecorded, this, [this]()
+    {
+        const std::optional<HydraulicNodeTank> tank = this->hydraulic_data->tank(this->tank_uuid);
+        if (tank && tank->geometry_input_type == HydraulicNodeTankGeometryInputType::VolumeCurve)
+            updateDerivedGeometry(*tank);
+    }, Qt::QueuedConnection);
     refreshGeometry();
 }
 
@@ -257,76 +279,9 @@ void EntityInspectorTank::refreshGeometry()
     static_cast<UnitNumericSpinBox *>(this->spin_volume_minimum)->refreshUnits(context);
     static_cast<UnitNumericSpinBox *>(this->spin_volume_maximum)->refreshUnits(context);
 
-    populateVolumeCurveCombo(tank->volume_curve_uuid);
+    this->volume_curve_reference->refresh();
     updateGeometryModeUi(tank->geometry_input_type);
     updateDerivedGeometry(tank.value());
-}
-
-void EntityInspectorTank::populateVolumeCurveCombo(const QUuid &volume_curve_uuid)
-{
-    const QList<HydraulicCurveTankVolume> &curves =
-        this->hydraulic_data->networkHydraulicDistribution().curves_tank_volume;
-
-    QString signature = volume_curve_uuid.toString(QUuid::WithoutBraces);
-    signature += QLatin1Char('\n');
-    for (const HydraulicCurveTankVolume &curve : curves)
-    {
-        signature += curve.uuid.toString(QUuid::WithoutBraces);
-        signature += QLatin1Char(':');
-        signature += curve.id;
-        signature += QLatin1Char('\n');
-    }
-
-    const QSignalBlocker curve_blocker(this->combo_volume_curve);
-    if (this->combo_volume_curve->property("aowisVolumeCurveSignature").toString() != signature)
-    {
-        this->combo_volume_curve->clear();
-        this->combo_volume_curve->addItem(TankInspectorPresentation::selectCurveText());
-        this->combo_volume_curve->setItemData(
-            this->combo_volume_curve->count() - 1,
-            TankInspectorPresentation::SelectCurve, TankInspectorPresentation::curve_text_role);
-        this->combo_volume_curve->setItemData(
-            this->combo_volume_curve->count() - 1, QUuid(), volume_curve_uuid_role);
-
-        bool selected_curve_exists = volume_curve_uuid.isNull();
-        for (const HydraulicCurveTankVolume &curve : curves)
-        {
-            const QString curve_name = curve.id.isEmpty()
-                ? curve.uuid.toString(QUuid::WithoutBraces)
-                : curve.id;
-            this->combo_volume_curve->addItem(curve_name);
-            this->combo_volume_curve->setItemData(
-                this->combo_volume_curve->count() - 1, curve.uuid, volume_curve_uuid_role);
-            if (curve.uuid == volume_curve_uuid)
-                selected_curve_exists = true;
-        }
-
-        if (!volume_curve_uuid.isNull() && !selected_curve_exists)
-        {
-            this->combo_volume_curve->addItem(
-                TankInspectorPresentation::missingCurveText(volume_curve_uuid));
-            this->combo_volume_curve->setItemData(
-                this->combo_volume_curve->count() - 1,
-                TankInspectorPresentation::MissingCurve, TankInspectorPresentation::curve_text_role);
-            this->combo_volume_curve->setItemData(
-                this->combo_volume_curve->count() - 1,
-                volume_curve_uuid, volume_curve_uuid_role);
-        }
-
-        this->combo_volume_curve->setProperty("aowisVolumeCurveSignature", signature);
-    }
-
-    int selected_index = 0;
-    for (int index = 0; index < this->combo_volume_curve->count(); index++)
-    {
-        if (this->combo_volume_curve->itemData(index, volume_curve_uuid_role).toUuid() ==
-            volume_curve_uuid)
-        {
-            selected_index = index;
-            break;
-        }
-    }
-    this->combo_volume_curve->setCurrentIndex(selected_index);
 }
 
 void EntityInspectorTank::updateGeometryModeUi(
@@ -351,7 +306,7 @@ void EntityInspectorTank::updateGeometryModeUi(
     this->label_volume_maximum->setVisible(group_expanded);
     this->spin_volume_maximum->setVisible(group_expanded);
     this->label_volume_curve->setVisible(group_expanded && is_volume_curve);
-    this->combo_volume_curve->setVisible(group_expanded && is_volume_curve);
+    this->volume_curve_reference->setVisible(group_expanded && is_volume_curve);
 
     EntityInspectorText::setCaption(this->label_diameter, is_cylindrical ? QT_TRANSLATE_NOOP("LiveUiText", "Diameter") : QT_TRANSLATE_NOOP("LiveUiText", "Equivalent<br>Diameter"));
     EntityInspectorText::setCaption(this->label_area, is_uniform_area ? QT_TRANSLATE_NOOP("LiveUiText", "Cross-Section Area") : QT_TRANSLATE_NOOP("LiveUiText", "Derived Cross-Section Area"));

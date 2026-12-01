@@ -24,6 +24,8 @@
 #include "common/_sizes.h"
 #include "map/core/map_models.h"
 
+class HydraulicLibraryReferenceWidget;
+
 class EntityInspectorPipe : public EntityInspectorWidget
 {
     Q_OBJECT
@@ -44,7 +46,7 @@ private:
     QDoubleSpinBox *spin_length_measured = nullptr;
 
     void addGroupRoughness();
-    QComboBox *combo_material = nullptr;
+    HydraulicLibraryReferenceWidget *material_reference = nullptr;
     QComboBox *combo_roughness_mode = nullptr;
     QDoubleSpinBox *spin_roughness_hw = nullptr;
     QDoubleSpinBox *spin_roughness_dw = nullptr;
@@ -65,7 +67,7 @@ private:
 
     void refreshPipe();
     void refreshPipeGeometry();
-    void updateRoughnessUi(const HydraulicLinkPipe &pipe);
+    void updateRoughnessUi(const HydraulicLinkPipe &pipe, bool refresh_loss = true);
 
 signals:
 

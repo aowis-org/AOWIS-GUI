@@ -3,11 +3,13 @@
 // as a user session without launching MainWindow or initializing bgfx.
 #include "config/gui_language.h"
 #include "entity_inspector/entity_inspector_tank.h"
+#include "entity_inspector/entity_inspector_pipe.h"
 #include "entity_inspector/entity_inspector_dock.h"
 #include "network/hydraulic_data.h"
 #include "widgets/group_box_collapsible.h"
 
 #include <aowis/model/edit/model_edit_transaction.h>
+#include <aowis/model/uuid.h>
 #include <aowis/model/serialization/model_codec.h>
 
 #include <QApplication>
@@ -16,6 +18,10 @@
 #include <QCoreApplication>
 #include <QDebug>
 #include <QDoubleSpinBox>
+#include <QDialog>
+#include <QDialogButtonBox>
+#include <QDate>
+#include <QTimer>
 #include <QElapsedTimer>
 #include <QEvent>
 #include <QLineEdit>
@@ -409,6 +415,145 @@ int runAnnotationInspectorAcceptance(QApplication &app)
     return 0;
 }
 
+namespace
+{
+QPushButton *libraryAction(QComboBox *selector, const QString &caption)
+{
+    if (!selector) return nullptr;
+    for (QPushButton *button : selector->parentWidget()->findChildren<QPushButton *>())
+        if (button->text() == caption) return button;
+    return nullptr;
+}
+
+bool createInspectorLibraryEntry(QPushButton *button, const QString &name, const QString &values)
+{
+    if (!button || !button->isEnabled()) return false;
+    bool filled = false;
+    QTimer::singleShot(0, button, [&filled, name, values]()
+    {
+        QDialog *dialog = qobject_cast<QDialog *>(QApplication::activeModalWidget());
+        if (!dialog) return;
+        QLineEdit *id = dialog->findChild<QLineEdit *>();
+        const QList<QPlainTextEdit *> fields = dialog->findChildren<QPlainTextEdit *>();
+        QDialogButtonBox *buttons = dialog->findChild<QDialogButtonBox *>();
+        if (!id || fields.size() != 2 || !buttons || !buttons->button(QDialogButtonBox::Save))
+        {
+            dialog->reject();
+            return;
+        }
+        id->setText(name);
+        fields.at(1)->setPlainText(values);
+        filled = true;
+        buttons->button(QDialogButtonBox::Save)->click();
+    });
+    button->click();
+    return filled;
+}
+
+bool runContextualLibraryAcceptance(QApplication &app)
+{
+    const QString check = QStringLiteral("contextual pipe and tank libraries");
+    HydraulicData data;
+    NetworkHydraulicDistribution network;
+    network.uuid = createUuidV7();
+    network.id = QStringLiteral("Inspector library fixture");
+    data.replaceNetworkHydraulicDistribution(network, {});
+    CoordinateWGS84 first;
+    first.latitude_deg = 50.0;
+    first.longitude_deg = 8.0;
+    CoordinateWGS84 second = first;
+    second.longitude_deg = 8.1;
+    const QUuid junction = data.addJunction(first);
+    const QUuid tank = data.addTank(second);
+    const QUuid pipe = data.addPipe(junction, tank, {});
+    if (!expect(!junction.isNull() && !tank.isNull() && !pipe.isNull(), check, "invalid fixture")) return false;
+    data.setSimulationHeadlossFormula(HydraulicHeadlossFormula::HazenWilliams);
+    data.setLinkDateInstalled(pipe, QDate(2020, 1, 1));
+    data.setPipeRoughnessMode(pipe, HydraulicPipeRoughnessMode::Explicit);
+    data.setTankGeometryInputType(tank, HydraulicNodeTankGeometryInputType::Cylindrical);
+    data.setTankWaterLevelMinimumM(tank, 0.0);
+    data.setTankWaterLevelMaximumM(tank, 5.0);
+    EntityInspectorPipe pipe_inspector(&data, data.pipe(pipe).value());
+    EntityInspectorTank tank_inspector(&data, tank);
+    pipe_inspector.show();
+    tank_inspector.show();
+    pipe_inspector.setCurrentTabIndex(1);
+    tank_inspector.setCurrentTabIndex(1);
+    app.processEvents();
+    QComboBox *material = pipe_inspector.findChild<QComboBox *>(QStringLiteral("entityInspectorPipeMaterial"));
+    QComboBox *curve = tank_inspector.findChild<QComboBox *>(QStringLiteral("entityInspectorTankVolumeCurve"));
+    QComboBox *geometry = tank_inspector.findChild<QComboBox *>(QStringLiteral("entityInspectorTankGeometryType"));
+    QPushButton *add_material = libraryAction(material, QStringLiteral("+ Add"));
+    QPushButton *add_curve = libraryAction(curve, QStringLiteral("+ Add"));
+    QPushButton *open_curve = libraryAction(curve, QStringLiteral("Libraries"));
+    QDoubleSpinBox *roughness = pipe_inspector.findChild<QDoubleSpinBox *>(QStringLiteral("entityInspectorPipeRoughnessHw"));
+    QDoubleSpinBox *maximum = tank_inspector.findChild<QDoubleSpinBox *>(QStringLiteral("entityInspectorTankMaximumVolume"));
+    if (!expect(material && curve && geometry && add_material && add_curve && open_curve && roughness && maximum,
+                check, "real inspectors lack shared library fields")) return false;
+    if (!expect(!material->isEnabled() && !add_material->isEnabled() && !add_curve->isEnabled() &&
+                curve->parentWidget()->isHidden(), check, "read-only fields or cylindrical mode are incorrect")) return false;
+    data.setLogicalEditCaptureEnabled(true);
+    QList<QByteArray> events;
+    QObject::connect(&data, &HydraulicData::signalLogicalEditRecorded, &data,
+                     [&events](const QByteArray &event) { events.append(event); });
+    if (!expect(createInspectorLibraryEntry(add_material, QStringLiteral("Inspector material"), QStringLiteral("0, 110, 0.15, -")) &&
+                events.size() == 1 && data.networkHydraulicDistribution().pipe_materials.size() == 1 &&
+                material->currentData().toUuid() == data.pipe(pipe)->material_uuid &&
+                data.pipe(pipe)->roughness_mode == HydraulicPipeRoughnessMode::Explicit,
+                check, "pipe create-and-assign must be one edit and preserve explicit mode")) return false;
+    const QUuid material_uuid = data.pipe(pipe)->material_uuid;
+    if (!expect(!material_uuid.isNull() && data.setPipeRoughnessMode(pipe, HydraulicPipeRoughnessMode::MaterialLibrary),
+                check, "cannot select material roughness mode")) return false;
+    const double original_roughness = roughness->value();
+    HydraulicPipeMaterial changed_material = data.networkHydraulicDistribution().pipe_materials.first();
+    changed_material.id = QStringLiteral("Renamed material");
+    changed_material.roughness_by_age[0].roughness_hazen_williams = 130.0;
+    if (!expect(data.updatePipeMaterial(changed_material), check, "shared material edit failed")) return false;
+    app.processEvents();
+    if (!expect(material->currentText() == changed_material.id && roughness->value() > original_roughness,
+                check, "pipe derived roughness did not follow shared material edit")) return false;
+    const int curve_mode = geometry->findData(static_cast<int>(HydraulicNodeTankGeometryInputType::VolumeCurve));
+    if (!expect(curve_mode >= 0, check, "volume curve mode missing")) return false;
+    geometry->setCurrentIndex(curve_mode);
+    const int before_curve = events.size();
+    if (!expect(!curve->parentWidget()->isHidden() &&
+                createInspectorLibraryEntry(add_curve, QStringLiteral("Inspector curve"), QStringLiteral("0, 0\n5, 100")) &&
+                events.size() == before_curve + 1 && data.networkHydraulicDistribution().curves_tank_volume.size() == 1 &&
+                curve->currentData().toUuid() == data.tank(tank)->volume_curve_uuid &&
+                data.tank(tank)->geometry_input_type == HydraulicNodeTankGeometryInputType::VolumeCurve,
+                check, "tank create-and-assign must be one edit and preserve curve mode")) return false;
+    const QUuid curve_uuid = data.tank(tank)->volume_curve_uuid;
+    const double original_maximum = maximum->value();
+    HydraulicCurveTankVolume changed_curve = data.networkHydraulicDistribution().curves_tank_volume.first();
+    changed_curve.id = QStringLiteral("Renamed curve");
+    changed_curve.points[1].volume_m3 = 200.0;
+    if (!expect(!curve_uuid.isNull() && data.updateCurveTankVolume(changed_curve), check, "shared curve edit failed")) return false;
+    app.processEvents();
+    if (!expect(curve->currentText() == changed_curve.id && maximum->value() > original_maximum,
+                check, "tank derived volume did not follow shared curve edit")) return false;
+    int requested_collection = -1;
+    QUuid requested_uuid;
+    QObject::connect(&data, &HydraulicData::signalLibraryEntryRequested, &data,
+                     [&requested_collection, &requested_uuid](int collection, const QUuid &uuid)
+                     { requested_collection = collection; requested_uuid = uuid; });
+    const int before_navigation = events.size();
+    open_curve->click();
+    if (!expect(requested_collection == 2 && requested_uuid == curve_uuid && events.size() == before_navigation,
+                check, "library navigation changed model or lost UUID")) return false;
+    material->setCurrentIndex(0);
+    if (!expect(events.size() == before_navigation, check, "programmatic selection wrote model")) return false;
+    material->activated(0);
+    if (!expect(events.size() == before_navigation + 1 && data.pipe(pipe)->material_uuid.isNull() &&
+                data.pipe(pipe)->roughness_mode == HydraulicPipeRoughnessMode::Explicit,
+                check, "clearing material did not restore explicit roughness")) return false;
+    data.setLogicalEditCaptureEnabled(false);
+    if (!expect(!material->isEnabled() && !curve->isEnabled() && !add_curve->isEnabled() && open_curve->isEnabled(),
+                check, "read-only transition did not disable contextual mutations")) return false;
+    qInfo() << "PASS: real pipe and tank inspectors use shared library editing and derived refresh";
+    return true;
+}
+}
+
 int runEntityInspectorLanguageAcceptance(QApplication &app)
 {
     GuiLanguage &language = GuiLanguage::instance();
@@ -425,6 +570,13 @@ int runEntityInspectorLanguageAcceptance(QApplication &app)
     tank.volume_curve_uuid = curve_uuid;
     tank.geometry_input_type = HydraulicNodeTankGeometryInputType::Cylindrical;
     network.nodes_tanks.append(tank);
+    const QUuid missing_tank_uuid(QStringLiteral("{019a6010-0001-7000-8000-000000000003}"));
+    const QUuid missing_curve_uuid(QStringLiteral("{019a6010-0001-7000-8000-000000000004}"));
+    HydraulicNodeTank missing_tank = tank;
+    missing_tank.uuid = missing_tank_uuid;
+    missing_tank.id = QStringLiteral("Tank with unresolved curve");
+    missing_tank.volume_curve_uuid = missing_curve_uuid;
+    network.nodes_tanks.append(missing_tank);
     HydraulicCurveTankVolume curve;
     curve.uuid = curve_uuid;
     curve.id = QStringLiteral("User curve name");
@@ -433,6 +585,7 @@ int runEntityInspectorLanguageAcceptance(QApplication &app)
     HydraulicData model;
     model.replaceNetworkHydraulicDistribution(network, {});
     EntityInspectorTank inspector(&model, tank_uuid);
+    EntityInspectorTank missing_inspector(&model, missing_tank_uuid);
     inspector.resize(460, 720);
     inspector.show();
     inspector.setCurrentTabIndex(1);
@@ -442,6 +595,8 @@ int runEntityInspectorLanguageAcceptance(QApplication &app)
     QComboBox *geometry = inspector.findChild<QComboBox *>(
         QStringLiteral("entityInspectorTankGeometryType"));
     QComboBox *curves = inspector.findChild<QComboBox *>(
+        QStringLiteral("entityInspectorTankVolumeCurve"));
+    QComboBox *missing_curves = missing_inspector.findChild<QComboBox *>(
         QStringLiteral("entityInspectorTankVolumeCurve"));
     QDoubleSpinBox *diameter = inspector.findChild<QDoubleSpinBox *>(
         QStringLiteral("entityInspectorTankDiameter"));
@@ -456,10 +611,10 @@ int runEntityInspectorLanguageAcceptance(QApplication &app)
             break;
         }
     }
-    if (!expect(name && geometry && curves && diameter && tabs && geometry_group,
+    if (!expect(name && geometry && curves && missing_curves && diameter && tabs && geometry_group,
                 QStringLiteral("setup"), "could not locate real Tank Inspector controls"))
         return 3;
-    if (!expect(geometry->count() == 4 && curves->count() == 2,
+    if (!expect(geometry->count() == 4 && curves->count() == 2 && missing_curves->count() == 3,
                 QStringLiteral("setup"), "unexpected tank geometry or curve controls"))
         return 4;
 
@@ -525,6 +680,9 @@ int runEntityInspectorLanguageAcceptance(QApplication &app)
         if (!expect(geometry_group->title() == geometry_text &&
                     geometry->itemText(1) == uniform_area &&
                     curves->itemText(0) == select_curve &&
+                    missing_curves->currentData().toUuid() == missing_curve_uuid &&
+                    missing_curves->currentText() == QCoreApplication::translate("EntityInspectorTank", "[Missing Curve] %1")
+                        .arg(missing_curve_uuid.toString(QUuid::WithoutBraces)) &&
                     diameter->toolTip() == diameter_tip &&
                     tabs->tabToolTip(1) == input_tab,
                     code, "visible/hidden Tank Inspector captions failed live translation"))
@@ -562,5 +720,6 @@ int runEntityInspectorLanguageAcceptance(QApplication &app)
     inspector.hide();
     language.select(QStringLiteral("en"));
     qInfo() << "PASS: real EntityInspectorTank survives 9 live language switches without edits";
+    if (!runContextualLibraryAcceptance(app)) return 13;
     return runAnnotationInspectorAcceptance(app);
 }

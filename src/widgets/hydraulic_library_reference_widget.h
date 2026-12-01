@@ -19,6 +19,9 @@ public:
         std::function<std::optional<QUuid>()> current;
         std::function<bool(const QUuid &)> assign;
         HydraulicLibraryEditor::Create createAndAssign;
+        QString selectorObjectName;
+        std::function<QString()> unsetText;
+        std::function<QString(const QUuid &)> missingText;
     };
     HydraulicLibraryReferenceWidget(HydraulicData *data, int collection,
                                     Binding binding, QWidget *parent = nullptr);

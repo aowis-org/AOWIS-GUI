@@ -1,6 +1,7 @@
 #include "entity_inspector/entity_inspector_text.h"
 #include <aowis/model/units/quantity.h>
 #include "entity_inspector/entity_inspector_pipe.h"
+#include "widgets/hydraulic_library_reference_widget.h"
 
 #include "config/unit_aware_view.h"
 #include "config/unit_bulk_reaction_display.h"
@@ -42,6 +43,13 @@ EntityInspectorPipe::EntityInspectorPipe(HydraulicData *hydraulic_data, const Hy
         refreshPipe();
     });
 
+    // A shared material edit changes derived roughness without editing the pipe.
+    connect(this->hydraulic_data, &HydraulicData::signalLogicalEditRecorded, this, [this]()
+    {
+        const std::optional<HydraulicLinkPipe> pipe = this->hydraulic_data->pipe(this->pipe_uuid);
+        if (pipe && pipe->roughness_mode == HydraulicPipeRoughnessMode::MaterialLibrary)
+            updateRoughnessUi(*pipe, false);
+    }, Qt::QueuedConnection);
     refreshPipe();
 }
 
@@ -150,10 +158,25 @@ void EntityInspectorPipe::addGroupRoughness()
     QGridLayout *grid = new QGridLayout(group);
 
     QLabel *label_material = LiveUiText::caption<QLabel>(QT_TRANSLATE_NOOP("LiveUiText", "Material"), nullptr);
-    this->combo_material = new QComboBox();
-    this->combo_material->setEditable(false);
-    LiveUiText::bind(this->combo_material, [this] {
-        this->combo_material->setToolTip(LiveUiText::translate(
+    HydraulicLibraryReferenceWidget::Binding material_binding;
+    material_binding.current = [this]() -> std::optional<QUuid>
+    {
+        const std::optional<HydraulicLinkPipe> pipe = this->hydraulic_data->pipe(this->pipe_uuid);
+        return pipe ? std::optional<QUuid>(pipe->material_uuid) : std::nullopt;
+    };
+    material_binding.assign = [this](const QUuid &uuid)
+    {
+        return this->hydraulic_data->setPipeMaterialUuid(this->pipe_uuid, uuid);
+    };
+    material_binding.createAndAssign = [this](const HydraulicLibraryEditor::Entry &entry) -> QUuid
+    {
+        const HydraulicPipeMaterial *material = std::get_if<HydraulicPipeMaterial>(&entry);
+        return material ? this->hydraulic_data->addPipeMaterialAndAssign(*material, this->pipe_uuid) : QUuid();
+    };
+    material_binding.selectorObjectName = QStringLiteral("entityInspectorPipeMaterial");
+    this->material_reference = new HydraulicLibraryReferenceWidget(this->hydraulic_data, 0, material_binding, group);
+    LiveUiText::bind(this->material_reference, [this] {
+        this->material_reference->setToolTip(LiveUiText::translate(
             QT_TRANSLATE_NOOP("LiveUiText", "Pipe materials are defined by the network material library.")));
     });
 
@@ -217,6 +240,7 @@ void EntityInspectorPipe::addGroupRoughness()
     QLabel *label_roughness_hw = LiveUiText::caption<QLabel>(QT_TRANSLATE_NOOP("LiveUiText", "Roughness<br>Hazen-Williams"), nullptr);
     label_roughness_hw->setWordWrap(true);
     this->spin_roughness_hw = roughness_editor(0);
+    this->spin_roughness_hw->setObjectName(QStringLiteral("entityInspectorPipeRoughnessHw"));
     this->spin_roughness_hw->setProperty("aowisTooltipSource", QByteArray(
         QT_TRANSLATE_NOOP("LiveUiText", "Pipe roughness coefficient C")));
 
@@ -240,26 +264,19 @@ void EntityInspectorPipe::addGroupRoughness()
             "LiveUiText", "Dimensionless minor loss coefficient K<br>for local losses from bends, fittings,<br>entrances, exits, etc.<br><br>Default is 0 for no additional minor losses.")));
     });
 
-    grid->addWidget(label_material, 0, 0);
-    grid->addWidget(this->combo_material, 0, 1);
-    grid->addWidget(label_roughness_mode, 1, 0);
-    grid->addWidget(this->combo_roughness_mode, 1, 1);
-    grid->addWidget(label_roughness_hw, 2, 0);
-    grid->addWidget(this->spin_roughness_hw, 2, 1);
-    grid->addWidget(label_roughness_dw, 3, 0);
-    grid->addWidget(this->spin_roughness_dw, 3, 1);
-    grid->addWidget(label_roughness_cm, 4, 0);
-    grid->addWidget(this->spin_roughness_cm, 4, 1);
-    grid->addWidget(label_loss_coefficient, 5, 0);
-    grid->addWidget(this->spin_loss_coefficient, 5, 1);
+    grid->addWidget(label_material, 0, 0, 1, 2);
+    grid->addWidget(this->material_reference, 1, 0, 1, 2);
+    grid->addWidget(label_roughness_mode, 2, 0);
+    grid->addWidget(this->combo_roughness_mode, 2, 1);
+    grid->addWidget(label_roughness_hw, 3, 0);
+    grid->addWidget(this->spin_roughness_hw, 3, 1);
+    grid->addWidget(label_roughness_dw, 4, 0);
+    grid->addWidget(this->spin_roughness_dw, 4, 1);
+    grid->addWidget(label_roughness_cm, 5, 0);
+    grid->addWidget(this->spin_roughness_cm, 5, 1);
+    grid->addWidget(label_loss_coefficient, 6, 0);
+    grid->addWidget(this->spin_loss_coefficient, 6, 1);
 
-    connect(this->combo_material, &QComboBox::currentIndexChanged, this, [this](int index)
-    {
-        if (index < 0)
-            return;
-        this->hydraulic_data->setPipeMaterialUuid(
-            this->pipe_uuid, this->combo_material->currentData().toUuid());
-    });
     connect(this->combo_roughness_mode, &QComboBox::currentIndexChanged, this, [this](int index)
     {
         if (index < 0)
@@ -329,7 +346,6 @@ void EntityInspectorPipe::refreshPipe()
     const QSignalBlocker calculated_length_blocker(this->spin_length_calculated);
     const QSignalBlocker measured_length_enabled_blocker(this->check_length_measured);
     const QSignalBlocker measured_length_blocker(this->spin_length_measured);
-    const QSignalBlocker material_blocker(this->combo_material);
     const QSignalBlocker roughness_mode_blocker(this->combo_roughness_mode);
     const QSignalBlocker roughness_hw_blocker(this->spin_roughness_hw);
     const QSignalBlocker roughness_dw_blocker(this->spin_roughness_dw);
@@ -345,13 +361,7 @@ void EntityInspectorPipe::refreshPipe()
     this->combo_status_initial->setCurrentIndex(status_index >= 0 ? status_index : 0);
     refreshPipeGeometry();
 
-    this->combo_material->clear();
-    EntityInspectorText::addChoice(this->combo_material, QT_TRANSLATE_NOOP("LiveUiText", "[Not set]"), QUuid());
-    for (const HydraulicPipeMaterial &material : this->hydraulic_data->networkHydraulicDistribution().pipe_materials)
-        this->combo_material->addItem(material.id, material.uuid);
-
-    const int material_index = this->combo_material->findData(pipe->material_uuid);
-    this->combo_material->setCurrentIndex(material_index >= 0 ? material_index : 0);
+    this->material_reference->refresh();
 
     const int roughness_mode_index = this->combo_roughness_mode->findData(
         static_cast<int>(pipe->roughness_mode));
@@ -534,7 +544,7 @@ void EntityInspectorPipe::updateQualityUi()
     this->stack_wall_reaction->setEnabled(pipe->override_wall_reaction && wall_order_supported);
 }
 
-void EntityInspectorPipe::updateRoughnessUi(const HydraulicLinkPipe &pipe)
+void EntityInspectorPipe::updateRoughnessUi(const HydraulicLinkPipe &pipe, bool refresh_loss)
 {
     const bool explicit_mode = pipe.roughness_mode == HydraulicPipeRoughnessMode::Explicit;
     std::optional<double> derived_hw;
@@ -585,7 +595,8 @@ void EntityInspectorPipe::updateRoughnessUi(const HydraulicLinkPipe &pipe)
                       formula == HydraulicHeadlossFormula::DarcyWeisbach);
     refresh_roughness(this->spin_roughness_cm, derived_cm,
                       formula == HydraulicHeadlossFormula::ChezyManning);
-    static_cast<UnitNumericSpinBox *>(this->spin_loss_coefficient)->refreshUnits(context);
+    if (refresh_loss)
+        static_cast<UnitNumericSpinBox *>(this->spin_loss_coefficient)->refreshUnits(context);
 }
 
 void EntityInspectorPipe::onHeadlossFormulaChanged(HeadlossFormulas formulas)

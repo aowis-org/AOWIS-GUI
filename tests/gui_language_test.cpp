@@ -115,24 +115,10 @@ int main(int argc, char **argv)
         missing_valve_curve);
     valve_curve_choices.setCurrentIndex(1);
     entity_layout.addWidget(&valve_curve_choices);
-    // Tank curve selectors must translate their UI-owned placeholder without
-    // modifying network-owned curve IDs/names or the selected UUID. In-place
-    // tooltip refresh must not trigger a numeric edit or replace a typed value.
-    QComboBox tank_curve_choices;
-    const QUuid tank_named_curve_uuid(QStringLiteral("{123e4567-e89b-12d3-a456-426614174031}"));
+    // Exact translated tank placeholder text and the numeric tooltip binding.
+    // The production reference widget's UUID retention is covered by the
+    // real entity-inspector acceptance test.
     const QUuid tank_missing_curve_uuid(QStringLiteral("{123e4567-e89b-12d3-a456-426614174032}"));
-    const QString tank_named_curve = QStringLiteral("North capacity curve");
-    tank_curve_choices.addItem(TankInspectorPresentation::selectCurveText(), QUuid());
-    tank_curve_choices.setItemData(0, TankInspectorPresentation::SelectCurve,
-                                   TankInspectorPresentation::curve_text_role);
-    tank_curve_choices.addItem(tank_named_curve, tank_named_curve_uuid);
-    tank_curve_choices.addItem(TankInspectorPresentation::missingCurveText(tank_missing_curve_uuid),
-                               tank_missing_curve_uuid);
-    tank_curve_choices.setItemData(2, TankInspectorPresentation::MissingCurve,
-                                   TankInspectorPresentation::curve_text_role);
-    TankInspectorPresentation::bindCurveChoices(&tank_curve_choices);
-    tank_curve_choices.setCurrentIndex(2);
-    entity_layout.addWidget(&tank_curve_choices);
     QDoubleSpinBox tank_diameter_editor;
     tank_diameter_editor.setDecimals(3);
     tank_diameter_editor.setValue(17.125);
@@ -140,11 +126,8 @@ int main(int argc, char **argv)
         "Stored cylindrical tank diameter.");
     entity_layout.addWidget(&tank_diameter_editor);
     int tank_edit_signals = 0;
-    int tank_selection_signals = 0;
     QObject::connect(&tank_diameter_editor, QOverload<double>::of(&QDoubleSpinBox::valueChanged),
         [&tank_edit_signals](double) { ++tank_edit_signals; });
-    QObject::connect(&tank_curve_choices, &QComboBox::currentIndexChanged,
-        [&tank_selection_signals](int) { ++tank_selection_signals; });
     int valve_selection_changes = 0;
     QObject::connect(&valve_type_choices, &QComboBox::currentIndexChanged,
         [&valve_selection_changes](int) { ++valve_selection_changes; });
@@ -577,18 +560,10 @@ int main(int argc, char **argv)
         };
         const QString expected_missing_tank_curve = QString::fromUtf8(tank_missing_labels[index])
             .arg(tank_missing_curve_uuid.toString(QUuid::WithoutBraces));
-        if (!matches(code, "live tank select curve", tank_curve_choices.itemText(0),
+        if (!matches(code, "live tank select curve", TankInspectorPresentation::selectCurveText(),
                      QString::fromUtf8(tank_select_labels[index]))
-            || !matches(code, "live tank missing curve", tank_curve_choices.itemText(2),
+            || !matches(code, "live tank missing curve", TankInspectorPresentation::missingCurveText(tank_missing_curve_uuid),
                         expected_missing_tank_curve)
-            || !matches(code, "tank user curve name retained", tank_curve_choices.itemText(1),
-                        tank_named_curve)
-            || !matches(code, "tank selected curve UUID retained", tank_curve_choices.currentData().toUuid(),
-                        tank_missing_curve_uuid)
-            || !matches(code, "tank user curve UUID retained", tank_curve_choices.itemData(1).toUuid(),
-                        tank_named_curve_uuid)
-            || !matches(code, "tank selection unchanged", tank_curve_choices.currentIndex(), 2)
-            || !matches(code, "tank selection signals", tank_selection_signals, 0)
             || !matches(code, "tank numeric editor unchanged", tank_diameter_editor.value(), 17.125)
             || !matches(code, "tank edit signals", tank_edit_signals, 0)
             || !matches(code, "tank editable tooltip", tank_diameter_editor.toolTip(),
