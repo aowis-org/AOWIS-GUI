@@ -7,6 +7,7 @@
 
 #include <QAbstractButton>
 #include <QApplication>
+#include <QTemporaryDir>
 #include <QComboBox>
 #include <QCoreApplication>
 #include <QFormLayout>
@@ -18,6 +19,7 @@
 #include <QMessageBox>
 #include <QPushButton>
 #include <QTimer>
+#include <QCheckBox>
 #include <QTranslator>
 
 #include <cstdio>
@@ -148,6 +150,9 @@ bool deleteSelected(HydraulicControlsWidget *widget)
 
 int main(int argc, char **argv)
 {
+    QTemporaryDir config_dir;
+    if (!config_dir.isValid()) return 1;
+    qputenv("XDG_CONFIG_HOME", config_dir.path().toUtf8());
     QApplication app(argc, argv);
     NetworkHydraulicDistribution initial;
     initial.uuid = createUuidV7();
@@ -165,6 +170,19 @@ int main(int argc, char **argv)
     pipe.node_uuid_to = to.uuid;
     initial.nodes_junctions = {from, to};
     initial.links_pipes = {pipe};
+    HydraulicLinkPump pump;
+    pump.uuid = createUuidV7();
+    pump.id = QStringLiteral("PUMP1");
+    pump.node_uuid_from = from.uuid;
+    pump.node_uuid_to = to.uuid;
+    initial.links_pumps = {pump};
+    HydraulicLinkValve valve;
+    valve.uuid = createUuidV7();
+    valve.id = QStringLiteral("VALVE1");
+    valve.node_uuid_from = from.uuid;
+    valve.node_uuid_to = to.uuid;
+    valve.type = HydraulicLinkValveType::FCV;
+    initial.links_valves = {valve};
 
     HydraulicData data;
     data.replaceNetworkHydraulicDistribution(initial, {});
@@ -270,6 +288,93 @@ int main(int argc, char **argv)
                  "nested rule/premise live language switch did not preserve drafts")
         || !require(events.size() == edits_before_language,
                     "cancelled localized rule dialog generated an edit")) return 1;
+
+    // Central and pump-filtered views share the same editor and mutation pipeline.
+    HydraulicSimpleControlsWidget simple(&data);
+    HydraulicSimpleControlsWidget pump_controls(&data, nullptr, pump.uuid);
+    simple.show();
+    pump_controls.show();
+    app.processEvents();
+    QListWidget *simple_rows = simple.findChild<QListWidget *>(QStringLiteral("simpleControlEntries"));
+    QListWidget *pump_rows = pump_controls.findChild<QListWidget *>(QStringLiteral("simpleControlEntries"));
+    QPushButton *simple_add = buttonWithText(&simple, QStringLiteral("+ Add"));
+    QPushButton *pump_edit = buttonWithText(&pump_controls, QStringLiteral("Edit"));
+    if (!require(simple_rows && pump_rows && simple_add && pump_edit, "missing simple controls UI")) return 1;
+    const int before_simple = events.size();
+    bool accepted = false;
+    QTimer::singleShot(0, &simple, [&] {
+        QDialog *dialog = qobject_cast<QDialog *>(QApplication::activeModalWidget());
+        if (!dialog) return;
+        QComboBox *link = dialog->findChild<QComboBox *>(QStringLiteral("simpleControlLink"));
+        QLineEdit *id = dialog->findChild<QLineEdit *>(QStringLiteral("simpleControlId"));
+        if (!link || !id || link->findData(pump.uuid) < 0) { dialog->reject(); return; }
+        link->setCurrentIndex(link->findData(pump.uuid));
+        id->setText(QStringLiteral("C-test"));
+        accepted = clickSave(dialog);
+    });
+    simple_add->click();
+    app.processEvents();
+    if (!require(accepted && events.size() == before_simple + 1 && simple_rows->count() == 1 && pump_rows->count() == 1,
+                 "central create did not synchronize the pump inspector in one transaction")) return 1;
+    const QUuid simple_uuid = data.networkHydraulicDistribution().controls_simple.first().uuid;
+    pump_rows->setCurrentRow(0);
+    bool edited_simple = false;
+    QTimer::singleShot(0, &pump_controls, [&] {
+        QDialog *dialog = qobject_cast<QDialog *>(QApplication::activeModalWidget());
+        if (!dialog) return;
+        QComboBox *link = dialog->findChild<QComboBox *>(QStringLiteral("simpleControlLink"));
+        QLineEdit *id = dialog->findChild<QLineEdit *>(QStringLiteral("simpleControlId"));
+        if (!link || !id || link->isEnabled() || link->currentData().toUuid() != pump.uuid)
+        { dialog->reject(); return; }
+        id->setText(QStringLiteral("C-edited"));
+        edited_simple = clickSave(dialog);
+    });
+    pump_edit->click();
+    app.processEvents();
+    if (!require(edited_simple && events.size() == before_simple + 2 &&
+                 simple_rows->currentItem() && simple_rows->currentItem()->text().contains(QStringLiteral("C-edited")),
+                 "filtered editor did not update central control selection")) return 1;
+
+    HydraulicControlSimple valve_control;
+    valve_control.link_uuid = valve.uuid;
+    valve_control.type = HydraulicControlSimpleType::LowLevel;
+    valve_control.trigger_node_uuid = from.uuid;
+    valve_control.trigger_pressure_head_m = 20.0;
+    valve_control.action = HydraulicControlActionType::Setting;
+    valve_control.setting.valve_flow_m3_per_h = 3.5;
+    const QUuid valve_control_uuid = data.addSimpleControl(valve_control);
+    if (!require(!valve_control_uuid.isNull() && events.size() == before_simple + 3,
+                 "generic valve simple control not recorded")) return 1;
+    valve_control.link_uuid = pipe.uuid;
+    if (!require(data.addSimpleControl(valve_control).isNull() && events.size() == before_simple + 3,
+                 "invalid pipe numeric setting was accepted")) return 1;
+    valve_control.action = HydraulicControlActionType::Open;
+    valve_control.setting = HydraulicControlLinkSetting();
+    valve_control.trigger_node_uuid = createUuidV7();
+    if (!require(data.addSimpleControl(valve_control).isNull(), "missing trigger was accepted")) return 1;
+    valve_control.trigger_node_uuid = from.uuid;
+    const QUuid pipe_control_uuid = data.addSimpleControl(valve_control);
+    if (!require(!pipe_control_uuid.isNull() && events.size() == before_simple + 4,
+                 "generic pipe control was not recorded")) return 1;
+    app.processEvents();
+    if (!require(simple_rows->count() == 3 && pump_rows->count() == 1,
+                 "central/filtered lists disagree after adding non-pump controls")) return 1;
+    // Cancel and permission changes must never write the draft.
+    QTimer::singleShot(0, &simple, [&] {
+        if (QDialog *dialog = qobject_cast<QDialog *>(QApplication::activeModalWidget())) dialog->reject();
+    });
+    simple_add->click();
+    if (!require(events.size() == before_simple + 4, "cancelled simple editor emitted an edit")) return 1;
+    data.setLogicalEditCaptureEnabled(false);
+    if (!require(!simple_add->isEnabled() && !pump_edit->isEnabled() && !add_rule->isEnabled(),
+                 "controls are editable in a read-only network")) return 1;
+    data.setLogicalEditCaptureEnabled(true);
+    if (!require(data.removeSimpleControl(simple_uuid) && data.removeSimpleControl(valve_control_uuid) &&
+                 data.removeSimpleControl(pipe_control_uuid) && events.size() == before_simple + 7,
+                 "generic control deletion failed")) return 1;
+    app.processEvents();
+    if (!require(simple_rows->count() == 0 && pump_rows->count() == 0,
+                 "deleted controls remained in the editors")) return 1;
 
     QString error;
     for (const QByteArray &event : events)

@@ -2026,11 +2026,14 @@ if(BUILD_TESTING AND NOT EMSCRIPTEN)
         src/widgets/hydraulic_library_reference_widget.h
         src/network/hydraulic_data.cpp
         src/network/hydraulic_data.h
+        src/config/unit_profile_storage.cpp
+        src/config/gui_config_store.cpp
+        src/config/gui_preferences.cpp
     )
     target_include_directories(aowis-hydraulic-libraries-widget-tests PRIVATE
         ${CMAKE_CURRENT_SOURCE_DIR}/src)
     target_link_libraries(aowis-hydraulic-libraries-widget-tests PRIVATE
-        aowis-hydraulic-test-support AOWIS::ServerEpanet
+        aowis-hydraulic-test-support AOWIS::ServerEpanet aowis::config
         Qt6::Core Qt6::Gui Qt6::Widgets Qt6::Network)
     add_test(NAME aowis-hydraulic-libraries-widget
         COMMAND aowis-hydraulic-libraries-widget-tests)
@@ -2047,11 +2050,14 @@ if(BUILD_TESTING AND NOT EMSCRIPTEN)
         src/projects/hydraulic_draft_event_adapter.cpp
         src/projects/hydraulic_draft_event_adapter.h
         src/projects/hydraulic_draft_entity_registry.h
+        src/config/unit_profile_storage.cpp
+        src/config/gui_config_store.cpp
+        src/config/gui_preferences.cpp
     )
     target_include_directories(aowis-hydraulic-controls-widget-tests PRIVATE
         ${CMAKE_CURRENT_SOURCE_DIR}/src)
     target_link_libraries(aowis-hydraulic-controls-widget-tests PRIVATE
-        aowis-hydraulic-test-support AOWIS::ServerEpanet
+        aowis-hydraulic-test-support AOWIS::ServerEpanet aowis::config
         Qt6::Core Qt6::Gui Qt6::Widgets Qt6::Network)
     add_test(NAME aowis-hydraulic-controls-widget
         COMMAND aowis-hydraulic-controls-widget-tests)

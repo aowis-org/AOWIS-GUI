@@ -7,6 +7,7 @@
 
 #include <QAbstractButton>
 #include <QApplication>
+#include <QTemporaryDir>
 #include <QCoreApplication>
 #include <QFormLayout>
 #include <QLabel>
@@ -122,6 +123,9 @@ bool deleteThroughDialog(HydraulicLibrariesWidget *widget)
 
 int main(int argc, char **argv)
 {
+    QTemporaryDir config_dir;
+    if (!config_dir.isValid()) return 1;
+    qputenv("XDG_CONFIG_HOME", config_dir.path().toUtf8());
     QApplication app(argc, argv);
     HydraulicData data;
     QStackedWidget host;
@@ -143,8 +147,8 @@ int main(int argc, char **argv)
     const int first_collection_row = 1;
     const int controls_header_row = first_collection_row + HydraulicLibrariesWidget::CollectionCount;
     const int rules_row = controls_header_row + 1;
-    if (!require(rows != nullptr && category->count() == rules_row + 1
-                 && pages->count() == 2 && pages->currentWidget() == library_page
+    if (!require(rows != nullptr && category->count() == rules_row + 2
+                 && pages->count() == 3 && pages->currentWidget() == library_page
                  && category->currentRow() == first_collection_row
                  && !(category->item(0)->flags() & Qt::ItemIsSelectable)
                  && !(category->item(controls_header_row)->flags() & Qt::ItemIsSelectable),
@@ -243,6 +247,9 @@ int main(int argc, char **argv)
                  "could not create second selection fixture")) return 1;
     const QUuid pattern = rows->currentItem()->data(Qt::UserRole).toUuid();
     const int before_navigation = events;
+    category->setCurrentRow(rules_row + 1);
+    if (!require(pages->currentWidget()->objectName() == QStringLiteral("hydraulicSimpleControlsPage"),
+                 "simple controls page not reachable")) return 1;
     category->setCurrentRow(rules_row);
     if (!require(pages->currentWidget() == rule_page && rule_page->isVisible(),
                  "rule controls page not reachable")) return 1;

@@ -17,6 +17,7 @@
 
 #include <aowis/model/hydraulic/network_hydraulic_distribution.h>
 class HydraulicLibraryReferenceWidget;
+class HydraulicSimpleControlsWidget;
 class UnitNumericSpinBox;
 class UnitEnergyPriceSpinBox;
 
@@ -36,13 +37,7 @@ private:
     void refreshPump();
     void refreshPumpMeasurements();
     void refreshPumpEnergyPrice();
-    void refreshPumpControls();
-    void refreshPumpControlUnits();
     void refreshPumpRuleSummary();
-    QUuid firstPumpControlTriggerNodeUuid() const;
-    bool updatePumpSimpleControl(
-        const QUuid &control_uuid,
-        const std::function<void(HydraulicControlSimple &)> &mutation);
 
     HydraulicData *hydraulic_data = nullptr;
     QUuid pump_uuid;
@@ -57,9 +52,7 @@ private:
     HydraulicLibraryReferenceWidget *head_curve_reference = nullptr;
     HydraulicLibraryReferenceWidget *speed_pattern_reference = nullptr;
 
-    QTableWidget *table_controls = nullptr;
-    QComboBox *combo_new_control_type = nullptr;
-    QPushButton *button_add_control = nullptr;
+    HydraulicSimpleControlsWidget *simple_controls = nullptr;
     QLabel *label_rule_controls = nullptr;
 
     HydraulicLibraryReferenceWidget *efficiency_curve_reference = nullptr;

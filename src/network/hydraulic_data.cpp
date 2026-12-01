@@ -88,6 +88,52 @@ bool hydraulicLinkReferenceExists(const NetworkHydraulicDistribution &network, c
            hydraulicReferenceExists(network.links_valves, uuid);
 }
 
+bool hydraulicSimpleControlValid(const NetworkHydraulicDistribution &network,
+                                 const HydraulicControlSimple &control)
+{
+    if (!hydraulicLinkReferenceExists(network, control.link_uuid)) return false;
+    switch (control.type)
+    {
+    case HydraulicControlSimpleType::LowLevel:
+    case HydraulicControlSimpleType::HighLevel:
+        if (!hydraulicNodeReferenceExists(network, control.trigger_node_uuid) ||
+            !std::isfinite(control.trigger_pressure_head_m) ||
+            !std::isfinite(control.trigger_water_level_m)) return false;
+        break;
+    case HydraulicControlSimpleType::Timer:
+        if (!control.trigger_node_uuid.isNull()) return false;
+        break;
+    case HydraulicControlSimpleType::TimeOfDay:
+        if (!control.trigger_node_uuid.isNull() || control.trigger_time_of_day_s >= 86400) return false;
+        break;
+    default: return false;
+    }
+    if (control.action == HydraulicControlActionType::Open ||
+        control.action == HydraulicControlActionType::Close) return true;
+    if (control.action != HydraulicControlActionType::Setting) return false;
+    const HydraulicControlLinkSetting &setting = control.setting;
+    const std::function<bool(const std::optional<double> &)> valid = [](const std::optional<double> &value) {
+        return value && std::isfinite(*value) && *value >= 0.0;
+    };
+    for (const HydraulicLinkPump &pump : network.links_pumps)
+        if (pump.uuid == control.link_uuid) return valid(setting.pump_speed_ratio);
+    for (const HydraulicLinkValve &valve : network.links_valves)
+    {
+        if (valve.uuid != control.link_uuid) continue;
+        switch (valve.type)
+        {
+        case HydraulicLinkValveType::PRV:
+        case HydraulicLinkValveType::PSV:
+        case HydraulicLinkValveType::PBV: return valid(setting.valve_pressure_head_m);
+        case HydraulicLinkValveType::FCV: return valid(setting.valve_flow_m3_per_h);
+        case HydraulicLinkValveType::TCV: return valid(setting.valve_loss_coefficient);
+        case HydraulicLinkValveType::PCV: return valid(setting.valve_position_percent) && *setting.valve_position_percent <= 100.0;
+        case HydraulicLinkValveType::GPV: return false;
+        }
+    }
+    return false;
+}
+
 bool hydraulicRuleReferencesValid(const NetworkHydraulicDistribution &network,
                                   const HydraulicControlRule &rule)
 {
@@ -2858,6 +2904,81 @@ void HydraulicData::requestEntityLocate(InfrastructureEntity entity_type, const 
     emit signalEntityLocateRequested(entity_type, uuid);
 }
 
+void HydraulicData::requestControlAsset(const QUuid &uuid)
+{
+    std::optional<InfrastructureEntity> type = linkEntityType(uuid);
+    if (!type) type = nodeEntityType(uuid);
+    if (type) emit signalControlAssetRequested(*type, uuid);
+}
+
+QUuid HydraulicData::addSimpleControl(HydraulicControlSimple entity)
+{
+    if (!hydraulicSimpleControlValid(this->network_hydraulic_distribution, entity)) return {};
+    if (entity.id.trimmed().isEmpty())
+    {
+        for (int number = 1; ; ++number)
+        {
+            const QString candidate = QStringLiteral("C") + QString::number(number);
+            bool used = false;
+            for (const HydraulicControlSimple &control : this->network_hydraulic_distribution.controls_simple)
+                used = used || control.id == candidate;
+            if (!used) { entity.id = candidate; break; }
+        }
+    }
+    entity.uuid = createUuidV7();
+    if (entity.uuid.isNull() || hydraulicUuidOccurrences(this->network_hydraulic_distribution, entity.uuid) != 0 ||
+        aowis::model::ModelCodec<HydraulicControlSimple>::encode(entity).isEmpty()) return {};
+    const QUuid uuid = entity.uuid;
+    const QUuid link_uuid = entity.link_uuid;
+    HydraulicEditTransactionCapture capture(QStringLiteral("hydraulic.controls.simple.create"));
+    if (this->logical_edit_capture_enabled && !capture.watchCreated(uuid)) return {};
+    this->network_hydraulic_distribution.controls_simple.append(std::move(entity));
+    emitLinkChangedIfSuccessful(link_uuid, true);
+    if (this->logical_edit_capture_enabled) publishCapturedEdit(capture);
+    return uuid;
+}
+
+bool HydraulicData::updateSimpleControl(const HydraulicControlSimple &entity)
+{
+    if (entity.uuid.isNull() || hydraulicUuidOccurrences(this->network_hydraulic_distribution, entity.uuid) != 1 ||
+        !hydraulicSimpleControlValid(this->network_hydraulic_distribution, entity) ||
+        aowis::model::ModelCodec<HydraulicControlSimple>::encode(entity).isEmpty()) return false;
+    HydraulicControlSimple *existing = editableLibraryItem(this->network_hydraulic_distribution.controls_simple, entity.uuid);
+    if (!existing) return false;
+    if (aowis::model::ModelCodec<HydraulicControlSimple>::encode(*existing) ==
+        aowis::model::ModelCodec<HydraulicControlSimple>::encode(entity)) return true;
+    const QUuid old_link = existing->link_uuid;
+    const QUuid new_link = entity.link_uuid;
+    EditScope edit_scope(*this, QStringLiteral("hydraulic.controls.simple.update"), entity.uuid);
+    *existing = entity;
+    emitLinkChangedIfSuccessful(new_link, true);
+    if (old_link != new_link)
+    {
+        const std::optional<InfrastructureEntity> type = linkEntityType(old_link);
+        if (type) emit signalLinkChanged(*type, old_link);
+    }
+    return true;
+}
+
+bool HydraulicData::removeSimpleControl(const QUuid &uuid)
+{
+    if (uuid.isNull() || hydraulicUuidOccurrences(this->network_hydraulic_distribution, uuid) != 1) return false;
+    const HydraulicControlSimple *existing = editableLibraryItem(this->network_hydraulic_distribution.controls_simple, uuid);
+    if (!existing) return false;
+    const QUuid link_uuid = existing->link_uuid;
+    EditScope edit_scope(*this, QStringLiteral("hydraulic.controls.simple.delete"), uuid);
+    for (int index = 0; index < this->network_hydraulic_distribution.controls_simple.size(); ++index)
+    {
+        if (this->network_hydraulic_distribution.controls_simple.at(index).uuid != uuid) continue;
+        this->network_hydraulic_distribution.controls_simple.removeAt(index);
+        markNetworkChanged(NetworkChange::Visual, link_uuid);
+        const std::optional<InfrastructureEntity> type = linkEntityType(link_uuid);
+        if (type) emit signalLinkChanged(*type, link_uuid);
+        return true;
+    }
+    return false;
+}
+
 // HC-02.7: Create/update/delete rule controls through the
 // same captured edit and collection-membership path as hydraulic libraries.
 QUuid HydraulicData::addRuleControl(HydraulicControlRule entity)
@@ -4600,36 +4721,32 @@ bool HydraulicData::setPumpSpeedPatternUuid(
 QUuid HydraulicData::addPumpSimpleControl(
     const QUuid &pump_uuid, HydraulicControlSimpleType type, const QUuid &trigger_node_uuid)
 {
-    HydraulicEditTransactionCapture capture(QStringLiteral("hydraulic.addPumpSimpleControl"));
-    const QUuid control_uuid = this->network_editor.addPumpSimpleControl(
-        pump_uuid, type, trigger_node_uuid);
-    if (control_uuid.isNull())
-        return QUuid();
-
-    markNetworkChanged(NetworkChange::Visual, pump_uuid);
-    emit signalLinkChanged(InfrastructureEntity::Pump, pump_uuid);
-    if (this->logical_edit_capture_enabled)
-    {
-        capture.watchCreated(control_uuid);
-        publishCapturedEdit(capture);
-    }
-    return control_uuid;
+    if (!pump(pump_uuid)) return {};
+    HydraulicControlSimple control;
+    control.type = type;
+    control.link_uuid = pump_uuid;
+    control.trigger_node_uuid = trigger_node_uuid;
+    control.action = type == HydraulicControlSimpleType::HighLevel
+        ? HydraulicControlActionType::Close : HydraulicControlActionType::Open;
+    return addSimpleControl(control);
 }
 
 bool HydraulicData::setPumpSimpleControl(
     const QUuid &pump_uuid, const HydraulicControlSimple &control)
 {
-    EditScope edit_scope(*this, QStringLiteral("hydraulic.setPumpSimpleControl"), control.uuid);
-    return emitLinkChangedIfSuccessful(
-        pump_uuid, this->network_editor.setPumpSimpleControl(pump_uuid, control));
+    if (!pump(pump_uuid) || control.link_uuid != pump_uuid) return false;
+    for (const HydraulicControlSimple &stored : this->network_hydraulic_distribution.controls_simple)
+        if (stored.uuid == control.uuid && stored.link_uuid == pump_uuid) return updateSimpleControl(control);
+    return false;
 }
 
 bool HydraulicData::removePumpSimpleControl(
     const QUuid &pump_uuid, const QUuid &control_uuid)
 {
-    EditScope edit_scope(*this, QStringLiteral("hydraulic.removePumpSimpleControl"), control_uuid);
-    return emitLinkChangedIfSuccessful(
-        pump_uuid, this->network_editor.removePumpSimpleControl(pump_uuid, control_uuid));
+    if (!pump(pump_uuid)) return false;
+    for (const HydraulicControlSimple &stored : this->network_hydraulic_distribution.controls_simple)
+        if (stored.uuid == control_uuid && stored.link_uuid == pump_uuid) return removeSimpleControl(control_uuid);
+    return false;
 }
 
 bool HydraulicData::setPumpEfficiencyInput(

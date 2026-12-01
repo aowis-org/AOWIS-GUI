@@ -316,9 +316,11 @@ public:
     std::optional<HydraulicLinkCommonData> linkCommonData(InfrastructureEntity entity_type,
                                                            const QUuid &uuid) const;
     std::optional<InfrastructureEntity> nodeEntityType(const QUuid &uuid) const;
+    std::optional<InfrastructureEntity> linkEntityType(const QUuid &uuid) const;
 
     void setSelectedUuid(InfrastructureEntity entity_type, const QUuid &uuid);
     void requestEntityLocate(InfrastructureEntity entity_type, const QUuid &uuid);
+    void requestControlAsset(const QUuid &uuid);
     void requestDemandPointAttachmentSelection(const QUuid &uuid);
 
     // Transaction-safe hydraulic libraries. Add assigns UUIDv7 and returns the
@@ -328,6 +330,9 @@ public:
     // 17 hydraulic collections. Reference checks reject dangling node/link
     // IDs before any mutation. (Map labels are MODEL map annotations in their
     // own layer since MODEL A3, not part of the hydraulic network.)
+    QUuid addSimpleControl(HydraulicControlSimple entity);
+    bool updateSimpleControl(const HydraulicControlSimple &entity);
+    bool removeSimpleControl(const QUuid &uuid);
     QUuid addRuleControl(HydraulicControlRule entity);
     bool updateRuleControl(const HydraulicControlRule &entity);
     bool removeRuleControl(const QUuid &uuid);
@@ -575,7 +580,6 @@ private:
         Geometry
     };
 
-    std::optional<InfrastructureEntity> linkEntityType(const QUuid &uuid) const;
     void markNetworkChanged(NetworkChange change, const QUuid &edited_entity_uuid = QUuid());
     // Single writer of logical_edit_capture_enabled; emits on changes.
     void updateLogicalEditCapture(bool enabled);
@@ -697,6 +701,7 @@ signals:
     void signalLogicalEditCaptureFailed(const QString &reason);
     void signalNetworkLoaded();
     void signalLibraryEntryRequested(int collection, const QUuid &uuid);
+    void signalControlAssetRequested(InfrastructureEntity entity_type, const QUuid &uuid);
     void signalMapAnnotationsChanged();
     // Logical-edit capture switched on or off (a private draft became
     // editable, or editing stopped).

@@ -1581,53 +1581,6 @@ bool HydraulicNetworkEditor::setPumpSpeedPatternUuid(
     return true;
 }
 
-QUuid HydraulicNetworkEditor::addPumpSimpleControl(
-    const QUuid &pump_uuid, HydraulicControlSimpleType type, const QUuid &trigger_node_uuid)
-{
-    if (entityByUuid(this->network.links_pumps, pump_uuid) == nullptr)
-        return QUuid();
-
-    HydraulicControlSimple control;
-    control.id = nextSimpleControlId();
-    control.uuid = createUuidV7();
-    control.type = type;
-    control.link_uuid = pump_uuid;
-    control.action = type == HydraulicControlSimpleType::HighLevel
-        ? HydraulicControlActionType::Close : HydraulicControlActionType::Open;
-    control.trigger_node_uuid = trigger_node_uuid;
-    this->network.controls_simple.append(control);
-    return control.uuid;
-}
-
-bool HydraulicNetworkEditor::setPumpSimpleControl(
-    const QUuid &pump_uuid, const HydraulicControlSimple &control)
-{
-    if (entityByUuid(this->network.links_pumps, pump_uuid) == nullptr)
-        return false;
-    if (control.uuid.isNull() || control.link_uuid != pump_uuid)
-        return false;
-
-    HydraulicControlSimple *stored = entityByUuid(this->network.controls_simple, control.uuid);
-    if (stored == nullptr || stored->link_uuid != pump_uuid)
-        return false;
-
-    *stored = control;
-    return true;
-}
-
-bool HydraulicNetworkEditor::removePumpSimpleControl(
-    const QUuid &pump_uuid, const QUuid &control_uuid)
-{
-    if (entityByUuid(this->network.links_pumps, pump_uuid) == nullptr)
-        return false;
-
-    HydraulicControlSimple *control = entityByUuid(this->network.controls_simple, control_uuid);
-    if (control == nullptr || control->link_uuid != pump_uuid)
-        return false;
-
-    return removeEntityByUuid(this->network.controls_simple, control_uuid);
-}
-
 bool HydraulicNetworkEditor::setPumpEfficiencyInput(
     const QUuid &uuid, HydraulicLinkPumpEfficiencyInputType input_type,
     const QUuid &efficiency_curve_uuid)
@@ -2509,20 +2462,6 @@ QString HydraulicNetworkEditor::nextWaterMeterId() const
             if (demand_point.meter.has_value())
                 used = used || demand_point.meter->id == candidate;
         }
-
-        if (!used)
-            return candidate;
-    }
-}
-
-QString HydraulicNetworkEditor::nextSimpleControlId() const
-{
-    for (int number = 1; ; number++)
-    {
-        const QString candidate = QStringLiteral("C") + QString::number(number);
-        bool used = false;
-        for (const HydraulicControlSimple &control : this->network.controls_simple)
-            used = used || control.id == candidate;
 
         if (!used)
             return candidate;

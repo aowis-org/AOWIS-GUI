@@ -6,6 +6,7 @@
 class HydraulicData;
 class HydraulicLibrariesWidget;
 class HydraulicControlsWidget;
+class HydraulicSimpleControlsWidget;
 class QListWidget;
 class QStackedWidget;
 
@@ -26,4 +27,5 @@ private:
     QStackedWidget *pages = nullptr;
     HydraulicLibrariesWidget *libraries = nullptr;
     HydraulicControlsWidget *controls = nullptr;
+    HydraulicSimpleControlsWidget *simple_controls = nullptr;
 };

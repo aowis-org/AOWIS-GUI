@@ -7384,6 +7384,42 @@ Rechtsklick zum Zurücksetzen.</translation>
       <source>The entry could not be removed from the current network.</source>
       <translation>Der Eintrag konnte nicht aus dem aktuellen Netz entfernt werden.</translation>
     </message>
+    <message>
+      <source>Action</source>
+      <translation>Aktion</translation>
+    </message>
+    <message>
+      <source>Hydraulic simple control</source>
+      <translation>Einfache hydraulische Steuerung</translation>
+    </message>
+    <message>
+      <source>Locate asset</source>
+      <translation>Element auf der Karte finden</translation>
+    </message>
+    <message>
+      <source>Missing reference: %1</source>
+      <translation>Fehlende Referenz: %1</translation>
+    </message>
+    <message>
+      <source>Select a valid target, trigger and compatible action setting.</source>
+      <translation>Wählen Sie ein gültiges Ziel, einen Auslöser und eine passende Aktionseinstellung.</translation>
+    </message>
+    <message>
+      <source>Simple controls</source>
+      <translation>Einfache Steuerungen</translation>
+    </message>
+    <message>
+      <source>Trigger</source>
+      <translation>Auslöser</translation>
+    </message>
+    <message>
+      <source>Trigger node</source>
+      <translation>Auslöseknoten</translation>
+    </message>
+    <message>
+      <source>Valve position</source>
+      <translation>Ventilstellung</translation>
+    </message>
   </context>
   <context>
     <name>EntityInspectorPresentation</name>

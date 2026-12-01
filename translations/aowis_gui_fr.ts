@@ -7384,6 +7384,42 @@ Clic droit pour réinitialiser.</translation>
       <source>The entry could not be removed from the current network.</source>
       <translation>L’entrée n’a pas pu être supprimée du réseau actuel.</translation>
     </message>
+    <message>
+      <source>Action</source>
+      <translation>Action</translation>
+    </message>
+    <message>
+      <source>Hydraulic simple control</source>
+      <translation>Commande hydraulique simple</translation>
+    </message>
+    <message>
+      <source>Locate asset</source>
+      <translation>Localiser l’élément</translation>
+    </message>
+    <message>
+      <source>Missing reference: %1</source>
+      <translation>Référence manquante : %1</translation>
+    </message>
+    <message>
+      <source>Select a valid target, trigger and compatible action setting.</source>
+      <translation>Sélectionnez une cible et un déclencheur valides ainsi qu’un réglage d’action compatible.</translation>
+    </message>
+    <message>
+      <source>Simple controls</source>
+      <translation>Commandes simples</translation>
+    </message>
+    <message>
+      <source>Trigger</source>
+      <translation>Déclencheur</translation>
+    </message>
+    <message>
+      <source>Trigger node</source>
+      <translation>Nœud déclencheur</translation>
+    </message>
+    <message>
+      <source>Valve position</source>
+      <translation>Position de la vanne</translation>
+    </message>
   </context>
   <context>
     <name>EntityInspectorPresentation</name>

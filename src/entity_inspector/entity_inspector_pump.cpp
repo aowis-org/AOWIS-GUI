@@ -2,6 +2,7 @@
 #include <aowis/model/units/quantity.h>
 #include "entity_inspector/entity_inspector_pump.h"
 #include "widgets/hydraulic_library_reference_widget.h"
+#include "tabs/tab_hydraulic_controls_widget.h"
 
 #include "config/unit_aware_view.h"
 #include "config/unit_energy_price_spin_box.h"
@@ -11,16 +12,12 @@
 #include <cmath>
 #include <optional>
 
-#include <QAbstractItemView>
 #include <QCheckBox>
-#include <QHeaderView>
 #include <QHBoxLayout>
 
 #include <QGridLayout>
 #include <QLabel>
 #include <QPushButton>
-#include <QTime>
-#include <QTimeEdit>
 #include <QTimer>
 #include <QVBoxLayout>
 #include <QSignalBlocker>
@@ -28,49 +25,6 @@
 namespace
 {
 constexpr int value_role = Qt::UserRole;
-constexpr int uuid_role = Qt::UserRole + 1;
-
-QString entityName(const QString &id, const QUuid &uuid)
-{
-    return id.isEmpty() ? uuid.toString(QUuid::WithoutBraces) : id;
-}
-
-bool isJunction(const NetworkHydraulicDistribution &network, const QUuid &uuid)
-{
-    for (const HydraulicNodeJunction &junction : network.nodes_junctions)
-    {
-        if (junction.uuid == uuid)
-            return true;
-    }
-    return false;
-}
-
-bool isTank(const NetworkHydraulicDistribution &network, const QUuid &uuid)
-{
-    for (const HydraulicNodeTank &tank : network.nodes_tanks)
-    {
-        if (tank.uuid == uuid)
-            return true;
-    }
-    return false;
-}
-
-bool isReservoir(const NetworkHydraulicDistribution &network, const QUuid &uuid)
-{
-    for (const HydraulicNodeReservoir &reservoir : network.nodes_reservoirs)
-    {
-        if (reservoir.uuid == uuid)
-            return true;
-    }
-    return false;
-}
-
-bool isLevelControl(HydraulicControlSimpleType type)
-{
-    return type == HydraulicControlSimpleType::LowLevel
-        || type == HydraulicControlSimpleType::HighLevel;
-}
-
 int ruleCountForPump(const NetworkHydraulicDistribution &network, const QUuid &pump_uuid)
 {
     int count = 0;
@@ -256,49 +210,8 @@ void EntityInspectorPump::addGroupControls()
     GroupBoxCollapsible *group = EntityInspectorText::group(QT_TRANSLATE_NOOP("LiveUiText", "Controls"));
     QVBoxLayout *layout = new QVBoxLayout(group);
 
-    this->table_controls = new QTableWidget(group);
-    this->table_controls->setColumnCount(7);
-    LiveUiText::bind(this->table_controls, [this] {
-        this->table_controls->setHorizontalHeaderLabels({
-            LiveUiText::translate(QT_TRANSLATE_NOOP("LiveUiText", "Enabled")),
-            LiveUiText::translate(QT_TRANSLATE_NOOP("LiveUiText", "Trigger")),
-            LiveUiText::translate(QT_TRANSLATE_NOOP("LiveUiText", "Trigger Node")),
-            LiveUiText::translate(QT_TRANSLATE_NOOP("LiveUiText", "Threshold / Time")),
-            LiveUiText::translate(QT_TRANSLATE_NOOP("LiveUiText", "Action")),
-            LiveUiText::translate(QT_TRANSLATE_NOOP("LiveUiText", "Speed")),
-            QString()});
-    });
-    this->table_controls->verticalHeader()->setVisible(false);
-    // Fixed, modest column widths rather than ResizeToContents: ResizeToContents sizes
-    // every column (including the header text itself, even with zero rows) from its
-    // content, and that summed width was propagating into the panel's own layout,
-    // forcing this tab wider than Sizes::SidebarRightWidth. With explicit widths, any
-    // cell content that doesn't fit is handled by the table's own horizontal scrollbar
-    // instead of by growing the whole sidebar.
-    this->table_controls->horizontalHeader()->setSectionResizeMode(QHeaderView::Interactive);
-    this->table_controls->horizontalHeader()->setSectionResizeMode(2, QHeaderView::Stretch);
-    this->table_controls->setColumnWidth(0, 55);
-    this->table_controls->setColumnWidth(1, 90);
-    this->table_controls->setColumnWidth(3, 80);
-    this->table_controls->setColumnWidth(4, 65);
-    this->table_controls->setColumnWidth(5, 60);
-    this->table_controls->setColumnWidth(6, 60);
-    this->table_controls->setSelectionMode(QAbstractItemView::NoSelection);
-    this->table_controls->setEditTriggers(QAbstractItemView::NoEditTriggers);
-    this->table_controls->setMinimumHeight(170);
-    layout->addWidget(this->table_controls);
-
-    QHBoxLayout *add_layout = new QHBoxLayout();
-    this->combo_new_control_type = new QComboBox(group);
-    EntityInspectorText::addChoice(this->combo_new_control_type, QT_TRANSLATE_NOOP("LiveUiText", "Below level / pressure"), static_cast<int>(HydraulicControlSimpleType::LowLevel));
-    EntityInspectorText::addChoice(this->combo_new_control_type, QT_TRANSLATE_NOOP("LiveUiText", "Above level / pressure"), static_cast<int>(HydraulicControlSimpleType::HighLevel));
-    EntityInspectorText::addChoice(this->combo_new_control_type, QT_TRANSLATE_NOOP("LiveUiText", "Elapsed time"), static_cast<int>(HydraulicControlSimpleType::Timer));
-    EntityInspectorText::addChoice(this->combo_new_control_type, QT_TRANSLATE_NOOP("LiveUiText", "Time of day"), static_cast<int>(HydraulicControlSimpleType::TimeOfDay));
-    this->button_add_control = LiveUiText::caption<QPushButton>(QT_TRANSLATE_NOOP("LiveUiText", "Add Control"), group);
-    constrainComboWidth(this->combo_new_control_type);
-    add_layout->addWidget(this->combo_new_control_type, 1);
-    add_layout->addWidget(this->button_add_control);
-    layout->addLayout(add_layout);
+    this->simple_controls = new HydraulicSimpleControlsWidget(this->hydraulic_data, group, this->pump_uuid);
+    layout->addWidget(this->simple_controls);
 
     this->label_rule_controls = new QLabel(group);
     this->label_rule_controls->setWordWrap(true);
@@ -307,10 +220,7 @@ void EntityInspectorPump::addGroupControls()
     LiveUiText::bind(this->label_rule_controls, [this] { refreshPumpRuleSummary(); });
 
     layoutConfiguration()->addWidget(group);
-    // One subscription for the control table, not one for each cell. Rows are
-    // bound to canonical control properties and are only reformatted when shown.
-    new UnitAwareView(this->table_controls, UnitProfileManager::instance().presentation(),
-        [this] { refreshPumpControlUnits(); });
+
 }
 
 void EntityInspectorPump::addGroupEnergyCostInput()
@@ -445,14 +355,6 @@ void EntityInspectorPump::bindPump()
                 this->combo_status_initial->currentData(value_role).toInt());
         this->hydraulic_data->setPumpInitialStatus(this->pump_uuid, initial_status);
     });
-    connect(this->button_add_control, &QPushButton::clicked, this, [this]()
-    {
-        const HydraulicControlSimpleType type = static_cast<HydraulicControlSimpleType>(
-            this->combo_new_control_type->currentData(value_role).toInt());
-        const QUuid trigger_node_uuid = isLevelControl(type)
-            ? firstPumpControlTriggerNodeUuid() : QUuid();
-        this->hydraulic_data->addPumpSimpleControl(this->pump_uuid, type, trigger_node_uuid);
-    });
     connect(this->hydraulic_data, &HydraulicData::signalLinkChanged, this,
             [this](InfrastructureEntity entity_type, const QUuid &uuid)
     {
@@ -462,6 +364,7 @@ void EntityInspectorPump::bindPump()
     connect(this->hydraulic_data, &HydraulicData::signalNetworkLoaded,
             this, &EntityInspectorPump::refreshPump);
 
+    connect(this->hydraulic_data, &HydraulicData::signalLogicalEditRecorded, this, [this] { refreshPumpRuleSummary(); }, Qt::QueuedConnection);
     refreshPump();
 }
 
@@ -503,7 +406,7 @@ void EntityInspectorPump::refreshPump()
         this->spin_energy_price->cancelEdit();
     refreshPumpEnergyPrice();
     this->price_pattern_reference->refresh();
-    refreshPumpControls();
+    refreshPumpRuleSummary();
 }
 
 void EntityInspectorPump::refreshPumpEnergyPrice()
@@ -523,399 +426,6 @@ void EntityInspectorPump::refreshPumpMeasurements()
     const UnitPresentationContext &context = UnitProfileManager::instance().presentation();
     this->spin_constant_power->refreshUnits(context);
     this->spin_speed_initial->refreshUnits(context);
-}
-
-QUuid EntityInspectorPump::firstPumpControlTriggerNodeUuid() const
-{
-    if (this->hydraulic_data == nullptr)
-        return QUuid();
-
-    const NetworkHydraulicDistribution &network = this->hydraulic_data->networkHydraulicDistribution();
-    for (const HydraulicNodeTank &tank : network.nodes_tanks)
-    {
-        if (tank.metadata.enabled)
-            return tank.uuid;
-    }
-    for (const HydraulicNodeReservoir &reservoir : network.nodes_reservoirs)
-    {
-        if (reservoir.metadata.enabled)
-            return reservoir.uuid;
-    }
-    for (const HydraulicNodeJunction &junction : network.nodes_junctions)
-    {
-        if (junction.metadata.enabled)
-            return junction.uuid;
-    }
-    return QUuid();
-}
-
-bool EntityInspectorPump::updatePumpSimpleControl(
-    const QUuid &control_uuid,
-    const std::function<void(HydraulicControlSimple &)> &mutation)
-{
-    if (this->hydraulic_data == nullptr)
-        return false;
-
-    const QList<HydraulicControlSimple> &controls =
-        this->hydraulic_data->networkHydraulicDistribution().controls_simple;
-    for (const HydraulicControlSimple &control : controls)
-    {
-        if (control.uuid != control_uuid || control.link_uuid != this->pump_uuid)
-            continue;
-
-        HydraulicControlSimple updated = control;
-        mutation(updated);
-        return this->hydraulic_data->setPumpSimpleControl(this->pump_uuid, updated);
-    }
-
-    return false;
-}
-
-void EntityInspectorPump::refreshPumpControlUnits()
-{
-    if (!this->table_controls) return;
-    const UnitPresentationContext &context = UnitProfileManager::instance().presentation();
-    for (int row = 0; row < this->table_controls->rowCount(); ++row)
-    {
-        if (UnitNumericSpinBox *threshold =
-                dynamic_cast<UnitNumericSpinBox *>(this->table_controls->cellWidget(row, 3)))
-            threshold->refreshUnits(context);
-        if (UnitNumericSpinBox *speed =
-                dynamic_cast<UnitNumericSpinBox *>(this->table_controls->cellWidget(row, 5)))
-            speed->refreshUnits(context);
-    }
-}
-
-void EntityInspectorPump::refreshPumpControls()
-{
-    if (this->hydraulic_data == nullptr || this->table_controls == nullptr)
-        return;
-
-    const NetworkHydraulicDistribution &network = this->hydraulic_data->networkHydraulicDistribution();
-    QList<HydraulicControlSimple> controls;
-    for (const HydraulicControlSimple &control : network.controls_simple)
-    {
-        if (control.link_uuid == this->pump_uuid)
-            controls.append(control);
-    }
-
-    this->table_controls->setRowCount(controls.size());
-    for (int row = 0; row < controls.size(); row++)
-    {
-        const HydraulicControlSimple control = controls.at(row);
-
-        QCheckBox *enabled = new QCheckBox(this->table_controls);
-        enabled->setChecked(control.enabled);
-        LiveUiText::bind(enabled, [enabled] {
-            enabled->setToolTip(LiveUiText::translate(
-                QT_TRANSLATE_NOOP("LiveUiText", "Enable or disable this EPANET control.")));
-        });
-        this->table_controls->setCellWidget(row, 0, enabled);
-        connect(enabled, &QCheckBox::toggled, this, [this, control_uuid = control.uuid](bool checked)
-        {
-            updatePumpSimpleControl(control_uuid, [checked](HydraulicControlSimple &updated)
-            {
-                updated.enabled = checked;
-            });
-        });
-
-        QComboBox *trigger_type = new QComboBox(this->table_controls);
-        EntityInspectorText::addChoice(trigger_type, QT_TRANSLATE_NOOP("LiveUiText", "Below level / pressure"),
-                                       static_cast<int>(HydraulicControlSimpleType::LowLevel));
-        EntityInspectorText::addChoice(trigger_type, QT_TRANSLATE_NOOP("LiveUiText", "Above level / pressure"),
-                                       static_cast<int>(HydraulicControlSimpleType::HighLevel));
-        EntityInspectorText::addChoice(trigger_type, QT_TRANSLATE_NOOP("LiveUiText", "Elapsed time"),
-                                       static_cast<int>(HydraulicControlSimpleType::Timer));
-        EntityInspectorText::addChoice(trigger_type, QT_TRANSLATE_NOOP("LiveUiText", "Time of day"),
-                                       static_cast<int>(HydraulicControlSimpleType::TimeOfDay));
-        constrainComboWidth(trigger_type);
-        const int trigger_type_index = trigger_type->findData(
-            static_cast<int>(control.type), value_role);
-        trigger_type->setCurrentIndex(trigger_type_index >= 0 ? trigger_type_index : 0);
-        this->table_controls->setCellWidget(row, 1, trigger_type);
-        connect(trigger_type, &QComboBox::currentIndexChanged, this,
-                [this, trigger_type, control_uuid = control.uuid](int)
-        {
-            const HydraulicControlSimpleType type = static_cast<HydraulicControlSimpleType>(
-                trigger_type->currentData(value_role).toInt());
-            updatePumpSimpleControl(control_uuid, [this, type](HydraulicControlSimple &updated)
-            {
-                updated.type = type;
-                if (isLevelControl(type))
-                {
-                    const NetworkHydraulicDistribution &current_network =
-                        this->hydraulic_data->networkHydraulicDistribution();
-                    if (!isJunction(current_network, updated.trigger_node_uuid)
-                        && !isTank(current_network, updated.trigger_node_uuid)
-                        && !isReservoir(current_network, updated.trigger_node_uuid))
-                    {
-                        updated.trigger_node_uuid = firstPumpControlTriggerNodeUuid();
-                    }
-                }
-                else
-                {
-                    updated.trigger_node_uuid = QUuid();
-                }
-            });
-        });
-
-        const bool level_control = isLevelControl(control.type);
-        if (level_control)
-        {
-            QComboBox *trigger_node = new QComboBox(this->table_controls);
-            EntityInspectorText::addChoice(trigger_node,
-                QT_TRANSLATE_NOOP("LiveUiText", "Select node"));
-            trigger_node->setItemData(0, QUuid(), uuid_role);
-
-            bool selected_node_present = control.trigger_node_uuid.isNull();
-            for (const HydraulicNodeTank &tank : network.nodes_tanks)
-            {
-                if (!tank.metadata.enabled)
-                    continue;
-                EntityInspectorText::addFormattedChoice(trigger_node,
-                    QT_TRANSLATE_NOOP("LiveUiText", "Tank: %1"), entityName(tank.id, tank.uuid));
-                trigger_node->setItemData(trigger_node->count() - 1, tank.uuid, uuid_role);
-                selected_node_present = selected_node_present || tank.uuid == control.trigger_node_uuid;
-            }
-            for (const HydraulicNodeReservoir &reservoir : network.nodes_reservoirs)
-            {
-                if (!reservoir.metadata.enabled)
-                    continue;
-                EntityInspectorText::addFormattedChoice(trigger_node,
-                    QT_TRANSLATE_NOOP("LiveUiText", "Reservoir: %1"),
-                    entityName(reservoir.id, reservoir.uuid));
-                trigger_node->setItemData(trigger_node->count() - 1, reservoir.uuid, uuid_role);
-                selected_node_present = selected_node_present || reservoir.uuid == control.trigger_node_uuid;
-            }
-            for (const HydraulicNodeJunction &junction : network.nodes_junctions)
-            {
-                if (!junction.metadata.enabled)
-                    continue;
-                EntityInspectorText::addFormattedChoice(trigger_node,
-                    QT_TRANSLATE_NOOP("LiveUiText", "Junction: %1"),
-                    entityName(junction.id, junction.uuid));
-                trigger_node->setItemData(trigger_node->count() - 1, junction.uuid, uuid_role);
-                selected_node_present = selected_node_present || junction.uuid == control.trigger_node_uuid;
-            }
-            if (!control.trigger_node_uuid.isNull() && !selected_node_present)
-            {
-                EntityInspectorText::addFormattedChoice(trigger_node,
-                    QT_TRANSLATE_NOOP("LiveUiText", "[Missing or disabled] %1"),
-                    control.trigger_node_uuid.toString(QUuid::WithoutBraces));
-                trigger_node->setItemData(
-                    trigger_node->count() - 1, control.trigger_node_uuid, uuid_role);
-            }
-
-            int trigger_node_index = 0;
-            for (int index = 0; index < trigger_node->count(); index++)
-            {
-                if (trigger_node->itemData(index, uuid_role).toUuid() == control.trigger_node_uuid)
-                {
-                    trigger_node_index = index;
-                    break;
-                }
-            }
-            trigger_node->setCurrentIndex(trigger_node_index);
-            this->table_controls->setCellWidget(row, 2, trigger_node);
-            connect(trigger_node, &QComboBox::currentIndexChanged, this,
-                    [this, trigger_node, control_uuid = control.uuid](int)
-            {
-                const QUuid node_uuid = trigger_node->currentData(uuid_role).toUuid();
-                updatePumpSimpleControl(control_uuid, [node_uuid](HydraulicControlSimple &updated)
-                {
-                    updated.trigger_node_uuid = node_uuid;
-                });
-            });
-
-            const bool trigger_is_junction = isJunction(network, control.trigger_node_uuid);
-            const QUuid trigger_node_uuid = control.trigger_node_uuid;
-            const HydraulicControlSimpleType trigger_control_type = control.type;
-            // A control's threshold changes physical quantity when its trigger
-            // node changes between a junction and a tank/reservoir. Pin the
-            // binding to the original node and control type to reject stale edits.
-            const auto read_threshold = [this, control_uuid = control.uuid,
-                                         trigger_node_uuid, trigger_control_type,
-                                         trigger_is_junction]() -> std::optional<double> {
-                if (!this->hydraulic_data) return std::nullopt;
-                const NetworkHydraulicDistribution &current = this->hydraulic_data->networkHydraulicDistribution();
-                if (trigger_is_junction != isJunction(current, trigger_node_uuid) ||
-                    (!trigger_is_junction && !isTank(current, trigger_node_uuid) &&
-                     !isReservoir(current, trigger_node_uuid))) return std::nullopt;
-                for (const HydraulicControlSimple &candidate : current.controls_simple)
-                {
-                    if (candidate.uuid == control_uuid && candidate.link_uuid == this->pump_uuid &&
-                        candidate.type == trigger_control_type &&
-                        candidate.trigger_node_uuid == trigger_node_uuid)
-                        return trigger_is_junction ? candidate.trigger_pressure_head_m
-                                                   : candidate.trigger_water_level_m;
-                }
-                return std::nullopt;
-            };
-            UnitNumericSpinBox *threshold = new UnitNumericSpinBox(
-                read_threshold,
-                [this, control_uuid = control.uuid, trigger_node_uuid,
-                 trigger_control_type, trigger_is_junction](double value) {
-                    if (!this->hydraulic_data) return false;
-                    const NetworkHydraulicDistribution &current = this->hydraulic_data->networkHydraulicDistribution();
-                    if (trigger_is_junction != isJunction(current, trigger_node_uuid) ||
-                        (!trigger_is_junction && !isTank(current, trigger_node_uuid) &&
-                         !isReservoir(current, trigger_node_uuid))) return false;
-                    const QList<HydraulicControlSimple> &controls = current.controls_simple;
-                    for (const HydraulicControlSimple &candidate : controls)
-                    {
-                        if (candidate.uuid != control_uuid || candidate.link_uuid != this->pump_uuid)
-                            continue;
-                        if (candidate.type != trigger_control_type ||
-                            candidate.trigger_node_uuid != trigger_node_uuid) return false;
-                        return updatePumpSimpleControl(control_uuid,
-                            [trigger_is_junction, value](HydraulicControlSimple &updated) {
-                                if (trigger_is_junction) updated.trigger_pressure_head_m = value;
-                                else updated.trigger_water_level_m = value;
-                            });
-                    }
-                    return false;
-                },
-                trigger_is_junction ? AOWIS_QUANTITY("pressure_head") : AOWIS_QUANTITY("water_level"), "m",
-                -10000.0, 10000.0, 0.1, 3, this->table_controls,
-                [trigger_is_junction](const QString &unit) {
-                    return NumericText::suffix(unit) +
-                        (trigger_is_junction ? QStringLiteral(" pressure") : QStringLiteral(" level"));
-                });
-            threshold->refreshUnits(UnitProfileManager::instance().presentation());
-            this->table_controls->setCellWidget(row, 3, threshold);
-        }
-        else
-        {
-            QLabel *no_node = new QLabel(QStringLiteral("—"), this->table_controls);
-            this->table_controls->setCellWidget(row, 2, no_node);
-
-            if (control.type == HydraulicControlSimpleType::Timer)
-            {
-                // Timer stores an integral number of seconds. The editor may
-                // present hours/minutes/days, but commits only an explicit edit
-                // converted back into integral seconds.
-                UnitNumericSpinBox *elapsed_time = new UnitNumericSpinBox(
-                    [this, control_uuid = control.uuid]() -> std::optional<double> {
-                        if (!this->hydraulic_data) return std::nullopt;
-                        for (const HydraulicControlSimple &candidate :
-                             this->hydraulic_data->networkHydraulicDistribution().controls_simple)
-                        {
-                            if (candidate.uuid == control_uuid && candidate.link_uuid == this->pump_uuid &&
-                                candidate.type == HydraulicControlSimpleType::Timer)
-                                return static_cast<double>(candidate.trigger_elapsed_time_s);
-                        }
-                        return std::nullopt;
-                    },
-                    [this, control_uuid = control.uuid](double seconds) {
-                        if (!this->hydraulic_data || !std::isfinite(seconds) ||
-                            seconds < 0.0 || seconds > 596523.0 * 3600.0) return false;
-                        for (const HydraulicControlSimple &candidate :
-                             this->hydraulic_data->networkHydraulicDistribution().controls_simple)
-                        {
-                            if (candidate.uuid != control_uuid || candidate.link_uuid != this->pump_uuid)
-                                continue;
-                            if (candidate.type != HydraulicControlSimpleType::Timer) return false;
-                            const quint64 integral_seconds = static_cast<quint64>(std::llround(seconds));
-                            return updatePumpSimpleControl(control_uuid,
-                                [integral_seconds](HydraulicControlSimple &updated) {
-                                    updated.trigger_elapsed_time_s = integral_seconds;
-                                });
-                        }
-                        return false;
-                    },
-                    AOWIS_QUANTITY("elapsed_time"), "s", 0.0, 596523.0 * 3600.0, 900.0, 3,
-                    this->table_controls,
-                    [](const QString &unit) { return NumericText::suffix(unit) + QStringLiteral(" elapsed"); });
-                elapsed_time->refreshUnits(UnitProfileManager::instance().presentation());
-                this->table_controls->setCellWidget(row, 3, elapsed_time);
-            }
-            else
-            {
-                QTimeEdit *time_of_day = new QTimeEdit(this->table_controls);
-                time_of_day->setDisplayFormat(QStringLiteral("HH:mm:ss"));
-                time_of_day->setTime(QTime(0, 0, 0).addSecs(
-                    static_cast<int>(control.trigger_time_of_day_s % (24 * 60 * 60))));
-                this->table_controls->setCellWidget(row, 3, time_of_day);
-                connect(time_of_day, &QTimeEdit::timeChanged, this,
-                        [this, control_uuid = control.uuid](const QTime &time)
-                {
-                    const quint64 seconds = static_cast<quint64>(QTime(0, 0, 0).secsTo(time));
-                    updatePumpSimpleControl(control_uuid, [seconds](HydraulicControlSimple &updated)
-                    {
-                        updated.trigger_time_of_day_s = seconds;
-                    });
-                });
-            }
-        }
-
-        QComboBox *action = new QComboBox(this->table_controls);
-        EntityInspectorText::addChoice(action, QT_TRANSLATE_NOOP("LiveUiText", "Turn on"),
-                                       static_cast<int>(HydraulicControlActionType::Open));
-        EntityInspectorText::addChoice(action, QT_TRANSLATE_NOOP("LiveUiText", "Turn off"),
-                                       static_cast<int>(HydraulicControlActionType::Close));
-        EntityInspectorText::addChoice(action, QT_TRANSLATE_NOOP("LiveUiText", "Set speed"),
-                                       static_cast<int>(HydraulicControlActionType::Setting));
-        const int action_index = action->findData(static_cast<int>(control.action), value_role);
-        action->setCurrentIndex(action_index >= 0 ? action_index : 0);
-        this->table_controls->setCellWidget(row, 4, action);
-        connect(action, &QComboBox::currentIndexChanged, this,
-                [this, action, control_uuid = control.uuid](int)
-        {
-            const HydraulicControlActionType action_type = static_cast<HydraulicControlActionType>(
-                action->currentData(value_role).toInt());
-            updatePumpSimpleControl(control_uuid, [action_type](HydraulicControlSimple &updated)
-            {
-                updated.action = action_type;
-                updated.setting = HydraulicControlLinkSetting();
-                if (action_type == HydraulicControlActionType::Setting)
-                    updated.setting.pump_speed_ratio = 1.0;
-            });
-        });
-
-        UnitNumericSpinBox *speed = new UnitNumericSpinBox(
-            [this, control_uuid = control.uuid]() -> std::optional<double> {
-                if (!this->hydraulic_data) return std::nullopt;
-                for (const HydraulicControlSimple &candidate :
-                     this->hydraulic_data->networkHydraulicDistribution().controls_simple)
-                {
-                    if (candidate.uuid == control_uuid && candidate.link_uuid == this->pump_uuid &&
-                        candidate.action == HydraulicControlActionType::Setting)
-                        return candidate.setting.pump_speed_ratio.value_or(1.0);
-                }
-                return std::nullopt;
-            },
-            [this, control_uuid = control.uuid](double speed_ratio) {
-                if (!this->hydraulic_data) return false;
-                for (const HydraulicControlSimple &candidate :
-                     this->hydraulic_data->networkHydraulicDistribution().controls_simple)
-                {
-                    if (candidate.uuid != control_uuid || candidate.link_uuid != this->pump_uuid)
-                        continue;
-                    if (candidate.action != HydraulicControlActionType::Setting) return false;
-                    return updatePumpSimpleControl(control_uuid,
-                        [speed_ratio](HydraulicControlSimple &updated) {
-                            updated.setting = HydraulicControlLinkSetting();
-                            updated.setting.pump_speed_ratio = speed_ratio;
-                            updated.action = HydraulicControlActionType::Setting;
-                        });
-                }
-                return false;
-            },
-            AOWIS_QUANTITY("pump_speed_ratio"), "1", 0.0, 1000.0, 0.05, 3, this->table_controls,
-            [](const QString &) { return QStringLiteral(" ×"); });
-        speed->refreshUnits(UnitProfileManager::instance().presentation());
-        this->table_controls->setCellWidget(row, 5, speed);
-        QPushButton *remove = LiveUiText::caption<QPushButton>(QT_TRANSLATE_NOOP("LiveUiText", "Remove"), this->table_controls);
-        this->table_controls->setCellWidget(row, 6, remove);
-        connect(remove, &QPushButton::clicked, this, [this, control_uuid = control.uuid]()
-        {
-            this->hydraulic_data->removePumpSimpleControl(this->pump_uuid, control_uuid);
-        });
-    }
-
-    this->table_controls->resizeRowsToContents();
-
-    refreshPumpRuleSummary();
 }
 
 void EntityInspectorPump::refreshPumpRuleSummary()

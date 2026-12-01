@@ -19,6 +19,7 @@ constexpr int libraries_header_row = 0;
 constexpr int first_collection_row = libraries_header_row + 1;
 constexpr int controls_header_row = first_collection_row + HydraulicLibrariesWidget::CollectionCount;
 constexpr int rules_row = controls_header_row + 1;
+constexpr int simple_row = rules_row + 1;
 
 void addSectionHeader(QListWidget *navigation)
 {
@@ -51,6 +52,7 @@ HydraulicLibrariesControlsWidget::HydraulicLibrariesControlsWidget(
         new QListWidgetItem(this->navigation);
     addSectionHeader(this->navigation);
     new QListWidgetItem(this->navigation);
+    new QListWidgetItem(this->navigation);
 
     this->pages = new QStackedWidget(splitter);
     this->pages->setObjectName(QStringLiteral("hydraulicLibrariesControlsPages"));
@@ -60,6 +62,9 @@ HydraulicLibrariesControlsWidget::HydraulicLibrariesControlsWidget(
     this->controls->setObjectName(QStringLiteral("hydraulicRuleControlsPage"));
     this->pages->addWidget(this->libraries);
     this->pages->addWidget(this->controls);
+    this->simple_controls = new HydraulicSimpleControlsWidget(hydraulic_data, this->pages);
+    this->simple_controls->setObjectName(QStringLiteral("hydraulicSimpleControlsPage"));
+    this->pages->addWidget(this->simple_controls);
     splitter->addWidget(this->navigation);
     splitter->addWidget(this->pages);
     splitter->setStretchFactor(0, 0);
@@ -84,6 +89,8 @@ void HydraulicLibrariesControlsWidget::retranslateNavigation()
         QCoreApplication::translate("HydraulicLibrariesControlsWidget", "Controls"));
     this->navigation->item(rules_row)->setText(
         QCoreApplication::translate("HydraulicControlsWidget", "Rule controls"));
+    this->navigation->item(simple_row)->setText(
+        QCoreApplication::translate("HydraulicControlsWidget", "Simple controls"));
     // Keep long translated captions readable, including after a live switch.
     int caption_width = 0;
     for (int row = 0; row < this->navigation->count(); ++row)
@@ -107,12 +114,18 @@ void HydraulicLibrariesControlsWidget::activateNavigationRow(int row)
     {
         this->pages->setCurrentWidget(this->controls);
     }
+    else if (row == simple_row)
+    {
+        this->simple_controls->refresh();
+        this->pages->setCurrentWidget(this->simple_controls);
+    }
     else
     {
         // Clicking a non-selectable section title must not lose the active row.
         const QSignalBlocker blocker(this->navigation);
         this->navigation->setCurrentRow(this->pages->currentWidget() == this->controls
-            ? rules_row : first_collection_row + this->libraries->currentCollection());
+            ? rules_row : this->pages->currentWidget() == this->simple_controls
+                ? simple_row : first_collection_row + this->libraries->currentCollection());
     }
 }
 

@@ -7384,6 +7384,42 @@ Clic derecho para restablecer.</translation>
       <source>The entry could not be removed from the current network.</source>
       <translation>No se pudo eliminar la entrada de la red actual.</translation>
     </message>
+    <message>
+      <source>Action</source>
+      <translation>Acción</translation>
+    </message>
+    <message>
+      <source>Hydraulic simple control</source>
+      <translation>Control hidráulico simple</translation>
+    </message>
+    <message>
+      <source>Locate asset</source>
+      <translation>Localizar elemento</translation>
+    </message>
+    <message>
+      <source>Missing reference: %1</source>
+      <translation>Referencia ausente: %1</translation>
+    </message>
+    <message>
+      <source>Select a valid target, trigger and compatible action setting.</source>
+      <translation>Seleccione un objetivo y un disparador válidos y un ajuste de acción compatible.</translation>
+    </message>
+    <message>
+      <source>Simple controls</source>
+      <translation>Controles simples</translation>
+    </message>
+    <message>
+      <source>Trigger</source>
+      <translation>Disparador</translation>
+    </message>
+    <message>
+      <source>Trigger node</source>
+      <translation>Nodo disparador</translation>
+    </message>
+    <message>
+      <source>Valve position</source>
+      <translation>Posición de la válvula</translation>
+    </message>
   </context>
   <context>
     <name>EntityInspectorPresentation</name>

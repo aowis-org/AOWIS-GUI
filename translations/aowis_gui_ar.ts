@@ -7412,6 +7412,42 @@ Right-click to reset.</source>
       <source>The entry could not be removed from the current network.</source>
       <translation>تعذر إزالة العنصر من الشبكة الحالية.</translation>
     </message>
+    <message>
+      <source>Action</source>
+      <translation>الإجراء</translation>
+    </message>
+    <message>
+      <source>Hydraulic simple control</source>
+      <translation>تحكم هيدروليكي بسيط</translation>
+    </message>
+    <message>
+      <source>Locate asset</source>
+      <translation>تحديد موقع العنصر</translation>
+    </message>
+    <message>
+      <source>Missing reference: %1</source>
+      <translation>مرجع مفقود: %1</translation>
+    </message>
+    <message>
+      <source>Select a valid target, trigger and compatible action setting.</source>
+      <translation>اختر هدفًا ومشغّلًا صالحين وإعدادًا متوافقًا للإجراء.</translation>
+    </message>
+    <message>
+      <source>Simple controls</source>
+      <translation>عناصر التحكم البسيطة</translation>
+    </message>
+    <message>
+      <source>Trigger</source>
+      <translation>المشغّل</translation>
+    </message>
+    <message>
+      <source>Trigger node</source>
+      <translation>عقدة التشغيل</translation>
+    </message>
+    <message>
+      <source>Valve position</source>
+      <translation>موضع الصمام</translation>
+    </message>
   </context>
   <context>
     <name>EntityInspectorPresentation</name>

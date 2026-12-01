@@ -582,6 +582,13 @@ MainWindow::MainWindow(QWidget *parent)
         this->hydraulic_libraries_controls->openCollection(collection, uuid);
         this->main_navigation->setCurrentIndex(libraries_page_index);
     });
+    connect(this->hydraulic_data, &HydraulicData::signalControlAssetRequested, this,
+            [this](InfrastructureEntity type, const QUuid &uuid)
+    {
+        this->main_navigation->setCurrentIndex(this->map_workspace_page_index);
+        this->hydraulic_data->setSelectedUuid(type, uuid);
+        this->hydraulic_data->requestEntityLocate(type, uuid);
+    });
     this->main_navigation->addPage(this->reservoirs,
                                   QIcon(":/icon/reservoir.png"),
                                   QT_TRANSLATE_NOOP("MainNavigationWidget", "Reservoirs"));
