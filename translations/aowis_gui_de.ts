@@ -6910,22 +6910,6 @@ Rechtsklick zum Zurücksetzen.</translation>
       <translation>Kommentar:</translation>
     </message>
     <message>
-      <source>Age, HW, DW mm, CM (use - for missing):</source>
-      <translation>Alter, HW, DW mm, CM (für fehlende Werte - verwenden):</translation>
-    </message>
-    <message>
-      <source>Multipliers (one value per line):</source>
-      <translation>Multiplikatoren (ein Wert pro Zeile):</translation>
-    </message>
-    <message>
-      <source>Curve points (x, y per line):</source>
-      <translation>Kurvenpunkte (x, y pro Zeile):</translation>
-    </message>
-    <message>
-      <source>Numerical values use a dot decimal separator. New items receive UUIDv7 identifiers.</source>
-      <translation>Zahlen verwenden den Punkt als Dezimaltrennzeichen. Neue Elemente erhalten UUIDv7-Kennungen.</translation>
-    </message>
-    <message>
       <source>Save</source>
       <translation>Speichern</translation>
     </message>
@@ -6934,24 +6918,12 @@ Rechtsklick zum Zurücksetzen.</translation>
       <translation>Abbrechen</translation>
     </message>
     <message>
-      <source>Point row %1 needs two finite numbers.</source>
-      <translation>Punktzeile %1 benötigt zwei endliche Zahlen.</translation>
-    </message>
-    <message>
-      <source>Material row %1 needs age, HW, DW, CM (use - for unset).</source>
-      <translation>Materialzeile %1 benötigt Alter, HW, DW, CM (für nicht gesetzt - verwenden).</translation>
-    </message>
-    <message>
       <source>Invalid non-negative age in row %1.</source>
       <translation>Ungültiges nichtnegatives Alter in Zeile %1.</translation>
     </message>
     <message>
       <source>Invalid roughness in row %1, column %2.</source>
       <translation>Ungültige Rauheit in Zeile %1, Spalte %2.</translation>
-    </message>
-    <message>
-      <source>Invalid multiplier on row %1.</source>
-      <translation>Ungültiger Multiplikator in Zeile %1.</translation>
     </message>
     <message>
       <source>Invalid ID</source>
@@ -6984,6 +6956,110 @@ Rechtsklick zum Zurücksetzen.</translation>
     <message>
       <source>The entry is still referenced or its UUID is invalid.</source>
       <translation>Der Eintrag wird noch referenziert oder seine UUID ist ungültig.</translation>
+    </message>
+    <message>
+      <source>Add row</source>
+      <translation>Zeile hinzufügen</translation>
+    </message>
+    <message>
+      <source>Age (years)</source>
+      <translation>Alter (Jahre)</translation>
+    </message>
+    <message>
+      <source>Chezy-Manning</source>
+      <translation>Chézy-Manning</translation>
+    </message>
+    <message>
+      <source>Curve points:</source>
+      <translation>Kurvenpunkte:</translation>
+    </message>
+    <message>
+      <source>Darcy-Weisbach roughness</source>
+      <translation>Darcy-Weisbach-Rauheit</translation>
+    </message>
+    <message>
+      <source>Efficiency</source>
+      <translation>Wirkungsgrad</translation>
+    </message>
+    <message>
+      <source>Enter valid values to preview.</source>
+      <translation>Gültige Werte für die Vorschau eingeben.</translation>
+    </message>
+    <message>
+      <source>Flow</source>
+      <translation>Durchfluss</translation>
+    </message>
+    <message>
+      <source>Hazen-Williams</source>
+      <translation>Hazen-Williams</translation>
+    </message>
+    <message>
+      <source>Head gain</source>
+      <translation>Förderhöhe</translation>
+    </message>
+    <message>
+      <source>Head loss</source>
+      <translation>Höhenverlust</translation>
+    </message>
+    <message>
+      <source>Invalid number in row %1, column %2.</source>
+      <translation>Ungültige Zahl in Zeile %1, Spalte %2.</translation>
+    </message>
+    <message>
+      <source>Multiplier</source>
+      <translation>Multiplikator</translation>
+    </message>
+    <message>
+      <source>Pattern step</source>
+      <translation>Musterschritt</translation>
+    </message>
+    <message>
+      <source>Relative flow</source>
+      <translation>Relativer Durchfluss</translation>
+    </message>
+    <message>
+      <source>Remove selected rows</source>
+      <translation>Ausgewählte Zeilen entfernen</translation>
+    </message>
+    <message>
+      <source>Roughness by age (leave optional roughness cells empty):</source>
+      <translation>Rauheit nach Alter (optionale Rauheitsfelder leer lassen):</translation>
+    </message>
+    <message>
+      <source>Time pattern values:</source>
+      <translation>Zeitmusterwerte:</translation>
+    </message>
+    <message>
+      <source>Units and number format are fixed while this editor is open.</source>
+      <translation>Einheiten und Zahlenformat bleiben unverändert, solange dieser Editor geöffnet ist.</translation>
+    </message>
+    <message>
+      <source>Valve position</source>
+      <translation>Ventilstellung</translation>
+    </message>
+    <message>
+      <source>Volume</source>
+      <translation>Volumen</translation>
+    </message>
+    <message>
+      <source>Water level</source>
+      <translation>Wasserstand</translation>
+    </message>
+    <message>
+      <source>X</source>
+      <translation>X</translation>
+    </message>
+    <message>
+      <source>Y</source>
+      <translation>Y</translation>
+    </message>
+    <message>
+      <source>No plottable values.</source>
+      <translation>Keine darstellbaren Werte.</translation>
+    </message>
+    <message>
+      <source>Select a curve or time pattern to preview.</source>
+      <translation>Wählen Sie eine Kurve oder ein Zeitmuster zur Vorschau aus.</translation>
     </message>
   </context>
   <context>

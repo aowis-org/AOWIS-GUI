@@ -1,3 +1,4 @@
+#include "hydraulic_library_table_test_helpers.h"
 // Acceptance test running inside the actual GUI executable. Linking the normal
 // application target gives this test the same inspector, model and Qt resources
 // as a user session without launching MainWindow or initializing bgfx.
@@ -446,16 +447,16 @@ bool createInspectorLibraryEntry(QPushButton *button, const QString &name, const
     {
         QDialog *dialog = qobject_cast<QDialog *>(QApplication::activeModalWidget());
         if (!dialog) return;
-        QLineEdit *id = dialog->findChild<QLineEdit *>();
-        const QList<QPlainTextEdit *> fields = dialog->findChildren<QPlainTextEdit *>();
+        QLineEdit *id = dialog->findChild<QLineEdit *>(QStringLiteral("hydraulicLibraryId"));
+        QTableWidget *table = HydraulicLibraryTableTest::table(dialog);
         QDialogButtonBox *buttons = dialog->findChild<QDialogButtonBox *>();
-        if (!id || fields.size() != 2 || !buttons || !buttons->button(QDialogButtonBox::Save))
+        if (!id || !table || !buttons || !buttons->button(QDialogButtonBox::Save))
         {
             dialog->reject();
             return;
         }
         id->setText(name);
-        fields.at(1)->setPlainText(values);
+        if (!HydraulicLibraryTableTest::fill(table, values)) { dialog->reject(); return; }
         filled = true;
         buttons->button(QDialogButtonBox::Save)->click();
     });
@@ -827,13 +828,13 @@ bool runPatternInspectorAcceptance(QApplication &app)
             QTimer::singleShot(0, &data, [&data, junction, &attempted]() {
                 QDialog *dialog = qobject_cast<QDialog *>(QApplication::activeModalWidget());
                 if (!dialog) return;
-                QLineEdit *id = dialog->findChild<QLineEdit *>();
-                const QList<QPlainTextEdit *> fields = dialog->findChildren<QPlainTextEdit *>();
+                QLineEdit *id = dialog->findChild<QLineEdit *>(QStringLiteral("hydraulicLibraryId"));
+                QTableWidget *table = HydraulicLibraryTableTest::table(dialog);
                 QDialogButtonBox *buttons = dialog->findChild<QDialogButtonBox *>();
-                if (!id || fields.size() != 2 || !buttons || !buttons->button(QDialogButtonBox::Save))
+                if (!id || !table || !buttons || !buttons->button(QDialogButtonBox::Save))
                 { dialog->reject(); return; }
                 id->setText(QStringLiteral("Stale pattern"));
-                fields.at(1)->setPlainText(QStringLiteral("1.0"));
+                if (!HydraulicLibraryTableTest::fill(table, QStringLiteral("1.0"))) { dialog->reject(); return; }
                 HydraulicDemand replacement;
                 replacement.category_name = QStringLiteral("Replacement");
                 attempted = data.removeJunctionDemand(junction, 0) && data.addJunctionDemand(junction, replacement);
@@ -1058,6 +1059,7 @@ int runEntityInspectorLanguageAcceptance(QApplication &app)
     inspector.hide();
     language.select(QStringLiteral("en"));
     qInfo() << "PASS: real EntityInspectorTank survives 9 live language switches without edits";
+    HydraulicLibraryTableTest::useCanonicalFixtureUnits();
     if (!runContextualLibraryAcceptance(app)) return 13;
     if (!runPumpValveLibraryAcceptance(app)) return 14;
     if (!runPatternInspectorAcceptance(app)) return 15;

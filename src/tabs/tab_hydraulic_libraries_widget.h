@@ -15,6 +15,7 @@ class HydraulicLibrariesWidget : public QWidget
 {
 public:
     explicit HydraulicLibrariesWidget(HydraulicData *hydraulic_data, QWidget *parent = nullptr);
+    ~HydraulicLibrariesWidget() override;
     static constexpr int CollectionCount = 8;
     static QString collectionTitle(int index);
     int currentCollection() const;
@@ -29,11 +30,13 @@ private:
     void deleteEntry();
     QUuid selectedUuid() const;
     void updateButtons();
+    void updatePreview();
 
     HydraulicData *hydraulic_data = nullptr;
     int collection_index = 0;
     std::array<QUuid, CollectionCount> collection_selections{};
     QListWidget *entries = nullptr;
+    QWidget *preview = nullptr;
     QPushButton *add_button = nullptr;
     QPushButton *edit_button = nullptr;
     QPushButton *delete_button = nullptr;

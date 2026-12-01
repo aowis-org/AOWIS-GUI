@@ -1,3 +1,4 @@
+#include "hydraulic_library_table_test_helpers.h"
 #include "network/hydraulic_data.h"
 #include "tabs/tab_hydraulic_libraries_widget.h"
 #include "tabs/tab_hydraulic_libraries_controls_widget.h"
@@ -15,10 +16,11 @@
 #include <QDialogButtonBox>
 #include <QLineEdit>
 #include <QListWidget>
+#include <QItemSelectionModel>
 #include <QMessageBox>
 #include <QPlainTextEdit>
 #include <QPushButton>
-#include <QTextCursor>
+#include <cmath>
 #include <QStackedWidget>
 #include <QTimer>
 #include <QTranslator>
@@ -76,16 +78,16 @@ bool editThroughDialog(QWidget *widget, bool creating,
         QDialog *dialog = qobject_cast<QDialog *>(QApplication::activeModalWidget());
         if (dialog == nullptr)
             return;
-        QLineEdit *id_field = dialog->findChild<QLineEdit *>();
-        const QList<QPlainTextEdit *> editors = dialog->findChildren<QPlainTextEdit *>();
+        QLineEdit *id_field = dialog->findChild<QLineEdit *>(QStringLiteral("hydraulicLibraryId"));
+        QTableWidget *values = HydraulicLibraryTableTest::table(dialog);
         QDialogButtonBox *buttons = dialog->findChild<QDialogButtonBox *>();
-        if (id_field == nullptr || editors.size() != 2 || buttons == nullptr)
+        if (id_field == nullptr || values == nullptr || buttons == nullptr)
         {
             dialog->reject();
             return;
         }
         id_field->setText(id);
-        editors.at(1)->setPlainText(data);
+        if (!HydraulicLibraryTableTest::fill(values, data)) { dialog->reject(); return; }
         filled = true;
         buttons->button(QDialogButtonBox::Save)->click();
     });
@@ -119,6 +121,119 @@ bool deleteThroughDialog(HydraulicLibrariesWidget *widget)
     button->click();
     return confirmed;
 }
+// Exercise actual unit conversion, localized entry, and precision preservation
+// independently of the canonical fixture loop above.
+bool checkEngineeringTable(QWidget *parent)
+{
+    UnitPresentationContext &context = UnitProfileManager::instance().presentation();
+    const QJsonObject old_units = context.effectiveUnits();
+    const QLocale old_locale = context.locale();
+    QJsonObject units = old_units;
+    units.insert(QStringLiteral("volumetric_flow_rate"), QStringLiteral("L/s"));
+    units.insert(QStringLiteral("head_gain"), QStringLiteral("ft"));
+    context.update(units);
+    context.setLocale(QLocale(QLocale::German, QLocale::Germany));
+    HydraulicData data;
+    // The constructor posts an initial signalNetworkLoaded. Complete it before
+    // opening the modal editor, which correctly rejects on a network reload.
+    QCoreApplication::processEvents();
+    data.setLogicalEditCaptureEnabled(true);
+    HydraulicCurvePumpHead curve;
+    curve.id = QStringLiteral("Precision curve");
+    HydraulicCurvePumpHeadPoint first;
+    first.flow_m3_per_h = 0.12345678901234567;
+    first.head_gain_m = 30.0;
+    HydraulicCurvePumpHeadPoint second;
+    second.flow_m3_per_h = 7.2;
+    second.head_gain_m = 20.0;
+    curve.points = {first, second};
+    const QUuid uuid = data.addCurvePumpHead(curve);
+    int edits = 0;
+    QObject::connect(&data, &HydraulicData::signalLogicalEditRecorded, &data,
+                     [&edits](const QByteArray &) { ++edits; });
+    bool checked = false;
+    if (!uuid.isNull())
+    {
+        QTimer::singleShot(0, &data, [&]() {
+            QDialog *dialog = qobject_cast<QDialog *>(QApplication::activeModalWidget());
+            if (!dialog) { require(false, "engineering editor did not open"); return; }
+            QTableWidget *table = HydraulicLibraryTableTest::table(dialog);
+            QDialogButtonBox *buttons = dialog->findChild<QDialogButtonBox *>();
+            QPushButton *add = dialog->findChild<QPushButton *>(QStringLiteral("hydraulicLibraryAddRow"));
+            QPushButton *remove = dialog->findChild<QPushButton *>(QStringLiteral("hydraulicLibraryRemoveRows"));
+            QWidget *preview = dialog->findChild<QWidget *>(QStringLiteral("hydraulicLibraryPreview"));
+            if (!table || !buttons || !add || !remove || !preview || table->rowCount() != 2)
+            { require(false, "engineering editor widgets or initial rows missing"); dialog->reject(); return; }
+            const QString flow_heading = table->horizontalHeaderItem(0)->text();
+            const QString head_heading = table->horizontalHeaderItem(1)->text();
+            const QString first_text = table->item(0, 0)->text();
+            const NumericText::ParseResult flow = NumericText::parse(table->item(1, 0)->text(), context.locale());
+            const NumericText::ParseResult head = NumericText::parse(table->item(1, 1)->text(), context.locale());
+            if (!flow.value || !head.value || std::abs(*flow.value - 2.0) > 1e-12 ||
+                std::abs(*head.value - 20.0 / 0.3048) > 1e-9 || !first_text.contains(QLatin1Char(',')) ||
+                !flow_heading.contains(QStringLiteral("L/s")) || !head_heading.contains(QStringLiteral("ft")) ||
+                preview->grab().isNull())
+            { require(false, "engineering editor displayed values or units incorrect"); dialog->reject(); return; }
+            table->setCurrentCell(0, 0);
+            table->selectRow(0);
+            add->click();
+            if (table->rowCount() != 3 || table->currentRow() != 1)
+            { require(false, "engineering editor row insertion failed"); dialog->reject(); return; }
+            table->selectRow(1);
+            remove->click();
+            if (table->rowCount() != 2 || table->item(0, 0)->text() != first_text ||
+                NumericText::parse(table->item(1, 0)->text(), context.locale()).value != flow.value)
+            { require(false, "engineering editor row removal altered existing values"); dialog->reject(); return; }
+            // Reject malformed values without mutating the network or closing the draft.
+            table->item(1, 0)->setText(QStringLiteral("NaN"));
+            bool warned = false;
+            QTimer::singleShot(0, dialog, [&warned]() {
+                QMessageBox *warning = qobject_cast<QMessageBox *>(QApplication::activeModalWidget());
+                if (warning) { warned = true; warning->accept(); }
+            });
+            buttons->button(QDialogButtonBox::Save)->click();
+            if (!warned || edits != 0 || !dialog->isVisible())
+            { require(false, "engineering editor accepted invalid data or closed"); dialog->reject(); return; }
+            // A presentation change while the dialog is open must not reinterpret a draft.
+            table->item(1, 0)->setText(QStringLiteral("2,5"));
+            QJsonObject changed = units;
+            changed.insert(QStringLiteral("volumetric_flow_rate"), QStringLiteral("m3/h"));
+            context.update(changed);
+            context.setLocale(QLocale::c());
+            if (table->horizontalHeaderItem(0)->text() != flow_heading || table->item(1, 0)->text() != QStringLiteral("2,5"))
+            { require(false, "engineering editor did not preserve draft presentation"); dialog->reject(); return; }
+            checked = true;
+            buttons->button(QDialogButtonBox::Save)->click();
+        });
+    }
+    const QUuid result = uuid.isNull() ? QUuid() : HydraulicLibraryEditor::edit(&data, 3, uuid, parent);
+    const QList<HydraulicCurvePumpHead> curves = data.networkHydraulicDistribution().curves_pump_head;
+    const bool saved = checked && !uuid.isNull() && result == uuid && edits == 1 && curves.size() == 1 &&
+        curves.first().points.size() == 2 && curves.first().points.first().flow_m3_per_h == first.flow_m3_per_h &&
+        curves.first().points.first().head_gain_m == first.head_gain_m &&
+        std::abs(curves.first().points.last().flow_m3_per_h - 9.0) < 1e-12 &&
+        curves.first().points.last().head_gain_m == second.head_gain_m;
+    if (!saved)
+        std::fprintf(stderr, "Engineering save: checked=%d, uuid_match=%d, edits=%d, curves=%lld\n",
+                     checked, result == uuid, edits, static_cast<long long>(curves.size()));
+    // Reopen in different presentation units, save untouched, and verify exact no-op.
+    QUuid untouched;
+    if (saved)
+    {
+        QTimer::singleShot(0, &data, []() {
+            QDialog *dialog = qobject_cast<QDialog *>(QApplication::activeModalWidget());
+            if (!dialog) return;
+            QDialogButtonBox *buttons = dialog->findChild<QDialogButtonBox *>();
+            if (buttons) buttons->button(QDialogButtonBox::Save)->click();
+            else dialog->reject();
+        });
+        untouched = HydraulicLibraryEditor::edit(&data, 3, uuid, parent);
+    }
+    context.update(old_units);
+    context.setLocale(old_locale);
+    return require(saved && untouched == uuid && edits == 1, "engineering table conversion, validation or precision preservation failed");
+}
+
 }
 
 int main(int argc, char **argv)
@@ -127,6 +242,7 @@ int main(int argc, char **argv)
     if (!config_dir.isValid()) return 1;
     qputenv("XDG_CONFIG_HOME", config_dir.path().toUtf8());
     QApplication app(argc, argv);
+    HydraulicLibraryTableTest::useCanonicalFixtureUnits();
     HydraulicData data;
     QStackedWidget host;
     HydraulicLibrariesControlsWidget *workspace = new HydraulicLibrariesControlsWidget(&data, &host);
@@ -144,6 +260,8 @@ int main(int argc, char **argv)
                  "composite workspace navigation or editor missing")) return 1;
     HydraulicLibrariesWidget &widget = *static_cast<HydraulicLibrariesWidget *>(library_page);
     QListWidget *rows = widget.findChild<QListWidget *>();
+    QWidget *selection_preview = widget.findChild<QWidget *>(QStringLiteral("hydraulicLibrarySelectionPreview"));
+    if (!require(selection_preview != nullptr, "central library preview missing")) return 1;
     const int first_collection_row = 1;
     const int controls_header_row = first_collection_row + HydraulicLibrariesWidget::CollectionCount;
     const int rules_row = controls_header_row + 1;
@@ -190,17 +308,37 @@ int main(int argc, char **argv)
         if (!require(!rows->currentItem()->data(Qt::UserRole).toUuid().isNull(),
                      "new library UUID missing")) return 1;
 
+        if (!require(index == 0 ? selection_preview->isHidden() :
+                     (!selection_preview->isHidden() && selection_preview->accessibleName() == initial_name &&
+                      !selection_preview->grab().isNull()), "selection preview missing for library collection")) return 1;
+        if (index != 0)
+        {
+            data.setLogicalEditCaptureEnabled(false);
+            if (!require(!selection_preview->isHidden() && selection_preview->accessibleName() == initial_name &&
+                         !buttonWithText(&widget, QStringLiteral("Edit"))->isEnabled() && events == before + 1,
+                         "read-only curve preview unavailable or modified the model")) return 1;
+            rows->clearSelection();
+            if (!require(selection_preview->accessibleName() != initial_name,
+                         "deselection retained a stale curve preview")) return 1;
+            rows->setCurrentRow(0, QItemSelectionModel::ClearAndSelect);
+            data.setLogicalEditCaptureEnabled(true);
+        }
         if (!require(editThroughDialog(&widget, false, changed_name, updated_values[index]),
                      "failed to update library item via GUI")) return 1;
         if (!require(rows->count() == 1 && rows->item(0)->text() == changed_name
                      && events == before + 2, "update did not emit transaction")) return 1;
+        if (index != 0 && !require(selection_preview->accessibleName() == changed_name,
+                                   "preview not refreshed after edit")) return 1;
         const NetworkHydraulicDistribution &network = data.networkHydraulicDistribution();
         bool payload_ok = false;
         switch (index)
         {
         case 0: payload_ok = network.pipe_materials.size() == 1
                     && network.pipe_materials.constFirst().roughness_by_age.size() == 1
-                    && network.pipe_materials.constFirst().roughness_by_age.constFirst().age_years == 2; break;
+                    && network.pipe_materials.constFirst().roughness_by_age.constFirst().age_years == 2
+                    && network.pipe_materials.constFirst().roughness_by_age.constFirst().roughness_hazen_williams == 120.0
+                    && network.pipe_materials.constFirst().roughness_by_age.constFirst().roughness_darcy_weisbach_mm == 0.25
+                    && !network.pipe_materials.constFirst().roughness_by_age.constFirst().roughness_chezy_manning; break;
         case 1: payload_ok = network.patterns_time.size() == 1
                     && network.patterns_time.constFirst().multipliers.constFirst() == 1.5; break;
         case 2: payload_ok = network.curves_tank_volume.size() == 1
@@ -224,6 +362,8 @@ int main(int argc, char **argv)
 
         if (!require(deleteThroughDialog(&widget),
                      "failed to confirm library deletion via GUI")) return 1;
+        if (index != 0 && !require(selection_preview->accessibleName() != changed_name,
+                                   "deleted entry still displayed in preview")) return 1;
         if (rows->count() != 0 || events != before + 3)
         {
             std::fprintf(stderr,
@@ -308,23 +448,21 @@ int main(int argc, char **argv)
     {
         QDialog *dialog = qobject_cast<QDialog *>(QApplication::activeModalWidget());
         if (dialog == nullptr) return;
-        QLineEdit *id_field = dialog->findChild<QLineEdit *>();
-        const QList<QPlainTextEdit *> editors = dialog->findChildren<QPlainTextEdit *>();
+        QLineEdit *id_field = dialog->findChild<QLineEdit *>(QStringLiteral("hydraulicLibraryId"));
+        QTableWidget *values = HydraulicLibraryTableTest::table(dialog);
         QDialogButtonBox *buttons = dialog->findChild<QDialogButtonBox *>();
         QFormLayout *form = dialog->findChild<QFormLayout *>();
-        if (id_field == nullptr || editors.size() != 2 || buttons == nullptr || form == nullptr)
+        if (id_field == nullptr || values == nullptr || buttons == nullptr || form == nullptr)
         {
             dialog->reject();
             return;
         }
-        QPlainTextEdit *values = editors.at(1);
         const QString draft = QStringLiteral("12.25, 38.75\n14.25, 39.75");
         id_field->setText(QStringLiteral("DRAFT_NOT_SAVED"));
-        values->setPlainText(draft);
-        QTextCursor selection = values->textCursor();
-        selection.setPosition(1);
-        selection.setPosition(6, QTextCursor::KeepAnchor);
-        values->setTextCursor(selection);
+        if (!HydraulicLibraryTableTest::fill(values, draft)) { dialog->reject(); return; }
+        values->setCurrentCell(1, 1);
+        QTableWidgetItem *selected = values->currentItem();
+        const QString original_heading = values->horizontalHeaderItem(0)->text();
         if (!QCoreApplication::installTranslator(&translator))
         {
             dialog->reject();
@@ -342,11 +480,12 @@ int main(int argc, char **argv)
             == QStringLiteral("TEST: Cancel");
         const bool collection_preserved = category->currentRow() == first_collection_row + 5 && widget.currentCollection() == 5;
         const bool draft_preserved = id_field->text() == QStringLiteral("DRAFT_NOT_SAVED")
-            && values->toPlainText() == draft;
-        const bool cursor_preserved = values->textCursor().anchor() == 1
-            && values->textCursor().position() == 6;
+            && values->rowCount() == 2 && values->item(0, 0)->text() == QStringLiteral("12.25")
+            && values->item(1, 1)->text() == QStringLiteral("39.75");
+        const bool cursor_preserved = values->currentItem() == selected && values->currentRow() == 1 && values->currentColumn() == 1;
         const bool in_translation = title_translated && id_translated && save_translated
-            && cancel_translated && collection_preserved && draft_preserved && cursor_preserved;
+            && cancel_translated && collection_preserved && draft_preserved && cursor_preserved
+            && values->horizontalHeaderItem(0)->text() == QStringLiteral("TEST: ") + original_heading;
         if (!in_translation)
             std::fprintf(stderr, "Modal translation: title=%d id=%d save=%d cancel=%d collection=%d draft=%d cursor=%d\n",
                          title_translated, id_translated, save_translated, cancel_translated,
@@ -363,9 +502,10 @@ int main(int argc, char **argv)
             == QStringLiteral("Cancel");
         const bool back_to_english = title_restored && id_restored && save_restored && cancel_restored
             && id_field->text() == QStringLiteral("DRAFT_NOT_SAVED")
-            && values->toPlainText() == draft
-            && values->textCursor().anchor() == 1
-            && values->textCursor().position() == 6;
+            && values->rowCount() == 2 && values->item(0, 0)->text() == QStringLiteral("12.25")
+            && values->item(1, 1)->text() == QStringLiteral("39.75")
+            && values->currentItem() == selected && values->currentRow() == 1 && values->currentColumn() == 1
+            && values->horizontalHeaderItem(0)->text() == original_heading;
         if (!back_to_english)
             std::fprintf(stderr, "Modal English restoration: title=%d id=%d save=%d cancel=%d\n",
                          title_restored, id_restored, save_restored, cancel_restored);
@@ -486,6 +626,7 @@ int main(int argc, char **argv)
                  rule_entries->currentItem()->data(Qt::UserRole).toUuid() == rule_uuid && events == before_control_navigation,
                  "rule navigation did not select UUID or generated edits")) return 1;
 
-    std::puts("Hydraulic libraries GUI: eight collections and live language switching passed");
+    if (!checkEngineeringTable(&host)) return 1;
+    std::puts("Hydraulic libraries GUI: eight collections, engineering tables and live language switching passed");
     return 0;
 }

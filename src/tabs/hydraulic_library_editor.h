@@ -24,6 +24,11 @@ public:
     static QList<Item> items(const NetworkHydraulicDistribution &network, int collection);
     static int referenceCount(const NetworkHydraulicDistribution &network, int collection,
                               const QUuid &uuid);
+    // Read-only plot for the central workspace; uses the same rendering and
+    // quantity conversion as the editable draft.
+    static QWidget *createPreview(QWidget *parent);
+    static void updatePreview(QWidget *widget, const NetworkHydraulicDistribution &network,
+                              int collection, const QUuid &uuid);
     static QUuid edit(HydraulicData *hydraulic_data, int collection, const QUuid &uuid,
                       QWidget *parent, const Create &create = {});
 };

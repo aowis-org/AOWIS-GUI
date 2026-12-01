@@ -6910,22 +6910,6 @@ Clic droit pour réinitialiser.</translation>
       <translation>Commentaire :</translation>
     </message>
     <message>
-      <source>Age, HW, DW mm, CM (use - for missing):</source>
-      <translation>Âge, HW, DW mm, CM (utiliser - si absent) :</translation>
-    </message>
-    <message>
-      <source>Multipliers (one value per line):</source>
-      <translation>Multiplicateurs (une valeur par ligne) :</translation>
-    </message>
-    <message>
-      <source>Curve points (x, y per line):</source>
-      <translation>Points de courbe (x, y par ligne) :</translation>
-    </message>
-    <message>
-      <source>Numerical values use a dot decimal separator. New items receive UUIDv7 identifiers.</source>
-      <translation>Les valeurs numériques utilisent le point décimal. Les nouveaux éléments reçoivent des identifiants UUIDv7.</translation>
-    </message>
-    <message>
       <source>Save</source>
       <translation>Enregistrer</translation>
     </message>
@@ -6934,24 +6918,12 @@ Clic droit pour réinitialiser.</translation>
       <translation>Annuler</translation>
     </message>
     <message>
-      <source>Point row %1 needs two finite numbers.</source>
-      <translation>La ligne de points %1 nécessite deux nombres finis.</translation>
-    </message>
-    <message>
-      <source>Material row %1 needs age, HW, DW, CM (use - for unset).</source>
-      <translation>La ligne de matériau %1 nécessite âge, HW, DW, CM (utiliser - si non défini).</translation>
-    </message>
-    <message>
       <source>Invalid non-negative age in row %1.</source>
       <translation>Âge non négatif invalide à la ligne %1.</translation>
     </message>
     <message>
       <source>Invalid roughness in row %1, column %2.</source>
       <translation>Rugosité invalide à la ligne %1, colonne %2.</translation>
-    </message>
-    <message>
-      <source>Invalid multiplier on row %1.</source>
-      <translation>Multiplicateur invalide à la ligne %1.</translation>
     </message>
     <message>
       <source>Invalid ID</source>
@@ -6984,6 +6956,110 @@ Clic droit pour réinitialiser.</translation>
     <message>
       <source>The entry is still referenced or its UUID is invalid.</source>
       <translation>L’entrée est toujours référencée ou son UUID est invalide.</translation>
+    </message>
+    <message>
+      <source>Add row</source>
+      <translation>Ajouter une ligne</translation>
+    </message>
+    <message>
+      <source>Age (years)</source>
+      <translation>Âge (ans)</translation>
+    </message>
+    <message>
+      <source>Chezy-Manning</source>
+      <translation>Chézy-Manning</translation>
+    </message>
+    <message>
+      <source>Curve points:</source>
+      <translation>Points de la courbe :</translation>
+    </message>
+    <message>
+      <source>Darcy-Weisbach roughness</source>
+      <translation>Rugosité de Darcy-Weisbach</translation>
+    </message>
+    <message>
+      <source>Efficiency</source>
+      <translation>Rendement</translation>
+    </message>
+    <message>
+      <source>Enter valid values to preview.</source>
+      <translation>Saisissez des valeurs valides pour afficher l’aperçu.</translation>
+    </message>
+    <message>
+      <source>Flow</source>
+      <translation>Débit</translation>
+    </message>
+    <message>
+      <source>Hazen-Williams</source>
+      <translation>Hazen-Williams</translation>
+    </message>
+    <message>
+      <source>Head gain</source>
+      <translation>Gain de charge</translation>
+    </message>
+    <message>
+      <source>Head loss</source>
+      <translation>Perte de charge</translation>
+    </message>
+    <message>
+      <source>Invalid number in row %1, column %2.</source>
+      <translation>Nombre non valide à la ligne %1, colonne %2.</translation>
+    </message>
+    <message>
+      <source>Multiplier</source>
+      <translation>Multiplicateur</translation>
+    </message>
+    <message>
+      <source>Pattern step</source>
+      <translation>Pas du profil</translation>
+    </message>
+    <message>
+      <source>Relative flow</source>
+      <translation>Débit relatif</translation>
+    </message>
+    <message>
+      <source>Remove selected rows</source>
+      <translation>Supprimer les lignes sélectionnées</translation>
+    </message>
+    <message>
+      <source>Roughness by age (leave optional roughness cells empty):</source>
+      <translation>Rugosité selon l’âge (laisser les cellules facultatives vides) :</translation>
+    </message>
+    <message>
+      <source>Time pattern values:</source>
+      <translation>Valeurs du profil temporel :</translation>
+    </message>
+    <message>
+      <source>Units and number format are fixed while this editor is open.</source>
+      <translation>Les unités et le format numérique restent fixes tant que cet éditeur est ouvert.</translation>
+    </message>
+    <message>
+      <source>Valve position</source>
+      <translation>Position de la vanne</translation>
+    </message>
+    <message>
+      <source>Volume</source>
+      <translation>Volume</translation>
+    </message>
+    <message>
+      <source>Water level</source>
+      <translation>Niveau d’eau</translation>
+    </message>
+    <message>
+      <source>X</source>
+      <translation>X</translation>
+    </message>
+    <message>
+      <source>Y</source>
+      <translation>Y</translation>
+    </message>
+    <message>
+      <source>No plottable values.</source>
+      <translation>Aucune valeur à tracer.</translation>
+    </message>
+    <message>
+      <source>Select a curve or time pattern to preview.</source>
+      <translation>Sélectionnez une courbe ou un profil temporel à visualiser.</translation>
     </message>
   </context>
   <context>

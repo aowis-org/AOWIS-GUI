@@ -1,4 +1,5 @@
 #include "config/live_ui_text.h"
+#include "config/unit_profile_manager.h"
 #include "tabs/tab_hydraulic_libraries_widget.h"
 #include "network/hydraulic_data.h"
 #include "tabs/hydraulic_library_editor.h"
@@ -10,6 +11,8 @@
 #include <QMessageBox>
 #include <QPushButton>
 #include <QShowEvent>
+#include <QSignalBlocker>
+#include <QSplitter>
 #include <QVBoxLayout>
 #include <QVariant>
 
@@ -47,12 +50,23 @@ HydraulicLibrariesWidget::HydraulicLibrariesWidget(HydraulicData *hydraulic_data
     selector->addWidget(this->edit_button);
     selector->addWidget(this->delete_button);
     layout->addLayout(selector);
-    this->entries = new QListWidget(this);
+    QSplitter *content = new QSplitter(Qt::Horizontal, this);
+    content->setChildrenCollapsible(false);
+    this->entries = new QListWidget(content);
     this->entries->setSelectionMode(QAbstractItemView::SingleSelection);
-    layout->addWidget(this->entries, 1);
+    content->addWidget(this->entries);
+    this->preview = HydraulicLibraryEditor::createPreview(content);
+    this->preview->setObjectName(QStringLiteral("hydraulicLibrarySelectionPreview"));
+    content->addWidget(this->preview);
+    content->setStretchFactor(0, 1);
+    content->setStretchFactor(1, 2);
+    content->setSizes({260, 520});
+    layout->addWidget(content, 1);
 
     connect(this->entries, &QListWidget::itemSelectionChanged,
-            this, [this]() { updateButtons(); });
+            this, [this]() { updateButtons(); updatePreview(); });
+    connect(this->entries, &QListWidget::currentItemChanged,
+            this, [this]() { updateButtons(); updatePreview(); });
     connect(this->entries, &QListWidget::itemDoubleClicked,
             this, [this](QListWidgetItem *) { editEntry(false); });
     connect(this->add_button, &QPushButton::clicked,
@@ -67,7 +81,17 @@ HydraulicLibrariesWidget::HydraulicLibrariesWidget(HydraulicData *hydraulic_data
             this, [this]() { updateButtons(); });
     connect(this->hydraulic_data, &HydraulicData::signalLogicalEditRecorded,
             this, [this]() { refresh(); }, Qt::QueuedConnection);
+    UnitProfileManager::instance().presentation().subscribe(this,
+        [this](UnitPresentationContext::Generation) { updatePreview(); });
+    LiveUiText::bind(this->preview, [this]() { updatePreview(); });
     refresh();
+}
+
+HydraulicLibrariesWidget::~HydraulicLibrariesWidget()
+{
+    // QListWidget can change selection as it destroys its items. Do not call
+    // back into the parent after the derived widget's members are gone.
+    disconnect(this->entries, nullptr, this, nullptr);
 }
 
 QString HydraulicLibrariesWidget::collectionTitle(int index)
@@ -89,6 +113,7 @@ void HydraulicLibrariesWidget::setCollection(int index)
         return;
     this->collection_selections[this->collection_index] = selectedUuid();
     this->collection_index = index;
+    const QSignalBlocker blocker(this->entries);
     this->entries->clear();
     refresh(this->collection_selections[index]);
 }
@@ -102,7 +127,7 @@ void HydraulicLibrariesWidget::showEvent(QShowEvent *event)
 QUuid HydraulicLibrariesWidget::selectedUuid() const
 {
     const QListWidgetItem *item = this->entries->currentItem();
-    return item == nullptr ? QUuid() : item->data(Qt::UserRole).toUuid();
+    return item == nullptr || !item->isSelected() ? QUuid() : item->data(Qt::UserRole).toUuid();
 }
 
 void HydraulicLibrariesWidget::updateButtons()
@@ -114,8 +139,15 @@ void HydraulicLibrariesWidget::updateButtons()
     this->delete_button->setEnabled(writable && has_selection);
 }
 
+void HydraulicLibrariesWidget::updatePreview()
+{
+    HydraulicLibraryEditor::updatePreview(this->preview, this->hydraulic_data->networkHydraulicDistribution(),
+                                          this->collection_index, selectedUuid());
+}
+
 void HydraulicLibrariesWidget::refresh(const QUuid &select_uuid)
 {
+    const QSignalBlocker blocker(this->entries);
     const QUuid uuid = select_uuid.isNull() ? selectedUuid() : select_uuid;
     this->entries->clear();
     for (const HydraulicLibraryEditor::Item &item : HydraulicLibraryEditor::items(
@@ -134,6 +166,7 @@ void HydraulicLibrariesWidget::refresh(const QUuid &select_uuid)
         }
     }
     updateButtons();
+    updatePreview();
 }
 
 void HydraulicLibrariesWidget::editEntry(bool creating)

@@ -6938,22 +6938,6 @@ Right-click to reset.</source>
       <translation>تعليق:</translation>
     </message>
     <message>
-      <source>Age, HW, DW mm, CM (use - for missing):</source>
-      <translation>العمر، HW، DW مم، CM (استخدم - للقيم غير المحددة):</translation>
-    </message>
-    <message>
-      <source>Multipliers (one value per line):</source>
-      <translation>المضاعِفات (قيمة واحدة لكل سطر):</translation>
-    </message>
-    <message>
-      <source>Curve points (x, y per line):</source>
-      <translation>نقاط المنحنى (س، ص لكل سطر):</translation>
-    </message>
-    <message>
-      <source>Numerical values use a dot decimal separator. New items receive UUIDv7 identifiers.</source>
-      <translation>تستخدم القيم الرقمية النقطة للفصل العشري. تحصل العناصر الجديدة على معرّفات UUIDv7.</translation>
-    </message>
-    <message>
       <source>Save</source>
       <translation>حفظ</translation>
     </message>
@@ -6962,24 +6946,12 @@ Right-click to reset.</source>
       <translation>إلغاء</translation>
     </message>
     <message>
-      <source>Point row %1 needs two finite numbers.</source>
-      <translation>يجب أن يحتوي سطر النقاط %1 على عددين منتهيين.</translation>
-    </message>
-    <message>
-      <source>Material row %1 needs age, HW, DW, CM (use - for unset).</source>
-      <translation>يجب أن يحتوي سطر المادة %1 على العمر وHW وDW وCM (استخدم - لغير المحدد).</translation>
-    </message>
-    <message>
       <source>Invalid non-negative age in row %1.</source>
       <translation>العمر غير السالب غير صالح في السطر %1.</translation>
     </message>
     <message>
       <source>Invalid roughness in row %1, column %2.</source>
       <translation>الخشونة غير صالحة في السطر %1، العمود %2.</translation>
-    </message>
-    <message>
-      <source>Invalid multiplier on row %1.</source>
-      <translation>مضاعِف غير صالح في السطر %1.</translation>
     </message>
     <message>
       <source>Invalid ID</source>
@@ -7012,6 +6984,110 @@ Right-click to reset.</source>
     <message>
       <source>The entry is still referenced or its UUID is invalid.</source>
       <translation>لا يزال العنصر مستخدمًا أو أن معرّف UUID الخاص به غير صالح.</translation>
+    </message>
+    <message>
+      <source>Add row</source>
+      <translation>إضافة صف</translation>
+    </message>
+    <message>
+      <source>Age (years)</source>
+      <translation>العمر (سنوات)</translation>
+    </message>
+    <message>
+      <source>Chezy-Manning</source>
+      <translation>شيزي-مانينغ</translation>
+    </message>
+    <message>
+      <source>Curve points:</source>
+      <translation>نقاط المنحنى:</translation>
+    </message>
+    <message>
+      <source>Darcy-Weisbach roughness</source>
+      <translation>خشونة دارسي-وايسباخ</translation>
+    </message>
+    <message>
+      <source>Efficiency</source>
+      <translation>الكفاءة</translation>
+    </message>
+    <message>
+      <source>Enter valid values to preview.</source>
+      <translation>أدخل قيمًا صالحة لعرض المعاينة.</translation>
+    </message>
+    <message>
+      <source>Flow</source>
+      <translation>التدفق</translation>
+    </message>
+    <message>
+      <source>Hazen-Williams</source>
+      <translation>هازن-ويليامز</translation>
+    </message>
+    <message>
+      <source>Head gain</source>
+      <translation>زيادة الرأس الهيدروليكي</translation>
+    </message>
+    <message>
+      <source>Head loss</source>
+      <translation>فقدان الرأس الهيدروليكي</translation>
+    </message>
+    <message>
+      <source>Invalid number in row %1, column %2.</source>
+      <translation>عدد غير صالح في الصف %1، العمود %2.</translation>
+    </message>
+    <message>
+      <source>Multiplier</source>
+      <translation>المضاعف</translation>
+    </message>
+    <message>
+      <source>Pattern step</source>
+      <translation>خطوة النمط</translation>
+    </message>
+    <message>
+      <source>Relative flow</source>
+      <translation>التدفق النسبي</translation>
+    </message>
+    <message>
+      <source>Remove selected rows</source>
+      <translation>إزالة الصفوف المحددة</translation>
+    </message>
+    <message>
+      <source>Roughness by age (leave optional roughness cells empty):</source>
+      <translation>الخشونة حسب العمر (اترك خلايا الخشونة الاختيارية فارغة):</translation>
+    </message>
+    <message>
+      <source>Time pattern values:</source>
+      <translation>قيم النمط الزمني:</translation>
+    </message>
+    <message>
+      <source>Units and number format are fixed while this editor is open.</source>
+      <translation>تظل الوحدات وتنسيق الأعداد ثابتة ما دام هذا المحرر مفتوحًا.</translation>
+    </message>
+    <message>
+      <source>Valve position</source>
+      <translation>موضع الصمام</translation>
+    </message>
+    <message>
+      <source>Volume</source>
+      <translation>الحجم</translation>
+    </message>
+    <message>
+      <source>Water level</source>
+      <translation>مستوى المياه</translation>
+    </message>
+    <message>
+      <source>X</source>
+      <translation>X</translation>
+    </message>
+    <message>
+      <source>Y</source>
+      <translation>Y</translation>
+    </message>
+    <message>
+      <source>No plottable values.</source>
+      <translation>لا توجد قيم قابلة للرسم.</translation>
+    </message>
+    <message>
+      <source>Select a curve or time pattern to preview.</source>
+      <translation>حدد منحنى أو نمطًا زمنيًا لمعاينته.</translation>
     </message>
   </context>
   <context>
