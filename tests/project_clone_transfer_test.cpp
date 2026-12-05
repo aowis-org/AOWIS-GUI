@@ -74,8 +74,12 @@ struct Reply
     }
     static Reply error(int status, const QString &message)
     {
+        return coded(status, QStringLiteral("test"), message);
+    }
+    static Reply coded(int status, const QString &code, const QString &message)
+    {
         return json(status, QJsonObject{{QStringLiteral("error"), QJsonObject{
-            {QStringLiteral("code"), QStringLiteral("test")}, {QStringLiteral("message"), message}}}});
+            {QStringLiteral("code"), code}, {QStringLiteral("message"), message}}}});
     }
 };
 
@@ -190,6 +194,20 @@ public:
     QList<QByteArray> unpinned_writes;
     QList<QUrlQuery> bundle_queries;
     int imports = 0;
+    // Remote registry and tracking refs (key "remote|project|branch"; value
+    // the observed head, empty for an observed unborn branch).
+    QMap<QString, QString> remotes;
+    QMap<QString, QString> tracked;
+    QHash<QString, QString> relations;             // "from>to" -> relation (default diverged)
+    QList<QByteArray> expected_heads;              // X-AOWIS-Expected-Branch-Head of imports
+    QList<QByteArray> fetch_expectations;          // X-AOWIS-Expected-Tracking-Head of fetches
+    QStringList fetched_heads;
+    QString move_on_import;                        // a concurrent writer moves the branch here first
+    QString race_tracking;                         // another fetch records this observation first
+    static QString trackingKey(const QString &remote, const QString &project, const QString &branch)
+    {
+        return remote + QLatin1Char('|') + project + QLatin1Char('|') + branch;
+    }
 
     bool start()
     {
@@ -237,10 +255,48 @@ private:
                                   QJsonObject{{QStringLiteral("maxBundleBytes"), this->max_bundle_bytes}});
             return Reply::json(200, repository);
         }
-        if (path == QStringLiteral("/repository/tracking"))
+        if (path == QStringLiteral("/repository/tracking") && request.method == "GET")
+        {
+            QJsonArray remotes;
+            for (QMap<QString, QString>::const_iterator it = this->remotes.cbegin(); it != this->remotes.cend(); ++it)
+                remotes.append(QJsonObject{{QStringLiteral("repositoryId"), it.key()},
+                                           {QStringLiteral("endpoint"), it.value()}});
+            QJsonArray refs;
+            for (QMap<QString, QString>::const_iterator it = this->tracked.cbegin(); it != this->tracked.cend(); ++it)
+            {
+                const QStringList key = it.key().split(QLatin1Char('|'));
+                refs.append(QJsonObject{{QStringLiteral("remoteRepositoryId"), key.value(0)},
+                    {QStringLiteral("projectId"), key.value(1)}, {QStringLiteral("branchId"), key.value(2)},
+                    {QStringLiteral("observedHeadRevisionId"), nullable(it.value())}});
+            }
             return Reply::json(200, QJsonObject{{QStringLiteral("repositoryId"), this->repository_id},
                 {QStringLiteral("role"), this->role}, {QStringLiteral("modelCodecFingerprint"), this->codec},
-                {QStringLiteral("remotes"), QJsonArray{}}, {QStringLiteral("tracking"), QJsonArray{}}});
+                {QStringLiteral("remotes"), remotes}, {QStringLiteral("tracking"), refs}});
+        }
+        if (path == QStringLiteral("/repository/tracking") && request.method == "POST")
+        {
+            const QJsonObject body = request.json();
+            const QString key = trackingKey(body.value(QStringLiteral("remoteRepositoryId")).toString(),
+                body.value(QStringLiteral("projectId")).toString(), body.value(QStringLiteral("branchId")).toString());
+            const bool expected_present = body.contains(QStringLiteral("expectedObservedHead"));
+            const QString expected = body.value(QStringLiteral("expectedObservedHead")).toString();
+            if (expected_present != this->tracked.contains(key)
+                || (expected_present && this->tracked.value(key) != expected))
+                return Reply::error(409, QStringLiteral("remote tracking HEAD changed"));
+            this->tracked.insert(key, body.value(QStringLiteral("observedHead")).toString());
+            return Reply::json(200, body);
+        }
+        if (path == QStringLiteral("/repository/remotes") && request.method == "POST")
+        {
+            const QJsonObject body = request.json();
+            const QString id = body.value(QStringLiteral("repositoryId")).toString();
+            const QString endpoint = body.value(QStringLiteral("endpoint")).toString();
+            if (this->remotes.contains(id) && this->remotes.value(id) != endpoint
+                && body.value(QStringLiteral("expectedEndpoint")).toString() != this->remotes.value(id))
+                return Reply::error(409, QStringLiteral("registered at another endpoint"));
+            this->remotes.insert(id, endpoint);
+            return Reply::json(200, body);
+        }
         if (path == QStringLiteral("/projects/clone-target") && request.method == "POST")
         {
             const QString id = request.json().value(QStringLiteral("projectId")).toString();
@@ -309,7 +365,34 @@ private:
         {
             const QString name = QUrl::fromPercentEncoding(parts.at(3).toUtf8());
             if (request.method == "GET") return exportChunk(project, name, request.query);
+            if (!this->move_on_import.isEmpty())
+            {
+                if (Branch *current = branchNamed(project, name)) current->head = this->move_on_import;
+                this->move_on_import.clear();
+            }
+            if (request.headers.contains("x-aowis-expected-branch-head"))
+            {
+                const QByteArray expected = request.headers.value("x-aowis-expected-branch-head");
+                this->expected_heads.append(expected);
+                const Branch *current = branchNamed(project, name);
+                const QByteArray actual = current == nullptr ? QByteArrayLiteral("absent")
+                    : current->head.isEmpty() ? QByteArrayLiteral("unborn") : current->head.toUtf8();
+                if (expected != actual)
+                    return Reply::coded(409, QStringLiteral("head_mismatch"),
+                                        QStringLiteral("branch HEAD differs from the expected HEAD"));
+            }
             return importBundle(project, name, request.body);
+        }
+        if (parts.size() == 3 && parts.at(2) == QStringLiteral("remote-fetches") && request.method == "POST")
+            return storeFetch(project, request);
+        if (parts.size() == 3 && parts.at(2) == QStringLiteral("revision-relation"))
+        {
+            const QString from = request.query.queryItemValue(QStringLiteral("from"));
+            const QString to = request.query.queryItemValue(QStringLiteral("to"));
+            const QString relation = from == to ? QStringLiteral("equal")
+                : this->relations.value(from + QLatin1Char('>') + to, QStringLiteral("diverged"));
+            return Reply::json(200, QJsonObject{{QStringLiteral("from"), from}, {QStringLiteral("to"), to},
+                                                {QStringLiteral("relation"), relation}});
         }
         return Reply::error(404, QStringLiteral("no route"));
     }
@@ -339,6 +422,38 @@ private:
         reply.headers.append(QPair<QByteArray, QByteArray>{"X-AOWIS-Bundle-Head", head.toUtf8()});
         reply.headers.append(QPair<QByteArray, QByteArray>{"X-AOWIS-Bundle-Complete", tip == last ? "true" : "false"});
         return reply;
+    }
+
+    // Fetch: stores nothing on a branch, only the tracking observation.
+    Reply storeFetch(const QString &project, const Request &request)
+    {
+        const QList<QByteArray> fields = request.body.split(' ');
+        if (fields.size() != 3 || fields.at(0) != "BUNDLE")
+            return Reply::error(400, QStringLiteral("corrupt bundle"));
+        const QString branch_id = QString::fromUtf8(fields.at(1));
+        const QString head = QString::fromUtf8(fields.at(2));
+        const QString remote = QString::fromUtf8(request.headers.value("x-aowis-remote-repository-id"));
+        if (!this->remotes.contains(remote))
+            return Reply::coded(404, QStringLiteral("remote_not_registered"), QStringLiteral("not registered"));
+        if (QString::fromUtf8(request.headers.value("x-aowis-remote-branch-id")) != branch_id)
+            return Reply::error(409, QStringLiteral("bundle branch differs"));
+        const QByteArray expected = request.headers.value("x-aowis-expected-tracking-head");
+        this->fetch_expectations.append(expected);
+        const QString key = trackingKey(remote, project, branch_id);
+        if (!this->race_tracking.isEmpty())
+        {
+            this->tracked.insert(key, this->race_tracking);
+            this->race_tracking.clear();
+        }
+        const QByteArray actual = !this->tracked.contains(key) ? QByteArrayLiteral("absent")
+            : this->tracked.value(key).isEmpty() ? QByteArrayLiteral("unborn") : this->tracked.value(key).toUtf8();
+        if (expected != actual)
+            return Reply::coded(409, QStringLiteral("tracking_mismatch"), QStringLiteral("remote tracking HEAD changed"));
+        this->tracked.insert(key, head);
+        this->fetched_heads.append(head);
+        return Reply::json(200, QJsonObject{{QStringLiteral("status"), QStringLiteral("fetched")},
+            {QStringLiteral("remoteRepositoryId"), remote}, {QStringLiteral("branchId"), branch_id},
+            {QStringLiteral("head"), head}, {QStringLiteral("objectsImported"), 1}});
     }
 
     Reply importBundle(const QString &project, const QString &name, const QByteArray &body)
@@ -432,6 +547,21 @@ Outcome runPush(ProjectCloneTransfer &transfer, const ProjectServerProfile &from
 {
     std::shared_ptr<Outcome> outcome = std::make_shared<Outcome>();
     transfer.startPush(from, project_id, branch, up_to, to,
+        [outcome](const ProjectCloneTransfer::Progress &progress) { outcome->progress.append(progress); },
+        [outcome](const QString &error, const QStringList &warnings)
+        {
+            outcome->done = true;
+            outcome->error = error;
+            outcome->warnings = warnings;
+        });
+    waitUntil([&] { return outcome->done; });
+    return *outcome;
+}
+
+Outcome runFetch(ProjectCloneTransfer &transfer, const ProjectServerProfile &from, const ProjectServerProfile &to)
+{
+    std::shared_ptr<Outcome> outcome = std::make_shared<Outcome>();
+    transfer.startFetch(from, project_id, to,
         [outcome](const ProjectCloneTransfer::Progress &progress) { outcome->progress.append(progress); },
         [outcome](const QString &error, const QStringList &warnings)
         {
@@ -749,8 +879,9 @@ void testPushUpToRevision()
             "a partial push did not continue from the target branch up to the pushed revision");
     // Commits only: no project provisioning, no branch metadata overwritten.
     require(target.writes == QList<QByteArray>{"POST /projects/" + project_id.toUtf8() + "/branches/main/bundle"}
-                && target.unpinned_writes.isEmpty() && source.writes.isEmpty(),
-            "a push wrote more than the pinned bundle import");
+                && target.unpinned_writes.isEmpty() && source.unpinned_writes.isEmpty()
+                && source.writes == QList<QByteArray>{"POST /repository/remotes", "POST /repository/tracking"},
+            "a push wrote more than the pinned bundle import and its tracking record");
     require(target.branch(project_id, main_id)->description == QStringLiteral("Shared trunk"),
             "a push overwrote the target branch metadata");
 
@@ -840,6 +971,118 @@ void testPushRefusals()
             "a clone after a push did not copy the whole project");
 }
 
+// Fetch: the remote history lands next to the local branches, which do
+// not move; tracking refs record the remote HEADs; branches are compared.
+void testFetch()
+{
+    FakeDvmdb remote;
+    FakeDvmdb personal;
+    seedSource(remote);
+    personal.repository_id = uuid(2);
+    personal.role = QStringLiteral("private");
+    personal.projects.insert(project_id, QStringLiteral("Pipeline Nord"));
+    personal.branches.insert(project_id, {Branch{main_id, QStringLiteral("main"), uuid(399), {}, {}, {}, {}, {}},
+                                          Branch{planned_id, QStringLiteral("planned"), {}, {}, {}, {}, {}, {}}});
+    require(remote.start() && personal.start(), "fake servers did not start");
+    const ProjectServerProfile team = profile(remote, QStringLiteral("Team"));
+    const ProjectServerProfile mine = profile(personal, QStringLiteral("Personal"));
+    ProjectCloneTransfer transfer;
+    const Outcome first = runFetch(transfer, team, mine);
+    require(first.done && first.error.isEmpty() && first.warnings.isEmpty(), "a fetch failed");
+    require(personal.remotes.value(remote.repository_id) == remote.endpoint() + QStringLiteral("/dvmdb/v1"),
+            "the fetched database was not registered as a remote");
+    require(personal.branch(project_id, main_id)->head == uuid(399) && personal.branch(project_id, feature_id) == nullptr
+                && personal.imports == 0 && remote.writes.isEmpty() && personal.unpinned_writes.isEmpty(),
+            "a fetch moved, created or imported a branch");
+    const QString key_main = FakeDvmdb::trackingKey(remote.repository_id, project_id, main_id);
+    const QString key_feature = FakeDvmdb::trackingKey(remote.repository_id, project_id, feature_id);
+    const QString key_planned = FakeDvmdb::trackingKey(remote.repository_id, project_id, planned_id);
+    require(personal.tracked.value(key_main) == uuid(305) && personal.tracked.value(key_feature) == uuid(313)
+                && personal.tracked.contains(key_planned) && personal.tracked.value(key_planned).isEmpty(),
+            "a fetch did not record the remote HEADs");
+    // main: the remote does not have the local HEAD, so everything is sent.
+    require(personal.fetched_heads == QStringList{uuid(302), uuid(304), uuid(305), uuid(312), uuid(313)}
+                && personal.fetch_expectations.value(0) == "absent" && personal.fetch_expectations.value(1) == uuid(302).toUtf8(),
+            "a fetch did not continue chunk by chunk from the recorded HEAD");
+    const QVector<ProjectCloneTransfer::FetchedBranch> branches = transfer.fetchedBranches();
+    require(branches.size() == 3 && branches.at(0).branch_id == main_id
+                && branches.at(0).relation == ProjectCloneTransfer::FetchRelation::Diverged
+                && branches.at(0).local_head == uuid(399) && branches.at(0).remote_head == uuid(305)
+                && branches.at(1).relation == ProjectCloneTransfer::FetchRelation::RemoteOnly
+                && branches.at(2).relation == ProjectCloneTransfer::FetchRelation::UpToDate,
+            "fetched branches were not compared with the local ones");
+
+    // Nothing new: nothing is transferred.
+    const qsizetype queries = remote.bundle_queries.size();
+    const Outcome again = runFetch(transfer, team, mine);
+    require(again.error.isEmpty() && remote.bundle_queries.size() == queries
+                && personal.fetched_heads.size() == 5 && transfer.fetchedBranches().size() == 3,
+            "a repeated fetch transferred again");
+    // A new remote commit: only it is sent, from the recorded HEAD.
+    Branch *remote_main = remote.branch(project_id, main_id);
+    remote_main->chain.append(uuid(306));
+    remote_main->head = uuid(306);
+    personal.relations.insert(uuid(399) + QLatin1Char('>') + uuid(306), QStringLiteral("ancestor"));
+    const Outcome later = runFetch(transfer, team, mine);
+    require(later.error.isEmpty() && remote.bundle_queries.last().queryItemValue(QStringLiteral("base")) == uuid(305)
+                && personal.fetch_expectations.last() == uuid(305).toUtf8()
+                && personal.tracked.value(key_main) == uuid(306)
+                && transfer.fetchedBranches().at(0).relation == ProjectCloneTransfer::FetchRelation::Behind,
+            "an incremental fetch did not start from the recorded remote HEAD");
+
+    // Another fetch changed the tracking ref meanwhile: stop, nothing moves.
+    remote_main->chain.append(uuid(307));
+    remote_main->head = uuid(307);
+    personal.race_tracking = uuid(301);
+    const Outcome raced = runFetch(transfer, team, mine);
+    require(raced.error.contains(QStringLiteral("Fetch again")) && personal.branch(project_id, main_id)->head == uuid(399)
+                && personal.tracked.value(key_main) == uuid(301),
+            "a fetch ignored a changed tracking ref");
+    // Without the project there is nothing to fetch into.
+    personal.projects.clear();
+    const Outcome missing = runFetch(transfer, team, mine);
+    require(missing.error.contains(QStringLiteral("Clone it there first")), "a fetch without the project did not ask for a clone");
+}
+
+// Publish: a target that moved since the last observation is refused; each
+// bundle names the expected target HEAD; the push records the new state.
+void testPublishTracking()
+{
+    FakeDvmdb source;
+    FakeDvmdb target;
+    seedSource(source);
+    seedPushTarget(target);
+    require(source.start() && target.start(), "fake servers did not start");
+    const QString key = FakeDvmdb::trackingKey(target.repository_id, project_id, main_id);
+    source.tracked.insert(key, uuid(301));
+    ProjectCloneTransfer transfer;
+    const ProjectServerProfile personal = profile(source, QStringLiteral("Personal"));
+    const ProjectServerProfile team = profile(target, QStringLiteral("Team"));
+    const Outcome stale = runPush(transfer, personal, main_id, {}, team);
+    require(stale.error.contains(QStringLiteral("since you last fetched")) && target.imports == 0
+                && source.bundle_queries.isEmpty(),
+            "a push onto a branch that moved since the last fetch was not refused");
+    source.tracked.insert(key, uuid(302));
+    const Outcome published = runPush(transfer, personal, main_id, {}, team);
+    require(published.error.isEmpty() && published.warnings.isEmpty()
+                && target.branch(project_id, main_id)->head == uuid(305),
+            "a push with a current tracking ref failed");
+    require(target.expected_heads == QList<QByteArray>{uuid(302).toUtf8(), uuid(304).toUtf8()},
+            "a push did not send the expected target HEAD with every bundle");
+    require(source.tracked.value(key) == uuid(305)
+                && source.remotes.value(target.repository_id) == target.endpoint() + QStringLiteral("/dvmdb/v1"),
+            "a push did not record the published HEAD");
+    // The target moved during the transfer: the import is refused.
+    source.branch(project_id, main_id)->chain.append(uuid(306));
+    source.branch(project_id, main_id)->head = uuid(306);
+    target.expected_heads.clear();
+    target.move_on_import = uuid(399);
+    const Outcome moved = runPush(transfer, personal, main_id, {}, team);
+    require(moved.error.contains(QStringLiteral("during the push")) && target.expected_heads == QList<QByteArray>{uuid(305).toUtf8()}
+                && target.branch(project_id, main_id)->head == uuid(399) && source.tracked.value(key) == uuid(305),
+            "a push onto a target that moved during the transfer was not refused");
+}
+
 void testCancel()
 {
     FakeDvmdb source;
@@ -880,6 +1123,8 @@ int main(int argc, char **argv)
     testPushUpToRevision();
     testPushChunksAndNewBranch();
     testPushRefusals();
+    testFetch();
+    testPublishTracking();
     if (failures != 0)
     {
         std::fprintf(stderr, "%d project clone transfer check(s) failed\n", failures);

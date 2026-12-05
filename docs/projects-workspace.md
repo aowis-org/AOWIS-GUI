@@ -162,7 +162,14 @@ from the target branch's HEAD; a branch the target does not have is created
 there with its UUIDv7 (at its fork revision when the target has the origin)
 and its metadata. Push only fast-forwards: a target branch that is further or
 changed on its own stops the push with "Update the clone first", and nothing
-is overwritten. Uncommitted working changes are never pushed. Push is
+is overwritten. When the personal database tracks the target branch (after
+a Fetch or an earlier Push), a target that moved since that observation
+stops the push before anything is sent ("Fetch, merge the changes, then push
+again"); every bundle names the exact expected target HEAD
+(`X-AOWIS-Expected-Branch-Head`, refused with `head_mismatch` when the
+target moved meanwhile), and a finished push records the pushed revision as
+the new tracking observation in the personal database. Uncommitted working
+changes are never pushed. Push is
 disabled, with the reason as its tooltip, when there is nothing to push
 ("Already in …"), no other database has the project, or the target is not
 connected.
@@ -182,7 +189,7 @@ or inconsistent edits block the session rather than pretending to save.
 | Save / autosave | Durably record MODEL events in private draft; no immutable revision | Implemented for entity and root metadata events, including mixed transactions; full end-to-end acceptance outstanding |
 | Commit | Require a nonblank commit message, commit saved modified draft, advance only personal committed HEAD | Implemented via DVMDB Local Commit API; still requires valid saved draft/lease |
 | Publish / Push | Conditionally advance shared history, separately from personal Commit | **Push** of a HEAD or of a revision (up to and including it) to a database with the same project, fast-forward only |
-| Fetch/Clone | Transfer a specific remote branch into personal working repository | Branch-level checkout exists; whole-project **Clone project / Paste clone** between any two databases is implemented (fast-forward only); Fetch tracking workflow incomplete |
+| Fetch/Clone | Transfer a specific remote branch into personal working repository | Branch-level checkout exists; whole-project **Clone project / Paste clone** between any two databases is implemented (fast-forward only); **Fetch** transport (`ProjectCloneTransfer::startFetch`: remote history stored next to the local branches, tracking refs, per-branch comparison) is implemented, its Projects UI is not yet |
 | Merge/reconcile | Resolve divergent committed histories without losing drafts | Complete end-to-end UI not available |
 
 **Commit while the network is open for editing.** The editor's writer

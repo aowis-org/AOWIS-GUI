@@ -10350,6 +10350,78 @@ Valve settings have different physical units. Sorting groups compatible quantiti
       <source>The push was cancelled.</source>
       <translation>أُلغي النشر.</translation>
     </message>
+    <message>
+      <source>The fetch was cancelled.</source>
+      <translation>أُلغي الجلب.</translation>
+    </message>
+    <message>
+      <source>Another clone, push or fetch is in progress.</source>
+      <translation>يجري استنساخ أو نشر أو جلب آخر.</translation>
+    </message>
+    <message>
+      <source>A database cannot fetch from itself.</source>
+      <translation>لا يمكن لقاعدة بيانات أن تجلب من نفسها.</translation>
+    </message>
+    <message>
+      <source>Registering '%1' as a remote database failed</source>
+      <translation>فشل تسجيل «%1» كقاعدة بيانات بعيدة</translation>
+    </message>
+    <message>
+      <source>Reading what the source database knows about '%1' failed</source>
+      <translation>فشلت قراءة ما تعرفه قاعدة البيانات المصدر عن «%1»</translation>
+    </message>
+    <message>
+      <source>'%1' is not in your personal database '%2'. Clone it there first, then fetch.</source>
+      <translation>«%1» غير موجود في قاعدة بياناتك الشخصية «%2». استنسخه إليها أولاً ثم اجلب.</translation>
+    </message>
+    <message>
+      <source>Branch '%1' changed on '%2' since you last fetched it. Fetch, merge the changes, then push again. Nothing was overwritten.</source>
+      <translation>تغيّر الفرع «%1» على «%2» منذ آخر جلب. اجلب وادمج التغييرات ثم انشر مجدداً. لم يُستبدل أي شيء.</translation>
+    </message>
+    <message>
+      <source>Branch '%1' was pushed, but recording its state on '%2' failed</source>
+      <translation>نُشر الفرع «%1» لكن فشل تسجيل حالته على «%2»</translation>
+    </message>
+    <message>
+      <source>Reading branch '%1' in your personal database failed</source>
+      <translation>فشلت قراءة الفرع «%1» في قاعدة بياناتك الشخصية</translation>
+    </message>
+    <message>
+      <source>Recording branch '%1' as without commits failed</source>
+      <translation>فشل تسجيل الفرع «%1» كفرع بلا إيداعات</translation>
+    </message>
+    <message>
+      <source>Branch '%1' contains a step larger than the transfer limit of %2 MiB and was not fetched.</source>
+      <translation>يحتوي الفرع «%1» على خطوة أكبر من حد النقل البالغ %2 ميبيبايت ولم يُجلب.</translation>
+    </message>
+    <message>
+      <source>Reading branch '%1' from '%2' failed</source>
+      <translation>فشلت قراءة الفرع «%1» من «%2»</translation>
+    </message>
+    <message>
+      <source>'%1' sent an invalid part of branch '%2'. Nothing more was fetched.</source>
+      <translation>أرسل «%1» جزءاً غير صالح من الفرع «%2». لم يُجلب أي شيء آخر.</translation>
+    </message>
+    <message>
+      <source>The personal database identity changed. The fetch stopped.</source>
+      <translation>تغيّرت هوية قاعدة البيانات الشخصية. توقف الجلب.</translation>
+    </message>
+    <message>
+      <source>Another fetch updated what is known about branch '%1' meanwhile. Fetch again.</source>
+      <translation>حدّث جلب آخر في الأثناء الحالة المعروفة للفرع «%1». اجلب مجدداً.</translation>
+    </message>
+    <message>
+      <source>Storing branch '%1' in your personal database failed</source>
+      <translation>فشل حفظ الفرع «%1» في قاعدة بياناتك الشخصية</translation>
+    </message>
+    <message>
+      <source>Comparing branch '%1' with your personal database failed</source>
+      <translation>فشلت مقارنة الفرع «%1» بقاعدة بياناتك الشخصية</translation>
+    </message>
+    <message>
+      <source>Your personal database reported an unknown relation for branch '%1'.</source>
+      <translation>أبلغت قاعدة بياناتك الشخصية عن علاقة غير معروفة للفرع «%1».</translation>
+    </message>
   </context>
   <context>
     <name>DraftLeaseHandover</name>

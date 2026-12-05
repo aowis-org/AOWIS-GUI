@@ -10282,6 +10282,78 @@ Les réglages des vannes utilisent des unités physiques différentes. Le tri re
       <source>The push was cancelled.</source>
       <translation>La publication a été annulée.</translation>
     </message>
+    <message>
+      <source>The fetch was cancelled.</source>
+      <translation>La récupération a été annulée.</translation>
+    </message>
+    <message>
+      <source>Another clone, push or fetch is in progress.</source>
+      <translation>Un autre clonage, une autre publication ou une autre récupération est en cours.</translation>
+    </message>
+    <message>
+      <source>A database cannot fetch from itself.</source>
+      <translation>Une base de données ne peut pas récupérer depuis elle-même.</translation>
+    </message>
+    <message>
+      <source>Registering '%1' as a remote database failed</source>
+      <translation>L’enregistrement de « %1 » comme base de données distante a échoué</translation>
+    </message>
+    <message>
+      <source>Reading what the source database knows about '%1' failed</source>
+      <translation>La lecture de ce que la base de données source sait de « %1 » a échoué</translation>
+    </message>
+    <message>
+      <source>'%1' is not in your personal database '%2'. Clone it there first, then fetch.</source>
+      <translation>« %1 » n’est pas dans votre base de données personnelle « %2 ». Clonez-le d’abord, puis récupérez.</translation>
+    </message>
+    <message>
+      <source>Branch '%1' changed on '%2' since you last fetched it. Fetch, merge the changes, then push again. Nothing was overwritten.</source>
+      <translation>La branche « %1 » a changé sur « %2 » depuis votre dernière récupération. Récupérez, fusionnez les modifications, puis publiez à nouveau. Rien n’a été écrasé.</translation>
+    </message>
+    <message>
+      <source>Branch '%1' was pushed, but recording its state on '%2' failed</source>
+      <translation>La branche « %1 » a été publiée, mais l’enregistrement de son état sur « %2 » a échoué</translation>
+    </message>
+    <message>
+      <source>Reading branch '%1' in your personal database failed</source>
+      <translation>La lecture de la branche « %1 » dans votre base de données personnelle a échoué</translation>
+    </message>
+    <message>
+      <source>Recording branch '%1' as without commits failed</source>
+      <translation>L’enregistrement de la branche « %1 » comme sans commits a échoué</translation>
+    </message>
+    <message>
+      <source>Branch '%1' contains a step larger than the transfer limit of %2 MiB and was not fetched.</source>
+      <translation>La branche « %1 » contient une étape plus grande que la limite de transfert de %2 Mio et n’a pas été récupérée.</translation>
+    </message>
+    <message>
+      <source>Reading branch '%1' from '%2' failed</source>
+      <translation>La lecture de la branche « %1 » depuis « %2 » a échoué</translation>
+    </message>
+    <message>
+      <source>'%1' sent an invalid part of branch '%2'. Nothing more was fetched.</source>
+      <translation>« %1 » a envoyé une partie invalide de la branche « %2 ». Rien de plus n’a été récupéré.</translation>
+    </message>
+    <message>
+      <source>The personal database identity changed. The fetch stopped.</source>
+      <translation>L’identité de la base de données personnelle a changé. La récupération s’est arrêtée.</translation>
+    </message>
+    <message>
+      <source>Another fetch updated what is known about branch '%1' meanwhile. Fetch again.</source>
+      <translation>Une autre récupération a entre-temps mis à jour l’état connu de la branche « %1 ». Récupérez à nouveau.</translation>
+    </message>
+    <message>
+      <source>Storing branch '%1' in your personal database failed</source>
+      <translation>L’enregistrement de la branche « %1 » dans votre base de données personnelle a échoué</translation>
+    </message>
+    <message>
+      <source>Comparing branch '%1' with your personal database failed</source>
+      <translation>La comparaison de la branche « %1 » avec votre base de données personnelle a échoué</translation>
+    </message>
+    <message>
+      <source>Your personal database reported an unknown relation for branch '%1'.</source>
+      <translation>Votre base de données personnelle a signalé une relation inconnue pour la branche « %1 ».</translation>
+    </message>
   </context>
   <context>
     <name>DraftLeaseHandover</name>

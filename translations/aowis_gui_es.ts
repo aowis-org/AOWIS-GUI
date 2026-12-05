@@ -10282,6 +10282,78 @@ Los ajustes de las válvulas usan unidades físicas diferentes. La ordenación a
       <source>The push was cancelled.</source>
       <translation>La publicación se canceló.</translation>
     </message>
+    <message>
+      <source>The fetch was cancelled.</source>
+      <translation>La obtención se canceló.</translation>
+    </message>
+    <message>
+      <source>Another clone, push or fetch is in progress.</source>
+      <translation>Ya hay otra clonación, publicación u obtención en curso.</translation>
+    </message>
+    <message>
+      <source>A database cannot fetch from itself.</source>
+      <translation>Una base de datos no puede obtener de sí misma.</translation>
+    </message>
+    <message>
+      <source>Registering '%1' as a remote database failed</source>
+      <translation>Error al registrar «%1» como base de datos remota</translation>
+    </message>
+    <message>
+      <source>Reading what the source database knows about '%1' failed</source>
+      <translation>Error al leer lo que la base de datos de origen sabe de «%1»</translation>
+    </message>
+    <message>
+      <source>'%1' is not in your personal database '%2'. Clone it there first, then fetch.</source>
+      <translation>«%1» no está en su base de datos personal «%2». Clónelo allí primero y luego obtenga.</translation>
+    </message>
+    <message>
+      <source>Branch '%1' changed on '%2' since you last fetched it. Fetch, merge the changes, then push again. Nothing was overwritten.</source>
+      <translation>La rama «%1» cambió en «%2» desde su última obtención. Obtenga, fusione los cambios y vuelva a publicar. No se sobrescribió nada.</translation>
+    </message>
+    <message>
+      <source>Branch '%1' was pushed, but recording its state on '%2' failed</source>
+      <translation>La rama «%1» se publicó, pero falló el registro de su estado en «%2»</translation>
+    </message>
+    <message>
+      <source>Reading branch '%1' in your personal database failed</source>
+      <translation>Error al leer la rama «%1» en su base de datos personal</translation>
+    </message>
+    <message>
+      <source>Recording branch '%1' as without commits failed</source>
+      <translation>Error al registrar la rama «%1» como sin commits</translation>
+    </message>
+    <message>
+      <source>Branch '%1' contains a step larger than the transfer limit of %2 MiB and was not fetched.</source>
+      <translation>La rama «%1» contiene un paso mayor que el límite de transferencia de %2 MiB y no se obtuvo.</translation>
+    </message>
+    <message>
+      <source>Reading branch '%1' from '%2' failed</source>
+      <translation>Error al leer la rama «%1» desde «%2»</translation>
+    </message>
+    <message>
+      <source>'%1' sent an invalid part of branch '%2'. Nothing more was fetched.</source>
+      <translation>«%1» envió una parte no válida de la rama «%2». No se obtuvo nada más.</translation>
+    </message>
+    <message>
+      <source>The personal database identity changed. The fetch stopped.</source>
+      <translation>La identidad de la base de datos personal cambió. La obtención se detuvo.</translation>
+    </message>
+    <message>
+      <source>Another fetch updated what is known about branch '%1' meanwhile. Fetch again.</source>
+      <translation>Otra obtención actualizó entretanto el estado conocido de la rama «%1». Vuelva a obtener.</translation>
+    </message>
+    <message>
+      <source>Storing branch '%1' in your personal database failed</source>
+      <translation>Error al guardar la rama «%1» en su base de datos personal</translation>
+    </message>
+    <message>
+      <source>Comparing branch '%1' with your personal database failed</source>
+      <translation>Error al comparar la rama «%1» con su base de datos personal</translation>
+    </message>
+    <message>
+      <source>Your personal database reported an unknown relation for branch '%1'.</source>
+      <translation>Su base de datos personal informó una relación desconocida para la rama «%1».</translation>
+    </message>
   </context>
   <context>
     <name>DraftLeaseHandover</name>

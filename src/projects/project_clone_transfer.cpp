@@ -130,6 +130,26 @@ qint64 ProjectClonePlan::chunkLimit(const QJsonObject &source_repository,
     return std::min(source_limit, target_limit);
 }
 
+QByteArray ProjectCloneTransfer::Observation::header() const
+{
+    if (!this->present) return QByteArrayLiteral("absent");
+    return this->revision.isEmpty() ? QByteArrayLiteral("unborn") : this->revision.toUtf8();
+}
+
+QString ProjectCloneTransfer::remoteEndpointHint(const ProjectServerProfile &profile, const QString &root)
+{
+    // An embedded database listens on a port that changes between runs; its
+    // folder is what identifies where it is.
+    if (profile.connection_type == QStringLiteral("local"))
+        return QUrl::fromLocalFile(profile.local_path).toString(QUrl::FullyEncoded);
+    return root;
+}
+
+QVector<ProjectCloneTransfer::FetchedBranch> ProjectCloneTransfer::fetchedBranches() const
+{
+    return this->fetched;
+}
+
 QJsonObject ProjectCloneTransfer::Response::json() const
 {
     const QJsonDocument document = QJsonDocument::fromJson(this->body);
@@ -225,9 +245,11 @@ bool ProjectCloneTransfer::resolve(const ProjectServerProfile &profile, Endpoint
 
 void ProjectCloneTransfer::send(const Endpoint &endpoint, const QByteArray &method, const QString &path,
                                 const QByteArray &body, const QByteArray &content_type, bool pinned,
-                                int timeout_ms, qint64 max_bytes, Handler handler)
+                                int timeout_ms, qint64 max_bytes, Handler handler, const RawHeaders &headers)
 {
     QNetworkRequest request(QUrl(endpoint.root + path));
+    for (const QPair<QByteArray, QByteArray> &header : headers)
+        request.setRawHeader(header.first, header.second);
     request.setRawHeader("Accept", method == "GET" && content_type == bundle_mime
         ? bundle_mime : QByteArrayLiteral("application/json"));
     if (method != "GET")
@@ -321,6 +343,7 @@ QString ProjectCloneTransfer::tipOf(const ProjectCloneBranch &branch) const
 
 QString ProjectCloneTransfer::cancelledMessage() const
 {
+    if (this->fetching) return tr("The fetch was cancelled.");
     return this->pushing ? tr("The push was cancelled.") : tr("The clone was cancelled.");
 }
 
@@ -334,9 +357,27 @@ void ProjectCloneTransfer::start(const ProjectServerProfile &source, const QStri
         return;
     }
     this->pushing = false;
+    this->fetching = false;
     this->push_branch_id.clear();
     this->push_up_to.clear();
     begin(source, project_id, target, std::move(progress), std::move(completion));
+}
+
+void ProjectCloneTransfer::startFetch(const ProjectServerProfile &remote, const QString &project_id,
+                                      const ProjectServerProfile &personal, ProgressCallback progress,
+                                      Completion completion)
+{
+    if (this->busy)
+    {
+        if (completion) completion(tr("Another clone, push or fetch is in progress."), {});
+        return;
+    }
+    this->pushing = false;
+    this->fetching = true;
+    this->push_branch_id.clear();
+    this->push_up_to.clear();
+    this->fetched.clear();
+    begin(remote, project_id, personal, std::move(progress), std::move(completion));
 }
 
 void ProjectCloneTransfer::begin(const ProjectServerProfile &source, const QString &project_id,
@@ -358,6 +399,11 @@ void ProjectCloneTransfer::begin(const ProjectServerProfile &source, const QStri
     this->copied_branches.clear();
     this->warnings.clear();
     this->state = Progress{};
+    this->expected_target_head.clear();
+    this->published_tracking = Observation{};
+    this->tracking.clear();
+    this->registered_endpoint.clear();
+    this->remote_registered = false;
     if (!DvmdbIdentity::isUuidV7(project_id))
     {
         finish(tr("The copied project has no DVMDB identity."));
@@ -365,8 +411,9 @@ void ProjectCloneTransfer::begin(const ProjectServerProfile &source, const QStri
     }
     if (source.id == target.id)
     {
-        finish(this->pushing ? tr("A branch cannot be pushed to the database it is in.")
-                             : tr("A project cannot be cloned into the database it comes from."));
+        finish(this->fetching ? tr("A database cannot fetch from itself.")
+               : this->pushing ? tr("A branch cannot be pushed to the database it is in.")
+                               : tr("A project cannot be cloned into the database it comes from."));
         return;
     }
     QString error;
@@ -394,6 +441,7 @@ void ProjectCloneTransfer::startPush(const ProjectServerProfile &source, const Q
         return;
     }
     this->pushing = true;
+    this->fetching = false;
     this->push_branch_id = branch_id;
     this->push_up_to = up_to;
     begin(source, project_id, target, std::move(progress), std::move(completion));
@@ -487,7 +535,97 @@ void ProjectCloneTransfer::readTargetRole()
             finish(tr("The target database reported an unknown role. Nothing was copied."));
             return;
         }
+        if (this->fetching)
+        {
+            // The personal database records what it fetched from the remote.
+            readTracking(tracking, this->source.profile.id);
+            ensureRemote(this->target, this->source, [this] { readSourceProject(); });
+            return;
+        }
+        if (this->pushing)
+        {
+            readPublishTracking();
+            return;
+        }
         readSourceProject();
+    });
+}
+
+void ProjectCloneTransfer::readTracking(const QJsonObject &tracking, const QString &remote_id)
+{
+    this->tracking.clear();
+    this->registered_endpoint.clear();
+    this->remote_registered = false;
+    for (const QJsonValue &value : tracking.value(QStringLiteral("remotes")).toArray())
+    {
+        const QJsonObject remote = value.toObject();
+        if (remote.value(QStringLiteral("repositoryId")).toString() != remote_id) continue;
+        this->registered_endpoint = remote.value(QStringLiteral("endpoint")).toString();
+        this->remote_registered = true;
+    }
+    for (const QJsonValue &value : tracking.value(QStringLiteral("tracking")).toArray())
+    {
+        const QJsonObject ref = value.toObject();
+        if (ref.value(QStringLiteral("remoteRepositoryId")).toString() != remote_id
+            || ref.value(QStringLiteral("projectId")).toString() != this->project_id) continue;
+        const QJsonValue head = ref.value(QStringLiteral("observedHeadRevisionId"));
+        if (!head.isNull() && !(head.isString() && DvmdbIdentity::isUuidV7(head.toString()))) continue;
+        this->tracking.insert(ref.value(QStringLiteral("branchId")).toString(),
+                              Observation{true, nullableId(head)});
+    }
+}
+
+void ProjectCloneTransfer::ensureRemote(const Endpoint &holder, const Endpoint &remote, std::function<void()> next)
+{
+    const QString endpoint = remoteEndpointHint(remote.profile, remote.root);
+    if (this->remote_registered && this->registered_endpoint == endpoint)
+    {
+        next();
+        return;
+    }
+    QJsonObject body{{QStringLiteral("repositoryId"), remote.profile.id}, {QStringLiteral("endpoint"), endpoint}};
+    // The remote changed its address: move the registration, keep its tracking.
+    if (this->remote_registered) body.insert(QStringLiteral("expectedEndpoint"), this->registered_endpoint);
+    const QString remote_name = remote.profile.name;
+    send(holder, "POST", QStringLiteral("/repository/remotes"), QJsonDocument(body).toJson(QJsonDocument::Compact),
+         "application/json", true, json_timeout_ms, json_reply_limit,
+         [this, endpoint, remote_name, next = std::move(next)](const Response &response)
+    {
+        if (response.status == 200)
+        {
+            this->remote_registered = true;
+            this->registered_endpoint = endpoint;
+            next();
+            return;
+        }
+        const QString error = failure(tr("Registering '%1' as a remote database failed").arg(remote_name), response);
+        if (this->fetching)
+        {
+            finish(error);
+            return;
+        }
+        // A push still works; only its tracking observation is not recorded.
+        this->remote_registered = false;
+        this->warnings.append(error);
+        next();
+    });
+}
+
+void ProjectCloneTransfer::readPublishTracking()
+{
+    send(this->source, "GET", QStringLiteral("/repository/tracking"), {}, {}, false, json_timeout_ms,
+         json_reply_limit, [this](const Response &response)
+    {
+        if (response.status != 200
+            || response.json().value(QStringLiteral("repositoryId")).toString() != this->source.profile.id)
+        {
+            finish(failure(tr("Reading what the source database knows about '%1' failed")
+                               .arg(this->target.profile.name), response));
+            return;
+        }
+        readTracking(response.json(), this->target.profile.id);
+        this->published_tracking = this->tracking.value(this->push_branch_id);
+        ensureRemote(this->source, this->target, [this] { readSourceProject(); });
     });
 }
 
@@ -582,6 +720,12 @@ void ProjectCloneTransfer::readTargetProject()
                 .arg(this->project_name, this->target.profile.name));
             return;
         }
+        if (this->fetching)
+        {
+            finish(tr("'%1' is not in your personal database '%2'. Clone it there first, then fetch.")
+                .arg(this->project_name, this->target.profile.name));
+            return;
+        }
         provisionTarget();
     });
 }
@@ -615,7 +759,8 @@ void ProjectCloneTransfer::nextBranch()
     this->state.branch = this->branches.at(this->branch_index).name;
     this->state.branch_index = this->branch_index + 1;
     reportProgress();
-    readTargetBranch();
+    if (this->fetching) fetchBranch();
+    else readTargetBranch();
 }
 
 void ProjectCloneTransfer::readTargetBranch()
@@ -690,6 +835,20 @@ void ProjectCloneTransfer::copyUnbornBranch(const QJsonObject &existing, bool ex
 void ProjectCloneTransfer::startHistory(const QJsonObject &existing, bool exists)
 {
     const ProjectCloneBranch &branch = this->branches.at(this->branch_index);
+    if (this->pushing)
+    {
+        const QString target_head = exists ? nullableId(existing.value(QStringLiteral("revision"))) : QString();
+        // Publish: refuse a target that moved since the last observation.
+        if (this->published_tracking.present
+            && (!exists || target_head != this->published_tracking.revision))
+        {
+            finish(tr("Branch '%1' changed on '%2' since you last fetched it. Fetch, merge the changes, "
+                      "then push again. Nothing was overwritten.").arg(branch.name, this->target.profile.name));
+            return;
+        }
+        this->expected_target_head = !exists ? QByteArrayLiteral("absent")
+            : target_head.isEmpty() ? QByteArrayLiteral("unborn") : target_head.toUtf8();
+    }
     if (exists)
     {
         const QString target_head = nullableId(existing.value(QStringLiteral("revision")));
@@ -733,6 +892,7 @@ void ProjectCloneTransfer::createForkedBranch()
         const ProjectCloneBranch &branch = this->branches.at(this->branch_index);
         if (response.status == 201 && response.json().value(QStringLiteral("branchId")).toString() == branch.id)
         {
+            this->expected_target_head = branch.fork_revision_id.toUtf8();
             if (tipOf(branch) == branch.fork_revision_id)
             {
                 this->copied_branches.insert(branch.id);
@@ -805,6 +965,9 @@ void ProjectCloneTransfer::importChunk(const QByteArray &bundle, const QString &
 {
     const ProjectCloneBranch &branch = this->branches.at(this->branch_index);
     const qint64 size = bundle.size();
+    RawHeaders headers;
+    if (this->pushing && !this->expected_target_head.isEmpty())
+        headers.append(qMakePair(QByteArrayLiteral("X-AOWIS-Expected-Branch-Head"), this->expected_target_head));
     send(this->target, "POST", branchPath(branch) + QStringLiteral("/bundle"), bundle, bundle_mime, true,
          bundle_timeout_ms, json_reply_limit, [this, head, complete, size](const Response &response)
     {
@@ -835,6 +998,7 @@ void ProjectCloneTransfer::importChunk(const QByteArray &bundle, const QString &
         }
         ++this->state.chunks;
         this->state.bytes += size;
+        this->expected_target_head = head.toUtf8();
         reportProgress();
         if (complete)
         {
@@ -847,7 +1011,7 @@ void ProjectCloneTransfer::importChunk(const QByteArray &bundle, const QString &
         }
         this->base = head;
         requestChunk();
-    });
+    }, headers);
 }
 
 void ProjectCloneTransfer::copyMetadata(const QJsonObject &existing)
@@ -888,6 +1052,248 @@ void ProjectCloneTransfer::copyMetadata(const QJsonObject &existing)
 
 void ProjectCloneTransfer::branchDone()
 {
+    if (this->pushing)
+    {
+        recordPublished();
+        return;
+    }
+    nextBranch();
+}
+
+void ProjectCloneTransfer::recordPublished()
+{
+    // The target branch now ends at the pushed revision: that is the source's
+    // new observation of it (compare-and-swap on the previous one).
+    const ProjectCloneBranch &branch = this->branches.at(this->branch_index);
+    if (!this->remote_registered)
+    {
+        nextBranch();
+        return;
+    }
+    QJsonObject body{{QStringLiteral("remoteRepositoryId"), this->target.profile.id},
+                     {QStringLiteral("projectId"), this->project_id}, {QStringLiteral("branchId"), branch.id},
+                     {QStringLiteral("observedHead"), tipOf(branch)}};
+    if (this->published_tracking.present)
+        body.insert(QStringLiteral("expectedObservedHead"), this->published_tracking.revision.isEmpty()
+            ? QJsonValue(QJsonValue::Null) : QJsonValue(this->published_tracking.revision));
+    send(this->source, "POST", QStringLiteral("/repository/tracking"),
+         QJsonDocument(body).toJson(QJsonDocument::Compact), "application/json", true, json_timeout_ms,
+         json_reply_limit, [this](const Response &response)
+    {
+        const ProjectCloneBranch &branch = this->branches.at(this->branch_index);
+        if (response.status != 200)
+            this->warnings.append(failure(tr("Branch '%1' was pushed, but recording its state on '%2' failed")
+                .arg(branch.name, this->target.profile.name), response));
+        nextBranch();
+    });
+}
+
+void ProjectCloneTransfer::fetchBranch()
+{
+    const ProjectCloneBranch &branch = this->branches.at(this->branch_index);
+    send(this->target, "GET", projectPath() + QStringLiteral("/branch-ids/") + segment(branch.id), {}, {},
+         false, json_timeout_ms, json_reply_limit, [this](const Response &response)
+    {
+        const ProjectCloneBranch &branch = this->branches.at(this->branch_index);
+        this->fetch_local_exists = response.status == 200;
+        if (!this->fetch_local_exists && response.status != 404)
+        {
+            finish(failure(tr("Reading branch '%1' in your personal database failed").arg(branch.name), response));
+            return;
+        }
+        this->fetch_local_head = this->fetch_local_exists
+            ? nullableId(response.json().value(QStringLiteral("revision"))) : QString();
+        if (branch.head.isEmpty())
+        {
+            recordUnbornObservation();
+            return;
+        }
+        const Observation known = this->tracking.value(branch.id);
+        if (known.present && known.revision == branch.head)
+        {
+            classifyFetched();
+            return;
+        }
+        // Continue from what the personal database holds of this branch:
+        // the last fetched HEAD, else the local HEAD; else everything.
+        this->base = known.present && !known.revision.isEmpty() ? known.revision : this->fetch_local_head;
+        this->fetch_full_retry = false;
+        fetchChunk();
+    });
+}
+
+void ProjectCloneTransfer::recordUnbornObservation()
+{
+    const ProjectCloneBranch &branch = this->branches.at(this->branch_index);
+    const Observation known = this->tracking.value(branch.id);
+    if (known.present && known.revision.isEmpty())
+    {
+        classifyFetched();
+        return;
+    }
+    QJsonObject body{{QStringLiteral("remoteRepositoryId"), this->source.profile.id},
+                     {QStringLiteral("projectId"), this->project_id}, {QStringLiteral("branchId"), branch.id},
+                     {QStringLiteral("observedHead"), QJsonValue(QJsonValue::Null)}};
+    if (known.present) body.insert(QStringLiteral("expectedObservedHead"), known.revision);
+    send(this->target, "POST", QStringLiteral("/repository/tracking"),
+         QJsonDocument(body).toJson(QJsonDocument::Compact), "application/json", true, json_timeout_ms,
+         json_reply_limit, [this](const Response &response)
+    {
+        const ProjectCloneBranch &branch = this->branches.at(this->branch_index);
+        if (response.status != 200)
+        {
+            skipBranch(failure(tr("Recording branch '%1' as without commits failed").arg(branch.name), response));
+            return;
+        }
+        this->tracking.insert(branch.id, Observation{true, QString()});
+        classifyFetched();
+    });
+}
+
+void ProjectCloneTransfer::fetchChunk()
+{
+    const ProjectCloneBranch &branch = this->branches.at(this->branch_index);
+    QUrlQuery query;
+    query.addQueryItem(QStringLiteral("maxBytes"), QString::number(this->chunk_limit));
+    if (!this->base.isEmpty()) query.addQueryItem(QStringLiteral("base"), this->base);
+    send(this->source, "GET", branchPath(branch) + QStringLiteral("/bundle?") + query.toString(QUrl::FullyEncoded),
+         {}, bundle_mime, false, bundle_timeout_ms, this->chunk_limit, [this](const Response &response)
+    {
+        const ProjectCloneBranch &branch = this->branches.at(this->branch_index);
+        const QString head = QString::fromLatin1(response.bundle_head);
+        // The remote does not have the local HEAD (local commits), or it is
+        // not on the remote's history: fetch the whole branch instead.
+        if (!this->base.isEmpty() && !this->fetch_full_retry
+            && (response.status == 404 || response.status == 409))
+        {
+            this->fetch_full_retry = true;
+            this->base.clear();
+            fetchChunk();
+            return;
+        }
+        if (response.status == 413)
+        {
+            skipBranch(tr("Branch '%1' contains a step larger than the transfer limit of %2 MiB and was not fetched.")
+                .arg(branch.name).arg(double(this->chunk_limit) / (1024.0 * 1024.0), 0, 'f', 1));
+            return;
+        }
+        if (response.status != 200)
+        {
+            finish(failure(tr("Reading branch '%1' from '%2' failed").arg(branch.name, this->source.profile.name),
+                           response));
+            return;
+        }
+        if (!DvmdbIdentity::isUuidV7(head)
+            || (response.bundle_complete != "true" && response.bundle_complete != "false")
+            || response.body.isEmpty() || head == this->base)
+        {
+            finish(tr("'%1' sent an invalid part of branch '%2'. Nothing more was fetched.")
+                .arg(this->source.profile.name, branch.name));
+            return;
+        }
+        storeFetchedChunk(response.body, head, response.bundle_complete == "true");
+    });
+}
+
+void ProjectCloneTransfer::storeFetchedChunk(const QByteArray &bundle, const QString &head, bool complete)
+{
+    const ProjectCloneBranch &branch = this->branches.at(this->branch_index);
+    const qint64 size = bundle.size();
+    const RawHeaders headers{
+        qMakePair(QByteArrayLiteral("X-AOWIS-Remote-Repository-Id"), this->source.profile.id.toUtf8()),
+        qMakePair(QByteArrayLiteral("X-AOWIS-Remote-Branch-Id"), branch.id.toUtf8()),
+        qMakePair(QByteArrayLiteral("X-AOWIS-Expected-Tracking-Head"), this->tracking.value(branch.id).header())};
+    send(this->target, "POST", projectPath() + QStringLiteral("/remote-fetches"), bundle, bundle_mime, true,
+         bundle_timeout_ms, json_reply_limit, [this, head, complete, size](const Response &response)
+    {
+        const ProjectCloneBranch &branch = this->branches.at(this->branch_index);
+        const QString code = response.json().value(QStringLiteral("error")).toObject()
+            .value(QStringLiteral("code")).toString();
+        if (response.status == 409 && code == QStringLiteral("repository_mismatch"))
+        {
+            finish(tr("The personal database identity changed. The fetch stopped."));
+            return;
+        }
+        if (response.status == 409 && code == QStringLiteral("tracking_mismatch"))
+        {
+            finish(tr("Another fetch updated what is known about branch '%1' meanwhile. Fetch again.")
+                .arg(branch.name));
+            return;
+        }
+        if (response.status != 200 || response.json().value(QStringLiteral("head")).toString() != head)
+        {
+            finish(failure(tr("Storing branch '%1' in your personal database failed").arg(branch.name), response));
+            return;
+        }
+        this->tracking.insert(branch.id, Observation{true, head});
+        ++this->state.chunks;
+        this->state.bytes += size;
+        reportProgress();
+        if (complete)
+        {
+            classifyFetched();
+            return;
+        }
+        this->base = head;
+        fetchChunk();
+    }, headers);
+}
+
+void ProjectCloneTransfer::classifyFetched()
+{
+    const ProjectCloneBranch &branch = this->branches.at(this->branch_index);
+    const QString &local = this->fetch_local_head;
+    if (!this->fetch_local_exists)
+    {
+        fetchedDone(FetchRelation::RemoteOnly);
+        return;
+    }
+    if (branch.head.isEmpty())
+    {
+        fetchedDone(local.isEmpty() ? FetchRelation::UpToDate : FetchRelation::RemoteUnborn);
+        return;
+    }
+    if (local.isEmpty())
+    {
+        fetchedDone(FetchRelation::Behind);
+        return;
+    }
+    if (local == branch.head)
+    {
+        fetchedDone(FetchRelation::UpToDate);
+        return;
+    }
+    QUrlQuery query;
+    query.addQueryItem(QStringLiteral("from"), local);
+    query.addQueryItem(QStringLiteral("to"), branch.head);
+    send(this->target, "GET", projectPath() + QStringLiteral("/revision-relation?") + query.toString(QUrl::FullyEncoded),
+         {}, {}, false, json_timeout_ms, json_reply_limit, [this](const Response &response)
+    {
+        const ProjectCloneBranch &branch = this->branches.at(this->branch_index);
+        const QString relation = response.json().value(QStringLiteral("relation")).toString();
+        if (response.status != 200)
+        {
+            finish(failure(tr("Comparing branch '%1' with your personal database failed").arg(branch.name), response));
+            return;
+        }
+        if (relation == QStringLiteral("equal")) fetchedDone(FetchRelation::UpToDate);
+        else if (relation == QStringLiteral("ancestor")) fetchedDone(FetchRelation::Behind);
+        else if (relation == QStringLiteral("descendant")) fetchedDone(FetchRelation::Ahead);
+        else if (relation == QStringLiteral("diverged")) fetchedDone(FetchRelation::Diverged);
+        else finish(tr("Your personal database reported an unknown relation for branch '%1'.").arg(branch.name));
+    });
+}
+
+void ProjectCloneTransfer::fetchedDone(FetchRelation relation)
+{
+    const ProjectCloneBranch &branch = this->branches.at(this->branch_index);
+    FetchedBranch result;
+    result.branch_id = branch.id;
+    result.name = branch.name;
+    result.remote_head = branch.head;
+    result.local_head = this->fetch_local_head;
+    result.relation = relation;
+    this->fetched.append(result);
     nextBranch();
 }
 

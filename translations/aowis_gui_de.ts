@@ -10282,6 +10282,78 @@ Ventileinstellungen haben unterschiedliche physikalische Einheiten. Beim Sortier
       <source>The push was cancelled.</source>
       <translation>Die Übertragung wurde abgebrochen.</translation>
     </message>
+    <message>
+      <source>The fetch was cancelled.</source>
+      <translation>Das Abrufen wurde abgebrochen.</translation>
+    </message>
+    <message>
+      <source>Another clone, push or fetch is in progress.</source>
+      <translation>Ein anderes Klonen, Übertragen oder Abrufen läuft bereits.</translation>
+    </message>
+    <message>
+      <source>A database cannot fetch from itself.</source>
+      <translation>Eine Datenbank kann nicht von sich selbst abrufen.</translation>
+    </message>
+    <message>
+      <source>Registering '%1' as a remote database failed</source>
+      <translation>Das Registrieren von „%1“ als entfernte Datenbank ist fehlgeschlagen</translation>
+    </message>
+    <message>
+      <source>Reading what the source database knows about '%1' failed</source>
+      <translation>Das Lesen des Wissens der Quelldatenbank über „%1“ ist fehlgeschlagen</translation>
+    </message>
+    <message>
+      <source>'%1' is not in your personal database '%2'. Clone it there first, then fetch.</source>
+      <translation>„%1“ ist nicht in Ihrer persönlichen Datenbank „%2“. Klonen Sie es zuerst dorthin und rufen Sie dann ab.</translation>
+    </message>
+    <message>
+      <source>Branch '%1' changed on '%2' since you last fetched it. Fetch, merge the changes, then push again. Nothing was overwritten.</source>
+      <translation>Der Zweig „%1“ hat sich auf „%2“ seit Ihrem letzten Abrufen geändert. Rufen Sie ab, führen Sie die Änderungen zusammen und übertragen Sie dann erneut. Nichts wurde überschrieben.</translation>
+    </message>
+    <message>
+      <source>Branch '%1' was pushed, but recording its state on '%2' failed</source>
+      <translation>Der Zweig „%1“ wurde übertragen, aber das Festhalten seines Stands auf „%2“ ist fehlgeschlagen</translation>
+    </message>
+    <message>
+      <source>Reading branch '%1' in your personal database failed</source>
+      <translation>Das Lesen des Zweigs „%1“ in Ihrer persönlichen Datenbank ist fehlgeschlagen</translation>
+    </message>
+    <message>
+      <source>Recording branch '%1' as without commits failed</source>
+      <translation>Das Festhalten des Zweigs „%1“ als Zweig ohne Commits ist fehlgeschlagen</translation>
+    </message>
+    <message>
+      <source>Branch '%1' contains a step larger than the transfer limit of %2 MiB and was not fetched.</source>
+      <translation>Der Zweig „%1“ enthält einen Schritt, der größer als die Übertragungsgrenze von %2 MiB ist, und wurde nicht abgerufen.</translation>
+    </message>
+    <message>
+      <source>Reading branch '%1' from '%2' failed</source>
+      <translation>Das Lesen des Zweigs „%1“ von „%2“ ist fehlgeschlagen</translation>
+    </message>
+    <message>
+      <source>'%1' sent an invalid part of branch '%2'. Nothing more was fetched.</source>
+      <translation>„%1“ hat einen ungültigen Teil des Zweigs „%2“ gesendet. Es wurde nichts weiter abgerufen.</translation>
+    </message>
+    <message>
+      <source>The personal database identity changed. The fetch stopped.</source>
+      <translation>Die Identität der persönlichen Datenbank hat sich geändert. Das Abrufen wurde beendet.</translation>
+    </message>
+    <message>
+      <source>Another fetch updated what is known about branch '%1' meanwhile. Fetch again.</source>
+      <translation>Ein anderes Abrufen hat inzwischen den bekannten Stand des Zweigs „%1“ aktualisiert. Rufen Sie erneut ab.</translation>
+    </message>
+    <message>
+      <source>Storing branch '%1' in your personal database failed</source>
+      <translation>Das Speichern des Zweigs „%1“ in Ihrer persönlichen Datenbank ist fehlgeschlagen</translation>
+    </message>
+    <message>
+      <source>Comparing branch '%1' with your personal database failed</source>
+      <translation>Der Vergleich des Zweigs „%1“ mit Ihrer persönlichen Datenbank ist fehlgeschlagen</translation>
+    </message>
+    <message>
+      <source>Your personal database reported an unknown relation for branch '%1'.</source>
+      <translation>Ihre persönliche Datenbank hat für den Zweig „%1“ eine unbekannte Beziehung gemeldet.</translation>
+    </message>
   </context>
   <context>
     <name>DraftLeaseHandover</name>

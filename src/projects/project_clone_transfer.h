@@ -4,6 +4,9 @@
 
 #include <QByteArray>
 #include <QCoreApplication>
+#include <QHash>
+#include <QList>
+#include <QPair>
 #include <QJsonObject>
 #include <QNetworkAccessManager>
 #include <QPointer>
@@ -71,6 +74,17 @@ qint64 chunkLimit(const QJsonObject &source_repository, const QJsonObject &targe
 // there; later revisions stay where they are. A target branch that is further
 // or changed on its own is refused, never overwritten. A branch the target
 // does not have is created there with its identity (and metadata).
+// Publish: when the source (personal) database tracks the target branch, a
+// target that moved since that observation is refused before anything is
+// sent ("fetch first"); every bundle carries the exact expected target HEAD
+// (X-AOWIS-Expected-Branch-Head), and a finished push records the pushed
+// revision as the new tracking observation.
+//
+// Fetch (startFetch) goes the other way, from a database holding the project
+// into the personal database: every branch's history is stored there without
+// moving any local branch (DVMDB remote-fetches), each remote HEAD becomes a
+// tracking ref, and each branch is then compared with the local one
+// (fetchedBranches()). Merging a fetched HEAD is a separate step.
 class ProjectCloneTransfer final : public QObject
 {
     Q_DECLARE_TR_FUNCTIONS(ProjectCloneTransfer)
@@ -86,6 +100,24 @@ public:
         qint64 bytes = 0;     // bundle bytes imported so far
     };
     using ProgressCallback = std::function<void(const Progress &)>;
+    // A fetched branch compared with the personal database's branch.
+    enum class FetchRelation
+    {
+        UpToDate,     // same HEAD (or both unborn)
+        Behind,       // the local branch can fast-forward to the remote HEAD
+        Ahead,        // the local branch has commits to push
+        Diverged,     // both have commits: merge the remote HEAD
+        RemoteOnly,   // no local branch with this identity
+        RemoteUnborn  // the remote branch has no commits
+    };
+    struct FetchedBranch
+    {
+        QString branch_id;   // DVMDB branch UUIDv7
+        QString name;        // name on the remote database
+        QString remote_head; // empty: unborn
+        QString local_head;  // empty: unborn or no local branch
+        FetchRelation relation = FetchRelation::UpToDate;
+    };
     // error empty on success. warnings: branches that could not be copied
     // (the rest of the project was).
     using Completion = std::function<void(const QString &error, const QStringList &warnings)>;
@@ -101,6 +133,15 @@ public:
     void startPush(const ProjectServerProfile &source, const QString &project_id,
                    const QString &branch_id, const QString &up_to,
                    const ProjectServerProfile &target, ProgressCallback progress, Completion completion);
+    // Fetch from `remote` into the personal database `personal` (see above).
+    // A branch that cannot be fetched ends as a warning; the others are.
+    void startFetch(const ProjectServerProfile &remote, const QString &project_id,
+                    const ProjectServerProfile &personal, ProgressCallback progress, Completion completion);
+    // The branches of the last fetch, in the remote's branch order.
+    QVector<FetchedBranch> fetchedBranches() const;
+    // Remote registration endpoint of a database (DVMDB /repository/remotes):
+    // its REST root, or file:///<path> for an embedded database.
+    static QString remoteEndpointHint(const ProjectServerProfile &profile, const QString &root);
     // Aborts the request in flight; the completion reports the cancel.
     void cancel();
     // Whether the last clone changed the target at all, so a failure can say
@@ -125,6 +166,14 @@ private:
         QString errorMessage() const; // DVMDB error.message, or empty
     };
     using Handler = std::function<void(const Response &)>;
+    using RawHeaders = QList<QPair<QByteArray, QByteArray>>;
+    // A tracking observation: absent (never observed), unborn or a revision.
+    struct Observation
+    {
+        bool present = false;
+        QString revision; // empty while present: unborn
+        QByteArray header() const; // X-AOWIS-Expected-*: absent | unborn | UUID
+    };
 
     void begin(const ProjectServerProfile &source, const QString &project_id,
                const ProjectServerProfile &target, ProgressCallback progress, Completion completion);
@@ -132,7 +181,7 @@ private:
 
     void send(const Endpoint &endpoint, const QByteArray &method, const QString &path,
               const QByteArray &body, const QByteArray &content_type, bool pinned,
-              int timeout_ms, qint64 max_bytes, Handler handler);
+              int timeout_ms, qint64 max_bytes, Handler handler, const RawHeaders &headers = {});
     QString failure(const QString &what, const Response &response) const;
     QString projectPath() const;
     // The revision the branch's transfer ends at: HEAD, or the pushed revision.
@@ -156,6 +205,19 @@ private:
     void copyMetadata(const QJsonObject &existing);
     void branchDone();
     void skipBranch(const QString &warning);
+    // Tracking refs of `remote_id` for this project, read from a database's
+    // /repository/tracking answer; and the endpoint it registers that remote at.
+    void readTracking(const QJsonObject &tracking, const QString &remote_id);
+    // Registers `remote` (its endpoint) in `holder`, then continues.
+    void ensureRemote(const Endpoint &holder, const Endpoint &remote, std::function<void()> next);
+    void readPublishTracking();
+    void recordPublished();
+    void fetchBranch();
+    void recordUnbornObservation();
+    void fetchChunk();
+    void storeFetchedChunk(const QByteArray &bundle, const QString &head, bool complete);
+    void classifyFetched();
+    void fetchedDone(FetchRelation relation);
     void reportProgress();
     void finish(const QString &error);
 
@@ -179,6 +241,18 @@ private:
     QString push_branch_id;
     QString push_up_to;
     bool push_created = false; // the push created the branch on the target
+    // Publish: the expected target HEAD of the next bundle (absent, unborn
+    // or a revision), and the source's tracking ref of the pushed branch.
+    QByteArray expected_target_head;
+    Observation published_tracking;
+    bool fetching = false;
+    QHash<QString, Observation> tracking;     // branch UUIDv7 -> observation of the remote
+    QString registered_endpoint;               // the remote's endpoint in the holder, or empty
+    bool remote_registered = false;
+    QString fetch_local_head;                  // current fetched branch: local HEAD
+    bool fetch_local_exists = false;
+    bool fetch_full_retry = false;             // an incremental fetch fell back to a full one
+    QVector<FetchedBranch> fetched;
     bool busy = false;
     bool cancelled = false;
     bool wrote = false;
