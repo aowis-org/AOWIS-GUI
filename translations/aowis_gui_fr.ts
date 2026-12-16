@@ -5206,6 +5206,30 @@ Cette action est irréversible.</translation>
       <source>Multi-Point Curve</source>
       <translation>Courbe multipoint</translation>
     </message>
+    <message>
+      <source>Annotations</source>
+      <translation>Annotations</translation>
+    </message>
+    <message>
+      <source>Add annotation</source>
+      <translation>Ajouter une annotation</translation>
+    </message>
+    <message>
+      <source>Add vertex</source>
+      <translation>Ajouter un sommet</translation>
+    </message>
+    <message>
+      <source>Browse annotations</source>
+      <translation>Parcourir les annotations</translation>
+    </message>
+    <message>
+      <source>Open annotation</source>
+      <translation>Ouvrir l’annotation</translation>
+    </message>
+    <message>
+      <source>Show on map</source>
+      <translation>Afficher sur la carte</translation>
+    </message>
   </context>
   <context>
     <name>HistoryDock</name>
@@ -10259,7 +10283,15 @@ Les réglages des vannes utilisent des unités physiques différentes. Le tri re
       <source>Unsaved draft: open a writable private working copy to save.</source>
       <translation>Brouillon non enregistré : ouvrez une copie de travail privée modifiable pour enregistrer.</translation>
     </message>
-</context>
+    <message>
+      <source>Show on map</source>
+      <translation>Afficher sur la carte</translation>
+    </message>
+    <message>
+      <source>Attachment position</source>
+      <translation>Position d’ancrage</translation>
+    </message>
+  </context>
   <context>
     <name>MapAnnotationScaleSlider</name>
     <message>

@@ -112,6 +112,9 @@ bool annotationAnchorsValid(const NetworkHydraulicDistribution &network,
         MATCH_ANCHOR(nodes_reservoirs, HydraulicNodeReservoir)
         MATCH_ANCHOR(nodes_tanks, HydraulicNodeTank)
         MATCH_ANCHOR(demand_points, HydraulicDemandPoint)
+        MATCH_ANCHOR(links_pipes, HydraulicLinkPipe)
+        MATCH_ANCHOR(links_pumps, HydraulicLinkPump)
+        MATCH_ANCHOR(links_valves, HydraulicLinkValve)
 #undef MATCH_ANCHOR
         if (matches != 1 || !type_match)
             return false;

@@ -714,6 +714,8 @@ bool MapCanvasPipes::showContextMenuAt(const QPointF &position,
         const QUuid pipe_uuid = vertex_hit.pipe_uuid;
         const int vertex_index = vertex_hit.vertex_index;
         emit pipeSelectionRequested(pipe_uuid);
+        const PipePositionHit attachment_hit = nearestPositionOnPipe(pipe_uuid, position, markers);
+        const double fraction = attachment_hit.isValid() ? attachment_hit.pipe_position : 0.5;
 
 #ifdef Q_OS_WASM
         WasmPopupMenu *menu = new WasmPopupMenu(this->map_canvas);
@@ -736,6 +738,8 @@ bool MapCanvasPipes::showContextMenuAt(const QPointF &position,
             action_delete->setText(QCoreApplication::translate("MapCanvasPipes", "Delete vertex"));
             action_convert->setText(QCoreApplication::translate("MapCanvasPipes", "Convert to junction"));
         });
+        menu->addAction(LiveUiText::translate(QT_TRANSLATE_NOOP("LiveUiText", "Add annotation")),
+                        [this, pipe_uuid, fraction] { emit attachedAnnotationRequested(pipe_uuid, fraction); });
         menu->popup(global_position);
 #else
         QMenu *menu = new QMenu(this->map_canvas);
@@ -761,6 +765,10 @@ bool MapCanvasPipes::showContextMenuAt(const QPointF &position,
             action_delete->setText(QCoreApplication::translate("MapCanvasPipes", "Delete vertex"));
             action_convert->setText(QCoreApplication::translate("MapCanvasPipes", "Convert to junction"));
         });
+        QAction *annotation_action = menu->addAction(LiveUiText::translate(
+            QT_TRANSLATE_NOOP("LiveUiText", "Add annotation")));
+        connect(annotation_action, &QAction::triggered, this,
+                [this, pipe_uuid, fraction] { emit attachedAnnotationRequested(pipe_uuid, fraction); });
         menu->popup(global_position);
 #endif
         return true;
@@ -775,7 +783,29 @@ bool MapCanvasPipes::showContextMenuAt(const QPointF &position,
     if (!coordinate.has_value())
         return false;
     emit pipeSelectionRequested(segment_hit.pipe_uuid);
-    emit pipeVertexAddRequested(segment_hit.pipe_uuid, segment_hit.insert_index, coordinate.value());
+    const PipePositionHit attachment_hit = nearestPositionOnPipe(
+        segment_hit.pipe_uuid, position, markers);
+    const double fraction = attachment_hit.isValid() ? attachment_hit.pipe_position : 0.5;
+    const auto add_vertex = [this, segment_hit, coordinate] {
+        emit pipeVertexAddRequested(segment_hit.pipe_uuid, segment_hit.insert_index, *coordinate);
+    };
+    const auto add_annotation = [this, segment_hit, fraction] {
+        emit attachedAnnotationRequested(segment_hit.pipe_uuid, fraction);
+    };
+#ifdef Q_OS_WASM
+    auto *menu = new WasmPopupMenu(this->map_canvas);
+    menu->setDeleteOnClose(true);
+    menu->addAction(LiveUiText::translate(QT_TRANSLATE_NOOP("LiveUiText", "Add vertex")), add_vertex);
+    menu->addAction(LiveUiText::translate(QT_TRANSLATE_NOOP("LiveUiText", "Add annotation")), add_annotation);
+#else
+    auto *menu = new QMenu(this->map_canvas);
+    menu->setAttribute(Qt::WA_DeleteOnClose);
+    connect(menu->addAction(LiveUiText::translate(QT_TRANSLATE_NOOP("LiveUiText", "Add vertex"))),
+            &QAction::triggered, this, add_vertex);
+    connect(menu->addAction(LiveUiText::translate(QT_TRANSLATE_NOOP("LiveUiText", "Add annotation"))),
+            &QAction::triggered, this, add_annotation);
+#endif
+    menu->popup(global_position);
     return true;
 }
 

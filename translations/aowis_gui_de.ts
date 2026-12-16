@@ -5206,6 +5206,30 @@ Dies kann nicht rückgängig gemacht werden.</translation>
       <source>Multi-Point Curve</source>
       <translation>Mehrpunktkennlinie</translation>
     </message>
+    <message>
+      <source>Annotations</source>
+      <translation>Anmerkungen</translation>
+    </message>
+    <message>
+      <source>Add annotation</source>
+      <translation>Annotation hinzufügen</translation>
+    </message>
+    <message>
+      <source>Add vertex</source>
+      <translation>Stützpunkt hinzufügen</translation>
+    </message>
+    <message>
+      <source>Browse annotations</source>
+      <translation>Annotationen durchsuchen</translation>
+    </message>
+    <message>
+      <source>Open annotation</source>
+      <translation>Annotation öffnen</translation>
+    </message>
+    <message>
+      <source>Show on map</source>
+      <translation>Auf Karte anzeigen</translation>
+    </message>
   </context>
   <context>
     <name>HistoryDock</name>
@@ -10259,7 +10283,15 @@ Ventileinstellungen haben unterschiedliche physikalische Einheiten. Beim Sortier
       <source>Unsaved draft: open a writable private working copy to save.</source>
       <translation>Ungespeicherter Entwurf: Zum Speichern eine bearbeitbare private Arbeitskopie öffnen.</translation>
     </message>
-</context>
+    <message>
+      <source>Show on map</source>
+      <translation>Auf Karte anzeigen</translation>
+    </message>
+    <message>
+      <source>Attachment position</source>
+      <translation>Ankerposition</translation>
+    </message>
+  </context>
   <context>
     <name>MapAnnotationScaleSlider</name>
     <message>

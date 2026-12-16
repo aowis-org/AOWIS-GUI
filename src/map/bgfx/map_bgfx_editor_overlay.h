@@ -93,6 +93,7 @@ public:
         const MapEditorVisualState *visual_state = nullptr;
         const MapEditorViewportRenderState *viewport_state = nullptr;
         const QList<MapAnnotation> *annotations = nullptr;
+        const QHash<QUuid, CoordinateWGS84> *annotation_attachments = nullptr;
         int annotation_scale_percent = 100;
         QUuid selected_annotation_uuid;
         const QSet<QUuid> *selected_annotation_uuids = nullptr;
@@ -124,7 +125,8 @@ public:
                             const MapBgfx2d::Camera &camera, const QSizeF &viewport,
                             const QList<MapAnnotation> *annotations,
                             int annotation_scale_percent = 100,
-                            MapBgfxOverlayGlyphs *glyphs = nullptr);
+                            MapBgfxOverlayGlyphs *glyphs = nullptr,
+                            const QHash<QUuid, CoordinateWGS84> *annotation_attachments = nullptr);
 
     // Globe mode: use the same full-colour editor entity icons as 2D,
     // projected onto the terrain-aware globe, plus the tile-cache selection.
@@ -154,7 +156,8 @@ public:
                     int annotation_scale_percent = 100,
                     const QSet<QUuid> *selected_annotation_uuids = nullptr,
                     const QHash<QUuid, CoordinateWGS84> *dragged_annotation_positions = nullptr,
-                    MapBgfxOverlayGlyphs *glyphs = nullptr);
+                    MapBgfxOverlayGlyphs *glyphs = nullptr,
+                    const QHash<QUuid, CoordinateWGS84> *annotation_attachments = nullptr);
     // The rectangles are recorded while painting the actual 3D Editor sprites.
     // Query them before the globe network geometry hit-test so clicking an
     // icon (including through terrain) selects the entity the user sees.
@@ -230,7 +233,8 @@ private:
     void synchronizeGeometry(const NetworkRenderSnapshot &snapshot);
     void buildOnce();
     void drawAnnotation(const MapAnnotation &annotation, const MapBgfxHudPoint &position,
-                        bool selected);
+                        bool selected,
+                        const std::optional<MapBgfxHudPoint> &attachment = std::nullopt);
     void drawAnnotations2d();
     struct AnnotationHitArea
     {

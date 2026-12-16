@@ -282,7 +282,8 @@ void MapBgfxEditorOverlay::buildAnnotations2d(MapBgfxHudCanvas *canvas,
                                                const QSizeF &viewport,
                                                const QList<MapAnnotation> *annotations,
                                                int annotation_scale_percent,
-                                               MapBgfxOverlayGlyphs *glyphs)
+                                               MapBgfxOverlayGlyphs *glyphs,
+                                               const QHash<QUuid, CoordinateWGS84> *annotation_attachments)
 {
     canvas->clear();
     this->glyphs = glyphs;
@@ -298,6 +299,7 @@ void MapBgfxEditorOverlay::buildAnnotations2d(MapBgfxHudCanvas *canvas,
     inputs.camera = camera;
     inputs.viewport = viewport;
     inputs.annotations = annotations;
+    inputs.annotation_attachments = annotation_attachments;
     this->annotation_scale_percent = annotation_scale_percent;
     this->canvas = canvas;
     this->cache = cache;
@@ -372,9 +374,10 @@ void MapBgfxEditorOverlay::buildOnce()
 // above the map: shapes in the overlay canvas, text as glyph quads from the
 // signed-distance atlas (MapBgfxOverlayGlyphs). Geometry: MapAnnotationCallout.
 void MapBgfxEditorOverlay::drawAnnotation(const MapAnnotation &annotation,
-                                           const MapBgfxHudPoint &position, bool selected)
+                                           const MapBgfxHudPoint &position, bool selected,
+                                           const std::optional<MapBgfxHudPoint> &attachment)
 {
-    if (!annotation.style.visible || this->annotation_scale_percent <= 0
+    if (!annotation.style.show_on_map || !annotation.style.visible || this->annotation_scale_percent <= 0
         || this->canvas == nullptr || this->cache == nullptr)
         return;
     const QPointF anchor(position.x, position.y);
@@ -389,6 +392,14 @@ void MapBgfxEditorOverlay::drawAnnotation(const MapAnnotation &annotation,
     const double scale = callout.scale;
     const MapBgfxHudRect box{callout.box.x(), callout.box.y(),
                              callout.box.width(), callout.box.height()};
+    if (attachment && std::isfinite(attachment->x) && std::isfinite(attachment->y)
+        && std::hypot(attachment->x - position.x, attachment->y - position.y) > 1.0)
+    {
+        this->canvas->line(attachment->x, attachment->y, position.x, position.y,
+                           3.0, 0xdff5f8fcu);
+        this->canvas->line(attachment->x, attachment->y, position.x, position.y,
+                           1.5, selected ? SelectedColor : AnnotationFrameColor);
+    }
     // Match the editor's glowing selection feedback for hydraulic objects.
     // These GPU strokes surround the actual callout, not just its WGS84 pin,
     // so every annotation inside a rectangle selection is unmistakably selected.
@@ -468,12 +479,19 @@ void MapBgfxEditorOverlay::drawAnnotations2d()
                 && this->inputs->dragged_annotation_position
             ? *this->inputs->dragged_annotation_position : annotation.position_wgs84;
         const MapBgfxHudPoint position = screen(coordinate);
+        std::optional<MapBgfxHudPoint> attachment;
+        if (this->inputs->annotation_attachments)
+        {
+            const auto found = this->inputs->annotation_attachments->constFind(annotation.uuid);
+            if (found != this->inputs->annotation_attachments->cend())
+                attachment = screen(found.value());
+        }
         if (onScreen(position.x, position.y, 330.0 * MapAnnotationDisplayScale::factor(this->annotation_scale_percent),
                      60.0 * MapAnnotationDisplayScale::factor(this->annotation_scale_percent)))
             drawAnnotation(annotation, position,
                            annotation.uuid == this->inputs->selected_annotation_uuid
                            || (this->inputs->selected_annotation_uuids
-                               && this->inputs->selected_annotation_uuids->contains(annotation.uuid)));
+                               && this->inputs->selected_annotation_uuids->contains(annotation.uuid)), attachment);
     }
 }
 
@@ -991,7 +1009,8 @@ void MapBgfxEditorOverlay::buildGlobe(MapBgfxHudCanvas *canvas, MapBgfxHudTextCa
                                       int annotation_scale_percent,
                                       const QSet<QUuid> *selected_annotation_uuids,
                                       const QHash<QUuid, CoordinateWGS84> *dragged_annotation_positions,
-                                      MapBgfxOverlayGlyphs *glyphs)
+                                      MapBgfxOverlayGlyphs *glyphs,
+                                      const QHash<QUuid, CoordinateWGS84> *annotation_attachments)
 {
     canvas->clear();
     this->glyphs = glyphs;
@@ -1028,7 +1047,7 @@ void MapBgfxEditorOverlay::buildGlobe(MapBgfxHudCanvas *canvas, MapBgfxHudTextCa
                                          annotations, &selected_annotation_uuid,
                                          &dragged_annotation_uuid, &dragged_annotation_position,
                                          selected_annotation_uuids,
-                                         dragged_annotation_positions]()
+                                         dragged_annotation_positions, annotation_attachments]()
     {
         // The atlas can be reset and this frame rebuilt: never retain hit
         // areas from sprites discarded by the rebuild.
@@ -1052,7 +1071,7 @@ void MapBgfxEditorOverlay::buildGlobe(MapBgfxHudCanvas *canvas, MapBgfxHudTextCa
         {
             for (const MapAnnotation &annotation : *annotations)
             {
-                if (annotation.anchor || !annotation.style.visible)
+                if (annotation.anchor || !annotation.style.visible || !annotation.style.show_on_map)
                     continue;
                 QPointF projected;
                 const CoordinateWGS84 &coordinate =
@@ -1063,10 +1082,19 @@ void MapBgfxEditorOverlay::buildGlobe(MapBgfxHudCanvas *canvas, MapBgfxHudTextCa
                 if (!projector(coordinate.longitude_deg,
                                coordinate.latitude_deg, &projected, nullptr))
                     continue;
+                std::optional<MapBgfxHudPoint> attachment;
+                if (annotation_attachments)
+                {
+                    const auto found = annotation_attachments->constFind(annotation.uuid);
+                    QPointF entity_screen;
+                    if (found != annotation_attachments->cend()
+                        && projector(found->longitude_deg, found->latitude_deg, &entity_screen, nullptr))
+                        attachment = MapBgfxHudPoint{entity_screen.x(), entity_screen.y()};
+                }
                 drawAnnotation(annotation, MapBgfxHudPoint{projected.x(), projected.y()},
                                annotation.uuid == selected_annotation_uuid
                                || (selected_annotation_uuids
-                                   && selected_annotation_uuids->contains(annotation.uuid)));
+                                   && selected_annotation_uuids->contains(annotation.uuid)), attachment);
             }
         }
     };

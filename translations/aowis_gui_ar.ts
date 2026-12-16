@@ -5254,6 +5254,30 @@ This cannot be undone.</source>
       <source>Multi-Point Curve</source>
       <translation>منحنى متعدد النقاط</translation>
     </message>
+    <message>
+      <source>Annotations</source>
+      <translation>التعليقات التوضيحية</translation>
+    </message>
+    <message>
+      <source>Add annotation</source>
+      <translation>إضافة تعليق توضيحي</translation>
+    </message>
+    <message>
+      <source>Add vertex</source>
+      <translation>إضافة رأس</translation>
+    </message>
+    <message>
+      <source>Browse annotations</source>
+      <translation>استعراض التعليقات التوضيحية</translation>
+    </message>
+    <message>
+      <source>Open annotation</source>
+      <translation>فتح التعليق التوضيحي</translation>
+    </message>
+    <message>
+      <source>Show on map</source>
+      <translation>إظهار على الخريطة</translation>
+    </message>
   </context>
   <context>
     <name>HistoryDock</name>
@@ -10347,7 +10371,15 @@ Valve settings have different physical units. Sorting groups compatible quantiti
       <source>Unsaved draft: open a writable private working copy to save.</source>
       <translation>مسودة غير محفوظة: افتح نسخة عمل خاصة قابلة للتحرير للحفظ.</translation>
     </message>
-</context>
+    <message>
+      <source>Show on map</source>
+      <translation>إظهار على الخريطة</translation>
+    </message>
+    <message>
+      <source>Attachment position</source>
+      <translation>موضع الارتباط</translation>
+    </message>
+  </context>
   <context>
     <name>MapAnnotationScaleSlider</name>
     <message>

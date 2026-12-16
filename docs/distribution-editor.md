@@ -109,9 +109,9 @@ hydraulic elevation attributes. Endpoints continue to use their connected
 nodes' actual elevations. A bend on terrain therefore does not force an
 existing junction or tank elevation to change.
 
-To edit an existing pipe, right-click the pipe segment to insert a vertex, or
-right-click a vertex for the available **Move**, **Delete**, or **Convert to
-Junction** actions. Vertex movement uses the shared preview/confirm workflow.
+To edit an existing pipe, right-click the pipe segment and choose **Add vertex**
+or **Add annotation**. Right-click a vertex for **Move**, **Delete**,
+**Convert to Junction** or **Add annotation**. Vertex movement uses the shared preview/confirm workflow.
 The selected pipe and its bends are highlighted in the editor.
 
 ### Pumps and valves

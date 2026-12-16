@@ -59,7 +59,7 @@ inline Layout layout(const MapAnnotation &annotation, const QPointF &anchor,
                      int scale_percent = MapAnnotationDisplayScale::DefaultPercent)
 {
     Layout result;
-    if (!annotation.style.visible || scale_percent <= 0)
+    if (!annotation.style.show_on_map || !annotation.style.visible || scale_percent <= 0)
         return result;
     result.visible = true;
     result.scale = MapAnnotationDisplayScale::factor(scale_percent);

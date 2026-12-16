@@ -14,16 +14,23 @@
 
 #include <functional>
 #include <cmath>
+#include <utility>
 
-// Annotation visibility in MODEL controls MONITOR only. The Editor must
-// always render/select annotations so that hiding one cannot strand it.
+// The monitor flag is ignored in the Editor. Master map visibility is
+// respected by both, while the Inspector can still open hidden records.
 namespace MapAnnotationSelection
 {
 inline QList<MapAnnotation> editorVisible(const QList<MapAnnotation> &annotations)
 {
-    QList<MapAnnotation> result = annotations;
-    for (MapAnnotation &annotation : result)
+    QList<MapAnnotation> result;
+    result.reserve(annotations.size());
+    for (MapAnnotation annotation : annotations)
+    {
+        if (!annotation.style.show_on_map)
+            continue;
         annotation.style.visible = true;
+        result.append(std::move(annotation));
+    }
     return result;
 }
 
@@ -40,7 +47,7 @@ inline QSet<QUuid> inRectangle(
         return result;
     for (const MapAnnotation &annotation : annotations)
     {
-        if (annotation.uuid.isNull() || !annotation.style.visible)
+        if (annotation.uuid.isNull() || !annotation.style.visible || !annotation.style.show_on_map)
             continue;
         QPointF position;
         if (!project(annotation, &position))

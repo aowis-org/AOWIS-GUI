@@ -46,6 +46,8 @@ public:
 
 signals:
     void signalCurrentTabChanged(int index);
+    void addAttachedAnnotationRequested(const QUuid &entity_uuid);
+    void inspectAttachedAnnotationRequested(const QUuid &annotation_uuid);
     
 protected:
     HydraulicData *hydraulicData() const;
@@ -135,6 +137,7 @@ protected:
     
     void addGroupControls();
     void addGroupAlerts();
+    void addGroupAnnotations();
     void addGroupHistory();
     
     void addStretches();

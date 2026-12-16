@@ -80,6 +80,7 @@ public:
     bool isEditNetworkSectionActive() const;
     bool isAnnotationToolActive() const;
     void setAnnotationSelectionAvailable(bool available);
+    void setAnnotationBrowserAvailable(bool available);
     bool isSelectToolActive() const;
     // Map fullscreen: the left menu is not visible, so its buttons' window
     // shortcuts (tools, map providers) cannot fire. The map forwards key
@@ -126,6 +127,7 @@ private:
     QCheckBox *checkbox_map_editor_guide = nullptr;
     QWidget *edit_tools = nullptr;
     QToolButton *button_edit_delete = nullptr;
+    QPushButton *button_browse_annotations = nullptr;
     bool editor_delete_selection_available = false;
     bool annotation_delete_selection_available = false;
 
@@ -159,6 +161,7 @@ signals:
     void signalMapEditorGuideVisibilityChanged(bool visible);
     void signalEditNetworkSectionActive(bool active);
     void signalDeleteSelectionRequested();
+    void signalBrowseAnnotationsRequested();
 };
 
 
@@ -251,13 +254,17 @@ private:
     bool handleAnnotationInput(QEvent *event);
     std::optional<CoordinateWGS84> annotationCoordinateAt(const QPointF &screen) const;
     std::optional<QUuid> annotationAt(const QPointF &screen) const;
-    QList<MapAnnotation> editorAnnotations() const;
+    QList<MapAnnotation> editorAnnotations(
+        QHash<QUuid, CoordinateWGS84> *attachment_positions = nullptr) const;
     void selectAnnotationsInRectangle(const QRect &rectangle);
     bool deleteSelectedAnnotations();
     bool deleteAnnotationUuids(const QSet<QUuid> &uuids);
     bool applyAnnotationPositions(const QHash<QUuid, CoordinateWGS84> &positions);
     void showAnnotationContextMenu(const QUuid &uuid, const QPoint &global_position);
-    void startAnnotationContextMove(const QUuid &uuid, bool move_selected);
+    void startAnnotationContextMove(const QUuid &uuid, bool move_selected,
+                                    bool move_attachment = false);
+    std::optional<MapAnnotation> annotationRecord(const QUuid &uuid) const;
+    std::optional<MapAnnotation> annotationAttachmentUpdateAt(const QPointF &screen) const;
     void cancelAnnotationContextMove();
     void updateAnnotationDeleteAvailability();
     void refreshAnnotationOverlay();
@@ -276,6 +283,8 @@ private:
     // Right-click Move arms a floating preview, confirmed by the next right-click.
     QUuid annotation_context_move_uuid;
     QSet<QUuid> annotation_context_move_uuids;
+    bool annotation_context_move_attachment = false;
+    std::optional<CoordinateWGS84> annotation_attachment_preview;
     // HUD first for pointer, wheel and Escape on the canvas (desktop: the
     // events forwarded from the native window; WASM: the canvas' own).
     bool routeBgfxHudEvent(QEvent *event);

@@ -12,6 +12,7 @@
 #include "entity_inspector/entity_inspector_valve.h"
 #include "entity_inspector/entity_inspector_dock.h"
 #include "network/hydraulic_data.h"
+#include "map/core/map_annotation_distribution_targets.h"
 #include "widgets/group_box_collapsible.h"
 
 #include <aowis/model/edit/model_edit_transaction.h>
@@ -269,6 +270,12 @@ int runAnnotationInspectorAcceptance(QApplication &app)
                 "writable annotation inspector did not open"))
         return 20;
 
+    auto *free_latitude = inspector->findChild<QDoubleSpinBox *>(QStringLiteral("mapAnnotationLatitude"));
+    auto *free_longitude = inspector->findChild<QDoubleSpinBox *>(QStringLiteral("mapAnnotationLongitude"));
+    if (!expect(free_latitude && free_longitude && !free_latitude->isHidden()
+                && !free_longitude->isHidden(), check, "free-standing annotation coordinates disappeared"))
+        return 68;
+
     // Switch before the debounce timer has elapsed. Exactly one edit must be
     // recorded against the old UUID, not lost or written to the next item.
     text->setPlainText(QStringLiteral("First annotation edited"));
@@ -343,7 +350,11 @@ int runAnnotationInspectorAcceptance(QApplication &app)
         QCheckBox *visible = style_inspector
             ? style_inspector->findChild<QCheckBox *>(QStringLiteral("mapAnnotationVisible"))
             : nullptr;
-        if (!expect(background && visible && background->isEnabled() && visible->isEnabled(),
+        QCheckBox *show_on_map = style_inspector
+            ? style_inspector->findChild<QCheckBox *>(QStringLiteral("mapAnnotationShowOnMap"))
+            : nullptr;
+        if (!expect(background && visible && show_on_map && background->isEnabled()
+                    && visible->isEnabled() && show_on_map->isEnabled(),
                     check, "annotation style checkboxes are missing or disabled"))
             return 28;
         background->setChecked(true);
@@ -364,7 +375,116 @@ int runAnnotationInspectorAcceptance(QApplication &app)
         if (!expect(updated && updated->style.visible, check,
                     "Visible on monitor map could not restore the hidden annotation"))
             return 31;
+        show_on_map->setChecked(false);
+        style_inspector->flushPendingEdit();
+        updated = style_data.mapAnnotation(first.uuid);
+        if (!expect(updated && !updated->style.show_on_map && updated->style.visible,
+                    check, "master map visibility did not persist independently"))
+            return 60;
         style_dock.clearEntity();
+        style_dock.showMapAnnotation(first.uuid);
+        style_inspector = qobject_cast<EntityInspectorAnnotation *>(style_dock.widget());
+        show_on_map = style_inspector
+            ? style_inspector->findChild<QCheckBox *>(QStringLiteral("mapAnnotationShowOnMap")) : nullptr;
+        if (!expect(show_on_map && !show_on_map->isChecked(), check,
+                    "hidden annotation not recoverable in inspector"))
+            return 61;
+        style_dock.clearEntity();
+        app.processEvents();
+    }
+    // Attached notes are recoverable from the actual hydraulic entity
+    // inspector even when master visibility prevents all map hit testing.
+    {
+        HydraulicData attached_data;
+        attached_data.replaceNetworkHydraulicDistribution(network, {});
+        const QUuid a = attached_data.addJunction(first.position_wgs84);
+        const QUuid b = attached_data.addJunction(second.position_wgs84);
+        const QUuid pipe = attached_data.addPipe(a, b, {});
+        attached_data.setLogicalEditCaptureEnabled(true);
+        EntityInspectorDock attached_dock(&attached_data);
+        attached_dock.beginAttachedMapAnnotation(pipe, 0.25);
+        auto *annotation_inspector = qobject_cast<EntityInspectorAnnotation *>(attached_dock.widget());
+        auto *edit = annotation_inspector
+            ? annotation_inspector->findChild<QPlainTextEdit *>() : nullptr;
+        if (!expect(edit && !pipe.isNull(), check, "could not create attached pipe annotation draft"))
+            return 62;
+        auto *latitude = annotation_inspector->findChild<QDoubleSpinBox *>(
+            QStringLiteral("mapAnnotationLatitude"));
+        auto *longitude = annotation_inspector->findChild<QDoubleSpinBox *>(
+            QStringLiteral("mapAnnotationLongitude"));
+        if (!expect(latitude && longitude && latitude->isHidden() && longitude->isHidden()
+                    && !annotation_inspector->findChild<QDoubleSpinBox *>(
+                        QStringLiteral("mapAnnotationLinkFraction")),
+                    check, "attached annotation exposes numeric placement controls"))
+            return 69;
+        const QUuid draft_id = annotation_inspector->draftUuid();
+        const auto original_draft = attached_dock.pendingMapAnnotation(draft_id);
+        if (!expect(original_draft && original_draft->anchor &&
+                    original_draft->anchor->link_fraction == 0.25, check,
+                    "draft did not start at the picked pipe fraction"))
+            return 70;
+        const double moved_fraction = 0.712345678901;
+        const auto &attached_network = attached_data.networkHydraulicDistribution();
+        const auto original_position = MapAnnotationPosition::resolve(attached_network, *original_draft);
+        if (!expect(attached_dock.movePendingMapAnnotationAttachment(draft_id, moved_fraction),
+                    check, "map could not move the pending attachment"))
+            return 71;
+        const auto moved_draft = attached_dock.pendingMapAnnotation(draft_id);
+        const auto moved_position = moved_draft
+            ? MapAnnotationPosition::resolve(attached_network, *moved_draft) : std::nullopt;
+        if (!expect(moved_draft && moved_draft->anchor
+                    && moved_draft->anchor->link_fraction == moved_fraction
+                    && original_position && moved_position
+                    && MapAnnotationPosition::segmentLength(*original_position, *moved_position) < 0.001,
+                    check, "pending attachment movement changed the note or rounded the fraction"))
+            return 72;
+        edit->setPlainText(QStringLiteral("Pipe annotation"));
+        annotation_inspector->flushPendingEdit();
+        if (!expect(attached_data.mapAnnotations().size() == 1
+                    && attached_data.mapAnnotations().first().anchor
+                    && attached_data.mapAnnotations().first().anchor->link_fraction == moved_fraction,
+                    check, "creating attached pipe annotation did not preserve moved fraction"))
+            return 63;
+        const QUuid note_id = attached_data.mapAnnotations().first().uuid;
+        const auto pipe_entity = attached_data.pipe(pipe);
+        if (!pipe_entity)
+            return 64;
+        attached_dock.showEntityPipe(*pipe_entity);
+        auto *entity_visibility = attached_dock.widget()->findChild<QCheckBox *>(
+            QStringLiteral("entityAnnotationShowOnMap"));
+        auto *open_note = attached_dock.widget()->findChild<QPushButton *>(
+            QStringLiteral("entityAnnotationEdit"));
+        if (!expect(entity_visibility && open_note && entity_visibility->isChecked(),
+                    check, "pipe Inspector lacks attached annotation controls"))
+            return 65;
+        entity_visibility->setChecked(false);
+        if (!expect(attached_data.mapAnnotation(note_id)
+                    && !attached_data.mapAnnotation(note_id)->style.show_on_map,
+                    check, "entity visibility checkbox did not change canonical annotation"))
+            return 66;
+        open_note->click();
+        annotation_inspector = qobject_cast<EntityInspectorAnnotation *>(attached_dock.widget());
+        auto *master = annotation_inspector ? annotation_inspector->findChild<QCheckBox *>(
+            QStringLiteral("mapAnnotationShowOnMap")) : nullptr;
+        if (!expect(master && !master->isChecked(), check,
+                    "hidden attached annotation cannot be opened from owning entity"))
+            return 67;
+        auto *saved_latitude = annotation_inspector->findChild<QDoubleSpinBox *>(
+            QStringLiteral("mapAnnotationLatitude"));
+        auto *saved_longitude = annotation_inspector->findChild<QDoubleSpinBox *>(
+            QStringLiteral("mapAnnotationLongitude"));
+        if (!expect(saved_latitude && saved_longitude && saved_latitude->isHidden()
+                    && saved_longitude->isHidden(), check,
+                    "persisted attached annotation exposes numeric coordinates"))
+            return 73;
+        master->setChecked(true);
+        annotation_inspector->flushPendingEdit();
+        const auto persisted = attached_data.mapAnnotation(note_id);
+        if (!expect(persisted && persisted->anchor
+                    && persisted->anchor->link_fraction == moved_fraction,
+                    check, "style edit rounded or reset the map-placed attachment"))
+            return 74;
+        attached_dock.clearEntity();
         app.processEvents();
     }
     // Typing with pauses publishes each pause to the live annotation (the map

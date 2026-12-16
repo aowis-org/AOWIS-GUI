@@ -58,6 +58,7 @@ public slots:
     virtual void onHeadlossFormulaChanged(HeadlossFormulas formulas);
     
 public slots:
+    void beginAttachedMapAnnotation(const QUuid &entity_uuid, double fraction = 0.5);
     void beginMapAnnotation(const CoordinateWGS84 &coordinate);
     void beginMapAnnotation(const MapAnnotation &draft);
     const QList<MapAnnotation> &pendingMapAnnotations() const;
@@ -65,6 +66,7 @@ public slots:
     void removePendingMapAnnotation(const QUuid &uuid);
     void selectPendingMapAnnotation(const QUuid &uuid);
     void movePendingMapAnnotation(const QUuid &uuid, const CoordinateWGS84 &position);
+    bool movePendingMapAnnotationAttachment(const QUuid &uuid, double fraction);
     void showMapAnnotation(const QUuid &uuid);
     void showEntityTank(const HydraulicNodeTank &tank);
     void showEntityJunction(const HydraulicNodeJunction &junction);

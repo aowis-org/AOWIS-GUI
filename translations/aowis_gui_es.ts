@@ -5206,6 +5206,30 @@ Esta acción no se puede deshacer.</translation>
       <source>Multi-Point Curve</source>
       <translation>Curva multipunto</translation>
     </message>
+    <message>
+      <source>Annotations</source>
+      <translation>Anotaciones</translation>
+    </message>
+    <message>
+      <source>Add annotation</source>
+      <translation>Añadir anotación</translation>
+    </message>
+    <message>
+      <source>Add vertex</source>
+      <translation>Añadir vértice</translation>
+    </message>
+    <message>
+      <source>Browse annotations</source>
+      <translation>Explorar anotaciones</translation>
+    </message>
+    <message>
+      <source>Open annotation</source>
+      <translation>Abrir anotación</translation>
+    </message>
+    <message>
+      <source>Show on map</source>
+      <translation>Mostrar en el mapa</translation>
+    </message>
   </context>
   <context>
     <name>HistoryDock</name>
@@ -10259,7 +10283,15 @@ Los ajustes de las válvulas usan unidades físicas diferentes. La ordenación a
       <source>Unsaved draft: open a writable private working copy to save.</source>
       <translation>Borrador sin guardar: abra una copia de trabajo privada editable para guardar.</translation>
     </message>
-</context>
+    <message>
+      <source>Show on map</source>
+      <translation>Mostrar en el mapa</translation>
+    </message>
+    <message>
+      <source>Attachment position</source>
+      <translation>Posición de anclaje</translation>
+    </message>
+  </context>
   <context>
     <name>MapAnnotationScaleSlider</name>
     <message>

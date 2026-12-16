@@ -20,6 +20,9 @@ inline QList<MapAnnotation> exportableMapAnnotations(
     for (const HydraulicNodeReservoir &node : network.nodes_reservoirs) targets.insert(node.uuid);
     for (const HydraulicNodeTank &node : network.nodes_tanks) targets.insert(node.uuid);
     for (const HydraulicDemandPoint &point : network.demand_points) targets.insert(point.uuid);
+    for (const auto &link : network.links_pipes) targets.insert(link.uuid);
+    for (const auto &link : network.links_pumps) targets.insert(link.uuid);
+    for (const auto &link : network.links_valves) targets.insert(link.uuid);
     QList<MapAnnotation> exported = annotations;
     for (MapAnnotation &annotation : exported)
         if (annotation.anchor && !targets.contains(annotation.anchor->entity_uuid))

@@ -132,6 +132,8 @@ MapEditorContainer::MapEditorContainer(MapModel *map_model, MapTileRepository *t
     layout( new QHBoxLayout(this) )
 {
     this->map_canvas->setEditorController(this->editor_controller);
+    connect(this->map_canvas->mapCanvasEntities(), &MapCanvasEntities::attachedAnnotationRequested,
+            this->map_inspector, &EntityInspectorDock::beginAttachedMapAnnotation);
 
     setContentsMargins(0, 0, 0, 0);
     this->layout->setContentsMargins(0, 0, 0, 0);
@@ -181,6 +183,10 @@ MapEditorContainer::MapEditorContainer(MapModel *map_model, MapTileRepository *t
             !snapshot.nodes.isEmpty() || !snapshot.links.isEmpty());
     };
     connect(this->hydraulic_data, &HydraulicData::signalNetworkLoaded, this, sync_network_present);
+    connect(this->hydraulic_data, &HydraulicData::signalNetworkLoaded, this, [this] {
+        if (!this->annotation_context_move_uuid.isNull())
+            cancelAnnotationContextMove();
+    });
     connect(this->hydraulic_data, &HydraulicData::signalNetworkGeometryChanged, this,
             [sync_network_present](quint64) { sync_network_present(); });
     sync_network_present();
@@ -191,6 +197,25 @@ MapEditorContainer::MapEditorContainer(MapModel *map_model, MapTileRepository *t
     // selectable local placeholder until valid text can be persisted.
     connect(this->map_inspector, &EntityInspectorDock::mapAnnotationDraftsChanged,
             this, &MapEditorContainer::refreshAnnotationOverlay);
+    const auto refresh_annotation_browser = [this] {
+        this->map_menu->setAnnotationBrowserAvailable(
+            !this->hydraulic_data->mapAnnotations().isEmpty()
+            || !this->map_inspector->pendingMapAnnotations().isEmpty());
+    };
+    connect(this->hydraulic_data, &HydraulicData::signalMapAnnotationsChanged,
+            this, refresh_annotation_browser);
+    connect(this->map_inspector, &EntityInspectorDock::mapAnnotationDraftsChanged,
+            this, refresh_annotation_browser);
+    connect(this->map_menu, &MapEditorMenuWidget::signalBrowseAnnotationsRequested,
+            this, [this] {
+        if (!this->hydraulic_data->mapAnnotations().isEmpty())
+            this->map_inspector->showMapAnnotation(
+                this->hydraulic_data->mapAnnotations().first().uuid);
+        else if (!this->map_inspector->pendingMapAnnotations().isEmpty())
+            this->map_inspector->showMapAnnotation(
+                this->map_inspector->pendingMapAnnotations().first().uuid);
+    });
+    refresh_annotation_browser();
     connect(this->map_inspector, &EntityInspectorDock::mapAnnotationSelected,
             this, [this](const QUuid &uuid)
     {
@@ -736,8 +761,10 @@ void MapEditorContainer::setupBgfxEditor()
             MapBgfxPanReuse::Build build = overlay_frame->pan.begin(camera, viewport, ratio, pannable);
             inputs.viewport = build.viewport;
             inputs.camera = build.camera;
-            QList<MapAnnotation> annotations = editorAnnotations();
+            QHash<QUuid, CoordinateWGS84> attachment_positions;
+            QList<MapAnnotation> annotations = editorAnnotations(&attachment_positions);
             inputs.annotations = &annotations;
+            inputs.annotation_attachments = &attachment_positions;
             inputs.annotation_scale_percent = MapAnnotationDisplayScale::DefaultPercent;
             inputs.selected_annotation_uuid = this->selected_annotation_uuid;
             inputs.selected_annotation_uuids = &this->selected_annotation_uuids;
@@ -812,7 +839,8 @@ void MapEditorContainer::setupBgfxEditor()
                         return std::nullopt;
                     return projected;
                 });
-            QList<MapAnnotation> annotations = editorAnnotations();
+            QHash<QUuid, CoordinateWGS84> attachment_positions;
+            QList<MapAnnotation> annotations = editorAnnotations(&attachment_positions);
             overlay->buildGlobe(canvas, cache, viewport_state, projector,
                                 snapshot, width, viewport, frustum,
                                 snapshot != nullptr ? &this->bgfx_visual_state : nullptr,
@@ -824,7 +852,7 @@ void MapEditorContainer::setupBgfxEditor()
                                 MapAnnotationDisplayScale::DefaultPercent,
                                 &this->selected_annotation_uuids,
                                 &this->annotation_drag_previews,
-                                glyphs);
+                                glyphs, &attachment_positions);
         };
     connect(this->map_canvas, &MapCanvasWidget::signalRenderUpdateRequested, this, [this]()
     {
@@ -985,6 +1013,10 @@ void MapEditorContainer::applyEditorCursor()
     {
         shape = this->bgfx_hud_cursor;
     }
+    else if (!this->annotation_context_move_uuid.isNull())
+    {
+        shape = Qt::CrossCursor;
+    }
     else
     {
         const std::optional<Qt::CursorShape> tool_shape = this->editor_controller->cursorShape();
@@ -1137,12 +1169,17 @@ std::optional<CoordinateWGS84> MapEditorContainer::annotationCoordinateAt(
     return this->map_model->wgs84FromScreen(screen.toPoint(), viewport_size);
 }
 
-QList<MapAnnotation> MapEditorContainer::editorAnnotations() const
+QList<MapAnnotation> MapEditorContainer::editorAnnotations(
+    QHash<QUuid, CoordinateWGS84> *attachment_positions) const
 {
     QList<MapAnnotation> annotations = this->hydraulic_data->mapAnnotations();
     annotations.append(this->map_inspector->pendingMapAnnotations());
     annotations = MapAnnotationPosition::drawable(
-        this->hydraulic_data->networkHydraulicDistribution(), annotations);
+        this->hydraulic_data->networkHydraulicDistribution(), annotations, attachment_positions);
+    if (attachment_positions && this->annotation_attachment_preview
+        && attachment_positions->contains(this->annotation_context_move_uuid))
+        attachment_positions->insert(this->annotation_context_move_uuid,
+                                     *this->annotation_attachment_preview);
     if (this->annotation_press_preview)
         annotations.append(*this->annotation_press_preview);
     return MapAnnotationSelection::editorVisible(annotations);
@@ -1185,10 +1222,17 @@ void MapEditorContainer::selectAnnotationsInRectangle(const QRect &rectangle)
     {
         if (this->editor_annotation_hit_overlay)
         {
-            const QSet<QUuid> rendered = this->editor_annotation_hit_overlay->annotationsInRectangle(
+            QSet<QUuid> rendered = this->editor_annotation_hit_overlay->annotationsInRectangle(
                 QRectF(rectangle));
             if (!rendered.isEmpty())
-                return rendered;
+            {
+                QSet<QUuid> visible;
+                for (const MapAnnotation &annotation : editorAnnotations())
+                    visible.insert(annotation.uuid);
+                rendered.intersect(visible);
+                if (!rendered.isEmpty())
+                    return rendered;
+            }
         }
         return MapAnnotationSelection::inRectangle(
             editorAnnotations(), QRectF(rectangle), MapAnnotationDisplayScale::DefaultPercent,
@@ -1251,32 +1295,80 @@ bool MapEditorContainer::applyAnnotationPositions(
     return true;
 }
 
+std::optional<MapAnnotation> MapEditorContainer::annotationRecord(const QUuid &uuid) const
+{
+    const auto draft = this->map_inspector->pendingMapAnnotation(uuid);
+    return draft ? draft : this->hydraulic_data->mapAnnotation(uuid);
+}
+
+std::optional<MapAnnotation> MapEditorContainer::annotationAttachmentUpdateAt(
+    const QPointF &screen) const
+{
+    auto annotation = annotationRecord(this->annotation_context_move_uuid);
+    const auto pick = annotationCoordinateAt(screen);
+    if (!annotation || !annotation->anchor || !pick)
+        return std::nullopt;
+    const auto &network = this->hydraulic_data->networkHydraulicDistribution();
+    const auto fraction = MapAnnotationPosition::nearestAttachmentFraction(
+        network, *annotation->anchor, *pick);
+    if (!fraction || !MapAnnotationPosition::moveAttachment(network, *annotation, *fraction))
+        return std::nullopt;
+    return annotation;
+}
+
 void MapEditorContainer::cancelAnnotationContextMove()
 {
     this->annotation_context_move_uuid = QUuid();
     this->annotation_context_move_uuids.clear();
+    this->annotation_context_move_attachment = false;
+    this->annotation_attachment_preview.reset();
     this->annotation_drag_previews.clear();
     this->annotation_drag_preview.reset();
+    applyEditorCursor();
     refreshAnnotationOverlay();
 }
 
-void MapEditorContainer::startAnnotationContextMove(const QUuid &uuid, bool move_selected)
+void MapEditorContainer::startAnnotationContextMove(const QUuid &uuid, bool move_selected,
+                                                    bool move_attachment)
 {
-    if (!this->map_inspector->pendingMapAnnotation(uuid)
-        && (!this->hydraulic_data->logicalEditCaptureEnabled()
-            || !this->hydraulic_data->mapAnnotation(uuid)))
+    const bool pending = this->map_inspector->pendingMapAnnotation(uuid).has_value();
+    if (!pending && (!this->hydraulic_data->logicalEditCaptureEnabled()
+                     || !this->hydraulic_data->mapAnnotation(uuid)))
         return;
-    this->annotation_context_move_uuid = uuid;
+    if (move_attachment)
+    {
+        const auto annotation = annotationRecord(uuid);
+        if (!annotation || !annotation->anchor || !annotation->anchor->link_fraction)
+            return;
+        move_selected = false;
+    }
+    QUuid target = uuid;
     if (move_selected && this->selected_annotation_uuids.contains(uuid))
         this->annotation_context_move_uuids = this->selected_annotation_uuids;
     else
     {
-        this->annotation_context_move_uuids = {uuid};
+        move_selected = false;
         this->selected_annotation_uuids = {uuid};
         this->selected_annotation_uuid = uuid;
         this->map_inspector->showMapAnnotation(uuid);
     }
+    this->map_canvas->setFocus(Qt::OtherFocusReason);
+    // Focusing the map can flush a newly typed draft into a canonical record.
+    // Continue with the new identity selected by the Inspector in that case.
+    if (pending && !annotationRecord(uuid))
+        target = this->selected_annotation_uuid;
+    if (target.isNull() || !annotationRecord(target))
+    {
+        cancelAnnotationContextMove();
+        return;
+    }
+    this->annotation_context_move_uuid = target;
+    if (!move_selected)
+        this->annotation_context_move_uuids = {target};
+    this->annotation_context_move_attachment = move_attachment;
+    this->annotation_attachment_preview.reset();
     this->annotation_drag_previews.clear();
+    applyEditorCursor();
     updateAnnotationDeleteAvailability();
     refreshAnnotationOverlay();
 }
@@ -1323,6 +1415,10 @@ void MapEditorContainer::showAnnotationContextMenu(const QUuid &uuid,
                 && this->hydraulic_data->mapAnnotation(target));
     };
     const bool writable = is_writable(uuid);
+    const auto annotation = annotationRecord(uuid);
+    const bool link_attachment = annotation && annotation->anchor
+        && annotation->anchor->link_fraction
+        && aowis::model::mapAnnotationAnchorIsLink(annotation->anchor->entity_type);
     bool group_writable = writable;
     if (group)
         for (const QUuid &target : this->selected_annotation_uuids)
@@ -1361,6 +1457,9 @@ void MapEditorContainer::showAnnotationContextMenu(const QUuid &uuid,
     const std::function<void()> move_group = [this, uuid] {
         startAnnotationContextMove(uuid, true);
     };
+    const std::function<void()> move_attachment = [this, uuid] {
+        startAnnotationContextMove(uuid, false, true);
+    };
     const std::function<void()> delete_this = [request_delete, uuid] {
         request_delete(QSet<QUuid>{uuid}, false);
     };
@@ -1380,6 +1479,9 @@ void MapEditorContainer::showAnnotationContextMenu(const QUuid &uuid,
     else
         menu->addAction(LiveUiText::translate(QT_TRANSLATE_NOOP("LiveUiText", "Move")), move_this)
             ->setEnabled(writable);
+    if (link_attachment)
+        menu->addAction(LiveUiText::translate(QT_TRANSLATE_NOOP("LiveUiText", "Move attachment")),
+                        move_attachment)->setEnabled(writable);
     menu->addSeparator();
     menu->addAction(LiveUiText::translate(group
         ? QT_TRANSLATE_NOOP("LiveUiText", "Delete this entity")
@@ -1401,6 +1503,9 @@ void MapEditorContainer::showAnnotationContextMenu(const QUuid &uuid,
     else
         menu->addAction(LiveUiText::translate(QT_TRANSLATE_NOOP("LiveUiText", "Move")),
                         this, move_this)->setEnabled(writable);
+    if (link_attachment)
+        menu->addAction(LiveUiText::translate(QT_TRANSLATE_NOOP("LiveUiText", "Move attachment")),
+                        this, move_attachment)->setEnabled(writable);
     menu->addSeparator();
     menu->addAction(LiveUiText::translate(group
         ? QT_TRANSLATE_NOOP("LiveUiText", "Delete this entity")
@@ -1501,6 +1606,11 @@ bool MapEditorContainer::handleAnnotationInput(QEvent *event)
         // annotation context menu. Do not display a second native menu.
         return true;
     }
+    if (!this->annotation_context_move_uuid.isNull()
+        && !this->map_inspector->pendingMapAnnotation(this->annotation_context_move_uuid)
+        && (!this->hydraulic_data->logicalEditCaptureEnabled()
+            || !this->hydraulic_data->mapAnnotation(this->annotation_context_move_uuid)))
+        cancelAnnotationContextMove();
     if (!this->annotation_context_move_uuid.isNull())
     {
         if (event->type() == QEvent::KeyPress
@@ -1512,6 +1622,16 @@ bool MapEditorContainer::handleAnnotationInput(QEvent *event)
         if (event->type() == QEvent::MouseMove)
         {
             QMouseEvent *mouse = static_cast<QMouseEvent *>(event);
+            if (this->annotation_context_move_attachment)
+            {
+                const auto updated = annotationAttachmentUpdateAt(mouse->position());
+                this->annotation_attachment_preview = updated && updated->anchor
+                    ? MapAnnotationPosition::targetPosition(
+                        this->hydraulic_data->networkHydraulicDistribution(), *updated->anchor)
+                    : std::nullopt;
+                refreshAnnotationOverlay();
+                return true;
+            }
             const std::optional<CoordinateWGS84> point = annotationCoordinateAt(mouse->position());
             this->annotation_drag_previews = point
                 ? MapAnnotationSelection::translatedPositions(
@@ -1528,6 +1648,20 @@ bool MapEditorContainer::handleAnnotationInput(QEvent *event)
             && static_cast<QMouseEvent *>(event)->button() == Qt::RightButton)
         {
             const QMouseEvent *mouse = static_cast<QMouseEvent *>(event);
+            if (this->annotation_context_move_attachment)
+            {
+                const auto updated = annotationAttachmentUpdateAt(mouse->position());
+                if (updated && updated->anchor && updated->anchor->link_fraction)
+                {
+                    const bool applied = this->map_inspector->pendingMapAnnotation(updated->uuid)
+                        ? this->map_inspector->movePendingMapAnnotationAttachment(
+                            updated->uuid, *updated->anchor->link_fraction)
+                        : this->hydraulic_data->updateMapAnnotations({*updated});
+                    if (applied)
+                        cancelAnnotationContextMove();
+                }
+                return true;
+            }
             const std::optional<CoordinateWGS84> point = annotationCoordinateAt(mouse->position());
             if (point)
             {
@@ -1540,6 +1674,10 @@ bool MapEditorContainer::handleAnnotationInput(QEvent *event)
             }
             return true;
         }
+        if ((event->type() == QEvent::MouseButtonPress
+             || event->type() == QEvent::MouseButtonRelease)
+            && static_cast<QMouseEvent *>(event)->button() == Qt::LeftButton)
+            return true;
     }
     if (event->type() != QEvent::MouseButtonPress
         && event->type() != QEvent::MouseMove
@@ -1828,6 +1966,12 @@ bool MapEditorContainer::isEditNetworkSectionActive() const
 void MapEditorContainer::setMapEditorGuideChecked(bool checked)
 {
     this->map_menu->setMapEditorGuideChecked(checked);
+}
+
+void MapEditorMenuWidget::setAnnotationBrowserAvailable(bool available)
+{
+    if (this->button_browse_annotations)
+        this->button_browse_annotations->setEnabled(available);
 }
 
 void MapEditorMenuWidget::setAnnotationSelectionAvailable(bool available)
@@ -2534,6 +2678,12 @@ void MapEditorMenuWidget::createEditControls()
                        QT_TRANSLATE_NOOP("LiveUiText", "Annotation"), this);
     lay->addWidget(button_radio_annotation);
     this->button_group_tools->addButton(button_radio_annotation, 9);
+    this->button_browse_annotations = LiveUiText::caption<QPushButton>(
+        QT_TRANSLATE_NOOP("LiveUiText", "Browse annotations"), wgt);
+    this->button_browse_annotations->setEnabled(false);
+    lay->addWidget(this->button_browse_annotations);
+    connect(this->button_browse_annotations, &QPushButton::clicked,
+            this, &MapEditorMenuWidget::signalBrowseAnnotationsRequested);
     
     
     

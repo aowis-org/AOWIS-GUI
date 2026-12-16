@@ -126,6 +126,8 @@ MapCanvasEntities::MapCanvasEntities(MapModel *map_model, HydraulicData *hydraul
 
     setWrapReferenceLongitude(this->map_model->centerLon());
 
+    connect(this->pipes, &MapCanvasPipes::attachedAnnotationRequested,
+            this, &MapCanvasEntities::attachedAnnotationRequested);
     connect(this->pipes, &MapCanvasPipes::pipeSelectionRequested,
             this, &MapCanvasEntities::selectPipe);
     connect(this->pipes, &MapCanvasPipes::pipeVertexAddRequested,
@@ -1671,7 +1673,9 @@ bool MapCanvasEntities::showMarkerContextMenuAt(const QPointF &position,
         // property. Both they and connection nodes use the shared move path.
         if (!entity.has_value() ||
             (!InfrastructureEntityTraits::isHydraulicConnectionNode(entity->type) &&
-             entity->type != InfrastructureEntity::DemandPoint))
+             entity->type != InfrastructureEntity::DemandPoint
+             && entity->type != InfrastructureEntity::Pump
+             && entity->type != InfrastructureEntity::Valve))
             return false;
     }
     else
@@ -1683,6 +1687,31 @@ bool MapCanvasEntities::showMarkerContextMenuAt(const QPointF &position,
     if (!entity.has_value() || !markerByUuid(entity->uuid).has_value())
         return false;
 
+    if (this->projection && !this->projection->supportsMercatorHitBox()
+        && (entity->type == InfrastructureEntity::Pump || entity->type == InfrastructureEntity::Valve))
+    {
+        const QUuid uuid = entity->uuid;
+        const bool writable = this->hydraulic_data && this->hydraulic_data->logicalEditCaptureEnabled();
+        // Device repositioning isn't supported on the globe. Adding an
+        // annotation is independent of that restriction.
+#ifdef Q_OS_WASM
+        auto *menu = new WasmPopupMenu(this->map_canvas);
+        menu->setDeleteOnClose(true);
+        menu->addAction(LiveUiText::translate(QT_TRANSLATE_NOOP("LiveUiText", "Add annotation")),
+                        [this, uuid] { emit attachedAnnotationRequested(uuid, 0.5); })
+            ->setEnabled(writable);
+#else
+        auto *menu = new QMenu(this->map_canvas);
+        menu->setAttribute(Qt::WA_DeleteOnClose);
+        QAction *action = menu->addAction(LiveUiText::translate(
+            QT_TRANSLATE_NOOP("LiveUiText", "Add annotation")));
+        action->setEnabled(writable);
+        connect(action, &QAction::triggered, this,
+                [this, uuid] { emit attachedAnnotationRequested(uuid, 0.5); });
+#endif
+        menu->popup(global_position);
+        return true;
+    }
     showMarkerContextMenu(entity->uuid, global_position, position);
     return true;
 }
@@ -2499,6 +2528,10 @@ void MapCanvasEntities::showMarkerContextMenu(const QUuid &uuid,
         });
     }
 
+    menu->addSeparator();
+    menu->addAction(LiveUiText::translate(QT_TRANSLATE_NOOP("LiveUiText", "Add annotation")),
+                    [this, uuid] { emit attachedAnnotationRequested(uuid, 0.5); })
+        ->setEnabled(this->hydraulic_data && this->hydraulic_data->logicalEditCaptureEnabled());
     menu->popup(global_position);
 #else
     QMenu *menu = new QMenu(this->map_canvas);
@@ -2636,6 +2669,12 @@ void MapCanvasEntities::showMarkerContextMenu(const QUuid &uuid,
         });
     }
 
+    menu->addSeparator();
+    QAction *action_annotation = menu->addAction(LiveUiText::translate(
+        QT_TRANSLATE_NOOP("LiveUiText", "Add annotation")));
+    action_annotation->setEnabled(this->hydraulic_data && this->hydraulic_data->logicalEditCaptureEnabled());
+    connect(action_annotation, &QAction::triggered, this,
+            [this, uuid] { emit attachedAnnotationRequested(uuid, 0.5); });
     menu->popup(global_position);
 #endif
 }

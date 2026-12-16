@@ -1767,16 +1767,17 @@ void MapMonitorContainer::activateMonitorSurface()
             // symbols, adding only persistent project annotations on top.
             // Drainage and Map Management must never show Distribution notes.
             QList<MapAnnotation> annotations;
+            QHash<QUuid, CoordinateWGS84> attachment_positions;
             if (!this->basemap_only && this->hydraulic_data != nullptr)
             {
                 annotations = this->hydraulic_data->mapAnnotations();
                 annotations.append(this->pending_map_annotations);
                 annotations = MapAnnotationPosition::drawable(
-                    this->hydraulic_data->networkHydraulicDistribution(), annotations);
+                    this->hydraulic_data->networkHydraulicDistribution(), annotations, &attachment_positions);
             }
             this->monitor_annotation_overlay->buildAnnotations2d(
                 canvas, cache, camera, viewport, &annotations,
-                this->annotation_scale_percent, glyphs);
+                this->annotation_scale_percent, glyphs, &attachment_positions);
             return QPointF();
         });
     // The 3D Monitor uses exactly the Editor's full-colour pixmaps and
@@ -1810,18 +1811,19 @@ void MapMonitorContainer::activateMonitorSurface()
             const int width = qMax(1, qRound(base_width
                 * this->monitor_globe_icon_size_percent / 100.0));
             QList<MapAnnotation> annotations;
+            QHash<QUuid, CoordinateWGS84> attachment_positions;
             if (!this->basemap_only && this->hydraulic_data != nullptr)
             {
                 annotations = this->hydraulic_data->mapAnnotations();
                 annotations.append(this->pending_map_annotations);
                 annotations = MapAnnotationPosition::drawable(
-                    this->hydraulic_data->networkHydraulicDistribution(), annotations);
+                    this->hydraulic_data->networkHydraulicDistribution(), annotations, &attachment_positions);
             }
             this->monitor_globe_icon_overlay->buildGlobe(
                 canvas, cache, MapEditorViewportRenderState(), projector,
                 snapshot, width, viewport, frustum, nullptr, nullptr, elevated_projector,
                 &annotations, QUuid(), QUuid(), std::nullopt,
-                this->annotation_scale_percent, nullptr, nullptr, glyphs);
+                this->annotation_scale_percent, nullptr, nullptr, glyphs, &attachment_positions);
         });
     // Suppress only the generic globe icons, not the 2D symbols or the
     // monitor's network colours, legend, simulation values and flow arrows.

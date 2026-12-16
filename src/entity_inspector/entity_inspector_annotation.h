@@ -36,6 +36,7 @@ public:
     void setPendingDraftChoices(const QList<MapAnnotation> &drafts);
     void publishDraftPreview();
     void moveDraft(const CoordinateWGS84 &position);
+    void applyDraftPlacement(const MapAnnotation &draft);
     // Ends the editing session: synchronously publishes a pending, debounced
     // edit and records the whole session as one History item. Called before
     // changing inspector selection, when focus leaves the inspector and when
@@ -62,6 +63,9 @@ private:
     void commit();
     bool containsWidget(const QWidget *widget) const;
     CoordinateWGS84 enteredPosition() const;
+    std::optional<MapAnnotationAnchor> selectedAnchor() const;
+    std::optional<MapAnnotation> positionedDraft() const;
+    void refreshPositionVisibility();
 
     HydraulicData *data_ = nullptr;
     QUuid annotation_uuid_;
@@ -82,6 +86,7 @@ private:
     QComboBox *size_ = nullptr;
     QCheckBox *background_ = nullptr;
     QCheckBox *visible_ = nullptr;
+    QCheckBox *show_on_map_ = nullptr;
     QLabel *message_ = nullptr;
     QComboBox *anchor_ = nullptr;
     // A node may move while text is being edited. Only rewrite offset fields

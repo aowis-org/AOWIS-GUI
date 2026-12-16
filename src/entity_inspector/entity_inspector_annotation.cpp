@@ -53,12 +53,14 @@ EntityInspectorAnnotation::EntityInspectorAnnotation(HydraulicData *data,
     this->form_->addRow(tr("Text"), this->text_);
 
     this->latitude_ = new QDoubleSpinBox(this);
+    this->latitude_->setObjectName(QStringLiteral("mapAnnotationLatitude"));
     this->latitude_->setRange(-90.0, 90.0);
     this->latitude_->setDecimals(8);
     this->latitude_->setSingleStep(0.00001);
     this->latitude_->setSuffix(QStringLiteral(" °"));
     this->form_->addRow(tr("Latitude"), this->latitude_);
     this->longitude_ = new QDoubleSpinBox(this);
+    this->longitude_->setObjectName(QStringLiteral("mapAnnotationLongitude"));
     this->longitude_->setRange(-180.0, 180.0);
     this->longitude_->setDecimals(8);
     this->longitude_->setSingleStep(0.00001);
@@ -74,6 +76,9 @@ EntityInspectorAnnotation::EntityInspectorAnnotation(HydraulicData *data,
     this->background_ = new QCheckBox(tr("Show background"), this);
     this->background_->setObjectName(QStringLiteral("mapAnnotationBackground"));
     this->form_->addRow(QString(), this->background_);
+    this->show_on_map_ = new QCheckBox(tr("Show on map"), this);
+    this->show_on_map_->setObjectName(QStringLiteral("mapAnnotationShowOnMap"));
+    this->form_->addRow(QString(), this->show_on_map_);
     this->visible_ = new QCheckBox(tr("Visible on monitor map"), this);
     this->visible_->setObjectName(QStringLiteral("mapAnnotationVisible"));
     this->form_->addRow(QString(), this->visible_);
@@ -122,8 +127,12 @@ EntityInspectorAnnotation::EntityInspectorAnnotation(HydraulicData *data,
             [changed](int) { changed(); });
     connect(this->background_, &QCheckBox::toggled, this, [changed](bool) { changed(); });
     connect(this->visible_, &QCheckBox::toggled, this, [changed](bool) { changed(); });
+    connect(this->show_on_map_, &QCheckBox::toggled, this, [changed](bool) { changed(); });
     connect(this->anchor_, QOverload<int>::of(&QComboBox::currentIndexChanged), this,
-            [changed](int) { changed(); });
+            [this, changed](int) {
+        refreshPositionVisibility();
+        changed();
+    });
     connect(this->delete_, &QPushButton::clicked, this, [this]
     {
         if (this->creating_)
@@ -202,6 +211,7 @@ void EntityInspectorAnnotation::retranslate()
     this->size_->setItemText(2, tr("Large"));
     this->background_->setText(tr("Show background"));
     this->visible_->setText(tr("Visible on monitor map"));
+    this->show_on_map_->setText(tr("Show on map"));
     this->delete_->setText(this->creating_ ? tr("Discard draft") : tr("Delete annotation"));
     refreshFromModel();
     refreshPermission();
@@ -298,41 +308,106 @@ CoordinateWGS84 EntityInspectorAnnotation::enteredPosition() const
     return coordinate;
 }
 
-void EntityInspectorAnnotation::publishDraftPreview()
+std::optional<MapAnnotationAnchor> EntityInspectorAnnotation::selectedAnchor() const
 {
-    // The map must acknowledge a placement even when the selected revision is
-    // read-only. This is a local preview, NOT a MODEL edit or DVMDB record.
-    // Text can be drafted locally at any time; durable MODEL edits still
-    // require a verified writable working copy.
-    if (!this->creating_ || this->updating_ui_ || this->discarded_)
-        return;
+    const QUuid id(this->anchor_->currentData().toString());
+    if (id.isNull())
+        return std::nullopt;
+    const QString type = this->anchor_->currentData(Qt::UserRole + 1).toString();
+    const auto current = this->creating_ ? this->initial_draft_
+        : this->data_->mapAnnotation(this->annotation_uuid_);
+    // Placement is map-driven. Preserve the exact canonical attachment
+    // when changing text/style, and start new link attachments at midpoint.
+    if (current && current->anchor && current->anchor->entity_uuid == id
+        && current->anchor->entity_type == type)
+        return current->anchor;
+    return MapAnnotationPosition::makeAnchor(id, type);
+}
+
+void EntityInspectorAnnotation::refreshPositionVisibility()
+{
+    const bool free_standing = QUuid(this->anchor_->currentData().toString()).isNull();
+    this->form_->setRowVisible(this->latitude_, free_standing);
+    this->form_->setRowVisible(this->longitude_, free_standing);
+}
+
+static bool sameAttachment(const std::optional<MapAnnotationAnchor> &a,
+                           const std::optional<MapAnnotationAnchor> &b)
+{
+    if (!a || !b)
+        return !a && !b;
+    return a->entity_uuid == b->entity_uuid && a->entity_type == b->entity_type
+        && a->link_fraction == b->link_fraction;
+}
+
+std::optional<MapAnnotation> EntityInspectorAnnotation::positionedDraft() const
+{
     MapAnnotation preview;
     preview.uuid = this->draft_uuid_;
-    preview.position_wgs84 = enteredPosition();
     preview.text = this->text_->toPlainText();
     preview.style.text_size = static_cast<MapAnnotationTextSize>(this->size_->currentIndex());
-    // The same visibility flag applies to local drafts and persisted records.
-    // Even a hidden draft remains selectable from the Inspector list.
     preview.style.show_background = this->background_->isChecked();
     preview.style.visible = this->visible_->isChecked();
-    const QUuid anchor_id(this->anchor_->currentData().toString());
-    if (!anchor_id.isNull())
+    preview.style.show_on_map = this->show_on_map_->isChecked();
+    preview.anchor = selectedAnchor();
+    const auto &network = this->data_->networkHydraulicDistribution();
+    CoordinateWGS84 position = enteredPosition();
+    if (this->initial_draft_ && !this->position_dirty_)
     {
-        preview.anchor = MapAnnotationAnchor{
-            anchor_id, this->anchor_->currentData(Qt::UserRole + 1).toString()};
-        MapAnnotationPosition::place(this->data_->networkHydraulicDistribution(),
-                                     preview, enteredPosition());
+        const auto resolved = MapAnnotationPosition::resolve(network, *this->initial_draft_);
+        if (resolved)
+            position = *resolved;
+        if (sameAttachment(this->initial_draft_->anchor, preview.anchor))
+        {
+            preview.anchor = this->initial_draft_->anchor;
+            preview.position_wgs84 = this->initial_draft_->position_wgs84;
+            return preview;
+        }
     }
-    emit draftPreviewChanged(preview);
+    if (!MapAnnotationPosition::place(network, preview, position))
+        return std::nullopt;
+    return preview;
+}
+
+void EntityInspectorAnnotation::publishDraftPreview()
+{
+    if (!this->creating_ || this->updating_ui_ || this->discarded_)
+        return;
+    const auto preview = positionedDraft();
+    if (!preview)
+        return;
+    this->initial_draft_ = *preview;
+    this->position_dirty_ = false;
+    emit draftPreviewChanged(*preview);
 }
 
 void EntityInspectorAnnotation::moveDraft(const CoordinateWGS84 &position)
 {
     if (!this->creating_ || this->discarded_)
         return;
-    this->latitude_->setValue(position.latitude_deg);
-    this->longitude_->setValue(position.longitude_deg);
+    auto draft = positionedDraft();
+    if (draft && MapAnnotationPosition::place(
+            this->data_->networkHydraulicDistribution(), *draft, position))
+        applyDraftPlacement(*draft);
+}
+
+void EntityInspectorAnnotation::applyDraftPlacement(const MapAnnotation &draft)
+{
+    if (!this->creating_ || this->discarded_ || draft.uuid != this->draft_uuid_)
+        return;
+    const auto position = MapAnnotationPosition::resolve(
+        this->data_->networkHydraulicDistribution(), draft);
+    if (!position)
+        return;
+    this->initial_draft_ = draft;
+    this->position_dirty_ = false;
+    {
+        const QSignalBlocker lat(this->latitude_), lon(this->longitude_);
+        this->latitude_->setValue(position->latitude_deg);
+        this->longitude_->setValue(position->longitude_deg);
+    }
     publishDraftPreview();
+    this->commit_timer_.start();
 }
 
 void EntityInspectorAnnotation::focusText()
@@ -353,6 +428,7 @@ void EntityInspectorAnnotation::refreshPermission()
     this->size_->setEnabled(editable);
     this->background_->setEnabled(editable);
     this->visible_->setEnabled(editable);
+    this->show_on_map_->setEnabled(editable);
     this->anchor_->setEnabled(editable);
     this->delete_->setVisible(true);
     this->delete_->setText(this->creating_ ? tr("Discard draft") : tr("Delete annotation"));
@@ -398,6 +474,7 @@ void EntityInspectorAnnotation::refreshAnchorChoices(
         this->anchor_->setItemData(chosen, current->anchor->entity_type, Qt::UserRole + 1);
     }
     this->anchor_->setCurrentIndex(chosen);
+    refreshPositionVisibility();
 }
 
 void EntityInspectorAnnotation::refreshFromModel()
@@ -410,11 +487,15 @@ void EntityInspectorAnnotation::refreshFromModel()
         this->updating_ui_ = true;
         const MapAnnotation draft = this->initial_draft_.value_or(MapAnnotation());
         this->text_->setPlainText(draft.text);
-        this->latitude_->setValue(this->initial_position_.latitude_deg);
-        this->longitude_->setValue(this->initial_position_.longitude_deg);
+        const auto resolved = MapAnnotationPosition::resolve(
+            this->data_->networkHydraulicDistribution(), draft);
+        const auto position = resolved && this->initial_draft_ ? *resolved : this->initial_position_;
+        this->latitude_->setValue(position.latitude_deg);
+        this->longitude_->setValue(position.longitude_deg);
         this->size_->setCurrentIndex(int(draft.style.text_size));
         this->background_->setChecked(draft.style.show_background);
         this->visible_->setChecked(draft.style.visible);
+        this->show_on_map_->setChecked(draft.style.show_on_map);
         refreshAnchorChoices(draft.anchor ? std::optional<MapAnnotation>(draft) : std::nullopt);
         this->position_dirty_ = false;
         this->draft_initialized_ = true;
@@ -445,6 +526,7 @@ void EntityInspectorAnnotation::refreshFromModel()
     this->size_->setCurrentIndex(int(annotation->style.text_size));
     this->background_->setChecked(annotation->style.show_background);
     this->visible_->setChecked(annotation->style.visible);
+    this->show_on_map_->setChecked(annotation->style.show_on_map);
     refreshAnchorChoices(annotation);
     this->position_dirty_ = false;
     this->updating_ui_ = false;
@@ -459,24 +541,11 @@ void EntityInspectorAnnotation::commit()
         const QString value = this->text_->toPlainText().trimmed();
         if (value.isEmpty())
             return; // Blank placeholder stays local; no invalid MODEL event.
-        MapAnnotationStyle style;
-        style.text_size = static_cast<MapAnnotationTextSize>(this->size_->currentIndex());
-        style.show_background = this->background_->isChecked();
-        style.visible = this->visible_->isChecked();
-        std::optional<MapAnnotationAnchor> anchor;
-        const QUuid selected(this->anchor_->currentData().toString());
-        if (!selected.isNull())
+        const auto draft = positionedDraft();
+        if (!draft)
         {
-            MapAnnotation positioned;
-            positioned.anchor = MapAnnotationAnchor{
-                selected, this->anchor_->currentData(Qt::UserRole + 1).toString()};
-            if (!MapAnnotationPosition::place(
-                    this->data_->networkHydraulicDistribution(), positioned, enteredPosition()))
-            {
-                this->message_->setText(tr("Invalid annotation or failed working-copy transaction."));
-                return;
-            }
-            anchor = positioned.anchor;
+            this->message_->setText(tr("Invalid annotation or failed working-copy transaction."));
+            return;
         }
         QUuid id;
         // The creation joins the editing session: it and the typing after it
@@ -486,7 +555,7 @@ void EntityInspectorAnnotation::commit()
         // that refresh erase the unsaved text/caret before creation completes.
         this->updating_ui_ = true;
         const bool created = this->data_->createMapAnnotation(
-            value, enteredPosition(), &id, style, anchor);
+            value, draft->position_wgs84, &id, draft->style, draft->anchor);
         this->updating_ui_ = false;
         if (!created)
         {
@@ -516,11 +585,8 @@ void EntityInspectorAnnotation::commit()
         this->message_->setText(tr("Enter annotation text"));
         return;
     }
-    const QUuid selected_anchor(this->anchor_->currentData().toString());
-    const QString selected_type = this->anchor_->currentData(Qt::UserRole + 1).toString();
-    const bool anchor_changed = (!current->anchor && !selected_anchor.isNull()) ||
-        (current->anchor && (current->anchor->entity_uuid != selected_anchor ||
-                             current->anchor->entity_type != selected_type));
+    const auto selected_anchor = selectedAnchor();
+    const bool anchor_changed = !sameAttachment(current->anchor, selected_anchor);
     if (anchor_changed || this->position_dirty_)
     {
         CoordinateWGS84 position = current->position_wgs84;
@@ -533,9 +599,8 @@ void EntityInspectorAnnotation::commit()
             position.latitude_deg = this->latitude_->value();
             position.longitude_deg = this->longitude_->value();
         }
-        updated.anchor.reset();
-        if (!selected_anchor.isNull())
-            updated.anchor = MapAnnotationAnchor{selected_anchor, selected_type};
+        if (anchor_changed)
+            updated.anchor = selected_anchor;
         if (!MapAnnotationPosition::place(
                 this->data_->networkHydraulicDistribution(), updated, position))
         {
@@ -546,6 +611,7 @@ void EntityInspectorAnnotation::commit()
     updated.style.text_size = static_cast<MapAnnotationTextSize>(this->size_->currentIndex());
     updated.style.show_background = this->background_->isChecked();
     updated.style.visible = this->visible_->isChecked();
+    updated.style.show_on_map = this->show_on_map_->isChecked();
     // Live on the map now, recorded as one event when the session ends.
     this->data_->beginMapAnnotationEdit(this->annotation_uuid_);
     // The synchronous refresh must not reset the text cursor while typing.
@@ -557,6 +623,8 @@ void EntityInspectorAnnotation::commit()
     else
     {
         this->position_dirty_ = false;
+        if (anchor_changed)
+            refreshFromModel();
         this->message_->clear();
     }
 }

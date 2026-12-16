@@ -184,6 +184,7 @@ public slots:
 
 signals:
     void signalEntityMarkerSelected(bool status);
+    void attachedAnnotationRequested(const QUuid &entity_uuid, double fraction);
     void signalVisualStateChanged(quint64 revision);
 };
 

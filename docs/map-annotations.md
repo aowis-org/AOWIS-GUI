@@ -25,13 +25,33 @@ flows, etc.). They are not personal GUI preferences or unversioned notes.
    **Unsaved draft** and nothing is written to MODEL or DVMDB. Once a writable
    working copy is available, selecting the draft allows it to autosave.
 3. Select an existing annotation on the map (or use the Inspector's annotation
-   selector). Edit text, WGS84 coordinates, text size, visibility and background.
-   Move it by dragging in the map, or attach it to a junction, reservoir, tank
-   or demand point in the Inspector.
+   selector). Edit text, text size, visibility and background; free-standing
+   annotations also allow direct WGS84 coordinate entry. Entity-attached
+   annotations use map-based placement instead of numeric position controls.
+   Move an annotation by dragging in the map, or attach it to any junction, reservoir, tank,
+   demand point, pipe, pump or valve in the Inspector. To create one directly
+   on an entity, choose Select, right-click the entity and choose **Add annotation**;
+   alternatively select an entity and use its first (General) inspector tab's
+   **Annotations** group.
+   The group lists attached records (including hidden ones), with an **Open
+   annotation** button and a per-record **Show on map** checkbox. Multiple
+   annotations may belong to the same entity.
 4. An attached annotation follows its target's geographic position using the
    stored east/north offset. Dragging updates the offset; deleting the target
    detaches the annotation at its last resolved position **within the same
-   reversible edit event**.
+   reversible edit event**, including pipes removed by deleting their endpoint.
+   Link attachment position is a percentage of the geographic polyline distance
+   from the from-node through vertices to the to-node, independent of hydraulic
+   length. A pipe context click starts at the clicked fraction. Creation from
+   an inspector defaults to the middle of a pipe; devices initially attach to
+   their stored icon vertex. The initial note is 10 m north of the attachment.
+   A leader connects the resolved entity position to the annotation's central
+   dot in 2D and 3D. Right-click the annotation and choose **Move** to
+   reposition the note independently of its attachment. For pipes, pumps
+   and valves, **Move attachment** snaps the leader endpoint to the selected
+   link as the cursor moves, without moving the note itself. Right-click again
+   to save the placement; Escape cancels. The fraction and geographic offsets
+   are stored in the canonical annotation record, not entered by the user.
 5. **Distribution Monitor** displays annotations in 2D/3D without allowing
    edits, including local unfinished drafts from the active Editor session.
    Opened immutable revisions and unverified History positions are also
@@ -93,7 +113,7 @@ integrate once its engineering network and storage lifecycle exist.
 - MODEL: `MapAnnotation` / `MapAnnotationLayer` and reversible `map.annotation`
   entity edits. Anchor type keys are canonical, never translated captions.
 - GUI: `HydraulicData` holds the loaded Distribution network and its annotation
-  members; `map_annotation_distribution_targets.h` resolves typed point
+  members; `map_annotation_distribution_targets.h` resolves typed point and polyline
   anchors through domain-independent `MapAnnotationPosition` geodesy.
 - DVMDB: a Distribution annotation layer belongs to its network UUID; it has
   separate native layer/member records. Hydraulic collections remain **17**.
@@ -102,13 +122,14 @@ integrate once its engineering network and storage lifecycle exist.
   `chunkLimit`); every page must have the same generation and chunk count,
   and no annotation may appear in two pages.
 - Persistence: one local durable MODEL event is staged before fenced
-  `/working-copies/{draftId}/save-events`; when a node is removed, its hydraulic
+  `/working-copies/{draftId}/save-events`; when an entity is removed, its hydraulic
   deletion and annotation detaches are one mixed event with one layer ID.
   DVMDB materializes its own membership records. Undo/Redo, History and
   committed revisions operate on the combined candidate, not two independent
   histories.
 - Rendering: a derived, resolved copy is passed to the bgfx overlay;
-  rendering must never overwrite canonical coordinates or offsets. In both
+  the separately derived attachment endpoint is used to draw the leader.
+  Rendering must never overwrite canonical coordinates or offsets. In both
   Monitor and Editor, switching to Drainage or Map Management must never leak
   Distribution annotations into those modes.
 
@@ -117,6 +138,7 @@ integrate once its engineering network and storage lifecycle exist.
 `./compile_linux_tests.sh` compiles and runs the GUI's registered suite. Its
 annotation checks include canonical local CRUD/mixed-event replay, queue
 restart/recovery, anchor geodesy and deletion handling, 2D/3D overlay drawing,
+master visibility, link geometry and cascading attachment deletion,
 and Inspector edit handoff (the `aowis-entity-inspector-live-language` test
 also covers the actual annotation QWidget). These **do not by themselves
 prove** live DVMDB crash consistency or complete cross-repository behavior.
@@ -144,6 +166,12 @@ its own repository, and verify live WebAssembly and Windows Standalone paths
 as those deployments are exercised. **No live server, OS restart, or physical
 power-cut test result is asserted here.** Record those results before closing
 cross-repository durability qualification.
+
+Pipe splitting keeps the annotation attached to the original pipe UUID; its
+fraction is then evaluated on that pipe's new geometry. The explicit local
+rejoin command is refused if the removed second pipe or junction has an attached
+annotation; detach it first. Normal History Undo/Redo restores the entire
+recorded network and annotation state.
 
 Related docs: [Distribution Editor](distribution-editor.md),
 [hydraulic edit transactions](hydraulic-edit-transactions.md),

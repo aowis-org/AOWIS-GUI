@@ -125,6 +125,7 @@ public:
 signals:
     void signalCanvasUpdateRequested();
     void pipeSelectionRequested(const QUuid &pipe_uuid);
+    void attachedAnnotationRequested(const QUuid &pipe_uuid, double fraction);
     void pipeVertexAddRequested(const QUuid &pipe_uuid, int insert_index,
                                 const CoordinateWGS84 &coordinate);
     void pipeVertexDeleteRequested(const QUuid &pipe_uuid, int vertex_index);

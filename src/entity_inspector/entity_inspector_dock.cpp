@@ -1,3 +1,4 @@
+#include "map/core/map_annotation_distribution_targets.h"
 #include "entity_inspector/entity_inspector_text.h"
 #include "entity_inspector/entity_inspector_dock.h"
 #include "config/gui_configuration.h"
@@ -103,6 +104,10 @@ void EntityInspectorDock::setInspector(EntityInspectorWidget *inspector)
     {
         this->tab_index_current = index;
     });
+    connect(this->widget_current, &EntityInspectorWidget::addAttachedAnnotationRequested,
+            this, [this](const QUuid &uuid) { beginAttachedMapAnnotation(uuid); });
+    connect(this->widget_current, &EntityInspectorWidget::inspectAttachedAnnotationRequested,
+            this, &EntityInspectorDock::showMapAnnotation);
     setWidget(this->widget_current);
     
     this->widget_current->onHeadlossFormulaChanged(this->headloss_formulas_current);
@@ -175,6 +180,18 @@ void EntityInspectorDock::removePendingMapAnnotation(const QUuid &uuid)
     discardDraft(uuid);
 }
 
+void EntityInspectorDock::beginAttachedMapAnnotation(const QUuid &entity_uuid, double fraction)
+{
+    if (!this->hydraulic_data->logicalEditCaptureEnabled())
+        return;
+    const auto draft = MapAnnotationPosition::newAttachedDraft(
+        this->hydraulic_data->networkHydraulicDistribution(), entity_uuid, fraction);
+    if (!draft)
+        return;
+    beginMapAnnotation(*draft);
+    emit mapAnnotationSelected(draft->uuid);
+}
+
 void EntityInspectorDock::beginMapAnnotation(const CoordinateWGS84 &coordinate)
 {
     MapAnnotation draft;
@@ -239,8 +256,24 @@ void EntityInspectorDock::movePendingMapAnnotation(const QUuid &uuid,
         return;
     }
     MapAnnotation moved = *draft;
-    moved.position_wgs84 = position;
-    rememberDraft(moved);
+    if (MapAnnotationPosition::place(this->hydraulic_data->networkHydraulicDistribution(),
+                                     moved, position))
+        rememberDraft(moved);
+}
+
+bool EntityInspectorDock::movePendingMapAnnotationAttachment(const QUuid &uuid,
+                                                            double fraction)
+{
+    auto draft = pendingMapAnnotation(uuid);
+    if (!draft || !MapAnnotationPosition::moveAttachment(
+            this->hydraulic_data->networkHydraulicDistribution(), *draft, fraction))
+        return false;
+    if (this->widget_annotation && this->widget_annotation->isCreating()
+        && this->widget_annotation->draftUuid() == uuid)
+        this->widget_annotation->applyDraftPlacement(*draft);
+    else
+        rememberDraft(*draft);
+    return true;
 }
 
 void EntityInspectorDock::showMapAnnotation(const QUuid &uuid)

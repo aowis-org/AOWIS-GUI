@@ -3681,6 +3681,165 @@ void testAnnotationDetachmentForAllTargetTypes()
     }
 }
 
+void testLinkAnnotationGeometryAndReplay()
+{
+    NetworkHydraulicDistribution root;
+    root.uuid = createUuidV7();
+    root.id = QStringLiteral("Link annotation fixture");
+    HydraulicData seed;
+    seed.replaceNetworkHydraulicDistribution(root, {});
+    const CoordinateWGS84 from = coordinate(50.0, 8.0);
+    const CoordinateWGS84 bend = coordinate(50.0, 8.002);
+    const CoordinateWGS84 to = coordinate(50.003, 8.002);
+    const QUuid a = seed.addJunction(from);
+    const QUuid b = seed.addJunction(to);
+    const QUuid pipe = seed.addPipe(a, b, {bend});
+    const QUuid pump = seed.addPump(a, b, bend);
+    const QUuid valve = seed.addValve(a, b, bend);
+    test_harness.expectTrue(!pipe.isNull() && !pump.isNull() && !valve.isNull(),
+        "fixture: all three annotatable links exist");
+    if (pipe.isNull() || pump.isNull() || valve.isNull())
+        return;
+    const auto baseline = seed.networkHydraulicDistribution();
+    const double first_length = MapAnnotationPosition::segmentLength(from, bend);
+    const double second_length = MapAnnotationPosition::segmentLength(bend, to);
+    const double bend_fraction = first_length / (first_length + second_length);
+    const auto close = [](const CoordinateWGS84 &a, const CoordinateWGS84 &b) {
+        return MapAnnotationPosition::segmentLength(a, b) < 0.001;
+    };
+    QList<MapAnnotation> attached;
+    for (const QUuid &id : {pipe, pump, valve})
+    {
+        auto draft = MapAnnotationPosition::newAttachedDraft(baseline, id, bend_fraction);
+        test_harness.expectTrue(draft && draft->anchor && draft->anchor->link_fraction,
+            "new link draft has a valid persisted attachment fraction");
+        if (!draft || !draft->anchor || !draft->anchor->link_fraction)
+            return;
+        draft->uuid = createUuidV7();
+        draft->text = QStringLiteral("Link note");
+        const auto anchor_position = MapAnnotationPosition::targetPosition(baseline, *draft->anchor);
+        test_harness.expectTrue(anchor_position && close(*anchor_position, bend),
+            "fraction is measured along vertices, not straight endpoint distance");
+        const CoordinateWGS84 placed = coordinate(50.001, 8.001);
+        test_harness.expectTrue(MapAnnotationPosition::place(baseline, *draft, placed),
+            "moving attached note computes a geographic offset");
+        const auto placed_position = MapAnnotationPosition::resolve(baseline, *draft);
+        test_harness.expectTrue(placed_position && close(*placed_position, placed)
+            && draft->anchor->link_fraction == bend_fraction,
+            "note movement preserves the link attachment fraction");
+        QHash<QUuid, CoordinateWGS84> leaders;
+        const auto rendered = MapAnnotationPosition::drawable(baseline, {*draft}, &leaders);
+        test_harness.expectTrue(rendered.size() == 1 && !rendered.first().anchor
+            && leaders.contains(draft->uuid) && close(leaders.value(draft->uuid), bend),
+            "draw copy includes separately resolved leader endpoint");
+        MapAnnotation invalid = *draft;
+        invalid.anchor->link_fraction.reset();
+        test_harness.expectTrue(!MapAnnotationPosition::resolve(baseline, invalid),
+            "link without required fraction cannot resolve");
+        // A map pick at a bend and at an endpoint must snap to the same
+        // geographic fraction used by the canonical resolver.
+        const auto picked_bend = MapAnnotationPosition::nearestAttachmentFraction(
+            baseline, *draft->anchor, bend);
+        const auto picked_end = MapAnnotationPosition::nearestAttachmentFraction(
+            baseline, *draft->anchor, to);
+        const auto picked_mid = MapAnnotationPosition::nearestAttachmentFraction(
+            baseline, *draft->anchor, coordinate(50.0015, 8.002));
+        const double expected_mid = bend_fraction + (1.0 - bend_fraction) * 0.5;
+        test_harness.expectTrue(picked_bend && picked_end && picked_mid
+            && std::abs(*picked_bend - bend_fraction) < 1e-8
+            && std::abs(*picked_end - 1.0) < 1e-8
+            && std::abs(*picked_mid - expected_mid) < 1e-5,
+            "map attachment placement snaps along the actual link polyline");
+        MapAnnotation moved_attachment = *draft;
+        test_harness.expectTrue(picked_end && MapAnnotationPosition::moveAttachment(
+            baseline, moved_attachment, *picked_end),
+            "attachment move succeeds without moving the note");
+        const auto moved_note = MapAnnotationPosition::resolve(baseline, moved_attachment);
+        const auto moved_leader = MapAnnotationPosition::targetPosition(baseline, *moved_attachment.anchor);
+        test_harness.expectTrue(moved_note && moved_leader && close(*moved_note, placed)
+            && close(*moved_leader, to), "only the leader endpoint has moved");
+        test_harness.expectTrue(!MapAnnotationPosition::moveAttachment(
+            baseline, moved_attachment, -1.0), "invalid attachment fraction is rejected");
+        attached.append(*draft);
+    }
+
+    {
+        HydraulicData live;
+        live.replaceNetworkHydraulicDistribution(baseline, {}, attached);
+        live.setLogicalEditCaptureEnabled(true);
+        QList<QByteArray> events;
+        QObject::connect(&live, &HydraulicData::signalLogicalEditRecorded, &live,
+            [&events](const QByteArray &event) { events.append(event); });
+        MapAnnotation changed = attached.first();
+        const auto note_position = MapAnnotationPosition::resolve(baseline, changed);
+        test_harness.expectTrue(MapAnnotationPosition::moveAttachment(baseline, changed, 0.75)
+            && live.updateMapAnnotations({changed}) && events.size() == 1,
+            "attachment placement records exactly one canonical edit");
+        const auto saved = live.mapAnnotation(changed.uuid);
+        const auto resolved = saved ? MapAnnotationPosition::resolve(baseline, *saved)
+            : std::nullopt;
+        test_harness.expectTrue(saved && saved->anchor && saved->anchor->link_fraction == 0.75
+            && resolved && note_position && close(*resolved, *note_position),
+            "saved anchor fraction preserves the note's geographic position");
+        if (events.size() == 1)
+        {
+            QTemporaryDir directory;
+            PersonalDraftEditStage stage;
+            QString error;
+            test_harness.expectTrue(directory.isValid() && stage.open(directory.path(),
+                createUuidV7(), createUuidV7(), baseline, {}, &error, attached)
+                && stage.append(events.first(), &error) && stage.pendingCount() == 1,
+                "attachment move is accepted by the durable draft replay");
+        }
+    }
+
+    // Test direct deletions and cascade deletion; all use one mixed event
+    // and may be staged/replayed with the same local closure validator.
+    for (int kind = 0; kind < 4; ++kind)
+    {
+        HydraulicData live;
+        live.replaceNetworkHydraulicDistribution(baseline, {}, attached);
+        live.setLogicalEditCaptureEnabled(true);
+        QList<QByteArray> events;
+        QObject::connect(&live, &HydraulicData::signalLogicalEditRecorded, &live,
+            [&events](const QByteArray &event) { events.append(event); });
+        const bool ok = kind == 0 ? live.deletePipe(pipe)
+            : kind == 1 ? live.deletePump(pump)
+            : kind == 2 ? live.deleteValve(valve) : live.deleteJunction(a);
+        test_harness.expectTrue(ok && events.size() == 1,
+            "link or cascading node deletion records exactly one event");
+        if (!ok || events.size() != 1)
+            continue;
+        for (int i = 0; i < attached.size(); ++i)
+        {
+            const auto stored = live.mapAnnotation(attached.at(i).uuid);
+            const auto expected = MapAnnotationPosition::resolve(baseline, attached.at(i));
+            test_harness.expectTrue(stored && expected
+                && (kind == 3 || kind == i ? !stored->anchor
+                    && close(stored->position_wgs84, *expected) : stored->anchor.has_value()),
+                "affected notes detach at their last resolved position; unrelated notes stay anchored");
+        }
+        QTemporaryDir directory;
+        PersonalDraftEditStage stage;
+        QString error;
+        test_harness.expectTrue(directory.isValid() && stage.open(directory.path(),
+            createUuidV7(), createUuidV7(), baseline, {}, &error, attached)
+            && stage.append(events.first(), &error) && stage.pendingCount() == 1,
+            "link-anchor mixed event accepted by local draft replay");
+    }
+    // A changed target geometry follows the same fraction without changing
+    // note offsets or rewriting its canonical record.
+    HydraulicData moved;
+    moved.replaceNetworkHydraulicDistribution(baseline, {}, attached);
+    const auto before = MapAnnotationPosition::resolve(baseline, attached.first());
+    test_harness.expectTrue(moved.setNodeCoordinate(b, coordinate(50.004, 8.003)),
+        "move fixture endpoint");
+    const auto after = MapAnnotationPosition::resolve(
+        moved.networkHydraulicDistribution(), attached.first());
+    test_harness.expectTrue(before && after && !close(*before, *after),
+        "link note follows its changed polyline geometry");
+}
+
 // A single event may delete a hydraulic member AND update multiple annotations.
 // The local queue, restart recovery, and fenced save request must keep those
 // changes inseparable; a missing detachment is invalid even if hydraulic edits
@@ -3864,7 +4023,9 @@ int main(int argc, char **argv)
     test_harness.runCase("Atomic annotation group move and delete", testAnnotationMultiSelectionBatchIsAtomic);
     test_harness.runCase("Atomic annotation detach: mixed queue, restart and fail-closed replay",
                          testAtomicAnnotationDetachmentDraftReplay);
-    test_harness.runCase("Annotation detachment across all four supported entity types",
+    test_harness.runCase("Link annotation geometry, atomic deletion and replay",
+                         testLinkAnnotationGeometryAndReplay);
+    test_harness.runCase("Point annotation detachment across four entity types",
                          testAnnotationDetachmentForAllTargetTypes);
     test_harness.runCase("Hydraulic library reference guards", testHydraulicLibraryReferenceValidation);
     test_harness.runCase("Hydraulic library CRUD and draft replay", testHydraulicLibraryCrud);

@@ -1784,6 +1784,7 @@ void EntityInspectorWidget::bindHydraulicNode(InfrastructureEntity entity_type, 
     this->entity_uuid = uuid;
     this->entity_title_prefix = title_prefix;
 
+    addGroupAnnotations();
     addGroupSimulationErrors();
     addGroupSimulationWarnings();
 
@@ -1848,6 +1849,7 @@ void EntityInspectorWidget::bindHydraulicLink(InfrastructureEntity entity_type, 
     this->entity_uuid = uuid;
     this->entity_title_prefix = title_prefix;
 
+    addGroupAnnotations();
     addGroupSimulationErrors();
     addGroupSimulationWarnings();
 
@@ -1903,6 +1905,7 @@ void EntityInspectorWidget::bindDemandPoint(const QUuid &uuid, const QString &ti
     this->entity_uuid = uuid;
     this->entity_title_prefix = title_prefix;
 
+    addGroupAnnotations();
     addGroupSimulationErrors();
     addGroupSimulationWarnings();
 
@@ -3810,6 +3813,79 @@ void EntityInspectorWidget::refreshNodeQualityInputs()
     static_cast<UnitNumericSpinBox *>(this->spin_quality_source_concentration)->refreshUnits(context);
     static_cast<UnitNumericSpinBox *>(this->spin_quality_source_mass_flow)->refreshUnits(context);
     updateQualitySourceInputUi();
+}
+
+void EntityInspectorWidget::addGroupAnnotations()
+{
+    auto *group = EntityInspectorText::group(QT_TRANSLATE_NOOP("LiveUiText", "Annotations"));
+    group->setObjectName(QStringLiteral("entityAnnotationsGroup"));
+    auto *layout = new QVBoxLayout(group);
+    auto *notes = new QComboBox(group);
+    notes->setObjectName(QStringLiteral("entityAnnotationsList"));
+    constrainComboWidth(notes);
+    layout->addWidget(notes);
+    auto *visible = new QCheckBox(group);
+    visible->setObjectName(QStringLiteral("entityAnnotationShowOnMap"));
+    layout->addWidget(visible);
+    auto *open = new QPushButton(group);
+    auto *add = new QPushButton(group);
+    open->setObjectName(QStringLiteral("entityAnnotationEdit"));
+    add->setObjectName(QStringLiteral("entityAnnotationAdd"));
+    layout->addWidget(open);
+    layout->addWidget(add);
+    LiveUiText::bind(group, [visible, open, add] {
+        visible->setText(LiveUiText::translate(QT_TRANSLATE_NOOP("LiveUiText", "Show on map")));
+        open->setText(LiveUiText::translate(QT_TRANSLATE_NOOP("LiveUiText", "Open annotation")));
+        add->setText(LiveUiText::translate(QT_TRANSLATE_NOOP("LiveUiText", "Add annotation")));
+    });
+
+    const auto refreshSelection = [this, notes, visible, open, add] {
+        const auto annotation = this->hydraulic_data->mapAnnotation(
+            notes->currentData().toUuid());
+        const QSignalBlocker blocked(visible);
+        visible->setChecked(annotation && annotation->style.show_on_map);
+        visible->setEnabled(annotation && this->hydraulic_data->logicalEditCaptureEnabled());
+        open->setEnabled(annotation.has_value());
+        add->setEnabled(this->hydraulic_data->logicalEditCaptureEnabled());
+    };
+    const auto refresh = [this, notes, refreshSelection] {
+        const QUuid selected = notes->currentData().toUuid();
+        const QSignalBlocker blocked(notes);
+        notes->clear();
+        for (const MapAnnotation &annotation : this->hydraulic_data->mapAnnotations())
+            if (annotation.anchor && annotation.anchor->entity_uuid == this->entity_uuid)
+                notes->addItem(annotation.text.simplified().left(80), annotation.uuid);
+        const int index = notes->findData(selected);
+        if (index >= 0)
+            notes->setCurrentIndex(index);
+        refreshSelection();
+    };
+    connect(notes, QOverload<int>::of(&QComboBox::currentIndexChanged), group,
+            [refreshSelection](int) { refreshSelection(); });
+    connect(visible, &QCheckBox::toggled, group, [this, notes, refreshSelection](bool checked) {
+        auto annotation = this->hydraulic_data->mapAnnotation(notes->currentData().toUuid());
+        if (annotation && annotation->anchor && annotation->anchor->entity_uuid == this->entity_uuid
+            && this->hydraulic_data->logicalEditCaptureEnabled())
+        {
+            annotation->style.show_on_map = checked;
+            this->hydraulic_data->updateMapAnnotation(*annotation);
+        }
+        refreshSelection(); // Also recover the authoritative value on a rejected write.
+    });
+    connect(open, &QPushButton::clicked, group, [this, notes] {
+        const QUuid uuid = notes->currentData().toUuid();
+        if (!uuid.isNull())
+            emit inspectAttachedAnnotationRequested(uuid);
+    });
+    connect(add, &QPushButton::clicked, group, [this] {
+        emit addAttachedAnnotationRequested(this->entity_uuid);
+    });
+    connect(this->hydraulic_data, &HydraulicData::signalMapAnnotationsChanged, group, refresh);
+    connect(this->hydraulic_data, &HydraulicData::signalNetworkLoaded, group, refresh);
+    connect(this->hydraulic_data, &HydraulicData::signalLogicalEditCaptureChanged, group,
+            [refreshSelection](bool) { refreshSelection(); });
+    layoutOverview()->addWidget(group);
+    refresh();
 }
 
 void EntityInspectorWidget::addGroupAlerts()

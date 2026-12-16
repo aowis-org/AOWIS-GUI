@@ -335,6 +335,22 @@ public:
         return true;
     }
 
+    bool prepareNodeAnnotationDetachment(const QUuid &node_uuid)
+    {
+        if (!prepareAnnotationDetachment(node_uuid))
+            return false;
+        const auto prepareLinks = [&](const auto &links) {
+            for (const auto &link : links)
+                if ((link.node_uuid_from == node_uuid || link.node_uuid_to == node_uuid)
+                    && !prepareAnnotationDetachment(link.uuid))
+                    return false;
+            return true;
+        };
+        const auto &network = this->owner_.network_hydraulic_distribution;
+        return prepareLinks(network.links_pipes) && prepareLinks(network.links_pumps)
+            && prepareLinks(network.links_valves);
+    }
+
     void applyAnnotationDetachment()
     {
         if (this->detachments_.isEmpty())
@@ -426,6 +442,10 @@ public:
             if (hydraulic_rule_dependencies::referencesEntity(rule, link_uuid))
                 this->capture_.watch(this->owner_.network_hydraulic_distribution, rule.uuid);
         }
+        for (const HydraulicDemandPoint &point : this->owner_.network_hydraulic_distribution.demand_points)
+            if (point.attachment.type == HydraulicDemandPointAttachmentType::Pipe
+                && point.attachment.pipe_uuid == link_uuid)
+                this->capture_.watch(this->owner_.network_hydraulic_distribution, point.uuid);
     }
 
 private:
@@ -5172,7 +5192,8 @@ bool HydraulicData::undoPipeSplit(const QUuid &first_pipe_uuid, const QUuid &sec
                                   const QUuid &junction_uuid)
 {
     // Rejoining removes the intermediate junction as well.
-    if (MapAnnotationPosition::references(this->map_annotations, junction_uuid))
+    if (MapAnnotationPosition::references(this->map_annotations, junction_uuid)
+        || MapAnnotationPosition::references(this->map_annotations, second_pipe_uuid))
         return false;
     HydraulicEditTransactionCapture capture(QStringLiteral("hydraulic.pipe.rejoin"));
     if (this->logical_edit_capture_enabled)
@@ -5216,7 +5237,7 @@ bool HydraulicData::deleteJunction(const QUuid &uuid)
 {
     EditScope edit_scope(*this, QStringLiteral("hydraulic.deleteJunction"), uuid);
     edit_scope.watchNodeDeletionDependents(uuid);
-    if (!edit_scope.prepareAnnotationDetachment(uuid))
+    if (!edit_scope.prepareNodeAnnotationDetachment(uuid))
         return false;
     const bool was_source_trace_origin = this->source_trace_origin_node_uuid == uuid;
     const bool successful = this->network_editor.deleteJunction(uuid);
@@ -5239,7 +5260,7 @@ bool HydraulicData::deleteReservoir(const QUuid &uuid)
 {
     EditScope edit_scope(*this, QStringLiteral("hydraulic.deleteReservoir"), uuid);
     edit_scope.watchNodeDeletionDependents(uuid);
-    if (!edit_scope.prepareAnnotationDetachment(uuid))
+    if (!edit_scope.prepareNodeAnnotationDetachment(uuid))
         return false;
     const bool was_source_trace_origin = this->source_trace_origin_node_uuid == uuid;
     const bool successful = this->network_editor.deleteReservoir(uuid);
@@ -5262,7 +5283,7 @@ bool HydraulicData::deleteTank(const QUuid &uuid)
 {
     EditScope edit_scope(*this, QStringLiteral("hydraulic.deleteTank"), uuid);
     edit_scope.watchNodeDeletionDependents(uuid);
-    if (!edit_scope.prepareAnnotationDetachment(uuid))
+    if (!edit_scope.prepareNodeAnnotationDetachment(uuid))
         return false;
     const bool was_source_trace_origin = this->source_trace_origin_node_uuid == uuid;
     const bool successful = this->network_editor.deleteTank(uuid);
@@ -5299,35 +5320,17 @@ bool HydraulicData::deleteDemandPoint(const QUuid &uuid)
 
 bool HydraulicData::deletePipe(const QUuid &uuid)
 {
-    HydraulicEditTransactionCapture capture(QStringLiteral("hydraulic.pipe.delete"));
-    if (this->logical_edit_capture_enabled)
-    {
-        capture.watch(this->network_hydraulic_distribution, uuid);
-        for (const HydraulicControlSimple &control : this->network_hydraulic_distribution.controls_simple)
-        {
-            if (control.link_uuid == uuid)
-                capture.watch(this->network_hydraulic_distribution, control.uuid);
-        }
-        for (const HydraulicDemandPoint &point : this->network_hydraulic_distribution.demand_points)
-        {
-            if (point.attachment.type == HydraulicDemandPointAttachmentType::Pipe &&
-                point.attachment.pipe_uuid == uuid)
-                capture.watch(this->network_hydraulic_distribution, point.uuid);
-        }
-        for (const HydraulicControlRule &rule : this->network_hydraulic_distribution.controls_rules)
-        {
-            if (hydraulic_rule_dependencies::referencesEntity(rule, uuid))
-                capture.watch(this->network_hydraulic_distribution, rule.uuid);
-        }
-    }
+    EditScope edit_scope(*this, QStringLiteral("hydraulic.pipe.delete"), uuid);
+    edit_scope.watchLinkDeletionDependents(uuid);
+    if (!edit_scope.prepareAnnotationDetachment(uuid))
+        return false;
     const bool successful = this->network_editor.deletePipe(uuid);
     if (successful)
     {
+        edit_scope.applyAnnotationDetachment();
         rebuildBoundingBoxWgs84();
         markNetworkChanged(NetworkChange::Geometry, uuid);
     }
-    if (successful && this->logical_edit_capture_enabled)
-        publishCapturedEdit(capture);
     return successful;
 }
 
@@ -5335,9 +5338,12 @@ bool HydraulicData::deletePump(const QUuid &uuid)
 {
     EditScope edit_scope(*this, QStringLiteral("hydraulic.deletePump"), uuid);
     edit_scope.watchLinkDeletionDependents(uuid);
+    if (!edit_scope.prepareAnnotationDetachment(uuid))
+        return false;
     const bool successful = this->network_editor.deletePump(uuid);
     if (successful)
     {
+        edit_scope.applyAnnotationDetachment();
         rebuildBoundingBoxWgs84();
         markNetworkChanged(NetworkChange::Geometry, uuid);
     }
@@ -5348,9 +5354,12 @@ bool HydraulicData::deleteValve(const QUuid &uuid)
 {
     EditScope edit_scope(*this, QStringLiteral("hydraulic.deleteValve"), uuid);
     edit_scope.watchLinkDeletionDependents(uuid);
+    if (!edit_scope.prepareAnnotationDetachment(uuid))
+        return false;
     const bool successful = this->network_editor.deleteValve(uuid);
     if (successful)
     {
+        edit_scope.applyAnnotationDetachment();
         rebuildBoundingBoxWgs84();
         markNetworkChanged(NetworkChange::Geometry, uuid);
     }

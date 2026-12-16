@@ -899,6 +899,22 @@ void testReadOnlyMonitorAnnotations()
         "hidden annotations do not appear on the Monitor");
 
     annotations[0].style.visible = true;
+    const QHash<QUuid, CoordinateWGS84> attachments{
+        {label.uuid, coordinate(9.0, 46.9998)}};
+    harness.overlay.buildAnnotations2d(&harness.canvas, &harness.cache,
+                                       view, viewport, &annotations, 100, nullptr, &attachments);
+    const auto endpoint = project(view, 9.0, 46.9998);
+    req(hasColorNear(harness.canvas, MapBgfxEditorOverlay::AnnotationFrameColor,
+                     endpoint.x, endpoint.y, 5.0),
+        "attached annotation draws a leader to the resolved entity");
+    annotations[0].style.show_on_map = false;
+    harness.overlay.buildAnnotations2d(&harness.canvas, &harness.cache,
+                                       view, viewport, &annotations, 100, &harness.glyphs, &attachments);
+    req(harness.canvas.vertices().isEmpty() && harness.glyph_canvas.vertices().isEmpty()
+            && MapAnnotationSelection::editorVisible(annotations).isEmpty()
+            && !harness.overlay.hitTestAnnotation(QPointF(center.x, center.y)),
+        "master visibility suppresses both maps, leader, and picking");
+    annotations[0].style.show_on_map = true;
     annotations[0].anchor = MapAnnotationAnchor();
     annotations[0].anchor->entity_uuid = QUuid::createUuid();
     annotations[0].anchor->entity_type = QStringLiteral("HydraulicJunction");
@@ -929,6 +945,12 @@ void testReadOnlyMonitorAnnotations()
     req(!harness.canvas.vertices().isEmpty()
             && glyphQuadsNear(harness.glyph_canvas, 400.0, 300.0, 400.0) == 19,
         "distribution 3D Monitor renders annotation text from the glyph atlas");
+    harness.overlay.buildGlobe(&harness.canvas, &harness.cache,
+        MapEditorViewportRenderState(), projector, nullptr, 0, viewport, {},
+        nullptr, nullptr, {}, &annotations, QUuid(), QUuid(), std::nullopt, 100,
+        nullptr, nullptr, &harness.glyphs, &attachments);
+    req(hasColorNear(harness.canvas, MapBgfxEditorOverlay::AnnotationFrameColor,
+                    400.0, 320.0, 5.0), "3D annotation draws the same entity leader");
     harness.overlay.buildGlobe(&harness.canvas, &harness.cache,
         MapEditorViewportRenderState(), projector, nullptr, 0, viewport, {},
         nullptr, nullptr, {}, nullptr, QUuid(), QUuid(), std::nullopt, 100,
