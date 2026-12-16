@@ -4,9 +4,9 @@
 [submodule "external/AOWIS-SERVER-EPANET"]
 	path = external/AOWIS-SERVER-EPANET
 	url = https://github.com/aowis-org/AOWIS-SERVER-EPANET.git
-[submodule "external/AOWIS-SERVER-MODEL"]
+[submodule "external/AOWIS-MODEL"]
 	path = external/AOWIS-MODEL
-	url = https://github.com/aowis-org/AOWIS-SERVER-MODEL.git
+	url = https://github.com/aowis-org/AOWIS-MODEL.git
 [submodule "external/bx"]
 	path = external/bx
 	url = https://github.com/bkaradzic/bx.git
