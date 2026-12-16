@@ -2666,6 +2666,213 @@ Toutes ses branches (%3), révisions et réseaux, ainsi que ses copies de travai
       <source>Project deletion failed</source>
       <translation>Échec de la suppression du projet</translation>
     </message>
+    <message>
+      <source>Select a HEAD in your personal database to fetch.</source>
+      <translation>Sélectionnez un HEAD dans votre base de données personnelle pour récupérer.</translation>
+    </message>
+    <message>
+      <source>A clone, push, fetch or merge is in progress.</source>
+      <translation>Un clonage, une publication, une récupération ou une fusion est en cours.</translation>
+    </message>
+    <message>
+      <source>No other database has '%1'. There is nothing to fetch.</source>
+      <translation>Aucune autre base de données n’a « %1 ». Il n’y a rien à récupérer.</translation>
+    </message>
+    <message>
+      <source>Fetch…</source>
+      <translation>Récupérer…</translation>
+    </message>
+    <message>
+      <source>Bring the commits of the other databases with this project into your personal database, then merge them into this branch</source>
+      <translation>Récupérer les commits des autres bases de données contenant ce projet dans votre base de données personnelle, puis les fusionner dans cette branche</translation>
+    </message>
+    <message>
+      <source>Fetching '%1'…</source>
+      <translation>Récupération de « %1 »…</translation>
+    </message>
+    <message>
+      <source>Fetch</source>
+      <translation>Récupérer</translation>
+    </message>
+    <message>
+      <source>up to date</source>
+      <translation>à jour</translation>
+    </message>
+    <message>
+      <source>new commits on '%1'; merging moves your branch forward</source>
+      <translation>nouveaux commits sur « %1 » ; la fusion fait avancer votre branche</translation>
+    </message>
+    <message>
+      <source>you have commits that '%1' does not have yet; push them</source>
+      <translation>vous avez des commits que « %1 » n’a pas encore ; publiez-les</translation>
+    </message>
+    <message>
+      <source>both have new commits; merge them</source>
+      <translation>les deux ont de nouveaux commits ; fusionnez-les</translation>
+    </message>
+    <message>
+      <source>only on '%1'</source>
+      <translation>uniquement sur « %1 »</translation>
+    </message>
+    <message>
+      <source>no commits on '%1'</source>
+      <translation>aucun commit sur « %1 »</translation>
+    </message>
+    <message>
+      <source>From '%1':</source>
+      <translation>Depuis « %1 » :</translation>
+    </message>
+    <message>
+      <source>The fetch was cancelled.</source>
+      <translation>La récupération a été annulée.</translation>
+    </message>
+    <message>
+      <source>Merge '%1' from '%2'…</source>
+      <translation>Fusionner « %1 » depuis « %2 »…</translation>
+    </message>
+    <message>
+      <source>Fetching '%1' from '%2' (%3 of %4)…</source>
+      <translation>Récupération de « %1 » depuis « %2 » (%3 sur %4)…</translation>
+    </message>
+    <message numerus="yes">
+      <source>%n part(s) fetched, %1 MiB</source>
+      <translation>
+        <numerusform>%n partie récupérée, %1 Mio</numerusform>
+        <numerusform>%n parties récupérées, %1 Mio</numerusform>
+      </translation>
+    </message>
+    <message>
+      <source>added</source>
+      <translation>ajouté</translation>
+    </message>
+    <message>
+      <source>deleted</source>
+      <translation>supprimé</translation>
+    </message>
+    <message>
+      <source>changed</source>
+      <translation>modifié</translation>
+    </message>
+    <message>
+      <source>changed %1</source>
+      <translation>modifié : %1</translation>
+    </message>
+    <message>
+      <source>Branch '%1' has uncommitted working changes. Commit or discard them first, then merge.</source>
+      <translation>La branche « %1 » contient des modifications de travail non validées. Validez-les ou abandonnez-les d’abord, puis fusionnez.</translation>
+    </message>
+    <message>
+      <source>Branch '%1' already contains everything from '%2'.</source>
+      <translation>La branche « %1 » contient déjà tout ce qui vient de « %2 ».</translation>
+    </message>
+    <message numerus="yes">
+      <source>Branch '%1' has no commits of its own since then: it moves forward to the commits from '%2' (%n change(s)).</source>
+      <translation>
+        <numerusform>La branche « %1 » n’a pas de commit propre depuis : elle avance jusqu’aux commits de « %2 » (%n modification).</numerusform>
+        <numerusform>La branche « %1 » n’a pas de commit propre depuis : elle avance jusqu’aux commits de « %2 » (%n modifications).</numerusform>
+      </translation>
+    </message>
+    <message numerus="yes">
+      <source>The commits from '%2' are combined with branch '%1' into one merge revision (%n change(s)).</source>
+      <translation>
+        <numerusform>Les commits de « %2 » sont combinés avec la branche « %1 » en une révision de fusion (%n modification).</numerusform>
+        <numerusform>Les commits de « %2 » sont combinés avec la branche « %1 » en une révision de fusion (%n modifications).</numerusform>
+      </translation>
+    </message>
+    <message numerus="yes">
+      <source>%n conflict(s): both sides changed the same thing.</source>
+      <translation>
+        <numerusform>%n conflit : les deux côtés ont modifié la même chose.</numerusform>
+        <numerusform>%n conflits : les deux côtés ont modifié la même chose.</numerusform>
+      </translation>
+    </message>
+    <message>
+      <source>mine: %1</source>
+      <translation>le mien : %1</translation>
+    </message>
+    <message>
+      <source>theirs: %1</source>
+      <translation>le leur : %1</translation>
+    </message>
+    <message>
+      <source>conflict: %1</source>
+      <translation>conflit : %1</translation>
+    </message>
+    <message>
+      <source>Merge from '%1'</source>
+      <translation>Fusionner depuis « %1 »</translation>
+    </message>
+    <message>
+      <source>Keep my version of each conflicting entity</source>
+      <translation>Garder ma version de chaque entité en conflit</translation>
+    </message>
+    <message>
+      <source>Take the version from '%1' for each conflicting entity</source>
+      <translation>Prendre la version de « %1 » pour chaque entité en conflit</translation>
+    </message>
+    <message>
+      <source>Some conflicts cannot be resolved by choosing a version here. Nothing is merged.</source>
+      <translation>Certains conflits ne peuvent pas être résolus ici en choisissant une version. Rien n’est fusionné.</translation>
+    </message>
+    <message>
+      <source>Merge</source>
+      <translation>Fusionner</translation>
+    </message>
+    <message>
+      <source>Merge not done</source>
+      <translation>Fusion non effectuée</translation>
+    </message>
+    <message numerus="yes">
+      <source>With this choice %n conflict(s) remain. Nothing was changed.</source>
+      <translation>
+        <numerusform>Avec ce choix, %n conflit subsiste. Rien n’a été modifié.</numerusform>
+        <numerusform>Avec ce choix, %n conflits subsistent. Rien n’a été modifié.</numerusform>
+      </translation>
+    </message>
+    <message>
+      <source>Merge finished</source>
+      <translation>Fusion terminée</translation>
+    </message>
+    <message>
+      <source>Branch '%1' now contains the commits from '%2'.</source>
+      <translation>La branche « %1 » contient maintenant les commits de « %2 ».</translation>
+    </message>
+    <message>
+      <source>Edit in personal database</source>
+      <translation>Modifier dans la base personnelle</translation>
+    </message>
+    <message>
+      <source>Networks are imported, edited and committed in your personal database, not in '%1'. No database is personal yet: mark one as personal in its database settings.</source>
+      <translation>Les réseaux sont importés, modifiés et validés dans votre base de données personnelle, pas dans « %1 ». Aucune base de données n’est encore personnelle : marquez-en une comme personnelle dans ses paramètres.</translation>
+    </message>
+    <message>
+      <source>Networks are imported, edited and committed in your personal database '%1', not in '%2'. Edit in personal database brings the newest commits there and opens the HEAD of '%3'. Push your commits back to '%2' when they are ready.</source>
+      <translation>Les réseaux sont importés, modifiés et validés dans votre base de données personnelle « %1 », pas dans « %2 ». « Modifier dans la base personnelle » y apporte les derniers commits et ouvre le HEAD de « %3 ». Publiez vos commits vers « %2 » lorsqu’ils sont prêts.</translation>
+    </message>
+    <message>
+      <source>Networks are imported, edited and committed in your personal database '%1', not in '%2'. Edit in personal database clones this project there and opens the HEAD of '%3'. Push your commits back to '%2' when they are ready.</source>
+      <translation>Les réseaux sont importés, modifiés et validés dans votre base de données personnelle « %1 », pas dans « %2 ». « Modifier dans la base personnelle » y clone ce projet et ouvre le HEAD de « %3 ». Publiez vos commits vers « %2 » lorsqu’ils sont prêts.</translation>
+    </message>
+    <message>
+      <source>'%1' is not connected.</source>
+      <translation>« %1 » n’est pas connectée.</translation>
+    </message>
+    <message>
+      <source>Clone or update this project in '%1' and open branch '%2' there</source>
+      <translation>Cloner ou mettre à jour ce projet dans « %1 » et y ouvrir la branche « %2 »</translation>
+    </message>
+    <message>
+      <source>Opening '%1' in '%2'…</source>
+      <translation>Ouverture de « %1 » dans « %2 »…</translation>
+    </message>
+    <message>
+      <source>'%1' could not be fully opened in '%2'.</source>
+      <translation>« %1 » n’a pas pu être entièrement ouvert dans « %2 ».</translation>
+    </message>
+    <message>
+      <source>'%1' is open in '%2', except:</source>
+      <translation>« %1 » est ouvert dans « %2 », sauf :</translation>
+    </message>
   </context>
   <context>
     <name>MapBgfxLegendContent</name>
@@ -10353,6 +10560,34 @@ Les réglages des vannes utilisent des unités physiques différentes. Le tri re
     <message>
       <source>Your personal database reported an unknown relation for branch '%1'.</source>
       <translation>Votre base de données personnelle a signalé une relation inconnue pour la branche « %1 ».</translation>
+    </message>
+    <message>
+      <source>Another clone, push, fetch or merge is in progress.</source>
+      <translation>Un autre clonage, une autre publication, récupération ou fusion est en cours.</translation>
+    </message>
+    <message>
+      <source>The branch or revision to merge has no DVMDB identity.</source>
+      <translation>La branche ou la révision à fusionner n’a pas d’identité DVMDB.</translation>
+    </message>
+    <message>
+      <source>The merge was cancelled.</source>
+      <translation>La fusion a été annulée.</translation>
+    </message>
+    <message>
+      <source>Reading the working copies of branch '%1' failed</source>
+      <translation>La lecture des copies de travail de la branche « %1 » a échoué</translation>
+    </message>
+    <message>
+      <source>Branch '%1' has uncommitted working changes. Commit or discard them first, then merge.</source>
+      <translation>La branche « %1 » contient des modifications de travail non validées. Validez-les ou abandonnez-les d’abord, puis fusionnez.</translation>
+    </message>
+    <message>
+      <source>Previewing the merge into branch '%1' failed</source>
+      <translation>L’aperçu de la fusion dans la branche « %1 » a échoué</translation>
+    </message>
+    <message>
+      <source>Merging into branch '%1' failed</source>
+      <translation>La fusion dans la branche « %1 » a échoué</translation>
     </message>
   </context>
   <context>

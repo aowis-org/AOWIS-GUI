@@ -18,6 +18,7 @@
 #include "config/gui_config_store.h"
 #include "config/project_server_duplicates.h"
 #include "projects/project_clone_transfer.h"
+#include "projects/personal_working_copy_client.h"
 #include "common/_sizes.h"
 #include "widgets/group_box_collapsible.h"
 #include "services/http_health_monitor.h"
@@ -56,6 +57,7 @@
 #include <QIcon>
 #include <QPainter>
 #include <QPixmap>
+#include <QPlainTextEdit>
 #include <QProgressDialog>
 #include <QSet>
 #include <QStandardItemModel>
@@ -1156,6 +1158,10 @@ ProjectsWidget::ProjectsWidget(QWidget *parent)
             this, &ProjectsWidget::commitSelectedHead);
     connect(this->revision_inspector->push, &QPushButton::clicked,
             this, &ProjectsWidget::pushSelection);
+    connect(this->revision_inspector->fetch, &QPushButton::clicked,
+            this, &ProjectsWidget::fetchSelection);
+    connect(this->branch_inspector->edit_in_personal, &QPushButton::clicked,
+            this, &ProjectsWidget::editInPersonalDatabase);
     connect(this->revision_overview->commit_message, &QPlainTextEdit::textChanged,
             this, [this] {
         if (this->updating_ui || (this->selection_kind != SelectionKind::Head
@@ -2014,6 +2020,27 @@ void ProjectsWidget::applySourceSnapshot(const QString &source_id, const SourceS
     populateEditableHeads();
     rebuildGraph();
     broadcastContext();
+    // Edit in personal database: open the branch's HEAD once it is listed.
+    if (!this->pending_head_selection.isEmpty()
+        && this->pending_head_selection.startsWith(source_id + QStringLiteral("|")))
+    {
+        const QString pending = this->pending_head_selection;
+        for (const ProjectPreviewData &project : this->projects)
+            for (const ProjectPreviewBranch &branch : project.branches)
+                if (branch.id == pending)
+                {
+                    this->pending_head_selection.clear();
+                    QTimer::singleShot(0, this, [this, pending] {
+                        for (const ProjectPreviewData &candidate : this->projects)
+                            for (const ProjectPreviewBranch &entry : candidate.branches)
+                                if (entry.id == pending)
+                                {
+                                    select(SelectionKind::Head, pending);
+                                    return;
+                                }
+                    });
+                }
+    }
 }
 
 void ProjectsWidget::updateSourceFields()
@@ -3098,6 +3125,7 @@ void ProjectsWidget::updateButtons()
     this->database_relations->create_project->setEnabled(ready);
     updateCloneButtons(creating);
     updatePushButton(creating);
+    updateFetchButton(creating);
     this->project_overview->import_network->setVisible(
         this->selection_kind == SelectionKind::Project && !creating);
     this->project_overview->import_network->setEnabled(ready && project != nullptr);
@@ -3113,6 +3141,7 @@ void ProjectsWidget::updateButtons()
         busy || (backed && !ready), preview && project != nullptr, valid, backed);
     this->branch_inspector->update(creating && this->selection_kind == SelectionKind::Branch,
         busy, ready && project != nullptr, backed, preview && currentBranch() != nullptr, valid);
+    updatePersonalEditing(creating);
     QString saved_commit_state;
     if (this->selection_kind == SelectionKind::Head && backed && project != nullptr) {
         const ProjectPreviewBranch *current_branch = currentBranch();
@@ -4103,6 +4132,530 @@ void ProjectsWidget::startPush(const QList<PushChoice> &pushes, const QString &r
     // The chain keeps itself alive until the last database is done.
     this->push_run = next;
     (*next)();
+    updateButtons();
+}
+
+
+namespace
+{
+// Merge revisions name the same author as Commits of this installation.
+ProjectCloneTransfer::MergeAuthor mergeAuthor()
+{
+    return ProjectCloneTransfer::MergeAuthor{PersonalWorkingCopyClient::commitAuthorIdentity(),
+                                             PersonalWorkingCopyClient::commitAuthorDisplayName()};
+}
+}
+
+QString ProjectsWidget::fetchBlocker(QStringList *server_ids) const
+{
+    server_ids->clear();
+    const ProjectPreviewData *project = currentProject();
+    if (project == nullptr || !project->database_backed || this->selection_kind != SelectionKind::Head)
+        return tr("Select a HEAD in your personal database to fetch.");
+    if (this->clone_transfer != nullptr && this->clone_transfer->isBusy())
+        return tr("A clone, push, fetch or merge is in progress.");
+    QStringList unconnected;
+    bool has_clone = false;
+    // In the order of the configured databases, as the Explorer lists them.
+    for (const ProjectServerProfile &server : this->servers)
+    {
+        if (server.id == project->server_id) continue;
+        bool holds = false;
+        for (const ProjectPreviewData &other : this->projects)
+            if (other.server_id == server.id && other.database_backed && other.backend_id == project->backend_id)
+                holds = true;
+        if (!holds) continue;
+        has_clone = true;
+        if (!isSourceReady(server.id)) unconnected.append(server.name);
+        else server_ids->append(server.id);
+    }
+    if (!server_ids->isEmpty()) return {};
+    if (!has_clone)
+        return tr("No other database has '%1'. There is nothing to fetch.").arg(project->name);
+    return tr("Not connected: %1.").arg(unconnected.join(QStringLiteral(", ")));
+}
+
+void ProjectsWidget::updateFetchButton(bool creating)
+{
+    const ProjectPreviewData *project = currentProject();
+    bool personal = false;
+    if (project != nullptr && project->database_backed)
+        for (const ProjectServerProfile &server : this->servers)
+            if (server.id == project->server_id) personal = server.personal;
+    const bool visible = personal && !creating && this->selection_kind == SelectionKind::Head;
+    QStringList server_ids;
+    const QString blocker = visible ? fetchBlocker(&server_ids) : QString();
+    this->revision_inspector->fetch->setText(tr("Fetch…"));
+    this->revision_inspector->updateFetch(visible, blocker,
+        tr("Bring the commits of the other databases with this project into your personal database, "
+           "then merge them into this branch"));
+}
+
+void ProjectsWidget::fetchSelection()
+{
+    QStringList server_ids;
+    if (!fetchBlocker(&server_ids).isEmpty() || server_ids.isEmpty()) return;
+    const ProjectPreviewData *project = currentProject();
+    const ProjectPreviewBranch *branch = currentBranch();
+    if (project == nullptr || branch == nullptr) return;
+    ProjectServerProfile personal;
+    for (const ProjectServerProfile &server : this->servers)
+        if (server.id == project->server_id) personal = server;
+    const QString backend_project = project->backend_id;
+    const QString backend_branch = branch->id.mid(project->id.size() + 1);
+    const QString branch_id = branch->id;
+    const QString branch_name = branch->name;
+    const QString project_name = project->name;
+    QProgressDialog *progress = new QProgressDialog(
+        tr("Fetching '%1'…").arg(project_name), tr("Cancel"), 0, int(server_ids.size()), this);
+    progress->setObjectName(QStringLiteral("projectsFetchProgress"));
+    progress->setWindowTitle(tr("Fetch"));
+    progress->setWindowModality(Qt::WindowModal);
+    progress->setMinimumDuration(0);
+    progress->setAutoClose(false);
+    progress->setAutoReset(false);
+    struct Outcome
+    {
+        QString server_name;
+        QString error;
+        QStringList warnings;
+        QVector<ProjectCloneTransfer::FetchedBranch> branches;
+    };
+    struct Run
+    {
+        QStringList server_ids;
+        int index = 0;
+        bool cancelled = false;
+        QList<Outcome> outcomes;
+    };
+    const std::shared_ptr<Run> run = std::make_shared<Run>();
+    run->server_ids = server_ids;
+    connect(progress, &QProgressDialog::canceled, this, [this, run] {
+        run->cancelled = true;
+        if (this->clone_transfer != nullptr) this->clone_transfer->cancel();
+    });
+    progress->show();
+    const QPointer<QProgressDialog> dialog(progress);
+    // The result: each database and branch, and Merge for the selected branch.
+    const std::function<void()> show_result = [this, run, backend_branch, branch_id, branch_name] {
+        const std::function<QString(ProjectCloneTransfer::FetchRelation, const QString &)> describe =
+            [](ProjectCloneTransfer::FetchRelation relation, const QString &server) {
+                switch (relation)
+                {
+                case ProjectCloneTransfer::FetchRelation::UpToDate: return tr("up to date");
+                case ProjectCloneTransfer::FetchRelation::Behind:
+                    return tr("new commits on '%1'; merging moves your branch forward").arg(server);
+                case ProjectCloneTransfer::FetchRelation::Ahead:
+                    return tr("you have commits that '%1' does not have yet; push them").arg(server);
+                case ProjectCloneTransfer::FetchRelation::Diverged: return tr("both have new commits; merge them");
+                case ProjectCloneTransfer::FetchRelation::RemoteOnly: return tr("only on '%1'").arg(server);
+                case ProjectCloneTransfer::FetchRelation::RemoteUnborn: return tr("no commits on '%1'").arg(server);
+                }
+                return QString();
+            };
+        struct Mergeable
+        {
+            QString server_name;
+            QString local_head;
+            QString remote_head;
+        };
+        QList<Mergeable> mergeable;
+        QStringList lines;
+        for (const Outcome &outcome : run->outcomes)
+        {
+            lines.append(tr("From '%1':").arg(outcome.server_name));
+            if (!outcome.error.isEmpty())
+            {
+                lines.append(QStringLiteral("    ") + outcome.error);
+                continue;
+            }
+            for (const ProjectCloneTransfer::FetchedBranch &fetched : outcome.branches)
+            {
+                lines.append(QStringLiteral("    • %1: %2").arg(fetched.name, describe(fetched.relation, outcome.server_name)));
+                if (fetched.branch_id == backend_branch
+                    && (fetched.relation == ProjectCloneTransfer::FetchRelation::Behind
+                        || fetched.relation == ProjectCloneTransfer::FetchRelation::Diverged))
+                    mergeable.append(Mergeable{outcome.server_name, fetched.local_head, fetched.remote_head});
+            }
+            for (const QString &warning : outcome.warnings)
+                lines.append(QStringLiteral("    ") + warning);
+        }
+        if (run->cancelled) lines.append(tr("The fetch was cancelled."));
+        QDialog *result = new QDialog(this);
+        result->setAttribute(Qt::WA_DeleteOnClose);
+        result->setObjectName(QStringLiteral("projectsFetchResult"));
+        result->setWindowTitle(tr("Fetch"));
+        result->setMinimumWidth(480);
+        QVBoxLayout *column = new QVBoxLayout(result);
+        column->setContentsMargins(16, 16, 16, 16);
+        column->setSpacing(12);
+        QLabel *text = new QLabel(lines.join(QLatin1Char('\n')), result);
+        text->setObjectName(QStringLiteral("projectsFetchSummary"));
+        text->setWordWrap(true);
+        text->setTextInteractionFlags(Qt::TextSelectableByMouse);
+        column->addWidget(text);
+        for (const Mergeable &candidate : mergeable)
+        {
+            QPushButton *merge = new QPushButton(
+                tr("Merge '%1' from '%2'…").arg(branch_name, candidate.server_name), result);
+            merge->setObjectName(QStringLiteral("projectsFetchMerge"));
+            connect(merge, &QPushButton::clicked, result,
+                    [this, result, branch_id, branch_name, candidate] {
+                result->accept();
+                mergeFetched(branch_id, branch_name, candidate.server_name, candidate.local_head,
+                             candidate.remote_head);
+            });
+            column->addWidget(merge);
+        }
+        QDialogButtonBox *buttons = new QDialogButtonBox(QDialogButtonBox::Close, result);
+        connect(buttons, &QDialogButtonBox::rejected, result, &QDialog::reject);
+        column->addWidget(buttons);
+        result->open();
+    };
+    const std::shared_ptr<std::function<void()>> next = std::make_shared<std::function<void()>>();
+    const std::weak_ptr<std::function<void()>> weak_next = next;
+    *next = [this, run, dialog, personal, backend_project, project_name, show_result, weak_next]
+    {
+        if (run->cancelled || run->index >= run->server_ids.size())
+        {
+            if (dialog)
+            {
+                dialog->disconnect(this);
+                dialog->close();
+                dialog->deleteLater();
+            }
+            updateButtons();
+            show_result();
+            return;
+        }
+        ProjectServerProfile remote;
+        for (const ProjectServerProfile &server : this->servers)
+            if (server.id == run->server_ids.at(run->index)) remote = server;
+        const QString remote_name = remote.name;
+        const QString label = tr("Fetching '%1' from '%2' (%3 of %4)…").arg(project_name, remote_name)
+            .arg(run->index + 1).arg(run->server_ids.size());
+        if (dialog)
+        {
+            dialog->setValue(run->index);
+            dialog->setLabelText(label);
+        }
+        this->clone_transfer->startFetch(remote, backend_project, personal,
+            [dialog, label](const ProjectCloneTransfer::Progress &state)
+            {
+                if (!dialog) return;
+                dialog->setLabelText(label + QLatin1Char('\n')
+                    + tr("%n part(s) fetched, %1 MiB", nullptr, state.chunks)
+                        .arg(double(state.bytes) / (1024.0 * 1024.0), 0, 'f', 1));
+            },
+            [this, run, remote_name, weak_next](const QString &error, const QStringList &warnings)
+            {
+                Outcome outcome;
+                outcome.server_name = remote_name;
+                outcome.error = run->cancelled && !error.isEmpty() ? tr("The fetch was cancelled.") : error;
+                outcome.warnings = warnings;
+                if (error.isEmpty()) outcome.branches = this->clone_transfer->fetchedBranches();
+                run->outcomes.append(outcome);
+                ++run->index;
+                QTimer::singleShot(0, this, [weak_next] {
+                    if (const std::shared_ptr<std::function<void()>> step = weak_next.lock()) (*step)();
+                });
+            });
+    };
+    this->fetch_run = next;
+    (*next)();
+    updateButtons();
+}
+
+void ProjectsWidget::mergeFetched(const QString &branch_id, const QString &branch_name, const QString &server_name,
+                                  const QString &local_head, const QString &remote_head)
+{
+    const ProjectPreviewData *project = nullptr;
+    for (const ProjectPreviewData &candidate : this->projects)
+        for (const ProjectPreviewBranch &branch : candidate.branches)
+            if (branch.id == branch_id) project = &candidate;
+    if (project == nullptr || this->clone_transfer == nullptr) return;
+    ProjectServerProfile personal;
+    for (const ProjectServerProfile &server : this->servers)
+        if (server.id == project->server_id) personal = server;
+    const QString backend_project = project->backend_id;
+    const QString backend_branch = branch_id.mid(project->id.size() + 1);
+    const std::function<QString(const QString &, const QStringList &)> change =
+        [](const QString &kind, const QStringList &fields) {
+            if (kind == QStringLiteral("created")) return tr("added");
+            if (kind == QStringLiteral("deleted")) return tr("deleted");
+            return fields.isEmpty() ? tr("changed") : tr("changed %1").arg(fields.join(QStringLiteral(", ")));
+        };
+    // After the preview: what changes, what conflicts, and the merge itself.
+    const std::function<void(const ProjectCloneTransfer::MergeReport &)> show_preview =
+        [this, personal, backend_project, backend_branch, branch_name, server_name, local_head, remote_head,
+         change](const ProjectCloneTransfer::MergeReport &report)
+    {
+        const int changes = int(report.entities.size());
+        const int conflicts = int(report.conflict_uuids.size() + report.other_conflicts.size());
+        QString summary;
+        if (report.uncommitted_changes)
+            summary = tr("Branch '%1' has uncommitted working changes. Commit or discard them first, then merge.")
+                .arg(branch_name);
+        else if (report.status == QStringLiteral("up_to_date"))
+            summary = tr("Branch '%1' already contains everything from '%2'.").arg(branch_name, server_name);
+        else if (report.status == QStringLiteral("fast_forward"))
+            summary = tr("Branch '%1' has no commits of its own since then: it moves forward to the commits "
+                         "from '%2' (%n change(s)).", nullptr, changes).arg(branch_name, server_name);
+        else if (report.status == QStringLiteral("merged"))
+            summary = tr("The commits from '%2' are combined with branch '%1' into one merge revision "
+                         "(%n change(s)).", nullptr, changes).arg(branch_name, server_name);
+        else
+            summary = tr("%n conflict(s): both sides changed the same thing.", nullptr, conflicts);
+        QStringList lines;
+        for (const ProjectCloneTransfer::MergeEntity &entity : report.entities)
+        {
+            if (lines.size() >= 500) break;
+            QStringList parts;
+            if (entity.target != QStringLiteral("unchanged"))
+                parts.append(tr("mine: %1").arg(change(entity.target, entity.target_fields)));
+            if (entity.source != QStringLiteral("unchanged"))
+                parts.append(tr("theirs: %1").arg(change(entity.source, entity.source_fields)));
+            if (!entity.conflict.isEmpty())
+                parts.append(tr("conflict: %1").arg(entity.conflicting_fields.isEmpty()
+                    ? entity.conflict : entity.conflicting_fields.join(QStringLiteral(", "))));
+            lines.append(QStringLiteral("%1 %2 — %3").arg(entity.type, entity.uuid.left(8),
+                                                              parts.join(QStringLiteral("; "))));
+        }
+        for (const QString &reason : report.other_conflicts)
+            lines.append(tr("conflict: %1").arg(reason));
+        QDialog *dialog = new QDialog(this);
+        dialog->setAttribute(Qt::WA_DeleteOnClose);
+        dialog->setObjectName(QStringLiteral("projectsMergePreview"));
+        dialog->setWindowTitle(tr("Merge from '%1'").arg(server_name));
+        dialog->setMinimumWidth(560);
+        QVBoxLayout *column = new QVBoxLayout(dialog);
+        column->setContentsMargins(16, 16, 16, 16);
+        column->setSpacing(12);
+        QLabel *text = new QLabel(summary, dialog);
+        text->setObjectName(QStringLiteral("projectsMergeSummary"));
+        text->setWordWrap(true);
+        column->addWidget(text);
+        if (!lines.isEmpty())
+        {
+            QPlainTextEdit *details = new QPlainTextEdit(lines.join(QLatin1Char('\n')), dialog);
+            details->setObjectName(QStringLiteral("projectsMergeDetails"));
+            details->setReadOnly(true);
+            details->setMinimumHeight(180);
+            column->addWidget(details);
+        }
+        QRadioButton *keep_mine = nullptr;
+        QRadioButton *take_theirs = nullptr;
+        if (!report.conflict_uuids.isEmpty())
+        {
+            keep_mine = new QRadioButton(tr("Keep my version of each conflicting entity"), dialog);
+            take_theirs = new QRadioButton(tr("Take the version from '%1' for each conflicting entity").arg(server_name),
+                                           dialog);
+            keep_mine->setObjectName(QStringLiteral("projectsMergeKeepMine"));
+            take_theirs->setObjectName(QStringLiteral("projectsMergeTakeTheirs"));
+            keep_mine->setChecked(true);
+            column->addWidget(keep_mine);
+            column->addWidget(take_theirs);
+        }
+        const bool mergeable = !report.uncommitted_changes && report.other_conflicts.isEmpty()
+            && (report.status == QStringLiteral("fast_forward") || report.status == QStringLiteral("merged")
+                || report.status == QStringLiteral("conflicts"));
+        if (!report.other_conflicts.isEmpty())
+        {
+            QLabel *blocked = new QLabel(tr("Some conflicts cannot be resolved by choosing a version here. "
+                                            "Nothing is merged."), dialog);
+            blocked->setWordWrap(true);
+            column->addWidget(blocked);
+        }
+        QDialogButtonBox *buttons = new QDialogButtonBox(
+            mergeable ? QDialogButtonBox::StandardButtons(QDialogButtonBox::Ok | QDialogButtonBox::Cancel)
+                      : QDialogButtonBox::StandardButtons(QDialogButtonBox::Close), dialog);
+        buttons->setObjectName(QStringLiteral("projectsMergeButtons"));
+        if (mergeable) buttons->button(QDialogButtonBox::Ok)->setText(tr("Merge"));
+        column->addWidget(buttons);
+        connect(buttons, &QDialogButtonBox::rejected, dialog, &QDialog::reject);
+        const QStringList conflict_uuids = report.conflict_uuids;
+        connect(buttons, &QDialogButtonBox::accepted, dialog,
+                [this, dialog, take_theirs, conflict_uuids, personal, backend_project, backend_branch,
+                 branch_name, server_name, local_head, remote_head] {
+            QHash<QString, bool> choices;
+            const bool theirs = take_theirs != nullptr && take_theirs->isChecked();
+            for (const QString &uuid : conflict_uuids) choices.insert(uuid, theirs);
+            dialog->accept();
+            this->clone_transfer->mergeRevision(personal, backend_project, backend_branch, branch_name,
+                local_head, remote_head, choices, false, mergeAuthor(),
+                [this, personal, branch_name, server_name](const ProjectCloneTransfer::MergeReport &result,
+                                                           const QString &error)
+            {
+                updateButtons();
+                if (!error.isEmpty())
+                {
+                    openSourceMessage(this, QMessageBox::Warning, tr("Merge not done"), error);
+                    return;
+                }
+                if (result.status == QStringLiteral("conflicts"))
+                {
+                    QStringList reasons = result.other_conflicts;
+                    for (const QString &uuid : result.conflict_uuids) reasons.append(uuid);
+                    openSourceMessage(this, QMessageBox::Warning, tr("Merge not done"),
+                        tr("With this choice %n conflict(s) remain. Nothing was changed.", nullptr,
+                           int(reasons.size())) + QStringLiteral("\n\n") + reasons.join(QLatin1Char('\n')));
+                    return;
+                }
+                loadSource(personal.id);
+                openSourceMessage(this, QMessageBox::Information, tr("Merge finished"),
+                    tr("Branch '%1' now contains the commits from '%2'.").arg(branch_name, server_name));
+            });
+            updateButtons();
+        });
+        dialog->open();
+    };
+    this->clone_transfer->mergeRevision(personal, backend_project, backend_branch, branch_name, local_head,
+        remote_head, {}, true, mergeAuthor(),
+        [this, show_preview](const ProjectCloneTransfer::MergeReport &report, const QString &error)
+    {
+        updateButtons();
+        if (!error.isEmpty())
+        {
+            openSourceMessage(this, QMessageBox::Warning, tr("Merge not done"), error);
+            return;
+        }
+        show_preview(report);
+    });
+    updateButtons();
+}
+
+
+void ProjectsWidget::updatePersonalEditing(bool creating)
+{
+    const ProjectPreviewData *project = currentProject();
+    const ProjectPreviewBranch *branch = currentBranch();
+    const bool outside = !creating && this->selection_kind == SelectionKind::Branch && project != nullptr
+        && branch != nullptr && project->database_backed && !branchHasHead(*project);
+    const QString button_text = tr("Edit in personal database");
+    if (!outside)
+    {
+        this->branch_inspector->updatePersonalEditing(QString(), false, false, button_text, QString());
+        return;
+    }
+    QString source_name;
+    for (const ProjectServerProfile &server : this->servers)
+        if (server.id == project->server_id) source_name = server.name;
+    const ProjectServerProfile *personal = nullptr;
+    for (const ProjectServerProfile &server : this->servers)
+        if (server.personal && personal == nullptr) personal = &server;
+    if (personal == nullptr)
+    {
+        this->branch_inspector->updatePersonalEditing(
+            tr("Networks are imported, edited and committed in your personal database, not in '%1'. "
+               "No database is personal yet: mark one as personal in its database settings.").arg(source_name),
+            false, false, button_text, QString());
+        return;
+    }
+    bool has_copy = false;
+    for (const ProjectPreviewData &candidate : this->projects)
+        if (candidate.server_id == personal->id && candidate.database_backed
+            && candidate.backend_id == project->backend_id)
+            has_copy = true;
+    const QString hint = has_copy
+        ? tr("Networks are imported, edited and committed in your personal database '%1', not in '%2'. "
+             "Edit in personal database brings the newest commits there and opens the HEAD of '%3'. "
+             "Push your commits back to '%2' when they are ready.").arg(personal->name, source_name, branch->name)
+        : tr("Networks are imported, edited and committed in your personal database '%1', not in '%2'. "
+             "Edit in personal database clones this project there and opens the HEAD of '%3'. "
+             "Push your commits back to '%2' when they are ready.").arg(personal->name, source_name, branch->name);
+    QString blocker;
+    if (this->clone_transfer != nullptr && this->clone_transfer->isBusy())
+        blocker = tr("A clone, push, fetch or merge is in progress.");
+    else if (!isSourceReady(project->server_id))
+        blocker = tr("'%1' is not connected.").arg(source_name);
+    else if (!isSourceReady(personal->id))
+        blocker = tr("'%1' is not connected.").arg(personal->name);
+    this->branch_inspector->updatePersonalEditing(hint, true, blocker.isEmpty(), button_text,
+        blocker.isEmpty() ? tr("Clone or update this project in '%1' and open branch '%2' there")
+                                .arg(personal->name, branch->name)
+                          : blocker);
+}
+
+void ProjectsWidget::editInPersonalDatabase()
+{
+    const ProjectPreviewData *project = currentProject();
+    const ProjectPreviewBranch *branch = currentBranch();
+    if (this->selection_kind != SelectionKind::Branch || project == nullptr || branch == nullptr
+        || !project->database_backed || branchHasHead(*project) || this->clone_transfer == nullptr
+        || this->clone_transfer->isBusy() || !DvmdbIdentity::isUuidV7(project->backend_id))
+        return;
+    ProjectServerProfile source;
+    for (const ProjectServerProfile &server : this->servers)
+        if (server.id == project->server_id) source = server;
+    int personal_index = -1;
+    for (int i = 0; i < this->servers.size(); ++i)
+        if (this->servers.at(i).personal && personal_index < 0) personal_index = i;
+    if (personal_index < 0 || !isSourceReady(source.id) || !isSourceReady(this->servers.at(personal_index).id))
+        return;
+    // The personal database must be shown for its HEAD to be selectable.
+    if (!this->servers.at(personal_index).visible)
+    {
+        this->servers[personal_index].visible = true;
+        if (!saveProjectServerProfiles(this->servers))
+        {
+            this->servers[personal_index].visible = false;
+            reportServerSaveFailure();
+            return;
+        }
+    }
+    const ProjectServerProfile personal = this->servers.at(personal_index);
+    const QString project_name = project->name;
+    const QString backend_branch = branch->id.mid(project->id.size() + 1);
+    const QString target_branch = personal.id + QStringLiteral("|") + project->backend_id
+        + QStringLiteral(":") + backend_branch;
+    QProgressDialog *progress = new QProgressDialog(
+        tr("Opening '%1' in '%2'…").arg(project_name, personal.name), tr("Cancel"), 0, 0, this);
+    progress->setObjectName(QStringLiteral("projectsEditInPersonalProgress"));
+    progress->setWindowTitle(tr("Edit in personal database"));
+    progress->setWindowModality(Qt::WindowModal);
+    progress->setMinimumDuration(0);
+    progress->setAutoClose(false);
+    progress->setAutoReset(false);
+    connect(progress, &QProgressDialog::canceled, this, [this] {
+        if (this->clone_transfer != nullptr) this->clone_transfer->cancel();
+    });
+    progress->show();
+    const QPointer<QProgressDialog> dialog(progress);
+    this->clone_transfer->start(source, project->backend_id, personal,
+        [dialog](const ProjectCloneTransfer::Progress &state)
+        {
+            if (!dialog) return;
+            dialog->setRange(0, qMax(1, state.branch_count));
+            dialog->setValue(qMax(0, state.branch_index - 1));
+            dialog->setLabelText(tr("Copying branch '%1' (%2 of %3)")
+                    .arg(state.branch).arg(state.branch_index).arg(state.branch_count)
+                + QLatin1Char('\n')
+                + tr("%n part(s) copied, %1 MiB", nullptr, state.chunks)
+                    .arg(double(state.bytes) / (1024.0 * 1024.0), 0, 'f', 1));
+        },
+        [this, dialog, personal, project_name, target_branch](const QString &error, const QStringList &warnings)
+        {
+            if (dialog)
+            {
+                dialog->disconnect(this);
+                dialog->close();
+                dialog->deleteLater();
+            }
+            // Also after a failure: what was copied may already hold the branch.
+            this->pending_head_selection = target_branch;
+            loadSource(personal.id);
+            populateProjectTree();
+            rebuildGraph();
+            updateButtons();
+            if (!error.isEmpty())
+                openSourceMessage(this, QMessageBox::Warning, tr("Edit in personal database"),
+                    tr("'%1' could not be fully opened in '%2'.").arg(project_name, personal.name)
+                        + QStringLiteral("\n\n") + error);
+            else if (!warnings.isEmpty())
+                openSourceMessage(this, QMessageBox::Warning, tr("Edit in personal database"),
+                    tr("'%1' is open in '%2', except:").arg(project_name, personal.name)
+                        + QStringLiteral("\n\n") + warnings.join(QLatin1Char('\n')));
+        });
     updateButtons();
 }
 

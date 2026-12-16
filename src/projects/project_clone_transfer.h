@@ -139,6 +139,44 @@ public:
                     const ProjectServerProfile &personal, ProgressCallback progress, Completion completion);
     // The branches of the last fetch, in the remote's branch order.
     QVector<FetchedBranch> fetchedBranches() const;
+    // Merge (mergeRevision): a fetched remote HEAD into a branch of the
+    // personal database, by revision (DVMDB hydraulic-merges sourceRevision).
+    // A preview changes nothing; the merge publishes one merge revision or
+    // fast-forwards the branch. Refused while the branch has a working copy
+    // with uncommitted changes (the preview reports it).
+    struct MergeEntity
+    {
+        QString uuid;
+        QString type;     // MODEL type name, e.g. HydraulicLinkPipe
+        QString target;   // the local side: unchanged | created | updated | deleted
+        QString source;   // the remote side, likewise
+        QStringList target_fields;
+        QStringList source_fields;
+        QStringList conflicting_fields;
+        QString conflict; // reason; empty: no conflict
+    };
+    struct MergeReport
+    {
+        QString status;               // up_to_date | fast_forward | merged | conflicts
+        QString head;                 // the branch HEAD after a merge
+        QVector<MergeEntity> entities;
+        QStringList conflict_uuids;   // conflicting entities (object choices)
+        QStringList other_conflicts;  // conflicts that no object choice resolves
+        bool uncommitted_changes = false;
+    };
+    using MergeCompletion = std::function<void(const MergeReport &report, const QString &error)>;
+    // choices: entity UUID -> true to take the remote version, false to keep
+    // the local one. expected_head: the local HEAD the merge applies to.
+    // author: the merge revision's author (UUIDv7 and display name).
+    struct MergeAuthor
+    {
+        QString id;
+        QString name;
+    };
+    void mergeRevision(const ProjectServerProfile &personal, const QString &project_id,
+                       const QString &branch_id, const QString &branch_name, const QString &expected_head,
+                       const QString &source_revision, const QHash<QString, bool> &choices, bool preview,
+                       const MergeAuthor &author, MergeCompletion completion);
     // Remote registration endpoint of a database (DVMDB /repository/remotes):
     // its REST root, or file:///<path> for an embedded database.
     static QString remoteEndpointHint(const ProjectServerProfile &profile, const QString &root);
@@ -218,6 +256,19 @@ private:
     void storeFetchedChunk(const QByteArray &bundle, const QString &head, bool complete);
     void classifyFetched();
     void fetchedDone(FetchRelation relation);
+    struct MergeRequest
+    {
+        QString branch_id;
+        QString branch_name;
+        QString expected_head;
+        QString source_revision;
+        QHash<QString, bool> choices;
+        bool preview = true;
+        MergeAuthor author;
+    };
+    void readMergeDrafts(const MergeRequest &request, const QString &after, bool dirty);
+    void sendMerge(const MergeRequest &request, bool dirty);
+    void finishMerge(const MergeReport &report, const QString &error);
     void reportProgress();
     void finish(const QString &error);
 
@@ -246,6 +297,8 @@ private:
     QByteArray expected_target_head;
     Observation published_tracking;
     bool fetching = false;
+    bool merging = false;
+    MergeCompletion merge_completion;
     QHash<QString, Observation> tracking;     // branch UUIDv7 -> observation of the remote
     QString registered_endpoint;               // the remote's endpoint in the holder, or empty
     bool remote_registered = false;

@@ -2694,6 +2694,233 @@ All its branches (%3), revisions and networks, and its saved working copies with
       <source>Project deletion failed</source>
       <translation>فشل حذف المشروع</translation>
     </message>
+    <message>
+      <source>Select a HEAD in your personal database to fetch.</source>
+      <translation>اختر HEAD في قاعدة بياناتك الشخصية للجلب.</translation>
+    </message>
+    <message>
+      <source>A clone, push, fetch or merge is in progress.</source>
+      <translation>يجري استنساخ أو نشر أو جلب أو دمج.</translation>
+    </message>
+    <message>
+      <source>No other database has '%1'. There is nothing to fetch.</source>
+      <translation>لا توجد قاعدة بيانات أخرى تحتوي على «%1». لا يوجد ما يُجلب.</translation>
+    </message>
+    <message>
+      <source>Fetch…</source>
+      <translation>جلب…</translation>
+    </message>
+    <message>
+      <source>Bring the commits of the other databases with this project into your personal database, then merge them into this branch</source>
+      <translation>جلب إيداعات قواعد البيانات الأخرى التي تحتوي على هذا المشروع إلى قاعدة بياناتك الشخصية ثم دمجها في هذا الفرع</translation>
+    </message>
+    <message>
+      <source>Fetching '%1'…</source>
+      <translation>جارٍ جلب «%1»…</translation>
+    </message>
+    <message>
+      <source>Fetch</source>
+      <translation>جلب</translation>
+    </message>
+    <message>
+      <source>up to date</source>
+      <translation>محدّث</translation>
+    </message>
+    <message>
+      <source>new commits on '%1'; merging moves your branch forward</source>
+      <translation>إيداعات جديدة على «%1»؛ الدمج يقدّم فرعك</translation>
+    </message>
+    <message>
+      <source>you have commits that '%1' does not have yet; push them</source>
+      <translation>لديك إيداعات ليست لدى «%1» بعد؛ انشرها</translation>
+    </message>
+    <message>
+      <source>both have new commits; merge them</source>
+      <translation>لدى كليهما إيداعات جديدة؛ ادمجها</translation>
+    </message>
+    <message>
+      <source>only on '%1'</source>
+      <translation>فقط على «%1»</translation>
+    </message>
+    <message>
+      <source>no commits on '%1'</source>
+      <translation>لا إيداعات على «%1»</translation>
+    </message>
+    <message>
+      <source>From '%1':</source>
+      <translation>من «%1»:</translation>
+    </message>
+    <message>
+      <source>The fetch was cancelled.</source>
+      <translation>أُلغي الجلب.</translation>
+    </message>
+    <message>
+      <source>Merge '%1' from '%2'…</source>
+      <translation>دمج «%1» من «%2»…</translation>
+    </message>
+    <message>
+      <source>Fetching '%1' from '%2' (%3 of %4)…</source>
+      <translation>جارٍ جلب «%1» من «%2» (%3 من %4)…</translation>
+    </message>
+    <message numerus="yes">
+      <source>%n part(s) fetched, %1 MiB</source>
+      <translation>
+        <numerusform>لم يُجلب أي جزء، %1 MiB</numerusform>
+        <numerusform>جُلب جزء واحد، %1 MiB</numerusform>
+        <numerusform>جُلب جزءان، %1 MiB</numerusform>
+        <numerusform>جُلبت %n أجزاء، %1 MiB</numerusform>
+        <numerusform>جُلب %n جزءًا، %1 MiB</numerusform>
+        <numerusform>جُلب %n جزء، %1 MiB</numerusform>
+      </translation>
+    </message>
+    <message>
+      <source>added</source>
+      <translation>مُضاف</translation>
+    </message>
+    <message>
+      <source>deleted</source>
+      <translation>محذوف</translation>
+    </message>
+    <message>
+      <source>changed</source>
+      <translation>معدّل</translation>
+    </message>
+    <message>
+      <source>changed %1</source>
+      <translation>معدّل: %1</translation>
+    </message>
+    <message>
+      <source>Branch '%1' has uncommitted working changes. Commit or discard them first, then merge.</source>
+      <translation>يحتوي الفرع «%1» على تغييرات عمل غير مودعة. أودعها أو تجاهلها أولاً ثم ادمج.</translation>
+    </message>
+    <message>
+      <source>Branch '%1' already contains everything from '%2'.</source>
+      <translation>يحتوي الفرع «%1» بالفعل على كل ما في «%2».</translation>
+    </message>
+    <message numerus="yes">
+      <source>Branch '%1' has no commits of its own since then: it moves forward to the commits from '%2' (%n change(s)).</source>
+      <translation>
+        <numerusform>ليس للفرع «%1» إيداعات خاصة منذ ذلك الحين: يتقدم إلى إيداعات «%2» (بلا تغييرات).</numerusform>
+        <numerusform>ليس للفرع «%1» إيداعات خاصة منذ ذلك الحين: يتقدم إلى إيداعات «%2» (تغيير واحد).</numerusform>
+        <numerusform>ليس للفرع «%1» إيداعات خاصة منذ ذلك الحين: يتقدم إلى إيداعات «%2» (تغييران).</numerusform>
+        <numerusform>ليس للفرع «%1» إيداعات خاصة منذ ذلك الحين: يتقدم إلى إيداعات «%2» (%n تغييرات).</numerusform>
+        <numerusform>ليس للفرع «%1» إيداعات خاصة منذ ذلك الحين: يتقدم إلى إيداعات «%2» (%n تغييرًا).</numerusform>
+        <numerusform>ليس للفرع «%1» إيداعات خاصة منذ ذلك الحين: يتقدم إلى إيداعات «%2» (%n تغيير).</numerusform>
+      </translation>
+    </message>
+    <message numerus="yes">
+      <source>The commits from '%2' are combined with branch '%1' into one merge revision (%n change(s)).</source>
+      <translation>
+        <numerusform>تُجمع إيداعات «%2» مع الفرع «%1» في مراجعة دمج واحدة (بلا تغييرات).</numerusform>
+        <numerusform>تُجمع إيداعات «%2» مع الفرع «%1» في مراجعة دمج واحدة (تغيير واحد).</numerusform>
+        <numerusform>تُجمع إيداعات «%2» مع الفرع «%1» في مراجعة دمج واحدة (تغييران).</numerusform>
+        <numerusform>تُجمع إيداعات «%2» مع الفرع «%1» في مراجعة دمج واحدة (%n تغييرات).</numerusform>
+        <numerusform>تُجمع إيداعات «%2» مع الفرع «%1» في مراجعة دمج واحدة (%n تغييرًا).</numerusform>
+        <numerusform>تُجمع إيداعات «%2» مع الفرع «%1» في مراجعة دمج واحدة (%n تغيير).</numerusform>
+      </translation>
+    </message>
+    <message numerus="yes">
+      <source>%n conflict(s): both sides changed the same thing.</source>
+      <translation>
+        <numerusform>لا تعارضات: غيّر الطرفان الشيء نفسه.</numerusform>
+        <numerusform>تعارض واحد: غيّر الطرفان الشيء نفسه.</numerusform>
+        <numerusform>تعارضان: غيّر الطرفان الشيء نفسه.</numerusform>
+        <numerusform>%n تعارضات: غيّر الطرفان الشيء نفسه.</numerusform>
+        <numerusform>%n تعارضًا: غيّر الطرفان الشيء نفسه.</numerusform>
+        <numerusform>%n تعارض: غيّر الطرفان الشيء نفسه.</numerusform>
+      </translation>
+    </message>
+    <message>
+      <source>mine: %1</source>
+      <translation>نسختي: %1</translation>
+    </message>
+    <message>
+      <source>theirs: %1</source>
+      <translation>نسختهم: %1</translation>
+    </message>
+    <message>
+      <source>conflict: %1</source>
+      <translation>تعارض: %1</translation>
+    </message>
+    <message>
+      <source>Merge from '%1'</source>
+      <translation>دمج من «%1»</translation>
+    </message>
+    <message>
+      <source>Keep my version of each conflicting entity</source>
+      <translation>الاحتفاظ بنسختي من كل كيان متعارض</translation>
+    </message>
+    <message>
+      <source>Take the version from '%1' for each conflicting entity</source>
+      <translation>أخذ نسخة «%1» لكل كيان متعارض</translation>
+    </message>
+    <message>
+      <source>Some conflicts cannot be resolved by choosing a version here. Nothing is merged.</source>
+      <translation>لا يمكن حل بعض التعارضات هنا باختيار نسخة. لا يُدمج شيء.</translation>
+    </message>
+    <message>
+      <source>Merge</source>
+      <translation>دمج</translation>
+    </message>
+    <message>
+      <source>Merge not done</source>
+      <translation>لم يتم الدمج</translation>
+    </message>
+    <message numerus="yes">
+      <source>With this choice %n conflict(s) remain. Nothing was changed.</source>
+      <translation>
+        <numerusform>مع هذا الاختيار لا تبقى تعارضات. لم يُغيّر شيء.</numerusform>
+        <numerusform>مع هذا الاختيار يبقى تعارض واحد. لم يُغيّر شيء.</numerusform>
+        <numerusform>مع هذا الاختيار يبقى تعارضان. لم يُغيّر شيء.</numerusform>
+        <numerusform>مع هذا الاختيار تبقى %n تعارضات. لم يُغيّر شيء.</numerusform>
+        <numerusform>مع هذا الاختيار يبقى %n تعارضًا. لم يُغيّر شيء.</numerusform>
+        <numerusform>مع هذا الاختيار يبقى %n تعارض. لم يُغيّر شيء.</numerusform>
+      </translation>
+    </message>
+    <message>
+      <source>Merge finished</source>
+      <translation>اكتمل الدمج</translation>
+    </message>
+    <message>
+      <source>Branch '%1' now contains the commits from '%2'.</source>
+      <translation>يحتوي الفرع «%1» الآن على إيداعات «%2».</translation>
+    </message>
+    <message>
+      <source>Edit in personal database</source>
+      <translation>التحرير في قاعدة البيانات الشخصية</translation>
+    </message>
+    <message>
+      <source>Networks are imported, edited and committed in your personal database, not in '%1'. No database is personal yet: mark one as personal in its database settings.</source>
+      <translation>تُستورد الشبكات وتُحرَّر وتُودَع في قاعدة بياناتك الشخصية، لا في «%1». لا توجد قاعدة بيانات شخصية بعد: اجعل إحداها شخصية في إعداداتها.</translation>
+    </message>
+    <message>
+      <source>Networks are imported, edited and committed in your personal database '%1', not in '%2'. Edit in personal database brings the newest commits there and opens the HEAD of '%3'. Push your commits back to '%2' when they are ready.</source>
+      <translation>تُستورد الشبكات وتُحرَّر وتُودَع في قاعدة بياناتك الشخصية «%1»، لا في «%2». يجلب «التحرير في قاعدة البيانات الشخصية» أحدث الإيداعات إليها ويفتح HEAD الخاص بـ«%3». انشر إيداعاتك إلى «%2» عندما تكون جاهزة.</translation>
+    </message>
+    <message>
+      <source>Networks are imported, edited and committed in your personal database '%1', not in '%2'. Edit in personal database clones this project there and opens the HEAD of '%3'. Push your commits back to '%2' when they are ready.</source>
+      <translation>تُستورد الشبكات وتُحرَّر وتُودَع في قاعدة بياناتك الشخصية «%1»، لا في «%2». يستنسخ «التحرير في قاعدة البيانات الشخصية» هذا المشروع إليها ويفتح HEAD الخاص بـ«%3». انشر إيداعاتك إلى «%2» عندما تكون جاهزة.</translation>
+    </message>
+    <message>
+      <source>'%1' is not connected.</source>
+      <translation>«%1» غير متصلة.</translation>
+    </message>
+    <message>
+      <source>Clone or update this project in '%1' and open branch '%2' there</source>
+      <translation>استنساخ هذا المشروع أو تحديثه في «%1» وفتح الفرع «%2» هناك</translation>
+    </message>
+    <message>
+      <source>Opening '%1' in '%2'…</source>
+      <translation>جارٍ فتح «%1» في «%2»…</translation>
+    </message>
+    <message>
+      <source>'%1' could not be fully opened in '%2'.</source>
+      <translation>تعذّر فتح «%1» بالكامل في «%2».</translation>
+    </message>
+    <message>
+      <source>'%1' is open in '%2', except:</source>
+      <translation>«%1» مفتوح في «%2»، باستثناء:</translation>
+    </message>
   </context>
   <context>
     <name>MapBgfxLegendContent</name>
@@ -10421,6 +10648,34 @@ Valve settings have different physical units. Sorting groups compatible quantiti
     <message>
       <source>Your personal database reported an unknown relation for branch '%1'.</source>
       <translation>أبلغت قاعدة بياناتك الشخصية عن علاقة غير معروفة للفرع «%1».</translation>
+    </message>
+    <message>
+      <source>Another clone, push, fetch or merge is in progress.</source>
+      <translation>يجري استنساخ أو نشر أو جلب أو دمج آخر.</translation>
+    </message>
+    <message>
+      <source>The branch or revision to merge has no DVMDB identity.</source>
+      <translation>لا يملك الفرع أو المراجعة المراد دمجها هوية DVMDB.</translation>
+    </message>
+    <message>
+      <source>The merge was cancelled.</source>
+      <translation>أُلغي الدمج.</translation>
+    </message>
+    <message>
+      <source>Reading the working copies of branch '%1' failed</source>
+      <translation>فشلت قراءة نسخ العمل للفرع «%1»</translation>
+    </message>
+    <message>
+      <source>Branch '%1' has uncommitted working changes. Commit or discard them first, then merge.</source>
+      <translation>يحتوي الفرع «%1» على تغييرات عمل غير مودعة. أودعها أو تجاهلها أولاً ثم ادمج.</translation>
+    </message>
+    <message>
+      <source>Previewing the merge into branch '%1' failed</source>
+      <translation>فشلت معاينة الدمج في الفرع «%1»</translation>
+    </message>
+    <message>
+      <source>Merging into branch '%1' failed</source>
+      <translation>فشل الدمج في الفرع «%1»</translation>
     </message>
   </context>
   <context>

@@ -340,11 +340,13 @@ public:
         this->commit_explanation_title->setVisible(visible);
         this->commit_explanation->setVisible(visible);
     }
-    void placePrimaryActions(QPushButton *create_branch, QPushButton *commit_head, QPushButton *push)
+    void placePrimaryActions(QPushButton *create_branch, QPushButton *commit_head, QPushButton *push,
+                             QPushButton *fetch)
     {
         this->primary_actions->insertWidget(0, create_branch);
         this->primary_actions->insertWidget(1, commit_head);
         this->primary_actions->insertWidget(2, push);
+        this->primary_actions->insertWidget(3, fetch);
     }
     QLabel *branch_label = nullptr;
     TwoLineCommitEditor *commit_message = nullptr;
@@ -774,6 +776,17 @@ public:
     explicit BranchInspector(QWidget *parent = nullptr) : ProjectsInspectorPanel(parent)
     {
         this->setObjectName(QStringLiteral("projectsBranchInspector"));
+        // Outside the personal database a branch cannot be edited: say where
+        // that happens, and offer to go there.
+        this->personal_hint = new QLabel(this);
+        this->personal_hint->setObjectName(QStringLiteral("projectsBranchPersonalHint"));
+        this->personal_hint->setWordWrap(true);
+        this->personal_hint->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
+        this->personal_hint->hide();
+        this->column->insertWidget(0, this->personal_hint);
+        this->edit_in_personal = addButton(QString(), QStringLiteral("projectsBranchEditInPersonal"), QString());
+        this->edit_in_personal->setAttribute(Qt::WA_AlwaysShowToolTips);
+        this->edit_in_personal->hide();
         this->create_branch = addButton(tr("Create branch"),
             QStringLiteral("projectsInspectorCreateBranch"),
             tr("Create a named branch from an explicitly chosen revision"));
@@ -782,6 +795,20 @@ public:
     }
     QPushButton *create_branch = nullptr;
     QPushButton *delete_branch = nullptr;
+    QLabel *personal_hint = nullptr;
+    QPushButton *edit_in_personal = nullptr;
+
+    // hint empty: hidden. A disabled button explains itself in its tooltip.
+    void updatePersonalEditing(const QString &hint, bool button_visible, bool button_enabled,
+                               const QString &button_text, const QString &tooltip)
+    {
+        this->personal_hint->setText(hint);
+        this->personal_hint->setVisible(!hint.isEmpty());
+        this->edit_in_personal->setText(button_text);
+        this->edit_in_personal->setVisible(button_visible);
+        this->edit_in_personal->setEnabled(button_visible && button_enabled);
+        this->edit_in_personal->setToolTip(tooltip);
+    }
 
     void update(bool creating, bool busy, bool ready, bool backed, bool preview, bool valid)
     {
@@ -828,6 +855,11 @@ public:
         this->push = addButton(tr("Push…"), QStringLiteral("projectsRevisionInspectorPush"), QString());
         this->push->setAttribute(Qt::WA_AlwaysShowToolTips);
         this->push->hide();
+        // Fetch: the other databases' commits into the personal database,
+        // next to the local branches; then merge the selected branch.
+        this->fetch = addButton(tr("Fetch…"), QStringLiteral("projectsRevisionInspectorFetch"), QString());
+        this->fetch->setAttribute(Qt::WA_AlwaysShowToolTips);
+        this->fetch->hide();
         this->identity_footer = new QLabel(this);
         this->identity_footer->setObjectName(QStringLiteral("projectsRevisionIdentityFooter"));
         this->identity_footer->setTextInteractionFlags(Qt::TextSelectableByMouse);
@@ -839,16 +871,19 @@ public:
     QPushButton *create_branch = nullptr;
     QPushButton *commit_head = nullptr;
     QPushButton *push = nullptr;
+    QPushButton *fetch = nullptr;
     QLabel *identity_footer = nullptr;
     void placePrimaryActions(RevisionInspectorOverview *overview)
     {
         this->buttons->removeWidget(this->create_branch);
         this->buttons->removeWidget(this->commit_head);
         this->buttons->removeWidget(this->push);
+        this->buttons->removeWidget(this->fetch);
         this->create_branch->setParent(overview);
         this->commit_head->setParent(overview);
         this->push->setParent(overview);
-        overview->placePrimaryActions(this->create_branch, this->commit_head, this->push);
+        this->fetch->setParent(overview);
+        overview->placePrimaryActions(this->create_branch, this->commit_head, this->push, this->fetch);
     }
     // Visible only in the personal database; a disabled Push says why.
     void updatePush(bool visible, const QString &blocker, const QString &ready_tooltip)
@@ -856,6 +891,13 @@ public:
         this->push->setVisible(visible);
         this->push->setEnabled(visible && blocker.isEmpty());
         this->push->setToolTip(blocker.isEmpty() ? ready_tooltip : blocker);
+    }
+    // Visible on a HEAD of the personal database; a disabled Fetch says why.
+    void updateFetch(bool visible, const QString &blocker, const QString &ready_tooltip)
+    {
+        this->fetch->setVisible(visible);
+        this->fetch->setEnabled(visible && blocker.isEmpty());
+        this->fetch->setToolTip(blocker.isEmpty() ? ready_tooltip : blocker);
     }
     void update(bool creating, bool busy, bool ready, bool valid,
                 bool head, bool database_backed, bool has_branch, bool has_commit_message)

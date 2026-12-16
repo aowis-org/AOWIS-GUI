@@ -293,11 +293,32 @@ private:
     // Why Push is unavailable for the selection, or empty with the choices.
     QString pushBlocker(QList<PushChoice> *choices) const;
     void updatePushButton(bool creating);
+    // A branch outside the personal database cannot be edited there: the
+    // Branch inspector says so and offers Edit in personal database, which
+    // clones (or updates) the project in the personal database and selects
+    // the branch's HEAD there once its catalogue is reloaded.
+    void updatePersonalEditing(bool creating);
+    void editInPersonalDatabase();
+    QString pending_head_selection;
     void pushSelection();
     // Pushes one branch to each database in turn (Push to all or to the
     // ticked ones); one result message at the end.
     void startPush(const QList<PushChoice> &pushes, const QString &revision_id);
     std::shared_ptr<std::function<void()>> push_run;
+    // Fetch (HEAD in the personal database): every other connected database
+    // with the same project, one after the other, into the personal database
+    // (ProjectCloneTransfer::startFetch). The result lists each branch and
+    // offers to merge the selected branch's fetched remote HEAD.
+    // server_ids: the databases to fetch from.
+    QString fetchBlocker(QStringList *server_ids) const;
+    void updateFetchButton(bool creating);
+    void fetchSelection();
+    std::shared_ptr<std::function<void()>> fetch_run;
+    // Merge a fetched remote HEAD into a personal branch: a preview of what
+    // changes and what conflicts, then the merge (conflicting entities: keep
+    // the local or take the remote version).
+    void mergeFetched(const QString &branch_id, const QString &branch_name, const QString &server_name,
+                      const QString &local_head, const QString &remote_head);
     void setPersonalServer(bool enabled);
     // Standalone: designates the built-in database personal when none is
     // (after the designation was removed in-session) and tells the user.

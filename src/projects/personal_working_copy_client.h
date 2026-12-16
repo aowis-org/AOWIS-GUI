@@ -90,6 +90,11 @@ struct PersonalWorkingCopyEventSaveResult
 class PersonalWorkingCopyClient final : public QObject
 {
 public:
+    // Commit authorship of this installation (one UUIDv7, created on first
+    // use) and its display name; also used for merge revisions.
+    static QString commitAuthorIdentity();
+    static QString commitAuthorDisplayName();
+
     using DraftCompletion = std::function<void(const PersonalWorkingCopyInfo &, const QString &)>;
     using ListCompletion = std::function<void(const QList<PersonalWorkingCopyInfo> &, const QString &)>;
     using LeaseCompletion = std::function<void(const PersonalWorkingCopyLease &, const QString &)>;

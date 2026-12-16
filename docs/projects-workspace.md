@@ -174,6 +174,32 @@ disabled, with the reason as its tooltip, when there is nothing to push
 ("Already in …"), no other database has the project, or the target is not
 connected.
 
+Branches of any other database have no HEAD and cannot be edited there.
+Their Branch inspector says so and offers **Edit in personal database**: it
+clones the project into the personal database (or brings the existing
+clone up to date, fast-forward only), shows the personal database if it was
+hidden, and selects the branch's HEAD there, where Import network, editing
+and Commit work; Push brings the commits back. Without a personal database
+the inspector says how to mark one.
+
+**Fetch** (HEAD inspector, personal database only) brings the commits of
+every other connected database with the same project into the personal
+database, one database after the other (`ProjectCloneTransfer::startFetch`).
+Nothing local moves: the remote history is stored next to the local
+branches and each remote branch HEAD is recorded as a tracking ref. The
+result lists every branch per database: up to date, new commits there (your
+branch can move forward), commits of yours to push, both have new commits,
+only there, or no commits there. For the selected branch, **Merge … from …**
+opens a preview of the merge of the fetched HEAD (DVMDB `hydraulic-merges`
+with `sourceRevision` and `dryRun`): whether the branch moves forward or gets
+one merge revision, every changed entity with the changed fields on each
+side, and the conflicts. Conflicting entities are resolved as a whole: keep
+my version or take theirs for all of them; conflicts that no version choice
+resolves block the merge. **Merge** then publishes it (with the same author
+as Commits). A branch with uncommitted working changes is not merged:
+commit or discard them first. Field-by-field choices come with the full merge
+dialog.
+
 ## Open, Save, Commit, Publish
 
 The normal editing entry is **HEAD → Overview → Open network**. A confirmation
@@ -189,8 +215,8 @@ or inconsistent edits block the session rather than pretending to save.
 | Save / autosave | Durably record MODEL events in private draft; no immutable revision | Implemented for entity and root metadata events, including mixed transactions; full end-to-end acceptance outstanding |
 | Commit | Require a nonblank commit message, commit saved modified draft, advance only personal committed HEAD | Implemented via DVMDB Local Commit API; still requires valid saved draft/lease |
 | Publish / Push | Conditionally advance shared history, separately from personal Commit | **Push** of a HEAD or of a revision (up to and including it) to a database with the same project, fast-forward only |
-| Fetch/Clone | Transfer a specific remote branch into personal working repository | Branch-level checkout exists; whole-project **Clone project / Paste clone** between any two databases is implemented (fast-forward only); **Fetch** transport (`ProjectCloneTransfer::startFetch`: remote history stored next to the local branches, tracking refs, per-branch comparison) is implemented, its Projects UI is not yet |
-| Merge/reconcile | Resolve divergent committed histories without losing drafts | Complete end-to-end UI not available |
+| Fetch/Clone | Transfer a specific remote branch into personal working repository | Branch-level checkout exists; whole-project **Clone project / Paste clone** between any two databases is implemented (fast-forward only); **Fetch** (HEAD inspector) stores the remote history next to the local branches, records tracking refs and compares every branch |
+| Merge/reconcile | Resolve divergent committed histories without losing drafts | **Merge** of a fetched HEAD with a preview and whole-entity conflict choices (keep mine / take theirs); refused over uncommitted working changes; field-level choices not yet |
 
 **Commit while the network is open for editing.** The editor's writer
 session holds the draft's lease and keeps renewing it, and DVMDB refuses a

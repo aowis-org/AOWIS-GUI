@@ -343,6 +343,7 @@ QString ProjectCloneTransfer::tipOf(const ProjectCloneBranch &branch) const
 
 QString ProjectCloneTransfer::cancelledMessage() const
 {
+    if (this->merging) return tr("The merge was cancelled.");
     if (this->fetching) return tr("The fetch was cancelled.");
     return this->pushing ? tr("The push was cancelled.") : tr("The clone was cancelled.");
 }
@@ -1308,9 +1309,178 @@ void ProjectCloneTransfer::reportProgress()
     if (this->progress) this->progress(this->state);
 }
 
+void ProjectCloneTransfer::mergeRevision(const ProjectServerProfile &personal, const QString &project_id,
+                                         const QString &branch_id, const QString &branch_name,
+                                         const QString &expected_head, const QString &source_revision,
+                                         const QHash<QString, bool> &choices, bool preview,
+                                         const MergeAuthor &author, MergeCompletion completion)
+{
+    if (this->busy)
+    {
+        if (completion) completion({}, tr("Another clone, push, fetch or merge is in progress."));
+        return;
+    }
+    if (!DvmdbIdentity::isUuidV7(project_id) || !DvmdbIdentity::isUuidV7(branch_id)
+        || !DvmdbIdentity::isUuidV7(expected_head) || !DvmdbIdentity::isUuidV7(source_revision)
+        || branch_name.isEmpty() || !DvmdbIdentity::isUuidV7(author.id) || author.name.isEmpty())
+    {
+        if (completion) completion({}, tr("The branch or revision to merge has no DVMDB identity."));
+        return;
+    }
+    Endpoint endpoint;
+    QString error;
+    if (!resolve(personal, &endpoint, &error))
+    {
+        if (completion) completion({}, error);
+        return;
+    }
+    this->busy = true;
+    this->cancelled = false;
+    this->wrote = false;
+    this->merging = true;
+    this->pushing = false;
+    this->fetching = false;
+    this->merge_completion = std::move(completion);
+    this->target = endpoint;
+    this->project_id = project_id;
+    MergeRequest request;
+    request.branch_id = branch_id;
+    request.branch_name = branch_name;
+    request.expected_head = expected_head;
+    request.source_revision = source_revision;
+    request.choices = choices;
+    request.preview = preview;
+    request.author = author;
+    readMergeDrafts(request, {}, false);
+}
+
+void ProjectCloneTransfer::readMergeDrafts(const MergeRequest &request, const QString &after, bool dirty)
+{
+    // A merge moves the branch HEAD; saved working changes on it would then
+    // rest on an older HEAD. They are committed or discarded first.
+    QUrlQuery query;
+    query.addQueryItem(QStringLiteral("projectId"), this->project_id);
+    query.addQueryItem(QStringLiteral("limit"), QStringLiteral("1000"));
+    if (!after.isEmpty()) query.addQueryItem(QStringLiteral("after"), after);
+    send(this->target, "GET", QStringLiteral("/working-copies?") + query.toString(QUrl::FullyEncoded), {}, {},
+         false, json_timeout_ms, json_reply_limit, [this, request, dirty](const Response &response)
+    {
+        if (response.status != 200)
+        {
+            finishMerge({}, failure(tr("Reading the working copies of branch '%1' failed").arg(request.branch_name),
+                                    response));
+            return;
+        }
+        const QJsonObject page = response.json();
+        bool changed = dirty;
+        for (const QJsonValue &value : page.value(QStringLiteral("workingCopies")).toArray())
+        {
+            const QJsonObject draft = value.toObject();
+            if (draft.value(QStringLiteral("branchId")).toString() == request.branch_id
+                && draft.value(QStringLiteral("dirty")).toBool())
+                changed = true;
+        }
+        const QString next = page.value(QStringLiteral("nextCursor")).toString();
+        if (!next.isEmpty() && next != QStringLiteral("null"))
+        {
+            readMergeDrafts(request, next, changed);
+            return;
+        }
+        sendMerge(request, changed);
+    });
+}
+
+void ProjectCloneTransfer::sendMerge(const MergeRequest &request, bool dirty)
+{
+    if (dirty && !request.preview)
+    {
+        finishMerge({}, tr("Branch '%1' has uncommitted working changes. Commit or discard them first, "
+                           "then merge.").arg(request.branch_name));
+        return;
+    }
+    QJsonArray objects;
+    for (QHash<QString, bool>::const_iterator choice = request.choices.cbegin(); choice != request.choices.cend(); ++choice)
+        objects.append(QJsonObject{{QStringLiteral("entityUuid"), choice.key()},
+                                   {QStringLiteral("side"), choice.value() ? QStringLiteral("source")
+                                                                          : QStringLiteral("target")}});
+    QJsonObject body{{QStringLiteral("target"), request.branch_name},
+                     {QStringLiteral("sourceRevision"), request.source_revision},
+                     {QStringLiteral("expectedTargetHead"), request.expected_head},
+                     {QStringLiteral("author"), QJsonObject{
+                         {QStringLiteral("id"), request.author.id},
+                         {QStringLiteral("name"), request.author.name}}},
+                     {QStringLiteral("dryRun"), request.preview}};
+    if (!objects.isEmpty()) body.insert(QStringLiteral("objectChoices"), objects);
+    send(this->target, "POST", projectPath() + QStringLiteral("/hydraulic-merges"),
+         QJsonDocument(body).toJson(QJsonDocument::Compact), "application/json", true, json_timeout_ms,
+         json_reply_limit, [this, request, dirty](const Response &response)
+    {
+        const QJsonObject answer = response.json();
+        const QString status = answer.value(QStringLiteral("status")).toString();
+        if (!(response.status == 200 || (response.status == 409 && status == QStringLiteral("conflicts"))))
+        {
+            finishMerge({}, failure(request.preview
+                ? tr("Previewing the merge into branch '%1' failed").arg(request.branch_name)
+                : tr("Merging into branch '%1' failed").arg(request.branch_name), response));
+            return;
+        }
+        MergeReport report;
+        report.status = status;
+        report.head = nullableId(answer.value(QStringLiteral("head")));
+        report.uncommitted_changes = dirty;
+        for (const QJsonValue &value : answer.value(QStringLiteral("entities")).toArray())
+        {
+            const QJsonObject item = value.toObject();
+            MergeEntity entity;
+            entity.uuid = item.value(QStringLiteral("uuid")).toString();
+            entity.type = item.value(QStringLiteral("type")).toString();
+            entity.target = item.value(QStringLiteral("target")).toString();
+            entity.source = item.value(QStringLiteral("source")).toString();
+            for (const QJsonValue &field : item.value(QStringLiteral("targetFields")).toArray())
+                entity.target_fields.append(field.toString());
+            for (const QJsonValue &field : item.value(QStringLiteral("sourceFields")).toArray())
+                entity.source_fields.append(field.toString());
+            for (const QJsonValue &field : item.value(QStringLiteral("conflictingFields")).toArray())
+                entity.conflicting_fields.append(field.toString());
+            entity.conflict = item.value(QStringLiteral("conflict")).toString();
+            report.entities.append(entity);
+        }
+        for (const QJsonValue &value : answer.value(QStringLiteral("conflicts")).toArray())
+        {
+            const QJsonObject conflict = value.toObject();
+            const QString uuid = conflict.value(QStringLiteral("uuid")).toString();
+            const QString reason = conflict.value(QStringLiteral("reason")).toString();
+            // A conflict of the whole network (no record) has the nil UUID;
+            // no object choice resolves it.
+            if (uuid.isEmpty() || uuid == QStringLiteral("00000000-0000-0000-0000-000000000000"))
+                report.other_conflicts.append(reason);
+            else
+                report.conflict_uuids.append(uuid);
+        }
+        if (!request.preview && response.status == 200) this->wrote = true;
+        finishMerge(report, {});
+    });
+}
+
+void ProjectCloneTransfer::finishMerge(const MergeReport &report, const QString &error)
+{
+    if (!this->busy) return;
+    this->busy = false;
+    this->cancelled = false;
+    this->merging = false;
+    const MergeCompletion done = std::move(this->merge_completion);
+    this->merge_completion = {};
+    if (done) done(report, error);
+}
+
 void ProjectCloneTransfer::finish(const QString &error)
 {
     if (!this->busy) return;
+    if (this->merging)
+    {
+        finishMerge({}, error);
+        return;
+    }
     this->busy = false;
     this->cancelled = false;
     const Completion done = std::move(this->completion);

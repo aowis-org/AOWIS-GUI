@@ -2467,3 +2467,13 @@ void PersonalWorkingCopyClient::checkoutBranchPrivately(
         });
     });
 }
+
+QString PersonalWorkingCopyClient::commitAuthorIdentity()
+{
+    return commitAuthorId();
+}
+
+QString PersonalWorkingCopyClient::commitAuthorDisplayName()
+{
+    return commitAuthorName();
+}

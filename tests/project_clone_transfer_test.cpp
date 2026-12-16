@@ -204,6 +204,9 @@ public:
     QStringList fetched_heads;
     QString move_on_import;                        // a concurrent writer moves the branch here first
     QString race_tracking;                         // another fetch records this observation first
+    QJsonArray working_copies;                     // GET /working-copies
+    QList<QJsonObject> merge_requests;             // POST .../hydraulic-merges bodies
+    Reply merge_reply = Reply::json(200, QJsonObject{{QStringLiteral("status"), QStringLiteral("up_to_date")}});
     static QString trackingKey(const QString &remote, const QString &project, const QString &branch)
     {
         return remote + QLatin1Char('|') + project + QLatin1Char('|') + branch;
@@ -307,6 +310,9 @@ private:
             this->branches[id];
             return Reply::json(200, QJsonObject{{QStringLiteral("id"), id}, {QStringLiteral("name"), name}});
         }
+        if (path == QStringLiteral("/working-copies") && request.method == "GET")
+            return Reply::json(200, QJsonObject{{QStringLiteral("workingCopies"), this->working_copies},
+                                                {QStringLiteral("nextCursor"), QJsonValue(QJsonValue::Null)}});
         if (parts.size() < 2 || parts.at(0) != QStringLiteral("projects"))
             return Reply::error(404, QStringLiteral("no route"));
         const QString project = parts.at(1);
@@ -382,6 +388,11 @@ private:
                                         QStringLiteral("branch HEAD differs from the expected HEAD"));
             }
             return importBundle(project, name, request.body);
+        }
+        if (parts.size() == 3 && parts.at(2) == QStringLiteral("hydraulic-merges") && request.method == "POST")
+        {
+            this->merge_requests.append(request.json());
+            return this->merge_reply;
         }
         if (parts.size() == 3 && parts.at(2) == QStringLiteral("remote-fetches") && request.method == "POST")
             return storeFetch(project, request);
@@ -568,6 +579,29 @@ Outcome runFetch(ProjectCloneTransfer &transfer, const ProjectServerProfile &fro
             outcome->done = true;
             outcome->error = error;
             outcome->warnings = warnings;
+        });
+    waitUntil([&] { return outcome->done; });
+    return *outcome;
+}
+
+struct MergeOutcome
+{
+    bool done = false;
+    ProjectCloneTransfer::MergeReport report;
+    QString error;
+};
+
+MergeOutcome runMerge(ProjectCloneTransfer &transfer, const ProjectServerProfile &personal,
+                      const QHash<QString, bool> &choices, bool preview,
+                      const ProjectCloneTransfer::MergeAuthor &author)
+{
+    std::shared_ptr<MergeOutcome> outcome = std::make_shared<MergeOutcome>();
+    transfer.mergeRevision(personal, project_id, main_id, QStringLiteral("main"), uuid(399), uuid(305), choices,
+        preview, author, [outcome](const ProjectCloneTransfer::MergeReport &report, const QString &error)
+        {
+            outcome->done = true;
+            outcome->report = report;
+            outcome->error = error;
         });
     waitUntil([&] { return outcome->done; });
     return *outcome;
@@ -1083,6 +1117,94 @@ void testPublishTracking()
             "a push onto a target that moved during the transfer was not refused");
 }
 
+// Merge of a fetched remote HEAD: preview, object choices, conflicts,
+// refusal while the branch has uncommitted working changes.
+void testMergeRevision()
+{
+    FakeDvmdb personal;
+    personal.repository_id = uuid(2);
+    personal.role = QStringLiteral("private");
+    personal.projects.insert(project_id, QStringLiteral("Pipeline Nord"));
+    personal.branches.insert(project_id, {Branch{main_id, QStringLiteral("main"), uuid(399), {}, {}, {}, {}, {}}});
+    const QString nil = QStringLiteral("00000000-0000-0000-0000-000000000000");
+    personal.merge_reply = Reply::json(200, QJsonObject{
+        {QStringLiteral("status"), QStringLiteral("conflicts")}, {QStringLiteral("head"), uuid(399)},
+        {QStringLiteral("dryRun"), true},
+        {QStringLiteral("conflicts"), QJsonArray{
+            QJsonObject{{QStringLiteral("uuid"), uuid(501)},
+                        {QStringLiteral("reason"), QStringLiteral("conflicting model fields: diameter_mm")}},
+            QJsonObject{{QStringLiteral("uuid"), nil}, {QStringLiteral("reason"), QStringLiteral("invalid network")}}}},
+        {QStringLiteral("entities"), QJsonArray{QJsonObject{
+            {QStringLiteral("uuid"), uuid(501)}, {QStringLiteral("type"), QStringLiteral("HydraulicLinkPipe")},
+            {QStringLiteral("target"), QStringLiteral("updated")}, {QStringLiteral("source"), QStringLiteral("updated")},
+            {QStringLiteral("result"), QStringLiteral("updated")},
+            {QStringLiteral("targetFields"), QJsonArray{QStringLiteral("diameter_mm")}},
+            {QStringLiteral("sourceFields"), QJsonArray{QStringLiteral("diameter_mm"), QStringLiteral("material_uuid")}},
+            {QStringLiteral("resultFields"), QJsonArray{}},
+            {QStringLiteral("conflictingFields"), QJsonArray{QStringLiteral("diameter_mm")}},
+            {QStringLiteral("conflict"), QStringLiteral("conflicting model fields: diameter_mm")}}}}});
+    require(personal.start(), "fake server did not start");
+    const ProjectServerProfile mine = profile(personal, QStringLiteral("Personal"));
+    const ProjectCloneTransfer::MergeAuthor author{uuid(900), QStringLiteral("Tester")};
+    ProjectCloneTransfer transfer;
+    const MergeOutcome preview = runMerge(transfer, mine, {}, true, author);
+    require(preview.done && preview.error.isEmpty() && preview.report.status == QStringLiteral("conflicts")
+                && preview.report.entities.size() == 1
+                && preview.report.entities.first().type == QStringLiteral("HydraulicLinkPipe")
+                && preview.report.entities.first().source_fields.size() == 2
+                && preview.report.entities.first().conflicting_fields == QStringList{QStringLiteral("diameter_mm")}
+                && preview.report.conflict_uuids == QStringList{uuid(501)}
+                && preview.report.other_conflicts == QStringList{QStringLiteral("invalid network")}
+                && !preview.report.uncommitted_changes,
+            "a merge preview was not reported");
+    const QJsonObject asked = personal.merge_requests.last();
+    require(asked.value(QStringLiteral("target")).toString() == QStringLiteral("main")
+                && asked.value(QStringLiteral("sourceRevision")).toString() == uuid(305)
+                && asked.value(QStringLiteral("expectedTargetHead")).toString() == uuid(399)
+                && asked.value(QStringLiteral("dryRun")).toBool()
+                && asked.value(QStringLiteral("author")).toObject().value(QStringLiteral("id")).toString() == uuid(900)
+                && !asked.contains(QStringLiteral("source")) && !asked.contains(QStringLiteral("objectChoices")),
+            "a merge preview did not ask for the fetched revision as a dry run");
+    require(personal.unpinned_writes.isEmpty(), "a merge request was not pinned");
+
+    personal.merge_reply = Reply::json(200, QJsonObject{{QStringLiteral("status"), QStringLiteral("merged")},
+        {QStringLiteral("head"), uuid(400)}, {QStringLiteral("conflicts"), QJsonArray{}}});
+    QHash<QString, bool> theirs;
+    theirs.insert(uuid(501), true);
+    const MergeOutcome merged = runMerge(transfer, mine, theirs, false, author);
+    const QJsonArray choices = personal.merge_requests.last().value(QStringLiteral("objectChoices")).toArray();
+    require(merged.error.isEmpty() && merged.report.status == QStringLiteral("merged")
+                && merged.report.head == uuid(400) && choices.size() == 1
+                && choices.first().toObject().value(QStringLiteral("entityUuid")).toString() == uuid(501)
+                && choices.first().toObject().value(QStringLiteral("side")).toString() == QStringLiteral("source")
+                && !personal.merge_requests.last().value(QStringLiteral("dryRun")).toBool(),
+            "a merge did not send the chosen versions");
+
+    personal.merge_reply = Reply::json(409, QJsonObject{{QStringLiteral("status"), QStringLiteral("conflicts")},
+        {QStringLiteral("head"), uuid(399)}, {QStringLiteral("conflicts"), QJsonArray{QJsonObject{
+            {QStringLiteral("uuid"), uuid(502)}, {QStringLiteral("reason"), QStringLiteral("both changed")}}}}});
+    const MergeOutcome conflicted = runMerge(transfer, mine, {}, false, author);
+    require(conflicted.error.isEmpty() && conflicted.report.status == QStringLiteral("conflicts")
+                && conflicted.report.conflict_uuids == QStringList{uuid(502)},
+            "merge conflicts were not reported as conflicts");
+    personal.merge_reply = Reply::error(409, QStringLiteral("target HEAD advanced before merge"));
+    const MergeOutcome stale = runMerge(transfer, mine, {}, false, author);
+    require(stale.error.contains(QStringLiteral("advanced")), "a stale merge was not an error");
+
+    // Uncommitted working changes: shown by the preview, refused by the merge.
+    personal.working_copies = QJsonArray{QJsonObject{{QStringLiteral("branchId"), main_id},
+                                                     {QStringLiteral("dirty"), true}}};
+    personal.merge_reply = Reply::json(200, QJsonObject{{QStringLiteral("status"), QStringLiteral("merged")}});
+    const MergeOutcome dirty_preview = runMerge(transfer, mine, {}, true, author);
+    const qsizetype requests = personal.merge_requests.size();
+    const MergeOutcome dirty_merge = runMerge(transfer, mine, {}, false, author);
+    require(dirty_preview.report.uncommitted_changes && dirty_merge.error.contains(QStringLiteral("uncommitted"))
+                && personal.merge_requests.size() == requests,
+            "a merge over uncommitted working changes was not refused");
+    const MergeOutcome anonymous = runMerge(transfer, mine, {}, true, ProjectCloneTransfer::MergeAuthor{});
+    require(!anonymous.error.isEmpty() && !transfer.isBusy(), "a merge without an author was accepted");
+}
+
 void testCancel()
 {
     FakeDvmdb source;
@@ -1125,6 +1247,7 @@ int main(int argc, char **argv)
     testPushRefusals();
     testFetch();
     testPublishTracking();
+    testMergeRevision();
     if (failures != 0)
     {
         std::fprintf(stderr, "%d project clone transfer check(s) failed\n", failures);
