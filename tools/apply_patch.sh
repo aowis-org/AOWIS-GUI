@@ -76,7 +76,7 @@ while IFS= read -r entry; do
 
     [[ "$entry" == */ ]] && continue
     case "$entry" in
-        "$project_name/external/AOWIS-SERVER-MODEL/"*) refresh_model=true ;;
+        "$project_name/external/AOWIS-MODEL/"*) refresh_model=true ;;
         "$project_name/external/AOWIS-SERVER-EPANET/"*) refresh_epanet=true ;;
         *) refresh_gui=true ;;
     esac

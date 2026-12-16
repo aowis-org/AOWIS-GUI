@@ -154,7 +154,7 @@ cd AOWIS-GUI
 
 `git_submodule_init.sh` initializes all submodules at the revisions this
 repository records: AOWIS-GUI-Render, AOWIS-NETWORK, AOWIS-CONFIG,
-AOWIS-SERVER-EPANET, AOWIS-SERVER-MODEL and GeographicLib (recursively), and
+AOWIS-SERVER-EPANET, AOWIS-MODEL and GeographicLib (recursively), and
 the bgfx libraries `bgfx`, `bx` and `bimg`. It does not update them to newer
 upstream commits. `./git_submodule_init.sh --render` initializes only Render;
 `--network` and `--config` likewise initialize only AOWIS-NETWORK or

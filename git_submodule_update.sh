@@ -11,7 +11,7 @@ Usage: ./git_submodule_update.sh [--model | --epanet | --render | --network | --
   (no option)  Update AOWIS-owned direct submodules (MODEL, EPANET, Render, NETWORK, CONFIG)
                to their tracked remote branches. Do not recurse into EPANET's
                third-party submodules or update GeographicLib/bgfx.
-  --model      Update only AOWIS-SERVER-MODEL.
+  --model      Update only AOWIS-MODEL.
   --epanet     Update only AOWIS-SERVER-EPANET, not its nested dependencies.
   --render     Update only AOWIS-GUI-Render, not its nested dependencies.
   --network    Update only AOWIS-NETWORK and initialize its pinned dependencies.
@@ -37,7 +37,7 @@ submodule gitlinks together so other clones receive their pinned versions.
 HELP
 }
 
-model_path="external/AOWIS-SERVER-MODEL"
+model_path="external/AOWIS-MODEL"
 epanet_path="external/AOWIS-SERVER-EPANET"
 network_path="external/AOWIS-NETWORK"
 config_path="external/AOWIS-CONFIG"
@@ -118,6 +118,7 @@ update_geographiclib() {
 
 update_model() {
     # Do not recurse into or update unrelated submodules when only MODEL is needed.
+    git submodule sync -- "$model_path"
     git submodule update --init --remote -- "$model_path"
 }
 

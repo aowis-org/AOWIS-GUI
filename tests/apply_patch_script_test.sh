@@ -8,7 +8,7 @@ fixture="$(mktemp -d)"
 trap 'rm -rf -- "$fixture"' EXIT
 
 project_dir="$fixture/AOWIS-SERVER-GUI"
-mkdir -p -- "$project_dir/tools" "$project_dir/external/AOWIS-SERVER-MODEL" \
+mkdir -p -- "$project_dir/tools" "$project_dir/external/AOWIS-MODEL" \
     "$project_dir/external/AOWIS-SERVER-EPANET"
 cp -- "$source_root/tools/apply_patch.sh" \
     "$source_root/tools/zip_gui_project.sh" \
@@ -66,11 +66,11 @@ unzip -Z -1 "$fixture/gui.zip" | grep -Fqx "$gui_file" || fail 'gui.zip missing 
 
 # Submodule payloads only refresh the matching snapshots.
 clear_archives
-model_file='AOWIS-SERVER-GUI/external/AOWIS-SERVER-MODEL/src/model.cpp'
+model_file='AOWIS-SERVER-GUI/external/AOWIS-MODEL/src/model.cpp'
 model_patch="$(make_patch model-only "$model_file")"
 bash "$project_dir/tools/apply_patch.sh" "$model_patch" >/dev/null
 check_archives 'model'
-unzip -Z -1 "$fixture/model.zip" | grep -Fqx 'AOWIS-SERVER-MODEL/src/model.cpp' || fail 'model.zip missing model file'
+unzip -Z -1 "$fixture/model.zip" | grep -Fqx 'AOWIS-MODEL/src/model.cpp' || fail 'model.zip missing model file'
 
 clear_archives
 epanet_file='AOWIS-SERVER-GUI/external/AOWIS-SERVER-EPANET/src/epanet.cpp'

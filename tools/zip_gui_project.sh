@@ -33,7 +33,7 @@ find "$project_name" \
         -name "*.dSYM" -o \
         -path "$project_name/external/AOWIS-GUI-Render" -o \
         -path "$project_name/external/AOWIS-SERVER-EPANET" -o \
-        -path "$project_name/external/AOWIS-SERVER-MODEL" -o \
+        -path "$project_name/external/AOWIS-MODEL" -o \
         -path "$project_name/external/bgfx" -o \
         -path "$project_name/external/bx" -o \
         -path "$project_name/external/bimg" \

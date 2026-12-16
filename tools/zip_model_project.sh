@@ -10,7 +10,7 @@ tools_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 gui_dir="$(cd -- "$tools_dir/.." && pwd)"
 gui_parent="$(dirname -- "$gui_dir")"
 project_parent="$gui_dir/external"
-project_name="AOWIS-SERVER-MODEL"
+project_name="AOWIS-MODEL"
 project_dir="$project_parent/$project_name"
 archive_path="$gui_parent/model.zip"
 

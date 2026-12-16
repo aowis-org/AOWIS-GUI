@@ -4,7 +4,7 @@ Verified against `epanet-js/epanet-js` @ `fa898b5` (2026-10-08) and OpenWaterAna
 
 ## Ownership
 
-- `AOWIS-SERVER-MODEL/include/aowis/model/units/conversion.h`: physical definitions (length, volume, flow, pressure, time, standard gravity, reference water density, mechanical horsepower) and explicit canonical conversions. Header-only; no Qt or EPANET dependency.
+- `AOWIS-MODEL/include/aowis/model/units/conversion.h`: physical definitions (length, volume, flow, pressure, time, standard gravity, reference water density, mechanical horsepower) and explicit canonical conversions. Header-only; no Qt or EPANET dependency.
 - `AOWIS-SERVER-GUI/src/import/epanet_js_units.cpp`: epanet-js unit spellings, EPANET 2.3 interpretation (pressure, emitter basis, Darcy-Weisbach roughness, water age), conversion into AOWIS canonical representations. Physical scales delegate to MODEL; the only literals left are metric prefixes (`10.0`, `1000.0`, `0.001`).
 - `AOWIS-SERVER-GUI/src/import/epanet_js_project_converter.cpp` (`resolveProjectUnits`): the single place where missing unit keys are resolved. Conversion stages read exactly one unit key each and apply no fallbacks of their own.
 - EPANET wrapper and bundled upstream EPANET: keep their own format and engine compatibility semantics until a separate compatibility change with reference comparisons. Do **not** mechanically replace historical EPANET factors with physical constants.

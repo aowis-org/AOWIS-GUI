@@ -109,30 +109,30 @@ set(USE_BOOST OFF CACHE BOOL "" FORCE)
 
 add_subdirectory(external/GeographicLib EXCLUDE_FROM_ALL)
 
-# AOWIS-SERVER-MODEL submodule
-if(NOT EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/external/AOWIS-SERVER-MODEL/CMakeLists.txt")
+# AOWIS-MODEL submodule
+if(NOT EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/external/AOWIS-MODEL/CMakeLists.txt")
     message(FATAL_ERROR
-        "AOWIS-SERVER-MODEL submodule is missing. Run:\n"
+        "AOWIS-MODEL submodule is missing. Run:\n"
         "  git submodule update --init --recursive"
     )
 endif()
 # MODEL's hydraulic distribution rename is an API/codec contract change.
 # Diagnose an out-of-date submodule before compilation starts.
 if(NOT EXISTS
-        "${CMAKE_CURRENT_SOURCE_DIR}/external/AOWIS-SERVER-MODEL/include/aowis/model/hydraulic/network_hydraulic_distribution.h"
+        "${CMAKE_CURRENT_SOURCE_DIR}/external/AOWIS-MODEL/include/aowis/model/hydraulic/network_hydraulic_distribution.h"
         OR NOT EXISTS
-        "${CMAKE_CURRENT_SOURCE_DIR}/external/AOWIS-SERVER-MODEL/include/aowis/model/edit/hydraulic_distribution_root_edit.h")
+        "${CMAKE_CURRENT_SOURCE_DIR}/external/AOWIS-MODEL/include/aowis/model/edit/hydraulic_distribution_root_edit.h")
     message(FATAL_ERROR
-        "AOWIS-GUI requires the current AOWIS-SERVER-MODEL with "
+        "AOWIS-GUI requires the current AOWIS-MODEL with "
         "NetworkHydraulicDistribution and hydraulic_distribution_root_edit.h. "
-        "Update external/AOWIS-SERVER-MODEL before building.")
+        "Update external/AOWIS-MODEL before building.")
 endif()
-add_subdirectory(external/AOWIS-SERVER-MODEL EXCLUDE_FROM_ALL)
+add_subdirectory(external/AOWIS-MODEL EXCLUDE_FROM_ALL)
 # Embed the checksum of the actual MODEL sources in every GUI target. Re-run
 # CMake automatically when a codec source or header changes, even if uncommitted.
 include("${CMAKE_CURRENT_SOURCE_DIR}/cmake/ModelCodecFingerprint.cmake")
 aowis_generate_model_codec_fingerprint(
-    "${CMAKE_CURRENT_SOURCE_DIR}/external/AOWIS-SERVER-MODEL"
+    "${CMAKE_CURRENT_SOURCE_DIR}/external/AOWIS-MODEL"
     "${CMAKE_CURRENT_BINARY_DIR}/model-fingerprint")
 include_directories("${CMAKE_CURRENT_BINARY_DIR}/model-fingerprint")
 
@@ -1495,7 +1495,7 @@ if(BUILD_TESTING AND NOT EMSCRIPTEN)
     add_executable(aowis-bgfx-2d-scene-tests tests/bgfx_2d_scene_test.cpp)
     target_include_directories(aowis-bgfx-2d-scene-tests PRIVATE
         ${CMAKE_CURRENT_SOURCE_DIR}/src
-        ${CMAKE_CURRENT_SOURCE_DIR}/external/AOWIS-SERVER-MODEL/include)
+        ${CMAKE_CURRENT_SOURCE_DIR}/external/AOWIS-MODEL/include)
     target_link_libraries(aowis-bgfx-2d-scene-tests PRIVATE Qt6::Core AOWIS::ServerModel AOWIS::RenderCore)
     add_test(NAME aowis-bgfx-2d-scene COMMAND aowis-bgfx-2d-scene-tests)
     set_tests_properties(aowis-bgfx-2d-scene PROPERTIES LABELS "aowis")
@@ -1505,7 +1505,7 @@ if(BUILD_TESTING AND NOT EMSCRIPTEN)
     add_executable(aowis-bgfx-2d-mesh-tests tests/bgfx_2d_mesh_test.cpp)
     target_include_directories(aowis-bgfx-2d-mesh-tests PRIVATE
         ${CMAKE_CURRENT_SOURCE_DIR}/src
-        ${CMAKE_CURRENT_SOURCE_DIR}/external/AOWIS-SERVER-MODEL/include)
+        ${CMAKE_CURRENT_SOURCE_DIR}/external/AOWIS-MODEL/include)
     # Qt6::Gui only for QRgb/QColor in the symbology mapping header.
     target_link_libraries(aowis-bgfx-2d-mesh-tests PRIVATE Qt6::Core Qt6::Gui AOWIS::ServerModel AOWIS::RenderCore)
     add_test(NAME aowis-bgfx-2d-mesh COMMAND aowis-bgfx-2d-mesh-tests)
@@ -1517,7 +1517,7 @@ if(BUILD_TESTING AND NOT EMSCRIPTEN)
         src/map/bgfx/map_bgfx_editor_overlay.cpp)
     target_include_directories(aowis-bgfx-editor-overlay-tests PRIVATE
         ${CMAKE_CURRENT_SOURCE_DIR}/src
-        ${CMAKE_CURRENT_SOURCE_DIR}/external/AOWIS-SERVER-MODEL/include)
+        ${CMAKE_CURRENT_SOURCE_DIR}/external/AOWIS-MODEL/include)
     target_link_libraries(aowis-bgfx-editor-overlay-tests PRIVATE
         Qt6::Core Qt6::Gui AOWIS::ServerModel AOWIS::RenderGeo GeographicLib_STATIC AOWIS::RenderCore)
     add_test(NAME aowis-bgfx-editor-overlay COMMAND aowis-bgfx-editor-overlay-tests)
@@ -1545,7 +1545,7 @@ if(BUILD_TESTING AND NOT EMSCRIPTEN)
     target_include_directories(aowis-map-canvas-preview-tests PRIVATE
         ${CMAKE_CURRENT_SOURCE_DIR}/src
         ${CMAKE_CURRENT_SOURCE_DIR}/tests
-        ${CMAKE_CURRENT_SOURCE_DIR}/external/AOWIS-SERVER-MODEL/include
+        ${CMAKE_CURRENT_SOURCE_DIR}/external/AOWIS-MODEL/include
         ${CMAKE_CURRENT_SOURCE_DIR}/external/AOWIS-SERVER-EPANET/include
         ${CMAKE_CURRENT_SOURCE_DIR}/external/AOWIS-SERVER-EPANET/external/epanet/include)
     target_link_libraries(aowis-map-canvas-preview-tests PRIVATE
@@ -1598,14 +1598,14 @@ if(BUILD_TESTING AND NOT EMSCRIPTEN)
     # revision or build configuration registers it. Query the Model directory:
     # if(TEST ...) only sees tests registered in the calling directory.
     get_property(aowis_model_registered_tests
-        DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/external/AOWIS-SERVER-MODEL"
+        DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/external/AOWIS-MODEL"
         PROPERTY TESTS)
     if("aowis-model-unit-conversion" IN_LIST aowis_model_registered_tests)
         # Cross-directory test properties require CMake 3.28; older toolchains
         # still register and run the Model test without the GUI suite label.
         if(CMAKE_VERSION VERSION_GREATER_EQUAL 3.28)
             set_tests_properties(aowis-model-unit-conversion
-                DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/external/AOWIS-SERVER-MODEL"
+                DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/external/AOWIS-MODEL"
                 PROPERTIES LABELS "aowis")
         else()
             message(STATUS
@@ -1630,7 +1630,7 @@ if(BUILD_TESTING AND NOT EMSCRIPTEN)
     add_executable(aowis-unit-model-header-authority-tests tests/unit_model_header_authority_test.cpp)
     target_include_directories(aowis-unit-model-header-authority-tests PRIVATE
         ${CMAKE_CURRENT_SOURCE_DIR}/include
-        ${CMAKE_CURRENT_SOURCE_DIR}/external/AOWIS-SERVER-MODEL/include)
+        ${CMAKE_CURRENT_SOURCE_DIR}/external/AOWIS-MODEL/include)
     add_test(NAME aowis-unit-model-header-authority COMMAND aowis-unit-model-header-authority-tests)
     set_tests_properties(aowis-unit-model-header-authority PROPERTIES LABELS "aowis")
 
@@ -1644,14 +1644,14 @@ if(BUILD_TESTING AND NOT EMSCRIPTEN)
     add_executable(aowis-emitter-coefficient-binding-tests tests/emitter_coefficient_binding_test.cpp)
     target_include_directories(aowis-emitter-coefficient-binding-tests PRIVATE
         ${CMAKE_CURRENT_SOURCE_DIR}/src
-        ${CMAKE_CURRENT_SOURCE_DIR}/external/AOWIS-SERVER-MODEL/include)
+        ${CMAKE_CURRENT_SOURCE_DIR}/external/AOWIS-MODEL/include)
     add_test(NAME aowis-emitter-coefficient-binding COMMAND aowis-emitter-coefficient-binding-tests)
     set_tests_properties(aowis-emitter-coefficient-binding PROPERTIES LABELS "aowis")
 
     add_executable(aowis-emitter-numeric-spin-box-tests tests/emitter_numeric_spin_box_test.cpp)
     target_include_directories(aowis-emitter-numeric-spin-box-tests PRIVATE
         ${CMAKE_CURRENT_SOURCE_DIR}/src
-        ${CMAKE_CURRENT_SOURCE_DIR}/external/AOWIS-SERVER-MODEL/include)
+        ${CMAKE_CURRENT_SOURCE_DIR}/external/AOWIS-MODEL/include)
     target_link_libraries(aowis-emitter-numeric-spin-box-tests PRIVATE Qt6::Widgets)
     add_test(NAME aowis-emitter-numeric-spin-box COMMAND aowis-emitter-numeric-spin-box-tests)
     set_tests_properties(aowis-emitter-numeric-spin-box PROPERTIES
@@ -1660,14 +1660,14 @@ if(BUILD_TESTING AND NOT EMSCRIPTEN)
     add_executable(aowis-coordinate-property-binding-tests tests/coordinate_property_binding_test.cpp)
     target_include_directories(aowis-coordinate-property-binding-tests PRIVATE
         ${CMAKE_CURRENT_SOURCE_DIR}/src
-        ${CMAKE_CURRENT_SOURCE_DIR}/external/AOWIS-SERVER-MODEL/include)
+        ${CMAKE_CURRENT_SOURCE_DIR}/external/AOWIS-MODEL/include)
     add_test(NAME aowis-coordinate-property-binding COMMAND aowis-coordinate-property-binding-tests)
     set_tests_properties(aowis-coordinate-property-binding PROPERTIES LABELS "aowis")
 
     add_executable(aowis-coordinate-numeric-spin-box-tests tests/coordinate_numeric_spin_box_test.cpp)
     target_include_directories(aowis-coordinate-numeric-spin-box-tests PRIVATE
         ${CMAKE_CURRENT_SOURCE_DIR}/src
-        ${CMAKE_CURRENT_SOURCE_DIR}/external/AOWIS-SERVER-MODEL/include)
+        ${CMAKE_CURRENT_SOURCE_DIR}/external/AOWIS-MODEL/include)
     target_link_libraries(aowis-coordinate-numeric-spin-box-tests PRIVATE Qt6::Widgets)
     add_test(NAME aowis-coordinate-numeric-spin-box COMMAND aowis-coordinate-numeric-spin-box-tests)
     set_tests_properties(aowis-coordinate-numeric-spin-box PROPERTIES
@@ -1676,7 +1676,7 @@ if(BUILD_TESTING AND NOT EMSCRIPTEN)
     add_executable(aowis-unit-numeric-spin-box-tests tests/unit_numeric_spin_box_test.cpp)
     target_include_directories(aowis-unit-numeric-spin-box-tests PRIVATE
         ${CMAKE_CURRENT_SOURCE_DIR}/src
-        ${CMAKE_CURRENT_SOURCE_DIR}/external/AOWIS-SERVER-MODEL/include)
+        ${CMAKE_CURRENT_SOURCE_DIR}/external/AOWIS-MODEL/include)
     target_link_libraries(aowis-unit-numeric-spin-box-tests PRIVATE Qt6::Widgets)
     add_test(NAME aowis-unit-numeric-spin-box COMMAND aowis-unit-numeric-spin-box-tests)
     set_tests_properties(aowis-unit-numeric-spin-box PROPERTIES LABELS "aowis" ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
@@ -1685,7 +1685,7 @@ if(BUILD_TESTING AND NOT EMSCRIPTEN)
     aowis_gui_add_translations(aowis-unit-table-presentation-tests)
     target_include_directories(aowis-unit-table-presentation-tests PRIVATE
         ${CMAKE_CURRENT_SOURCE_DIR}/src
-        ${CMAKE_CURRENT_SOURCE_DIR}/external/AOWIS-SERVER-MODEL/include)
+        ${CMAKE_CURRENT_SOURCE_DIR}/external/AOWIS-MODEL/include)
     target_link_libraries(aowis-unit-table-presentation-tests PRIVATE Qt6::Core)
     add_test(NAME aowis-unit-table-presentation COMMAND aowis-unit-table-presentation-tests)
     set_tests_properties(aowis-unit-table-presentation PROPERTIES LABELS "aowis")
@@ -1693,7 +1693,7 @@ if(BUILD_TESTING AND NOT EMSCRIPTEN)
     add_executable(aowis-numeric-text-tests tests/numeric_text_test.cpp)
     target_include_directories(aowis-numeric-text-tests PRIVATE
         ${CMAKE_CURRENT_SOURCE_DIR}/src
-        ${CMAKE_CURRENT_SOURCE_DIR}/external/AOWIS-SERVER-MODEL/include)
+        ${CMAKE_CURRENT_SOURCE_DIR}/external/AOWIS-MODEL/include)
     target_link_libraries(aowis-numeric-text-tests PRIVATE Qt6::Core)
     add_test(NAME aowis-numeric-text COMMAND aowis-numeric-text-tests)
     set_tests_properties(aowis-numeric-text PROPERTIES LABELS "aowis")
@@ -1706,7 +1706,7 @@ if(BUILD_TESTING AND NOT EMSCRIPTEN)
     )
     target_include_directories(aowis-numeric-editor-adapters-tests PRIVATE
         ${CMAKE_CURRENT_SOURCE_DIR}/src
-        ${CMAKE_CURRENT_SOURCE_DIR}/external/AOWIS-SERVER-MODEL/include)
+        ${CMAKE_CURRENT_SOURCE_DIR}/external/AOWIS-MODEL/include)
     target_link_libraries(aowis-numeric-editor-adapters-tests PRIVATE Qt6::Widgets)
     add_test(NAME aowis-numeric-editor-adapters COMMAND aowis-numeric-editor-adapters-tests)
     set_tests_properties(aowis-numeric-editor-adapters PROPERTIES LABELS "aowis" ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
@@ -1725,7 +1725,7 @@ if(BUILD_TESTING AND NOT EMSCRIPTEN)
     )
     target_include_directories(aowis-unit-profile-storage-tests PRIVATE
         ${CMAKE_CURRENT_SOURCE_DIR}/src
-        ${CMAKE_CURRENT_SOURCE_DIR}/external/AOWIS-SERVER-MODEL/include
+        ${CMAKE_CURRENT_SOURCE_DIR}/external/AOWIS-MODEL/include
     )
     target_link_libraries(aowis-unit-profile-storage-tests PRIVATE Qt6::Core aowis::config)
     add_test(NAME aowis-unit-profile-storage COMMAND aowis-unit-profile-storage-tests)
@@ -1742,7 +1742,7 @@ if(BUILD_TESTING AND NOT EMSCRIPTEN)
     target_include_directories(aowis-unit-project-units-tests PRIVATE
         ${CMAKE_CURRENT_SOURCE_DIR}/src
         ${CMAKE_CURRENT_SOURCE_DIR}/tests
-        ${CMAKE_CURRENT_SOURCE_DIR}/external/AOWIS-SERVER-MODEL/include
+        ${CMAKE_CURRENT_SOURCE_DIR}/external/AOWIS-MODEL/include
     )
     target_link_libraries(aowis-unit-project-units-tests PRIVATE Qt6::Gui aowis::config)
     add_test(NAME aowis-unit-project-units COMMAND aowis-unit-project-units-tests)
@@ -1754,7 +1754,7 @@ if(BUILD_TESTING AND NOT EMSCRIPTEN)
     target_include_directories(aowis-unit-presentation-benchmark PRIVATE
         ${CMAKE_CURRENT_SOURCE_DIR}/src
         ${CMAKE_CURRENT_SOURCE_DIR}/tests
-        ${CMAKE_CURRENT_SOURCE_DIR}/external/AOWIS-SERVER-MODEL/include)
+        ${CMAKE_CURRENT_SOURCE_DIR}/external/AOWIS-MODEL/include)
     target_link_libraries(aowis-unit-presentation-benchmark PRIVATE Qt6::Widgets)
     add_test(NAME aowis-unit-presentation-benchmark
         COMMAND aowis-unit-presentation-benchmark)
@@ -1805,7 +1805,7 @@ if(BUILD_TESTING AND NOT EMSCRIPTEN)
         tests/map_retained_network_scene_test.cpp)
     target_include_directories(aowis-map-retained-network-scene-tests PRIVATE
         ${CMAKE_CURRENT_SOURCE_DIR}/src
-        ${CMAKE_CURRENT_SOURCE_DIR}/external/AOWIS-SERVER-MODEL/include)
+        ${CMAKE_CURRENT_SOURCE_DIR}/external/AOWIS-MODEL/include)
     target_link_libraries(aowis-map-retained-network-scene-tests PRIVATE
         Qt6::Core AOWIS::ServerModel)
     add_test(NAME aowis-map-retained-network-scene
@@ -1818,7 +1818,7 @@ if(BUILD_TESTING AND NOT EMSCRIPTEN)
         tests/map_globe_retained_origin_test.cpp)
     target_include_directories(aowis-map-globe-retained-origin-tests PRIVATE
         ${CMAKE_CURRENT_SOURCE_DIR}/src
-        ${CMAKE_CURRENT_SOURCE_DIR}/external/AOWIS-SERVER-MODEL/include)
+        ${CMAKE_CURRENT_SOURCE_DIR}/external/AOWIS-MODEL/include)
     target_link_libraries(aowis-map-globe-retained-origin-tests PRIVATE
         Qt6::Core Qt6::Gui AOWIS::ServerModel AOWIS::RenderGeo AOWIS::RenderGlobeNetwork GeographicLib_STATIC AOWIS::RenderCore AOWIS::RenderGlobe)
     add_test(NAME aowis-map-globe-retained-origin
@@ -1831,7 +1831,7 @@ if(BUILD_TESTING AND NOT EMSCRIPTEN)
         tests/map_globe_icon_draw_order_test.cpp)
     target_include_directories(aowis-map-globe-icon-draw-order-tests PRIVATE
         ${CMAKE_CURRENT_SOURCE_DIR}/src
-        ${CMAKE_CURRENT_SOURCE_DIR}/external/AOWIS-SERVER-MODEL/include)
+        ${CMAKE_CURRENT_SOURCE_DIR}/external/AOWIS-MODEL/include)
     target_link_libraries(aowis-map-globe-icon-draw-order-tests PRIVATE Qt6::Core Qt6::Gui)
     add_test(NAME aowis-map-globe-icon-draw-order
         COMMAND aowis-map-globe-icon-draw-order-tests)
@@ -1844,7 +1844,7 @@ if(BUILD_TESTING AND NOT EMSCRIPTEN)
         tests/map_globe_demand_drape_test.cpp)
     target_include_directories(aowis-map-globe-demand-drape-tests PRIVATE
         ${CMAKE_CURRENT_SOURCE_DIR}/src
-        ${CMAKE_CURRENT_SOURCE_DIR}/external/AOWIS-SERVER-MODEL/include)
+        ${CMAKE_CURRENT_SOURCE_DIR}/external/AOWIS-MODEL/include)
     target_link_libraries(aowis-map-globe-demand-drape-tests PRIVATE
         Qt6::Core Qt6::Gui AOWIS::ServerModel AOWIS::RenderGeo AOWIS::RenderGlobeNetwork GeographicLib_STATIC AOWIS::RenderCore AOWIS::RenderGlobe)
     add_test(NAME aowis-map-globe-demand-drape
@@ -1858,7 +1858,7 @@ if(BUILD_TESTING AND NOT EMSCRIPTEN)
         tests/map_globe_pipe_bend_drape_test.cpp)
     target_include_directories(aowis-map-globe-pipe-bend-drape-tests PRIVATE
         ${CMAKE_CURRENT_SOURCE_DIR}/src
-        ${CMAKE_CURRENT_SOURCE_DIR}/external/AOWIS-SERVER-MODEL/include)
+        ${CMAKE_CURRENT_SOURCE_DIR}/external/AOWIS-MODEL/include)
     target_link_libraries(aowis-map-globe-pipe-bend-drape-tests PRIVATE
         Qt6::Core Qt6::Gui AOWIS::ServerModel AOWIS::RenderGeo AOWIS::RenderGlobeNetwork GeographicLib_STATIC AOWIS::RenderCore AOWIS::RenderGlobe)
     add_test(NAME aowis-map-globe-pipe-bend-drape
@@ -1874,7 +1874,7 @@ if(BUILD_TESTING AND NOT EMSCRIPTEN)
     target_include_directories(aowis-unit-cross-surface-acceptance-tests PRIVATE
         ${CMAKE_CURRENT_SOURCE_DIR}/src
         ${CMAKE_CURRENT_SOURCE_DIR}/tests
-        ${CMAKE_CURRENT_SOURCE_DIR}/external/AOWIS-SERVER-MODEL/include)
+        ${CMAKE_CURRENT_SOURCE_DIR}/external/AOWIS-MODEL/include)
     target_link_libraries(aowis-unit-cross-surface-acceptance-tests PRIVATE Qt6::Widgets)
     add_test(NAME aowis-unit-cross-surface-acceptance
         COMMAND aowis-unit-cross-surface-acceptance-tests)
@@ -1886,7 +1886,7 @@ if(BUILD_TESTING AND NOT EMSCRIPTEN)
     )
     target_include_directories(aowis-unit-aware-view-tests PRIVATE
         ${CMAKE_CURRENT_SOURCE_DIR}/src
-        ${CMAKE_CURRENT_SOURCE_DIR}/external/AOWIS-SERVER-MODEL/include
+        ${CMAKE_CURRENT_SOURCE_DIR}/external/AOWIS-MODEL/include
     )
     target_link_libraries(aowis-unit-aware-view-tests PRIVATE Qt6::Widgets)
     add_test(NAME aowis-unit-aware-view COMMAND aowis-unit-aware-view-tests)

@@ -64,7 +64,7 @@ Snapshot routing:
 | Changed path within `AOWIS-SERVER-GUI/` | Script called | Archive generated |
 | --- | --- | --- |
 | Ordinary GUI files, including `src/`, `docs/`, `tests/`, `tools/`, `README.md` | `tools/zip_gui_project.sh` | `../gui.zip` |
-| `external/AOWIS-SERVER-MODEL/` | `tools/zip_model_project.sh` | `../model.zip` |
+| `external/AOWIS-MODEL/` | `tools/zip_model_project.sh` | `../model.zip` |
 | `external/AOWIS-SERVER-EPANET/` | `tools/zip_epanet_project.sh` | `../epanet.zip` |
 
 Each affected script runs **once**. A mixed patch can regenerate all three

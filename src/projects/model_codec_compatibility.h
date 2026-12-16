@@ -24,7 +24,7 @@ inline QString error(const QJsonObject &repository)
                               "advertise a fingerprint. Rebuild and restart DVMDB.");
     return QStringLiteral("MODEL codec mismatch between GUI and DVMDB "
                           "(GUI %1, DVMDB %2). Rebuild both against identical "
-                          "AOWIS-SERVER-MODEL sources and restart both processes.")
+                          "AOWIS-MODEL sources and restart both processes.")
         .arg(fingerprint(), remote);
 }
 }

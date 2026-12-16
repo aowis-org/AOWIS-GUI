@@ -93,7 +93,7 @@ git submodule update --init --recursive -- \
     "$network_path" \
     "$config_path" \
     external/GeographicLib \
-    external/AOWIS-SERVER-MODEL \
+    external/AOWIS-MODEL \
     external/AOWIS-SERVER-EPANET
 # Never recursive: AOWIS needs none of bgfx's own submodules. --depth 1 only
 # affects new clones; existing full clones are left as they are.
