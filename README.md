@@ -246,7 +246,23 @@ Adding your system user to the group `docker`, and log out and in again should b
 usermod -aG docker [USERNAME]
 ```
 
-Find the result in the folder `build-wasm`.
+Find the result in `build-wasm`; the ready-to-deploy webroot is `build-wasm-dist`.
+
+Normal builds reuse the CMake cache and previously compiled objects:
+
+```bash
+./compile_wasm.sh          # incremental build
+./compile_wasm.sh --clean  # discard generated build artifacts and rebuild
+```
+
+The first run with this incremental-build tooling resets any unstamped build
+tree once. Subsequent runs reset automatically only if the Docker toolchain
+image ID or toolchain paths change, or the CMake cache is missing. A failed
+compile can resume on the next invocation. Both build modes preserve the
+administrator-edited `aowis-server-gui.ini`, and the distribution directory
+is refreshed after a successful build. Docker rejects a second build container
+for the same checkout. The build-script regression test runs without Docker
+or Qt: `bash tests/wasm_incremental_build_test.sh`.
 
 The WebAssembly build is a `Release` build. Two switches are taken from the environment of `compile_wasm.sh`:
 

@@ -4,6 +4,24 @@ set -euo pipefail
 PROJECT_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 cd "${PROJECT_DIR}"
 
+if (( $# > 1 )); then
+    echo "Usage: $0 [--clean]" >&2
+    exit 2
+fi
+case "${1:-}" in
+    "") ;;
+    --clean) ;;
+    -h|--help)
+        echo "Usage: $0 [--clean]"
+        echo "Build incrementally by default; --clean discards compiled output but preserves configuration."
+        exit 0
+        ;;
+    *)
+        echo "Usage: $0 [--clean]" >&2
+        exit 2
+        ;;
+esac
+
 source tools/qt-emscripten/toolchain_versions.sh
 
 echo "=== Starting WASM build using AOWIS Docker toolchain ==="
@@ -26,20 +44,33 @@ if [ -f "$DIST_CONFIG" ]; then
     cp "$DIST_CONFIG" "$PRESERVED_DIST_CONFIG"
 fi
 
-if ! docker image inspect "${AOWIS_WASM_IMAGE}" >/dev/null 2>&1; then
+# Use the immutable image ID, not just its tag: rebuilding the same tag can
+# change compiler or library contents while keeping the version string.
+if ! WASM_IMAGE_ID=$(docker image inspect --format '{{.Id}}' "${AOWIS_WASM_IMAGE}" 2>/dev/null); then
     echo "=== AOWIS WASM toolchain image not found; preparing it first ==="
     ./prepare_wasm_docker.sh
+    WASM_IMAGE_ID=$(docker image inspect --format '{{.Id}}' "${AOWIS_WASM_IMAGE}")
+fi
+if [ -z "$WASM_IMAGE_ID" ]; then
+    echo "Unable to identify the WASM toolchain image." >&2
+    exit 1
 fi
 
-echo "Toolchain image: ${AOWIS_WASM_IMAGE}"
+echo "Toolchain image: ${AOWIS_WASM_IMAGE} (${WASM_IMAGE_ID})"
 
-docker run --rm \
+# Two containers cannot safely write to the same CMake build directory.
+# A name based on the canonical checkout path lets Docker reject a second build
+# while permitting independent checkouts to build in parallel.
+WASM_CONTAINER_NAME="aowis-gui-wasm-$(printf '%s' "$(pwd -P)" | sha256sum | cut -c1-24)"
+
+docker run --rm --name "$WASM_CONTAINER_NAME" \
     -v "$(pwd)":/project \
     -w /project \
     -e AOWIS_WASM_FUNCTION_NAMES="${AOWIS_WASM_FUNCTION_NAMES:-OFF}" \
     -e AOWIS_WASM_SIMD="${AOWIS_WASM_SIMD:-ON}" \
-    "${AOWIS_WASM_IMAGE}" \
-    /bin/bash /project/tools/qt-emscripten/build_wasm_inside_container.sh
+    -e AOWIS_WASM_TOOLCHAIN_ID="$WASM_IMAGE_ID" \
+    "$WASM_IMAGE_ID" \
+    /bin/bash /project/tools/qt-emscripten/build_wasm_inside_container.sh "$@"
 
 # Qt's default HTML wrapper does not work with setShortcut and keyPressEvents reliably.
 # Replace it with the project wrapper.
