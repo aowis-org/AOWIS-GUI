@@ -13,6 +13,7 @@
 #include "network/infrastructure_entity_traits.h"
 #ifdef Q_OS_WASM
 #include "widgets/wasm_popup_menu.h"
+#include <QPushButton>
 #endif
 
 #include <QAbstractButton>
