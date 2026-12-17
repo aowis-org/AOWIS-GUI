@@ -263,6 +263,9 @@ private:
     void showAnnotationContextMenu(const QUuid &uuid, const QPoint &global_position);
     void startAnnotationContextMove(const QUuid &uuid, bool move_selected,
                                     bool move_attachment = false);
+    void startAnnotationHeightAdjustment(const QUuid &uuid);
+    void updateAnnotationHeightPreview(const QPointF &screen);
+    bool applyAnnotationHeightPreview();
     std::optional<MapAnnotation> annotationRecord(const QUuid &uuid) const;
     std::optional<MapAnnotation> annotationAttachmentUpdateAt(const QPointF &screen) const;
     void cancelAnnotationContextMove();
@@ -285,6 +288,11 @@ private:
     QSet<QUuid> annotation_context_move_uuids;
     bool annotation_context_move_attachment = false;
     std::optional<CoordinateWGS84> annotation_attachment_preview;
+    // Local preview, captured as one annotation event on confirmation.
+    std::optional<double> annotation_height_preview;
+    std::optional<QPointF> annotation_height_mouse_origin;
+    double annotation_height_initial_m = 0.0;
+    double annotation_height_metres_per_pixel = 1.0;
     // HUD first for pointer, wheel and Escape on the canvas (desktop: the
     // events forwarded from the native window; WASM: the canvas' own).
     bool routeBgfxHudEvent(QEvent *event);

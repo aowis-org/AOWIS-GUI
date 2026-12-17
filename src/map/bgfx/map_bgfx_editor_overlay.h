@@ -140,6 +140,8 @@ public:
                                                       double elevation_m,
                                                       QPointF *screen_position,
                                                       double *distance_m)>;
+    using GlobeHeightAboveGroundProjector =
+        std::function<bool(const CoordinateWGS84 &, double height_m, QPointF *)>;
     void buildGlobe(MapBgfxHudCanvas *canvas, MapBgfxHudTextCache *cache,
                     const MapEditorViewportRenderState &viewport_state,
                     const GlobeProjector &projector,
@@ -157,7 +159,9 @@ public:
                     const QSet<QUuid> *selected_annotation_uuids = nullptr,
                     const QHash<QUuid, CoordinateWGS84> *dragged_annotation_positions = nullptr,
                     MapBgfxOverlayGlyphs *glyphs = nullptr,
-                    const QHash<QUuid, CoordinateWGS84> *annotation_attachments = nullptr);
+                    const QHash<QUuid, CoordinateWGS84> *annotation_attachments = nullptr,
+                    const GlobeHeightAboveGroundProjector &height_projector = {},
+                    const QUuid &height_preview_uuid = {});
     // The rectangles are recorded while painting the actual 3D Editor sprites.
     // Query them before the globe network geometry hit-test so clicking an
     // icon (including through terrain) selects the entity the user sees.
@@ -168,6 +172,8 @@ public:
     // Editor overlay frame in either projection, rather than a separately
     // projected estimate that can miss the on-screen callout.
     std::optional<QUuid> hitTestAnnotation(const QPointF &position) const;
+    // Local vertical projection scale from the last globe frame.
+    std::optional<double> annotationHeightPixelsPerMetre(const QUuid &uuid) const;
     QSet<QUuid> annotationsInRectangle(const QRectF &rectangle) const;
     // The 2D draw list can be panned without rebuilding. Its rendered screen
     // rectangles move by the SAME GPU draw offset (including margin), not
@@ -234,13 +240,18 @@ private:
     void buildOnce();
     void drawAnnotation(const MapAnnotation &annotation, const MapBgfxHudPoint &position,
                         bool selected,
-                        const std::optional<MapBgfxHudPoint> &attachment = std::nullopt);
+                        const std::optional<MapBgfxHudPoint> &attachment = std::nullopt,
+                        const std::optional<MapBgfxHudPoint> &ground = std::nullopt,
+                        double height_pixels_per_metre = 0.0,
+                        bool height_preview = false);
     void drawAnnotations2d();
     struct AnnotationHitArea
     {
         QUuid uuid;
         QRectF bounds; // Full callout: direct click/context-menu hit testing.
-        QPointF anchor; // Central map-position dot: rectangle selection only.
+        QPointF anchor; // Geographic ground dot: rectangle selection.
+        QPointF tip;    // Raised callout pin (equals anchor in 2D/at zero height).
+        double height_pixels_per_metre = 0.0;
     };
     QList<AnnotationHitArea> annotation_hit_areas;
     QPointF annotation_hit_offset;

@@ -66,6 +66,14 @@ EntityInspectorAnnotation::EntityInspectorAnnotation(HydraulicData *data,
     this->longitude_->setSuffix(QStringLiteral(" °"));
     this->form_->addRow(tr("Longitude"), this->longitude_);
 
+    this->height_ = new QDoubleSpinBox(this);
+    this->height_->setObjectName(QStringLiteral("mapAnnotationHeight"));
+    this->height_->setRange(0.0, aowis::model::mapAnnotationMaximumHeightM);
+    this->height_->setDecimals(2);
+    this->height_->setSingleStep(1.0);
+    this->height_->setSuffix(QStringLiteral(" m"));
+    this->form_->addRow(tr("Height above ground"), this->height_);
+
     this->size_ = new QComboBox(this);
     this->size_->addItem(tr("Small"));
     this->size_->addItem(tr("Normal"));
@@ -120,6 +128,13 @@ EntityInspectorAnnotation::EntityInspectorAnnotation(HydraulicData *data,
     {
         if (!this->updating_ui_)
             this->position_dirty_ = true;
+        changed();
+    });
+    connect(this->height_, QOverload<double>::of(&QDoubleSpinBox::valueChanged), this,
+            [this, changed](double)
+    {
+        if (!this->updating_ui_)
+            this->height_dirty_ = true;
         changed();
     });
     connect(this->size_, QOverload<int>::of(&QComboBox::currentIndexChanged), this,
@@ -203,6 +218,7 @@ void EntityInspectorAnnotation::retranslate()
     label(this->text_, tr("Text"));
     label(this->latitude_, tr("Latitude"));
     label(this->longitude_, tr("Longitude"));
+    label(this->height_, tr("Height above ground"));
     label(this->size_, tr("Text size"));
     label(this->anchor_, tr("Attached to"));
     this->size_->setItemText(0, tr("Small"));
@@ -348,6 +364,8 @@ std::optional<MapAnnotation> EntityInspectorAnnotation::positionedDraft() const
     preview.style.show_background = this->background_->isChecked();
     preview.style.visible = this->visible_->isChecked();
     preview.style.show_on_map = this->show_on_map_->isChecked();
+    preview.style.height_above_ground_m = this->initial_draft_ && !this->height_dirty_
+        ? this->initial_draft_->style.height_above_ground_m : this->height_->value();
     preview.anchor = selectedAnchor();
     const auto &network = this->data_->networkHydraulicDistribution();
     CoordinateWGS84 position = enteredPosition();
@@ -377,6 +395,7 @@ void EntityInspectorAnnotation::publishDraftPreview()
         return;
     this->initial_draft_ = *preview;
     this->position_dirty_ = false;
+    this->height_dirty_ = false;
     emit draftPreviewChanged(*preview);
 }
 
@@ -400,8 +419,10 @@ void EntityInspectorAnnotation::applyDraftPlacement(const MapAnnotation &draft)
         return;
     this->initial_draft_ = draft;
     this->position_dirty_ = false;
+    this->height_dirty_ = false;
     {
-        const QSignalBlocker lat(this->latitude_), lon(this->longitude_);
+        const QSignalBlocker lat(this->latitude_), lon(this->longitude_), height(this->height_);
+        this->height_->setValue(draft.style.height_above_ground_m);
         this->latitude_->setValue(position->latitude_deg);
         this->longitude_->setValue(position->longitude_deg);
     }
@@ -424,6 +445,7 @@ void EntityInspectorAnnotation::refreshPermission()
     this->text_->setReadOnly(!editable);
     this->latitude_->setReadOnly(!editable);
     this->longitude_->setReadOnly(!editable);
+    this->height_->setReadOnly(!editable);
     this->size_->setEnabled(editable);
     this->background_->setEnabled(editable);
     this->visible_->setEnabled(editable);
@@ -491,6 +513,8 @@ void EntityInspectorAnnotation::refreshFromModel()
         const auto position = resolved && this->initial_draft_ ? *resolved : this->initial_position_;
         this->latitude_->setValue(position.latitude_deg);
         this->longitude_->setValue(position.longitude_deg);
+        this->height_->setValue(draft.style.height_above_ground_m);
+        this->height_dirty_ = false;
         this->size_->setCurrentIndex(int(draft.style.text_size));
         this->background_->setChecked(draft.style.show_background);
         this->visible_->setChecked(draft.style.visible);
@@ -522,6 +546,8 @@ void EntityInspectorAnnotation::refreshFromModel()
     const CoordinateWGS84 &position = resolved ? *resolved : annotation->position_wgs84;
     this->latitude_->setValue(position.latitude_deg);
     this->longitude_->setValue(position.longitude_deg);
+    this->height_->setValue(annotation->style.height_above_ground_m);
+    this->height_dirty_ = false;
     this->size_->setCurrentIndex(int(annotation->style.text_size));
     this->background_->setChecked(annotation->style.show_background);
     this->visible_->setChecked(annotation->style.visible);
@@ -567,6 +593,7 @@ void EntityInspectorAnnotation::commit()
         this->annotation_uuid_ = id;
         this->creating_ = false;
         this->position_dirty_ = false;
+        this->height_dirty_ = false;
         refreshAnnotationChoices();
         refreshPermission();
         // Keep this QWidget and its focused text cursor alive. Replacing the
@@ -611,6 +638,9 @@ void EntityInspectorAnnotation::commit()
     updated.style.show_background = this->background_->isChecked();
     updated.style.visible = this->visible_->isChecked();
     updated.style.show_on_map = this->show_on_map_->isChecked();
+    // Do not round a canonical height simply by editing text/visibility.
+    if (this->height_dirty_)
+        updated.style.height_above_ground_m = this->height_->value();
     // Live on the map now, recorded as one event when the session ends.
     this->data_->beginMapAnnotationEdit(this->annotation_uuid_);
     // The synchronous refresh must not reset the text cursor while typing.
@@ -622,6 +652,7 @@ void EntityInspectorAnnotation::commit()
     else
     {
         this->position_dirty_ = false;
+        this->height_dirty_ = false;
         if (anchor_changed)
             refreshFromModel();
         this->message_->clear();

@@ -83,6 +83,7 @@ private:
     QPlainTextEdit *text_ = nullptr;
     QDoubleSpinBox *latitude_ = nullptr;
     QDoubleSpinBox *longitude_ = nullptr;
+    QDoubleSpinBox *height_ = nullptr;
     QComboBox *size_ = nullptr;
     QCheckBox *background_ = nullptr;
     QCheckBox *visible_ = nullptr;
@@ -92,6 +93,7 @@ private:
     // A node may move while text is being edited. Only rewrite offset fields
     // when the user actually changes the annotation's geographic position.
     bool position_dirty_ = false;
+    bool height_dirty_ = false;
     QPushButton *delete_ = nullptr;
     QTimer commit_timer_;
     QMetaObject::Connection focus_connection_;

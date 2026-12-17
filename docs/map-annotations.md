@@ -81,6 +81,8 @@ flows, etc.). They are not personal GUI preferences or unversioned notes.
    left-drag moves, and right-drag rectangle-selects an annotation only when
    its **central map-position dot** is inside the rectangle (in 2D and 3D),
    matching hydraulic entities. Merely overlapping its text does not select it.
+   Raised annotations in 3D retain this same ground-position dot. Click the
+   flag text or pole to select it; rectangle selection uses the ground dot.
    Right-click directly on an annotation (with Select or Annotation active) opens
    the same **Move / Delete** context menu as other map entities. Move arms a
    floating preview and the next right-click commits the new position; Escape
@@ -94,6 +96,25 @@ flows, etc.). They are not personal GUI preferences or unversioned notes.
    annotations is recorded as **one reversible MODEL transaction**, not one
    transaction per annotation. Selecting a group draws a visible blue glow
    around every selected callout, in both map projections.
+
+### 3D flag height
+
+Select any annotation and set **Height above ground** in its Annotation
+Inspector (metres, default 0). In 3D the text sits on a pole projected along
+the local geographic vertical from the annotation's ground position. The
+text remains camera-facing and multiline. Attached annotations keep their
+entity leader on the ground. In 2D the saved height is ignored.
+
+In 3D, right-click the annotation and choose **Adjust height**. Move the
+pointer up/down for a live preview and metre readout; right-click again to
+confirm or press Escape to cancel. The Inspector supports precise entry even
+when looking straight down. Height is revisioned independently of horizontal
+placement; moving the annotation or its attachment preserves height.
+The Render projection uses the same drawn terrain surface as the ground dot,
+or the ellipsoid if relief is not drawn. Its physical metre height is
+independent of the hydraulic network lift and terrain exaggeration. If the
+raised tip is temporarily unprojectable, the annotation remains accessible
+on the ground without modifying its stored height.
 
 The Inspector debounces edits while typing: each pause updates the live
 annotation (the map follows), but nothing is recorded yet. One editing session

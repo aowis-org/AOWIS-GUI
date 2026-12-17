@@ -2951,6 +2951,10 @@ Rechtsklick: zu 1,0× zurückkehren</translation>
   <context>
     <name>LiveUiText</name>
     <message>
+        <source>Adjust height</source>
+        <translation>Höhe anpassen</translation>
+    </message>
+    <message>
       <source>Units shown</source>
       <translation>Angezeigte Einheiten</translation>
     </message>
@@ -10175,6 +10179,10 @@ Ventileinstellungen haben unterschiedliche physikalische Einheiten. Beim Sortier
   </context>
   <context>
     <name>EntityInspectorAnnotation</name>
+    <message>
+        <source>Height above ground</source>
+        <translation>Höhe über Grund</translation>
+    </message>
     <message>
       <source>Map annotation</source>
       <translation>Kartenannotation</translation>

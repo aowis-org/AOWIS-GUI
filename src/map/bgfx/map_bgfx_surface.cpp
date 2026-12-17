@@ -326,6 +326,12 @@ bool MapBgfxSurface::globeCoordinateToScreen(const CoordinateWGS84 &coordinate, 
     return this->view->globeCoordinateToScreen(coordinate, screen_position);
 }
 
+bool MapBgfxSurface::globeCoordinateAboveGroundToScreen(const CoordinateWGS84 &coordinate,
+                                                         double height_m, QPointF *screen_position) const
+{
+    return this->view->globeCoordinateAboveGroundToScreen(coordinate, height_m, screen_position);
+}
+
 bool MapBgfxSurface::cachedTerrainElevationAtCoordinate(const CoordinateWGS84 &coordinate, double *elevation_m) const
 {
     return this->view->cachedTerrainElevationAtCoordinate(coordinate, elevation_m);

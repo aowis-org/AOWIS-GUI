@@ -67,6 +67,7 @@ public slots:
     void selectPendingMapAnnotation(const QUuid &uuid);
     void movePendingMapAnnotation(const QUuid &uuid, const CoordinateWGS84 &position);
     bool movePendingMapAnnotationAttachment(const QUuid &uuid, double fraction);
+    bool setPendingMapAnnotationHeight(const QUuid &uuid, double height_m);
     void showMapAnnotation(const QUuid &uuid);
     void showEntityTank(const HydraulicNodeTank &tank);
     void showEntityJunction(const HydraulicNodeJunction &junction);

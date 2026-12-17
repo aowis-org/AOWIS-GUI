@@ -40,6 +40,8 @@ public:
     // frame. No independent 3D editing camera or terrain calculation.
     bool globeCoordinateToScreen(const CoordinateWGS84 &coordinate,
                                  QPointF *screen_position) const;
+    bool globeCoordinateAboveGroundToScreen(const CoordinateWGS84 &coordinate,
+                                            double height_m, QPointF *screen_position) const;
     bool cachedTerrainElevationAtCoordinate(const CoordinateWGS84 &coordinate,
                                             double *elevation_m) const;
     bool globeSurfaceRayHitAtScreen(const QPointF &screen_position,

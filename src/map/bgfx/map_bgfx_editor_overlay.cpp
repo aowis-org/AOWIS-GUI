@@ -375,13 +375,18 @@ void MapBgfxEditorOverlay::buildOnce()
 // signed-distance atlas (MapBgfxOverlayGlyphs). Geometry: MapAnnotationCallout.
 void MapBgfxEditorOverlay::drawAnnotation(const MapAnnotation &annotation,
                                            const MapBgfxHudPoint &position, bool selected,
-                                           const std::optional<MapBgfxHudPoint> &attachment)
+                                           const std::optional<MapBgfxHudPoint> &attachment,
+                                           const std::optional<MapBgfxHudPoint> &ground,
+                                           double height_pixels_per_metre,
+                                           bool height_preview)
 {
     if (!annotation.style.show_on_map || !annotation.style.visible || this->annotation_scale_percent <= 0
         || this->canvas == nullptr || this->cache == nullptr)
         return;
     const QPointF anchor(position.x, position.y);
-    if (!std::isfinite(anchor.x()) || !std::isfinite(anchor.y()))
+    const QPointF base = ground ? QPointF(ground->x, ground->y) : anchor;
+    if (!std::isfinite(anchor.x()) || !std::isfinite(anchor.y())
+        || !std::isfinite(base.x()) || !std::isfinite(base.y()))
         return;
     const bool has_viewport = this->inputs != nullptr && !this->inputs->viewport.isEmpty();
     const double scale = MapAnnotationDisplayScale::factor(this->annotation_scale_percent);
@@ -389,7 +394,7 @@ void MapBgfxEditorOverlay::drawAnnotation(const MapAnnotation &annotation,
     // the anchor by a variable amount, so never reject a lower anchor based
     // on a constant single-line height.
     const double margin = 24.0 * std::max(1.0, scale);
-    if (has_viewport
+    if (has_viewport && !ground
         && (anchor.x() + MapAnnotationCallout::MaximumTextWidthPx * scale + margin < 0.0
             || anchor.x() - margin > this->inputs->viewport.width()
             || anchor.y() + margin < 0.0))
@@ -402,19 +407,49 @@ void MapBgfxEditorOverlay::drawAnnotation(const MapAnnotation &annotation,
     // glow, not by the anchor alone. A multiline note can scroll into view
     // before the pin does. Use the same layout for drawing and hit testing.
     const QRectF hit_area = MapAnnotationHitArea::rect(callout);
-    const QRectF bounds = hit_area.adjusted(-margin, -margin, margin, margin);
+    QRectF bounds = hit_area;
+    if (ground)
+        bounds = bounds.united(QRectF(base.x() - 1.0, base.y() - 1.0, 2.0, 2.0));
+    bounds = bounds.adjusted(-margin, -margin, margin, margin);
     if (has_viewport && !onScreen(bounds.x(), bounds.y(), bounds.width(), bounds.height()))
         return;
-    this->annotation_hit_areas.append(AnnotationHitArea{annotation.uuid, hit_area, anchor});
+    this->annotation_hit_areas.append(AnnotationHitArea{
+        annotation.uuid, hit_area, base, anchor, height_pixels_per_metre});
     const MapBgfxHudRect box{callout.box.x(), callout.box.y(),
                              callout.box.width(), callout.box.height()};
     if (attachment && std::isfinite(attachment->x) && std::isfinite(attachment->y)
-        && std::hypot(attachment->x - position.x, attachment->y - position.y) > 1.0)
+        && std::hypot(attachment->x - base.x(), attachment->y - base.y()) > 1.0)
     {
-        this->canvas->line(attachment->x, attachment->y, position.x, position.y,
+        // Entity leader stays on the terrain; the vertical flag starts at
+        // the independently movable annotation footprint.
+        this->canvas->line(attachment->x, attachment->y, base.x(), base.y(),
                            3.0, 0xdff5f8fcu);
-        this->canvas->line(attachment->x, attachment->y, position.x, position.y,
+        this->canvas->line(attachment->x, attachment->y, base.x(), base.y(),
                            1.5, selected ? SelectedColor : AnnotationFrameColor);
+    }
+    if (ground && std::hypot(anchor.x() - base.x(), anchor.y() - base.y()) > 1.0)
+    {
+        this->canvas->line(base.x(), base.y(), anchor.x(), anchor.y(),
+                           4.0, 0xdff5f8fcu);
+        this->canvas->line(base.x(), base.y(), anchor.x(), anchor.y(),
+                           2.0, selected ? SelectedColor : AnnotationFrameColor);
+        this->canvas->fillCircle(base.x(), base.y(), qMax(1.5, 4.0 * scale),
+                                 selected ? SelectedColor : BlackColor);
+    }
+    // Only the active editor preview displays a measurement. It is not
+    // appended to the annotation's saved text, nor shown on the Monitor.
+    if (height_preview && this->glyphs != nullptr)
+    {
+        QFont font;
+        font.setPointSize(10);
+        const QString label = QStringLiteral("%1 m").arg(annotation.style.height_above_ground_m, 0, 'f', 2);
+        const QFontMetricsF metrics(font);
+        const double x = base.x() + 10.0;
+        const double y = (base.y() + anchor.y()) * 0.5;
+        this->canvas->fillRoundedRect(MapBgfxHudRect{x, y, metrics.horizontalAdvance(label) + 10.0,
+                                                    metrics.height() + 6.0},
+                                      3.0, AnnotationBackgroundColor);
+        this->glyphs->line(label, font, x + 5.0, y + 3.0, 1.0, AnnotationTextColor);
     }
     // Match the editor's glowing selection feedback for hydraulic objects.
     // These GPU strokes surround the actual callout, not just its WGS84 pin,
@@ -981,7 +1016,27 @@ std::optional<QUuid> MapBgfxEditorOverlay::hitTestAnnotation(const QPointF &posi
         const AnnotationHitArea &area = this->annotation_hit_areas.at(index - 1);
         if (area.bounds.translated(this->annotation_hit_offset).contains(position))
             return area.uuid;
+        const QPointF base = area.anchor + this->annotation_hit_offset;
+        const QPointF delta = area.tip - area.anchor;
+        const double length_squared = QPointF::dotProduct(delta, delta);
+        if (length_squared > 1.0)
+        {
+            const double t = std::clamp(QPointF::dotProduct(position - base, delta)
+                / length_squared, 0.0, 1.0);
+            const QPointF nearest = base + t * delta;
+            if (std::hypot(position.x() - nearest.x(), position.y() - nearest.y()) <= 6.0)
+                return area.uuid;
+        }
     }
+    return std::nullopt;
+}
+
+std::optional<double> MapBgfxEditorOverlay::annotationHeightPixelsPerMetre(const QUuid &uuid) const
+{
+    for (const AnnotationHitArea &area : this->annotation_hit_areas)
+        if (area.uuid == uuid && std::isfinite(area.height_pixels_per_metre)
+            && area.height_pixels_per_metre > 0.0)
+            return area.height_pixels_per_metre;
     return std::nullopt;
 }
 
@@ -1031,7 +1086,9 @@ void MapBgfxEditorOverlay::buildGlobe(MapBgfxHudCanvas *canvas, MapBgfxHudTextCa
                                       const QSet<QUuid> *selected_annotation_uuids,
                                       const QHash<QUuid, CoordinateWGS84> *dragged_annotation_positions,
                                       MapBgfxOverlayGlyphs *glyphs,
-                                      const QHash<QUuid, CoordinateWGS84> *annotation_attachments)
+                                      const QHash<QUuid, CoordinateWGS84> *annotation_attachments,
+                                      const GlobeHeightAboveGroundProjector &height_projector,
+                                      const QUuid &height_preview_uuid)
 {
     canvas->clear();
     this->glyphs = glyphs;
@@ -1068,7 +1125,8 @@ void MapBgfxEditorOverlay::buildGlobe(MapBgfxHudCanvas *canvas, MapBgfxHudTextCa
                                          annotations, &selected_annotation_uuid,
                                          &dragged_annotation_uuid, &dragged_annotation_position,
                                          selected_annotation_uuids,
-                                         dragged_annotation_positions, annotation_attachments]()
+                                         dragged_annotation_positions, annotation_attachments,
+                                         &height_projector, &height_preview_uuid]()
     {
         // The atlas can be reset and this frame rebuilt: never retain hit
         // areas from sprites discarded by the rebuild.
@@ -1112,10 +1170,41 @@ void MapBgfxEditorOverlay::buildGlobe(MapBgfxHudCanvas *canvas, MapBgfxHudTextCa
                         && projector(found->longitude_deg, found->latitude_deg, &entity_screen, nullptr))
                         attachment = MapBgfxHudPoint{entity_screen.x(), entity_screen.y()};
                 }
-                drawAnnotation(annotation, MapBgfxHudPoint{projected.x(), projected.y()},
-                               annotation.uuid == selected_annotation_uuid
-                               || (selected_annotation_uuids
-                                   && selected_annotation_uuids->contains(annotation.uuid)), attachment);
+                const bool selected = annotation.uuid == selected_annotation_uuid
+                    || (selected_annotation_uuids
+                        && selected_annotation_uuids->contains(annotation.uuid));
+                const bool adjusting_height = annotation.uuid == height_preview_uuid;
+                const double height = annotation.style.height_above_ground_m;
+                QPointF tip = projected;
+                std::optional<MapBgfxHudPoint> ground;
+                double pixels_per_metre = 0.0;
+                // Render projects both base and tip against the same drawn
+                // terrain and same frame camera, never hydraulic network lift.
+                if (height_projector && std::isfinite(height) && height >= 0.0
+                    && (height > 0.0 || selected || adjusting_height))
+                {
+                    QPointF elevated;
+                    if (height_projector(coordinate, height, &elevated)
+                        && std::isfinite(elevated.x()) && std::isfinite(elevated.y()))
+                    {
+                        if (height > 0.0)
+                        {
+                            tip = elevated;
+                            ground = MapBgfxHudPoint{projected.x(), projected.y()};
+                        }
+                        if (selected || adjusting_height)
+                        {
+                            QPointF probe;
+                            if (height_projector(coordinate, height + 1.0, &probe))
+                                pixels_per_metre = std::hypot(probe.x() - elevated.x(),
+                                                             probe.y() - elevated.y());
+                        }
+                    }
+                }
+                // If the raised tip cannot be projected, keep the note
+                // accessible at its ground position without changing its height.
+                drawAnnotation(annotation, MapBgfxHudPoint{tip.x(), tip.y()}, selected,
+                               attachment, ground, pixels_per_metre, adjusting_height);
             }
         }
     };

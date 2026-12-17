@@ -16,6 +16,7 @@
 #include "map/editor/map_canvas_projection.h"
 #include "map/editor/map_canvas_entities.h"
 #include "map/editor/map_annotation_input_policy.h"
+#include "map/editor/map_annotation_height_interaction.h"
 #include "map/editor/map_annotation_hit_area.h"
 #include "map/editor/map_annotation_selection.h"
 #include "tabs/tab_map_monitor_container.h"
@@ -852,7 +853,15 @@ void MapEditorContainer::setupBgfxEditor()
                                 MapAnnotationDisplayScale::DefaultPercent,
                                 &this->selected_annotation_uuids,
                                 &this->annotation_drag_previews,
-                                glyphs, &attachment_positions);
+                                glyphs, &attachment_positions,
+                                [this](const CoordinateWGS84 &coordinate, double height_m, QPointF *screen)
+                                {
+                                    return this->bgfx_surface
+                                        && this->bgfx_surface->globeCoordinateAboveGroundToScreen(
+                                            coordinate, height_m, screen);
+                                },
+                                this->annotation_height_preview
+                                    ? this->annotation_context_move_uuid : QUuid());
         };
     connect(this->map_canvas, &MapCanvasWidget::signalRenderUpdateRequested, this, [this]()
     {
@@ -1015,7 +1024,7 @@ void MapEditorContainer::applyEditorCursor()
     }
     else if (!this->annotation_context_move_uuid.isNull())
     {
-        shape = Qt::CrossCursor;
+        shape = this->annotation_height_preview ? Qt::SizeVerCursor : Qt::CrossCursor;
     }
     else
     {
@@ -1180,6 +1189,10 @@ QList<MapAnnotation> MapEditorContainer::editorAnnotations(
         && attachment_positions->contains(this->annotation_context_move_uuid))
         attachment_positions->insert(this->annotation_context_move_uuid,
                                      *this->annotation_attachment_preview);
+    if (this->annotation_height_preview)
+        for (MapAnnotation &annotation : annotations)
+            if (annotation.uuid == this->annotation_context_move_uuid)
+                annotation.style.height_above_ground_m = *this->annotation_height_preview;
     if (this->annotation_press_preview)
         annotations.append(*this->annotation_press_preview);
     return MapAnnotationSelection::editorVisible(annotations);
@@ -1322,6 +1335,8 @@ void MapEditorContainer::cancelAnnotationContextMove()
     this->annotation_context_move_uuids.clear();
     this->annotation_context_move_attachment = false;
     this->annotation_attachment_preview.reset();
+    this->annotation_height_preview.reset();
+    this->annotation_height_mouse_origin.reset();
     this->annotation_drag_previews.clear();
     this->annotation_drag_preview.reset();
     applyEditorCursor();
@@ -1367,10 +1382,76 @@ void MapEditorContainer::startAnnotationContextMove(const QUuid &uuid, bool move
         this->annotation_context_move_uuids = {target};
     this->annotation_context_move_attachment = move_attachment;
     this->annotation_attachment_preview.reset();
+    this->annotation_height_preview.reset();
+    this->annotation_height_mouse_origin.reset();
     this->annotation_drag_previews.clear();
     applyEditorCursor();
     updateAnnotationDeleteAvailability();
     refreshAnnotationOverlay();
+}
+
+void MapEditorContainer::startAnnotationHeightAdjustment(const QUuid &uuid)
+{
+    if (this->map_model->viewMode() != MapViewMode::Globe || !annotationRecord(uuid))
+        return;
+    startAnnotationContextMove(uuid, false);
+    const auto annotation = annotationRecord(this->annotation_context_move_uuid);
+    if (!annotation || this->annotation_context_move_uuid.isNull())
+        return;
+
+    const auto position = MapAnnotationPosition::resolve(
+        this->hydraulic_data->networkHydraulicDistribution(), *annotation);
+    if (!position)
+    {
+        cancelAnnotationContextMove();
+        return;
+    }
+    const double pixels_per_metre = this->editor_annotation_hit_overlay
+        ? this->editor_annotation_hit_overlay->annotationHeightPixelsPerMetre(annotation->uuid).value_or(0.0)
+        : 0.0;
+    // Ground-resolution fallback for a view looking almost straight down
+    // the vertical axis (or a not-yet-drawn selection). Height remains metres
+    // and is always rendered by world-space projection.
+    const double ground_resolution = 40075016.68557849
+        * std::max(0.01, std::cos(position->latitude_deg * 3.14159265358979323846 / 180.0))
+        / (256.0 * std::exp2(this->map_model->view2dContinuousZoom()));
+    this->annotation_height_initial_m = annotation->style.height_above_ground_m;
+    this->annotation_height_metres_per_pixel =
+        MapAnnotationHeightInteraction::metresPerPixel(pixels_per_metre, ground_resolution);
+    this->annotation_height_preview = this->annotation_height_initial_m;
+    this->annotation_height_mouse_origin.reset();
+    applyEditorCursor();
+    refreshAnnotationOverlay();
+}
+
+void MapEditorContainer::updateAnnotationHeightPreview(const QPointF &screen)
+{
+    if (!this->annotation_height_preview)
+        return;
+    // The first map event after dismissing the menu sets the pointer origin,
+    // so clicking a menu item never causes a jump in the saved height.
+    if (!this->annotation_height_mouse_origin)
+        this->annotation_height_mouse_origin = screen;
+    this->annotation_height_preview = MapAnnotationHeightInteraction::heightAtDelta(
+        this->annotation_height_initial_m, this->annotation_height_mouse_origin->y() - screen.y(),
+        this->annotation_height_metres_per_pixel, aowis::model::mapAnnotationMaximumHeightM);
+    refreshAnnotationOverlay();
+}
+
+bool MapEditorContainer::applyAnnotationHeightPreview()
+{
+    auto updated = annotationRecord(this->annotation_context_move_uuid);
+    if (!updated || !this->annotation_height_preview)
+        return false;
+    updated->style.height_above_ground_m = *this->annotation_height_preview;
+    if (this->map_inspector->pendingMapAnnotation(updated->uuid))
+        return this->map_inspector->setPendingMapAnnotationHeight(
+            updated->uuid, updated->style.height_above_ground_m);
+    if (!this->hydraulic_data->logicalEditCaptureEnabled())
+        return false;
+    if (!this->hydraulic_data->finishMapAnnotationEdit())
+        return false;
+    return this->hydraulic_data->updateMapAnnotation(*updated);
 }
 
 bool MapEditorContainer::deleteAnnotationUuids(const QSet<QUuid> &uuids)
@@ -1460,6 +1541,10 @@ void MapEditorContainer::showAnnotationContextMenu(const QUuid &uuid,
     const std::function<void()> move_attachment = [this, uuid] {
         startAnnotationContextMove(uuid, false, true);
     };
+    const std::function<void()> adjust_height = [this, uuid] {
+        startAnnotationHeightAdjustment(uuid);
+    };
+    const bool globe = this->map_model->viewMode() == MapViewMode::Globe;
     const std::function<void()> delete_this = [request_delete, uuid] {
         request_delete(QSet<QUuid>{uuid}, false);
     };
@@ -1482,6 +1567,9 @@ void MapEditorContainer::showAnnotationContextMenu(const QUuid &uuid,
     if (link_attachment)
         menu->addAction(LiveUiText::translate(QT_TRANSLATE_NOOP("LiveUiText", "Move attachment")),
                         move_attachment)->setEnabled(writable);
+    if (globe)
+        menu->addAction(LiveUiText::translate(QT_TRANSLATE_NOOP("LiveUiText", "Adjust height")),
+                        adjust_height)->setEnabled(writable);
     menu->addSeparator();
     menu->addAction(LiveUiText::translate(group
         ? QT_TRANSLATE_NOOP("LiveUiText", "Delete this entity")
@@ -1506,6 +1594,9 @@ void MapEditorContainer::showAnnotationContextMenu(const QUuid &uuid,
     if (link_attachment)
         menu->addAction(LiveUiText::translate(QT_TRANSLATE_NOOP("LiveUiText", "Move attachment")),
                         this, move_attachment)->setEnabled(writable);
+    if (globe)
+        menu->addAction(LiveUiText::translate(QT_TRANSLATE_NOOP("LiveUiText", "Adjust height")),
+                        this, adjust_height)->setEnabled(writable);
     menu->addSeparator();
     menu->addAction(LiveUiText::translate(group
         ? QT_TRANSLATE_NOOP("LiveUiText", "Delete this entity")
@@ -1544,6 +1635,10 @@ std::optional<QUuid> MapEditorContainer::annotationAt(const QPointF &screen) con
         QPointF position;
         if (this->map_model->viewMode() == MapViewMode::Globe)
         {
+            // The rendered hit areas already include raised callouts and poles.
+            // Never fabricate a second, ground-level text hit for a flag.
+            if (this->editor_annotation_hit_overlay && annotation.style.height_above_ground_m > 0.0)
+                continue;
             if (this->bgfx_surface == nullptr
                 || !this->bgfx_surface->globeCoordinateToScreen(
                     annotation.position_wgs84, &position))
@@ -1606,6 +1701,8 @@ bool MapEditorContainer::handleAnnotationInput(QEvent *event)
         // annotation context menu. Do not display a second native menu.
         return true;
     }
+    if (this->annotation_height_preview && this->map_model->viewMode() != MapViewMode::Globe)
+        cancelAnnotationContextMove();
     if (!this->annotation_context_move_uuid.isNull()
         && !this->map_inspector->pendingMapAnnotation(this->annotation_context_move_uuid)
         && (!this->hydraulic_data->logicalEditCaptureEnabled()
@@ -1622,6 +1719,11 @@ bool MapEditorContainer::handleAnnotationInput(QEvent *event)
         if (event->type() == QEvent::MouseMove)
         {
             QMouseEvent *mouse = static_cast<QMouseEvent *>(event);
+            if (this->annotation_height_preview)
+            {
+                updateAnnotationHeightPreview(mouse->position());
+                return true;
+            }
             if (this->annotation_context_move_attachment)
             {
                 const auto updated = annotationAttachmentUpdateAt(mouse->position());
@@ -1648,6 +1750,13 @@ bool MapEditorContainer::handleAnnotationInput(QEvent *event)
             && static_cast<QMouseEvent *>(event)->button() == Qt::RightButton)
         {
             const QMouseEvent *mouse = static_cast<QMouseEvent *>(event);
+            if (this->annotation_height_preview)
+            {
+                updateAnnotationHeightPreview(mouse->position());
+                if (applyAnnotationHeightPreview())
+                    cancelAnnotationContextMove();
+                return true;
+            }
             if (this->annotation_context_move_attachment)
             {
                 const auto updated = annotationAttachmentUpdateAt(mouse->position());

@@ -3487,6 +3487,7 @@ void testRevisionedMapAnnotationDraftEditing()
     changed.text = QStringLiteral("Pump station\n\nPhase two");
     changed.position_wgs84 = coordinate(50.2, 8.3);
     changed.style.show_background = true;
+    changed.style.height_above_ground_m = 18.25;
     test_harness.expectTrue(live.updateMapAnnotation(changed) && events.size() == 2 &&
         stage.append(events.last(), &error),
         "annotation text, position and style use one reversible update");
@@ -3500,6 +3501,8 @@ void testRevisionedMapAnnotationDraftEditing()
         network, {}, &error, {*before}, layer_id) &&
         resumed.pendingCount() == 1 && resumed.visibleAnnotations().size() == 1 &&
         resumed.visibleAnnotations().first().text == changed.text &&
+        resumed.visibleAnnotations().first().style.height_above_ground_m == 18.25 &&
+        resumed.persistedAnnotations().first().style.height_above_ground_m == 0.0 &&
         resumed.persistedAnnotations().first().text == original_text,
         "restart replays an unacknowledged annotation update against the server snapshot");
     if (!resumed.isOpen())
@@ -3509,8 +3512,9 @@ void testRevisionedMapAnnotationDraftEditing()
         resumed.acknowledgeOldest(events.last(), &error),
         "replayed update is confirmed once without hydraulic entity records");
     const QList<MapAnnotation> confirmed = resumed.persistedAnnotations();
-    test_harness.expectTrue(confirmed.size() == 1 && confirmed.first().text == changed.text,
-        "multiline annotation text survives durable queue restart and acknowledgement");
+    test_harness.expectTrue(confirmed.size() == 1 && confirmed.first().text == changed.text &&
+        confirmed.first().style.height_above_ground_m == 18.25,
+        "multiline annotation text and flag height survive durable queue restart and acknowledgement");
     resumed.close();
     test_harness.expectTrue(live.deleteMapAnnotation(created) && events.size() == 3,
         "deleting an annotation creates a separate reversible event");

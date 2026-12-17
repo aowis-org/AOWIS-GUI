@@ -2951,6 +2951,10 @@ Clic derecho: volver a 1,0×</translation>
   <context>
     <name>LiveUiText</name>
     <message>
+        <source>Adjust height</source>
+        <translation>Ajustar altura</translation>
+    </message>
+    <message>
       <source>Units shown</source>
       <translation>Unidades mostradas</translation>
     </message>
@@ -10175,6 +10179,10 @@ Los ajustes de las válvulas usan unidades físicas diferentes. La ordenación a
   </context>
   <context>
     <name>EntityInspectorAnnotation</name>
+    <message>
+        <source>Height above ground</source>
+        <translation>Altura sobre el suelo</translation>
+    </message>
     <message>
       <source>Map annotation</source>
       <translation>Anotación del mapa</translation>

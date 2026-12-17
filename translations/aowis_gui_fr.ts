@@ -2951,6 +2951,10 @@ Clic droit : revenir à 1,0×</translation>
   <context>
     <name>LiveUiText</name>
     <message>
+        <source>Adjust height</source>
+        <translation>Ajuster la hauteur</translation>
+    </message>
+    <message>
       <source>Units shown</source>
       <translation>Unités affichées</translation>
     </message>
@@ -10175,6 +10179,10 @@ Les réglages des vannes utilisent des unités physiques différentes. Le tri re
   </context>
   <context>
     <name>EntityInspectorAnnotation</name>
+    <message>
+        <source>Height above ground</source>
+        <translation>Hauteur au-dessus du sol</translation>
+    </message>
     <message>
       <source>Map annotation</source>
       <translation>Annotation cartographique</translation>

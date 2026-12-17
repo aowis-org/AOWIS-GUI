@@ -2999,6 +2999,10 @@ Right-click: animate back to 1.0×</source>
   <context>
     <name>LiveUiText</name>
     <message>
+        <source>Adjust height</source>
+        <translation>ضبط الارتفاع</translation>
+    </message>
+    <message>
       <source>Units shown</source>
       <translation>الوحدات المعروضة</translation>
     </message>
@@ -10263,6 +10267,10 @@ Valve settings have different physical units. Sorting groups compatible quantiti
   </context>
   <context>
     <name>EntityInspectorAnnotation</name>
+    <message>
+        <source>Height above ground</source>
+        <translation>الارتفاع فوق سطح الأرض</translation>
+    </message>
     <message>
       <source>Map annotation</source>
       <translation>تعليق توضيحي على الخريطة</translation>

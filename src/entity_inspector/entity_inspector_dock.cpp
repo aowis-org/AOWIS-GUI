@@ -3,6 +3,7 @@
 #include "entity_inspector/entity_inspector_dock.h"
 #include "config/gui_configuration.h"
 #include "config/shortcut_registry.h"
+#include <cmath>
 
 
 EntityInspectorDock::EntityInspectorDock(HydraulicData *hydraulic_data, QWidget *parent)
@@ -268,6 +269,21 @@ bool EntityInspectorDock::movePendingMapAnnotationAttachment(const QUuid &uuid,
     if (!draft || !MapAnnotationPosition::moveAttachment(
             this->hydraulic_data->networkHydraulicDistribution(), *draft, fraction))
         return false;
+    if (this->widget_annotation && this->widget_annotation->isCreating()
+        && this->widget_annotation->draftUuid() == uuid)
+        this->widget_annotation->applyDraftPlacement(*draft);
+    else
+        rememberDraft(*draft);
+    return true;
+}
+
+bool EntityInspectorDock::setPendingMapAnnotationHeight(const QUuid &uuid, double height_m)
+{
+    auto draft = pendingMapAnnotation(uuid);
+    if (!draft || !std::isfinite(height_m) || height_m < 0.0
+        || height_m > aowis::model::mapAnnotationMaximumHeightM)
+        return false;
+    draft->style.height_above_ground_m = height_m;
     if (this->widget_annotation && this->widget_annotation->isCreating()
         && this->widget_annotation->draftUuid() == uuid)
         this->widget_annotation->applyDraftPlacement(*draft);

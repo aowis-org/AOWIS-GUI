@@ -438,13 +438,20 @@ int runAnnotationInspectorAcceptance(QApplication &app)
                     && MapAnnotationPosition::segmentLength(*original_position, *moved_position) < 0.001,
                     check, "pending attachment movement changed the note or rounded the fraction"))
             return 72;
+        auto *height_control = annotation_inspector->findChild<QDoubleSpinBox *>(
+            QStringLiteral("mapAnnotationHeight"));
+        if (!expect(height_control && attached_dock.setPendingMapAnnotationHeight(draft_id, 15.25)
+                    && height_control->value() == 15.25,
+                    check, "map could not set pending flag height"))
+            return 76;
         const QString multiline_text = QStringLiteral("Pipe annotation\n\nDN 150\nInstalled 2026");
         edit->setPlainText(multiline_text);
         annotation_inspector->flushPendingEdit();
         if (!expect(attached_data.mapAnnotations().size() == 1
                     && attached_data.mapAnnotations().first().anchor
                     && attached_data.mapAnnotations().first().anchor->link_fraction == moved_fraction
-                    && attached_data.mapAnnotations().first().text == multiline_text,
+                    && attached_data.mapAnnotations().first().text == multiline_text
+                    && attached_data.mapAnnotations().first().style.height_above_ground_m == 15.25,
                     check, "creating attached pipe annotation did not preserve fraction or line breaks"))
             return 63;
         const QUuid note_id = attached_data.mapAnnotations().first().uuid;
@@ -483,11 +490,18 @@ int runAnnotationInspectorAcceptance(QApplication &app)
                     && saved_longitude->isHidden(), check,
                     "persisted attached annotation exposes numeric coordinates"))
             return 73;
+        auto *saved_height = annotation_inspector->findChild<QDoubleSpinBox *>(
+            QStringLiteral("mapAnnotationHeight"));
+        if (!expect(saved_height && saved_height->value() == 15.25,
+                    check, "reopened flag lost its height"))
+            return 77;
+        saved_height->setValue(22.5);
         master->setChecked(true);
         annotation_inspector->flushPendingEdit();
         const auto persisted = attached_data.mapAnnotation(note_id);
         if (!expect(persisted && persisted->anchor
-                    && persisted->anchor->link_fraction == moved_fraction,
+                    && persisted->anchor->link_fraction == moved_fraction
+                    && persisted->style.height_above_ground_m == 22.5,
                     check, "style edit rounded or reset the map-placed attachment"))
             return 74;
         const QString longer_text = multiline_text + QStringLiteral("\nFurther detail").repeated(65);

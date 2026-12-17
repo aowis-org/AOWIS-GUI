@@ -982,6 +982,64 @@ void testRenderedAnnotationPicking()
         "switching overlay to no annotations invalidates its former hit rectangles");
 }
 
+void testRaisedAnnotations()
+{
+    Harness harness;
+    MapAnnotation note;
+    note.uuid = QUuid::createUuid();
+    note.text = QStringLiteral("Raised flag");
+    note.position_wgs84 = coordinate(9.0, 47.0);
+    note.style.height_above_ground_m = 20.0;
+    QList<MapAnnotation> notes{note};
+    const QSizeF viewport(ViewportWidth, ViewportHeight);
+    const MapBgfxEditorOverlay::GlobeProjector projector = [](
+        double, double, QPointF *screen, double *) {
+        *screen = QPointF(400.0, 300.0);
+        return true;
+    };
+    const MapBgfxEditorOverlay::GlobeElevatedProjector elevated = [](
+        double, double, double, QPointF *screen, double *) {
+        // Deliberately different hydraulic projection: flags must not use it.
+        *screen = QPointF(150.0, 150.0);
+        return true;
+    };
+    const MapBgfxEditorOverlay::GlobeHeightAboveGroundProjector aboveGround = [](
+        const CoordinateWGS84 &, double height_m, QPointF *screen) {
+        *screen = QPointF(400.0, 300.0 - height_m * 2.0);
+        return true;
+    };
+    auto build = [&](const MapBgfxEditorOverlay::GlobeHeightAboveGroundProjector &sample) {
+        harness.overlay.buildGlobe(&harness.canvas, &harness.cache,
+            MapEditorViewportRenderState(), projector, nullptr, 0, viewport, {},
+            nullptr, nullptr, elevated, &notes, note.uuid, {}, std::nullopt, 100,
+            nullptr, nullptr, &harness.glyphs, nullptr, sample);
+    };
+    build(aboveGround);
+    req(harness.overlay.hitTestAnnotation(QPointF(400.0, 260.0)) == note.uuid &&
+        harness.overlay.hitTestAnnotation(QPointF(400.0, 280.0)) == note.uuid,
+        "globe flag tip and pole use projected terrain plus actual height");
+    req(harness.overlay.annotationsInRectangle(QRectF(396.0, 296.0, 8.0, 8.0)) ==
+        QSet<QUuid>{note.uuid} &&
+        harness.overlay.annotationsInRectangle(QRectF(396.0, 256.0, 8.0, 8.0)).isEmpty(),
+        "rectangle selection uses the flag ground footprint, not its raised tip");
+    req(harness.overlay.annotationHeightPixelsPerMetre(note.uuid).value_or(0.0) == 2.0,
+        "globe provides local height adjustment scale");
+    build({});
+    req(harness.overlay.hitTestAnnotation(QPointF(400.0, 300.0)) == note.uuid,
+        "unavailable raised projection leaves note accessible at ground without modifying height");
+    notes[0].style.show_on_map = false;
+    build(aboveGround);
+    req(!harness.overlay.hitTestAnnotation(QPointF(400.0, 280.0)),
+        "map visibility hides pole and its hit target");
+    notes[0].style.show_on_map = true;
+    const auto view = camera();
+    harness.overlay.buildAnnotations2d(&harness.canvas, &harness.cache,
+        view, viewport, &notes, 100, &harness.glyphs);
+    const auto ground = project(view, 9.0, 47.0);
+    req(harness.overlay.annotationsInRectangle(QRectF(ground.x - 4.0, ground.y - 4.0, 8.0, 8.0))
+        == QSet<QUuid>{note.uuid}, "2D keeps the same annotation ground dot regardless of height");
+}
+
 void testReadOnlyMonitorAnnotations()
 {
     Harness harness;
@@ -2037,6 +2095,7 @@ int main(int argc, char **argv)
     testEmptyAnnotationDraft();
     testRenderedAnnotationPicking();
     testReadOnlyMonitorAnnotations();
+    testRaisedAnnotations();
     testAnnotationVisibilityBackgroundAndScale();
     testMultilineAnnotations();
     testEditorAnnotationsCanAlwaysBeSelected();

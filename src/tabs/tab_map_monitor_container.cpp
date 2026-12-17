@@ -1823,7 +1823,13 @@ void MapMonitorContainer::activateMonitorSurface()
                 canvas, cache, MapEditorViewportRenderState(), projector,
                 snapshot, width, viewport, frustum, nullptr, nullptr, elevated_projector,
                 &annotations, QUuid(), QUuid(), std::nullopt,
-                this->annotation_scale_percent, nullptr, nullptr, glyphs, &attachment_positions);
+                this->annotation_scale_percent, nullptr, nullptr, glyphs, &attachment_positions,
+                [this](const CoordinateWGS84 &coordinate, double height_m, QPointF *screen)
+                {
+                    return this->bgfx_surface
+                        && this->bgfx_surface->globeCoordinateAboveGroundToScreen(
+                            coordinate, height_m, screen);
+                });
         });
     // Suppress only the generic globe icons, not the 2D symbols or the
     // monitor's network colours, legend, simulation values and flow arrows.

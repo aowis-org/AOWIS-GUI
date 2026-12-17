@@ -1,5 +1,6 @@
 #include "tabs/map_workspace_mode.h"
 #include "map/editor/map_annotation_input_policy.h"
+#include "map/editor/map_annotation_height_interaction.h"
 
 #include <cstdio>
 #include <cstring>
@@ -108,6 +109,15 @@ int main()
                    "other mouse buttons must never place an annotation"))
         return 1;
 
+    using namespace MapAnnotationHeightInteraction;
+    if (!expect(metresPerPixel(2.0, 3.0) == 0.5 &&
+                metresPerPixel(0.0, 3.0) == 3.0 &&
+                heightAtDelta(10.0, 20.0, 0.5, 10000.0) == 20.0 &&
+                heightAtDelta(10.0, -50.0, 0.5, 10000.0) == 0.0 &&
+                heightAtDelta(10.0, 99999.0, 0.5, 10000.0) == 10000.0 &&
+                heightAtDelta(10.12345, 0.0, 0.5, 10000.0) == 10.12345,
+                "flag height adjustment uses world metres, clamps, and preserves no-op values"))
+        return 1;
     std::puts("Map workspace mode/ownership contract passed");
     return 0;
 }
