@@ -48,7 +48,6 @@ EntityInspectorAnnotation::EntityInspectorAnnotation(HydraulicData *data,
     this->form_->setFieldGrowthPolicy(QFormLayout::AllNonFixedFieldsGrow);
     this->text_ = new QPlainTextEdit(this);
     this->text_->setPlaceholderText(tr("Enter annotation text"));
-    this->text_->setMaximumBlockCount(64);
     this->text_->setFixedHeight(108);
     this->form_->addRow(tr("Text"), this->text_);
 

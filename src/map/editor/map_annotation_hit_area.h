@@ -16,11 +16,8 @@
 // pin.
 namespace MapAnnotationHitArea
 {
-inline QRectF rect(const MapAnnotation &annotation, const QPointF &anchor,
-                   int scale_percent = MapAnnotationDisplayScale::DefaultPercent)
+inline QRectF rect(const MapAnnotationCallout::Layout &callout)
 {
-    const MapAnnotationCallout::Layout callout =
-        MapAnnotationCallout::layout(annotation, anchor, scale_percent);
     if (!callout.visible)
         return QRectF();
     if (callout.blank)
@@ -28,6 +25,12 @@ inline QRectF rect(const MapAnnotation &annotation, const QPointF &anchor,
                       46.0 * callout.scale);
     return QRectF(callout.box.x(), callout.box.y(), callout.box.width(),
                   callout.box.height() + 8.0 * callout.scale);
+}
+
+inline QRectF rect(const MapAnnotation &annotation, const QPointF &anchor,
+                   int scale_percent = MapAnnotationDisplayScale::DefaultPercent)
+{
+    return rect(MapAnnotationCallout::layout(annotation, anchor, scale_percent));
 }
 }
 

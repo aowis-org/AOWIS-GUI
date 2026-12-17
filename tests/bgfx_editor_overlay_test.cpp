@@ -628,6 +628,116 @@ void testAnnotationVisibilityBackgroundAndScale()
         "the Editor overlay draws the same annotation glyphs");
 }
 
+void testMultilineAnnotations()
+{
+    Harness harness;
+    MapAnnotation annotation;
+    annotation.uuid = QUuid::createUuid();
+    annotation.position_wgs84 = coordinate(9.0, 47.0);
+    annotation.style.show_background = true;
+    annotation.style.visible = true;
+    annotation.text = QStringLiteral("A");
+    const MapBgfx2d::Camera view = camera();
+    const MapBgfxHudPoint target = project(view, 9.0, 47.0);
+    const QPointF point(target.x, target.y);
+    const QSizeF viewport(ViewportWidth, ViewportHeight);
+    const auto single = MapAnnotationCallout::layout(annotation, point, 100);
+    annotation.text = QStringLiteral("A\n\nA");
+    const auto multiline = MapAnnotationCallout::layout(annotation, point, 100);
+    req(multiline.lines == QStringList{QStringLiteral("A"), QString(), QStringLiteral("A")}
+        && std::fabs(multiline.box.height() - single.box.height()
+                    - 2.0 * multiline.line_advance) < 1e-6
+        && std::fabs(multiline.box.width() - single.box.width()) < 1e-6
+        && std::fabs(multiline.box.bottom() - single.box.bottom()) < 1e-6,
+        "explicit and blank lines expand the callout upwards without moving the pin");
+
+    MapAnnotation longer = annotation;
+    longer.text = QStringLiteral("Longest line");
+    const auto wide_single = MapAnnotationCallout::layout(longer, point, 100);
+    longer.text += QStringLiteral("\nA");
+    const auto wide_multi = MapAnnotationCallout::layout(longer, point, 100);
+    req(std::fabs(wide_single.box.width() - wide_multi.box.width()) < 1e-6,
+        "multiline width follows the widest line instead of the flattened text");
+    longer.text = QString(200, QLatin1Char('A')) + QStringLiteral("\nB");
+    const auto elided = MapAnnotationCallout::layout(longer, point, 100);
+    req(elided.lines.size() == 2 && elided.lines.first().size() < 200
+        && elided.lines.last() == QStringLiteral("B")
+        && elided.box.width() <= MapAnnotationCallout::MaximumTextWidthPx + 18.0 + 1.0,
+        "eliding an overlong line does not discard subsequent lines");
+    longer.text = QStringLiteral("A\r\nB\u2028C\u2029D");
+    req(MapAnnotationCallout::layout(longer, point, 100).lines
+        == QStringList{QStringLiteral("A"), QStringLiteral("B"),
+                       QStringLiteral("C"), QStringLiteral("D")},
+        "pasted and Unicode line endings use the same multiline layout");
+
+    QList<MapAnnotation> annotations{annotation};
+    const auto check_glyph_rows = [&](int percent)
+    {
+        const auto layout = MapAnnotationCallout::layout(annotation, point, percent);
+        const auto &vertices = harness.glyph_canvas.vertices();
+        req(vertices.size() == 8
+            && std::fabs(double(vertices.at(4).y - vertices.at(0).y)
+                         - 2.0 * layout.line_advance) < 1e-3
+            && std::fabs(double(vertices.at(4).x - vertices.at(0).x)) < 1e-3
+            && glyphsInside(harness.glyph_canvas, MapAnnotationHitArea::rect(layout),
+                            4.0 * layout.scale),
+            "glyph rows have separate vertical positions, retain the blank line and fit the hit area");
+    };
+    harness.overlay.buildAnnotations2d(&harness.canvas, &harness.cache,
+                                       view, viewport, &annotations, 100, &harness.glyphs);
+    check_glyph_rows(100);
+    harness.overlay.buildAnnotations2d(&harness.canvas, &harness.cache,
+                                       view, viewport, &annotations, 200, &harness.glyphs);
+    check_glyph_rows(200);
+
+    NetworkRenderSnapshot snapshot;
+    MapEditorVisualState state;
+    MapEditorViewportRenderState viewport_state;
+    MapBgfxEditorOverlay::Inputs inputs;
+    inputs.snapshot = &snapshot;
+    inputs.visual_state = &state;
+    inputs.viewport_state = &viewport_state;
+    inputs.viewport = viewport;
+    inputs.camera = view;
+    inputs.annotations = &annotations;
+    inputs.selected_annotation_uuid = annotation.uuid;
+    inputs.glyphs = &harness.glyphs;
+    harness.overlay.build(&harness.canvas, &harness.cache, inputs);
+    check_glyph_rows(100);
+    const QPointF top_line = multiline.lineOrigin(0) + QPointF(1.0, 1.0);
+    req(harness.overlay.hitTestAnnotation(top_line) == annotation.uuid
+        && harness.overlay.annotationsInRectangle(QRectF(top_line - QPointF(1.0, 1.0),
+                                                           QSizeF(2.0, 2.0))).isEmpty(),
+        "direct picking includes the first line but rectangle selection still requires the pin");
+
+    const MapBgfxEditorOverlay::GlobeProjector projector =
+        [point](double, double, QPointF *projected, double *) {
+            *projected = point;
+            return true;
+        };
+    harness.overlay.buildGlobe(&harness.canvas, &harness.cache, viewport_state,
+        projector, nullptr, 0, viewport, {}, nullptr, nullptr, {}, &annotations,
+        annotation.uuid, {}, std::nullopt, 100, nullptr, nullptr, &harness.glyphs);
+    check_glyph_rows(100);
+    req(harness.overlay.hitTestAnnotation(top_line) == annotation.uuid,
+        "multiline callout is clickable in globe projection as well");
+
+    // The upper lines enter the viewport before their central dot when
+    // panning. A fixed single-line culling rectangle would discard them.
+    MapBgfx2d::Camera below = view;
+    below.center.y -= (ViewportHeight + 20.0 - target.y) / view.world_pixels;
+    const auto offscreen = project(below, 9.0, 47.0);
+    const auto edge_layout = MapAnnotationCallout::layout(annotation,
+        QPointF(offscreen.x, offscreen.y), 100);
+    const QPointF visible_line = edge_layout.lineOrigin(0) + QPointF(1.0, 1.0);
+    harness.overlay.buildAnnotations2d(&harness.canvas, &harness.cache,
+                                       below, viewport, &annotations, 100, &harness.glyphs);
+    req(offscreen.y > ViewportHeight && visible_line.y() < ViewportHeight
+        && harness.overlay.hitTestAnnotation(visible_line) == annotation.uuid
+        && !harness.glyph_canvas.vertices().isEmpty(),
+        "visible multiline text is not culled when its pin is below the viewport");
+}
+
 void testEditorAnnotationsCanAlwaysBeSelected()
 {
     Harness harness;
@@ -1928,6 +2038,7 @@ int main(int argc, char **argv)
     testRenderedAnnotationPicking();
     testReadOnlyMonitorAnnotations();
     testAnnotationVisibilityBackgroundAndScale();
+    testMultilineAnnotations();
     testEditorAnnotationsCanAlwaysBeSelected();
     testStaticDetails();
     testSelection();

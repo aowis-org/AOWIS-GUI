@@ -3448,7 +3448,8 @@ void testRevisionedMapAnnotationDraftEditing()
         coordinate(50.0, 8.0), &created) && created.isNull(),
         "read-only working copy rejects annotation creation");
     live.setLogicalEditCaptureEnabled(true);
-    test_harness.expectTrue(live.createMapAnnotation(QStringLiteral("Pump station"),
+    const QString original_text = QStringLiteral("Pump station\nInlet valve");
+    test_harness.expectTrue(live.createMapAnnotation(original_text,
         coordinate(50.0, 8.0), &created) && !created.isNull() && events.size() == 1,
         "annotation creation produces exactly one canonical MODEL transaction");
     if (events.size() != 1)
@@ -3483,7 +3484,7 @@ void testRevisionedMapAnnotationDraftEditing()
         "authoritative DVMDB confirmation advances the annotation candidate");
 
     MapAnnotation changed = *live.mapAnnotation(created);
-    changed.text = QStringLiteral("Pump station phase two");
+    changed.text = QStringLiteral("Pump station\n\nPhase two");
     changed.position_wgs84 = coordinate(50.2, 8.3);
     changed.style.show_background = true;
     test_harness.expectTrue(live.updateMapAnnotation(changed) && events.size() == 2 &&
@@ -3499,7 +3500,7 @@ void testRevisionedMapAnnotationDraftEditing()
         network, {}, &error, {*before}, layer_id) &&
         resumed.pendingCount() == 1 && resumed.visibleAnnotations().size() == 1 &&
         resumed.visibleAnnotations().first().text == changed.text &&
-        resumed.persistedAnnotations().first().text == QStringLiteral("Pump station"),
+        resumed.persistedAnnotations().first().text == original_text,
         "restart replays an unacknowledged annotation update against the server snapshot");
     if (!resumed.isOpen())
         return;
@@ -3508,6 +3509,8 @@ void testRevisionedMapAnnotationDraftEditing()
         resumed.acknowledgeOldest(events.last(), &error),
         "replayed update is confirmed once without hydraulic entity records");
     const QList<MapAnnotation> confirmed = resumed.persistedAnnotations();
+    test_harness.expectTrue(confirmed.size() == 1 && confirmed.first().text == changed.text,
+        "multiline annotation text survives durable queue restart and acknowledgement");
     resumed.close();
     test_harness.expectTrue(live.deleteMapAnnotation(created) && events.size() == 3,
         "deleting an annotation creates a separate reversible event");

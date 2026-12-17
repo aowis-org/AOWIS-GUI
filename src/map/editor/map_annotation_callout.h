@@ -9,6 +9,7 @@
 #include <QPointF>
 #include <QRectF>
 #include <QString>
+#include <QStringList>
 
 #include <algorithm>
 
@@ -16,13 +17,12 @@
 // overlay (what is drawn) and hit testing (what is clicked), so the two can
 // never disagree.
 //
-// The text is ONE line, shaped once at the annotation's base point size and
+// Explicit line breaks (including empty lines) determine the text block.
+// Each nonempty line is shaped at the annotation's base point size, then
 // drawn from the signed-distance glyph atlas scaled by text_scale
-// (MapBgfxOverlayGlyphs::line()). The base font never changes with the
-// display scale, so zooming the annotations reuses the same shaped line and
-// the same glyphs; only the quads move.
+// (MapBgfxOverlayGlyphs::line()). Zooming reuses the same glyphs.
 //
-// A callout with text: the text line padded by 9 px left/right and 5 px
+// A callout with text: the text block padded by 9 px left/right and 5 px
 // top/bottom, its bottom-left 5 px left of and 4 px above the anchor.
 // A blank callout (a placement not yet typed): a fixed 92 x 34 px box, 7 px
 // left of and 46 px above the anchor. All paddings scale with the display
@@ -42,11 +42,17 @@ struct Layout
     // Unscaled font of the line; glyph scale on screen.
     QFont font;
     double text_scale = 1.0;
-    // Elided single line (empty when blank).
-    QString text;
-    // Callout rectangle and the top-left of the text line box (logical px).
+    // Each line is elided independently; empty lines still occupy a row.
+    QStringList lines;
+    double line_advance = 0.0;
+    // Callout rectangle and top-left of the first text line (logical px).
     QRectF box;
     QPointF text_origin;
+
+    QPointF lineOrigin(qsizetype index) const
+    {
+        return text_origin + QPointF(0.0, double(index) * line_advance);
+    }
 };
 
 inline int basePointSize(MapAnnotationTextSize size)
@@ -75,11 +81,26 @@ inline Layout layout(const MapAnnotation &annotation, const QPointF &anchor,
     result.font.setPointSizeF(point_size);
     result.text_scale = std::max(scale, MinimumPointSize / point_size);
     const QFontMetricsF metrics(result.font);
-    result.text = metrics.elidedText(annotation.text.simplified(), Qt::ElideRight,
-                                     MaximumTextWidthPx * scale / result.text_scale);
-    const double width = metrics.horizontalAdvance(result.text) * result.text_scale
-        + 18.0 * scale;
-    const double height = metrics.height() * result.text_scale + 10.0 * scale;
+    // Never call simplified() on the entire note: that removes line breaks.
+    // Normalize pasted line endings and Unicode line/paragraph separators
+    // for layout only, without modifying the canonical annotation.
+    QString text = annotation.text;
+    text.replace(QStringLiteral("\r\n"), QStringLiteral("\n"));
+    text.replace(QLatin1Char('\r'), QLatin1Char('\n'));
+    text.replace(QChar(QChar::LineSeparator), QLatin1Char('\n'));
+    text.replace(QChar(QChar::ParagraphSeparator), QLatin1Char('\n'));
+    result.lines = text.split(QLatin1Char('\n'), Qt::KeepEmptyParts);
+    double text_width = 0.0;
+    for (QString &line : result.lines)
+    {
+        line = metrics.elidedText(line.simplified(), Qt::ElideRight,
+                                  MaximumTextWidthPx * scale / result.text_scale);
+        text_width = std::max(text_width, metrics.horizontalAdvance(line) * result.text_scale);
+    }
+    result.line_advance = std::max(metrics.height(), metrics.lineSpacing()) * result.text_scale;
+    const double width = text_width + 18.0 * scale;
+    const double height = metrics.height() * result.text_scale
+        + double(result.lines.size() - 1) * result.line_advance + 10.0 * scale;
     result.box = QRectF(anchor.x() - 5.0 * scale, anchor.y() - height - 4.0 * scale,
                         width, height);
     result.text_origin = QPointF(result.box.x() + 9.0 * scale, result.box.y() + 5.0 * scale);

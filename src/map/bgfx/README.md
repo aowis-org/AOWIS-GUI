@@ -108,7 +108,9 @@ overlay canvas; the text comes glyph by glyph from Render's signed-distance
 atlas through the `MapBgfxOverlayGlyphs` the builders receive
 (`map_bgfx_overlay_glyphs.h`). A glyph is rasterized once; typing, zooming
 or the annotation size slider only move quads. Drawing and hit testing share
-one layout (`map/editor/map_annotation_callout.h`). The editor's pan reuse
+one multiline layout (`map/editor/map_annotation_callout.h`): each explicit
+line is shaped separately, empty lines retain their height, and the frame and
+hit rectangle use the widest line and full text height. The editor's pan reuse
 keeps a draw list only while the glyph atlas generation is unchanged and its
 last build had every glyph.
 

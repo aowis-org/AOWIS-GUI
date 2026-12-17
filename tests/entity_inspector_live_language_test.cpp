@@ -438,12 +438,14 @@ int runAnnotationInspectorAcceptance(QApplication &app)
                     && MapAnnotationPosition::segmentLength(*original_position, *moved_position) < 0.001,
                     check, "pending attachment movement changed the note or rounded the fraction"))
             return 72;
-        edit->setPlainText(QStringLiteral("Pipe annotation"));
+        const QString multiline_text = QStringLiteral("Pipe annotation\n\nDN 150\nInstalled 2026");
+        edit->setPlainText(multiline_text);
         annotation_inspector->flushPendingEdit();
         if (!expect(attached_data.mapAnnotations().size() == 1
                     && attached_data.mapAnnotations().first().anchor
-                    && attached_data.mapAnnotations().first().anchor->link_fraction == moved_fraction,
-                    check, "creating attached pipe annotation did not preserve moved fraction"))
+                    && attached_data.mapAnnotations().first().anchor->link_fraction == moved_fraction
+                    && attached_data.mapAnnotations().first().text == multiline_text,
+                    check, "creating attached pipe annotation did not preserve fraction or line breaks"))
             return 63;
         const QUuid note_id = attached_data.mapAnnotations().first().uuid;
         const auto pipe_entity = attached_data.pipe(pipe);
@@ -469,6 +471,10 @@ int runAnnotationInspectorAcceptance(QApplication &app)
         if (!expect(master && !master->isChecked(), check,
                     "hidden attached annotation cannot be opened from owning entity"))
             return 67;
+        auto *reopened_text = annotation_inspector->findChild<QPlainTextEdit *>();
+        if (!expect(reopened_text && reopened_text->toPlainText() == multiline_text,
+                    check, "reopening the attached annotation lost line breaks"))
+            return 75;
         auto *saved_latitude = annotation_inspector->findChild<QDoubleSpinBox *>(
             QStringLiteral("mapAnnotationLatitude"));
         auto *saved_longitude = annotation_inspector->findChild<QDoubleSpinBox *>(
@@ -484,6 +490,13 @@ int runAnnotationInspectorAcceptance(QApplication &app)
                     && persisted->anchor->link_fraction == moved_fraction,
                     check, "style edit rounded or reset the map-placed attachment"))
             return 74;
+        const QString longer_text = multiline_text + QStringLiteral("\nFurther detail").repeated(65);
+        reopened_text->setPlainText(longer_text);
+        annotation_inspector->flushPendingEdit();
+        const auto long_note = attached_data.mapAnnotation(note_id);
+        if (!expect(long_note && long_note->text == longer_text,
+                    check, "valid multiline text was truncated by an Inspector block limit"))
+            return 76;
         attached_dock.clearEntity();
         app.processEvents();
     }

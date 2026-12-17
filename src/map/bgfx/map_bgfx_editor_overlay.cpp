@@ -381,15 +381,31 @@ void MapBgfxEditorOverlay::drawAnnotation(const MapAnnotation &annotation,
         || this->canvas == nullptr || this->cache == nullptr)
         return;
     const QPointF anchor(position.x, position.y);
+    if (!std::isfinite(anchor.x()) || !std::isfinite(anchor.y()))
+        return;
+    const bool has_viewport = this->inputs != nullptr && !this->inputs->viewport.isEmpty();
+    const double scale = MapAnnotationDisplayScale::factor(this->annotation_scale_percent);
+    // Cheap directional rejection before shaping. The callout extends above
+    // the anchor by a variable amount, so never reject a lower anchor based
+    // on a constant single-line height.
+    const double margin = 24.0 * std::max(1.0, scale);
+    if (has_viewport
+        && (anchor.x() + MapAnnotationCallout::MaximumTextWidthPx * scale + margin < 0.0
+            || anchor.x() - margin > this->inputs->viewport.width()
+            || anchor.y() + margin < 0.0))
+        return;
     const MapAnnotationCallout::Layout callout =
         MapAnnotationCallout::layout(annotation, anchor, this->annotation_scale_percent);
     if (!callout.visible)
         return;
-    this->annotation_hit_areas.append(AnnotationHitArea{
-        annotation.uuid,
-        MapAnnotationHitArea::rect(annotation, anchor, this->annotation_scale_percent),
-        anchor});
-    const double scale = callout.scale;
+    // Cull by the full measured callout, including its pin and selection
+    // glow, not by the anchor alone. A multiline note can scroll into view
+    // before the pin does. Use the same layout for drawing and hit testing.
+    const QRectF hit_area = MapAnnotationHitArea::rect(callout);
+    const QRectF bounds = hit_area.adjusted(-margin, -margin, margin, margin);
+    if (has_viewport && !onScreen(bounds.x(), bounds.y(), bounds.width(), bounds.height()))
+        return;
+    this->annotation_hit_areas.append(AnnotationHitArea{annotation.uuid, hit_area, anchor});
     const MapBgfxHudRect box{callout.box.x(), callout.box.y(),
                              callout.box.width(), callout.box.height()};
     if (attachment && std::isfinite(attachment->x) && std::isfinite(attachment->y)
@@ -455,9 +471,16 @@ void MapBgfxEditorOverlay::drawAnnotation(const MapAnnotation &annotation,
     // moves quads. A line whose glyphs are still being created this frame is
     // drawn in a later frame (the surface keeps presenting until it is).
     if (this->glyphs != nullptr)
-        this->glyphs->line(callout.text, callout.font, callout.text_origin.x(),
-                           callout.text_origin.y(), callout.text_scale,
-                           AnnotationTextColor);
+    {
+        for (qsizetype i = 0; i < callout.lines.size(); ++i)
+        {
+            if (callout.lines.at(i).isEmpty())
+                continue;
+            const QPointF origin = callout.lineOrigin(i);
+            this->glyphs->line(callout.lines.at(i), callout.font, origin.x(), origin.y(),
+                              callout.text_scale, AnnotationTextColor);
+        }
+    }
     // The pin is GPU geometry and marks the exact WGS84 anchor.
     this->canvas->fillCircle(position.x, position.y, qMax(1.5, 4.0 * scale),
                               selected ? SelectedColor : BlackColor);
@@ -486,12 +509,10 @@ void MapBgfxEditorOverlay::drawAnnotations2d()
             if (found != this->inputs->annotation_attachments->cend())
                 attachment = screen(found.value());
         }
-        if (onScreen(position.x, position.y, 330.0 * MapAnnotationDisplayScale::factor(this->annotation_scale_percent),
-                     60.0 * MapAnnotationDisplayScale::factor(this->annotation_scale_percent)))
-            drawAnnotation(annotation, position,
-                           annotation.uuid == this->inputs->selected_annotation_uuid
-                           || (this->inputs->selected_annotation_uuids
-                               && this->inputs->selected_annotation_uuids->contains(annotation.uuid)), attachment);
+        drawAnnotation(annotation, position,
+                       annotation.uuid == this->inputs->selected_annotation_uuid
+                       || (this->inputs->selected_annotation_uuids
+                           && this->inputs->selected_annotation_uuids->contains(annotation.uuid)), attachment);
     }
 }
 

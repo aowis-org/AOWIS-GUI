@@ -13,6 +13,10 @@ flows, etc.). They are not personal GUI preferences or unversioned notes.
    with the text field focused. Right-button dragging cancels the placement. Type normally: the first nonblank text is
    automatically created as a canonical MODEL edit after a short debounce.
    All subsequent edits autosave; there is **no Create or Save button**.
+   Press Enter in the text field to start a new line. The map callout grows
+   to fit the lines (including blank lines) in both 2D and 3D. Overlong
+   individual lines are elided on the map only; the Inspector retains the
+   complete text.
    Each right-click leaves its own visible placeholder on the map. You can
    place several blank annotations, select any of them later by clicking its
    callout (or choosing it in the Inspector), reposition them, and enter text
