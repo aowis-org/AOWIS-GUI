@@ -898,6 +898,7 @@ void WireGuardVpnSettingsWidget::refreshProfileList()
             case WireGuardRuntimeStatus::State::Starting: state_text = tr("Starting"); break;
             case WireGuardRuntimeStatus::State::Running: state_text = tr("Running"); break;
             case WireGuardRuntimeStatus::State::Error: state_text = tr("Error"); break;
+            case WireGuardRuntimeStatus::State::Suspended: state_text = tr("Stopped by you"); break;
         }
         QListWidgetItem *item = new QListWidgetItem(
             QStringLiteral("%1%2\n%3 · %4")

@@ -387,6 +387,9 @@ int main(int argc, char **argv)
     if (!check(monitor.isSuspended(id) && state->text() == QStringLiteral("Stopped by you")
                    && toggle->text() == QStringLiteral("Start tunnel") && restarted == QStringList{id},
                "Stop tunnel did not stop the profile")) return 1;
+    if (!check(list->currentItem() != nullptr
+                   && list->currentItem()->text().endsWith(QStringLiteral(" · Stopped by you")),
+               "suspended profile did not show its state in the profile list")) return 1;
     WireGuardTunnelLease refused;
     bool delivered = false;
     acquireWireGuardTunnel(id, [&refused, &delivered](const WireGuardTunnelLease &lease)
@@ -407,6 +410,9 @@ int main(int argc, char **argv)
     if (!check(state->text() == QStringLiteral("Running")
                && monitor.snapshot(id).last_error.isEmpty(),
                "successful retry retained a stale error")) return 1;
+    if (!check(list->currentItem() != nullptr
+                   && list->currentItem()->text().endsWith(QStringLiteral(" · Running")),
+               "resumed profile did not update its state in the profile list")) return 1;
     monitor.stopped(&source);
 
     // Engine telemetry arrives through the sampler the transport registers.
