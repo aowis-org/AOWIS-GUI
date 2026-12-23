@@ -1145,6 +1145,28 @@ if(BUILD_TESTING AND NOT EMSCRIPTEN)
             add_test(NAME aowis-standalone-map-provider-bridge
                 COMMAND aowis-standalone-map-provider-bridge-tests)
             set_tests_properties(aowis-standalone-map-provider-bridge PROPERTIES LABELS "aowis")
+
+            # Isolate the MAP-owned configuration and cache via temporary XDG
+            # roots. The endpoint parser is shared by all standalone platforms.
+            if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+                add_executable(aowis-standalone-terrain-endpoint-tests
+                    tests/standalone_terrain_endpoint_test.cpp
+                    src/services/interface_server_map_standalone.cpp
+                    src/services/interface_server_map_standalone.h
+                    src/services/standalone_map_provider_catalog.cpp
+                    src/services/standalone_map_provider_catalog.h
+                    src/services/map_upstream_tunnels.cpp
+                    src/services/map_upstream_tunnels.h)
+                target_compile_definitions(aowis-standalone-terrain-endpoint-tests PRIVATE AOWIS_STANDALONE)
+                target_include_directories(aowis-standalone-terrain-endpoint-tests PRIVATE
+                    ${CMAKE_CURRENT_SOURCE_DIR}/src)
+                target_link_libraries(aowis-standalone-terrain-endpoint-tests PRIVATE
+                    Qt6::Core Qt6::Network AOWIS::Map AOWIS::RenderMapData)
+                add_test(NAME aowis-standalone-terrain-endpoint
+                    COMMAND aowis-standalone-terrain-endpoint-tests)
+                set_tests_properties(aowis-standalone-terrain-endpoint PROPERTIES
+                    LABELS "aowis;integration" TIMEOUT 30)
+            endif()
         endif()
 
     # MAP's combined provider catalog is read-only. Only the inherited

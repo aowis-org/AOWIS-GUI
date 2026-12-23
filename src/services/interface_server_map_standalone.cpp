@@ -3,6 +3,7 @@
 #include "services/standalone_map_provider_catalog.h"
 
 #include <aowis/map/terrain_dataset.h>
+#include <aowis/map/terrain_tile.h>
 
 #include <QDebug>
 #include <QJsonDocument>
@@ -382,8 +383,11 @@ void InterfaceServerMapStandalone::requestTerrainTile(const QString &endpoint, c
         path = endpoint.section(QLatin1Char('?'), 0, 0);
 
     const QStringList parts = path.split(QLatin1Char('/'), Qt::SkipEmptyParts);
+    // Standalone serves the canonical tile format supplied by the embedded MAP
+    // library. The dataset catalog and elevation API have independent versions.
+    const QString tile_version = QStringLiteral("v%1").arg(Aowis::Map::TerrainTileFormatVersion);
     if (parts.size() != 6 || parts.at(0) != QStringLiteral("terrain") ||
-        parts.at(1) != QStringLiteral("v1") ||
+        parts.at(1) != tile_version ||
         !parts.at(5).endsWith(QStringLiteral(".aowterrain")))
     {
         emit signalTerrainTileFailed(
