@@ -15,10 +15,12 @@
 #include <QWidget>
 
 #include <functional>
+#include <optional>
 
 #include "map/core/map_model.h"
 #include "map/core/map_cached_terrain_altitude.h"
 #include "map/core/map_zoom_animation.h"
+#include "map/render/map_globe_walking.h"
 #include "map/data/map_tile_repository.h"
 
 #ifdef Q_OS_WASM
@@ -50,6 +52,8 @@ public:
     using GlobeSurfacePointResolver =
         std::function<bool(const QPointF &screen_position, GeoWgs84Ellipsoid::EcefPositionD *point)>;
     using CachedTerrainElevationResolver = MapCachedTerrainElevationLookup;
+    using WalkingGroundResolver =
+        std::function<bool(const CoordinateWGS84 &, double *, bool request_missing_tile)>;
 
     explicit MapWidget(MapModel *model, MapTileRepository *tile_repository, GpsProvider *gps, QWidget *parent = nullptr);
     ~MapWidget() override;
@@ -70,6 +74,13 @@ public:
     // A lost key/button release must never leave continuous map navigation
     // running after focus moves to another window or application.
     void cancelNavigationInput();
+
+    // Ground exploration on the active monitor globe. No project entities are
+    // created. The cursor is captured until Escape, focus loss or tab change.
+    bool startWalkingMode(const QPointF &activation_position);
+    void stopWalkingMode(bool restore_cursor_position = true);
+    bool walkingModeActive() const { return this->walking.has_value(); }
+    void setWalkingGroundResolver(WalkingGroundResolver resolver);
 
     // Single navigation clock. A render surface that presents frames itself
     // (bgfx) enables the external driver and calls advanceNavigationFrame()
@@ -161,6 +172,8 @@ private:
     bool hasKeyboardPanInput() const;
     bool hasFastKeyboardPanInput() const;
     void advanceNavigation(qreal elapsed_seconds);
+    void advanceWalking(qreal elapsed_seconds);
+    void publishWalkingPose(bool position_changed);
     bool hasKeyboardZoomInput() const;
     QPointF viewportCenter() const;
     double zoomMotionOctaves() const;
@@ -186,7 +199,8 @@ private:
         LookModifier,
         // The pan joystick shares the orbit's pointer capture
         // (beginJoystickPan()).
-        HudJoystick
+        HudJoystick,
+        Walking
     };
 
     void beginView3dOrbit(
@@ -245,6 +259,10 @@ private:
     ScreenCoordinateResolver render_surface_screen_coordinate_resolver;
     GlobeSurfacePointResolver render_surface_globe_surface_point_resolver;
     CachedTerrainElevationResolver cached_terrain_elevation_resolver;
+    WalkingGroundResolver walking_ground_resolver;
+    std::optional<MapGlobeWalking> walking;
+    QElapsedTimer walking_ground_clock;
+    QElapsedTimer walking_request_clock;
     bool zoom_in_key_pressed = false;
     bool zoom_out_key_pressed = false;
     NavigationKeyIdentity zoom_in_key_identity;

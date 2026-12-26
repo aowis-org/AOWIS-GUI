@@ -282,5 +282,33 @@ Click to choose colors</source>
         <numerusform> · قيد الانتظار: %n</numerusform>
       </translation>
     </message>
+    <message>
+      <source>Walking — Esc to return to the map</source>
+      <translation>المشي — Esc للعودة إلى الخريطة</translation>
+    </message>
+    <message>
+      <source>Arrow keys</source>
+      <translation>مفاتيح الأسهم</translation>
+    </message>
+    <message>
+      <source>%1 or arrows</source>
+      <translation>%1 أو الأسهم</translation>
+    </message>
+    <message>
+      <source>Left drag: look · %1: move · Shift: run</source>
+      <translation>السحب بالزر الأيسر: النظر · %1: الحركة · Shift: الركض</translation>
+    </message>
+    <message>
+      <source>Mouse: look · %1: move · Shift: run</source>
+      <translation>الفأرة: النظر · %1: الحركة · Shift: الركض</translation>
+    </message>
+    <message>
+      <source>Walk</source>
+      <translation>المشي</translation>
+    </message>
+    <message>
+      <source>Walk on the terrain at the crosshair. Esc returns to the map.</source>
+      <translation>المشي على التضاريس عند علامة التصويب. اضغط Esc للعودة إلى الخريطة.</translation>
+    </message>
   </context>
 </TS>

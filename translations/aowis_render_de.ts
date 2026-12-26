@@ -274,5 +274,33 @@ Klicken, um Farben zu wählen</translation>
         <numerusform> · %n ausstehend</numerusform>
       </translation>
     </message>
+    <message>
+      <source>Walking — Esc to return to the map</source>
+      <translation>Gehen — Esc: zurück zur Karte</translation>
+    </message>
+    <message>
+      <source>Arrow keys</source>
+      <translation>Pfeiltasten</translation>
+    </message>
+    <message>
+      <source>%1 or arrows</source>
+      <translation>%1 oder Pfeiltasten</translation>
+    </message>
+    <message>
+      <source>Left drag: look · %1: move · Shift: run</source>
+      <translation>Links ziehen: umsehen · %1: bewegen · Umschalt: laufen</translation>
+    </message>
+    <message>
+      <source>Mouse: look · %1: move · Shift: run</source>
+      <translation>Maus: umsehen · %1: bewegen · Umschalt: laufen</translation>
+    </message>
+    <message>
+      <source>Walk</source>
+      <translation>Gehen</translation>
+    </message>
+    <message>
+      <source>Walk on the terrain at the crosshair. Esc returns to the map.</source>
+      <translation>Auf dem Gelände am Fadenkreuz gehen. Esc kehrt zur Karte zurück.</translation>
+    </message>
   </context>
 </TS>

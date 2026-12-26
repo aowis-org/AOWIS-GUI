@@ -274,5 +274,33 @@ Haga clic para elegir los colores</translation>
         <numerusform> · %n en cola</numerusform>
       </translation>
     </message>
+    <message>
+      <source>Walking — Esc to return to the map</source>
+      <translation>A pie — Esc: volver al mapa</translation>
+    </message>
+    <message>
+      <source>Arrow keys</source>
+      <translation>Teclas de flecha</translation>
+    </message>
+    <message>
+      <source>%1 or arrows</source>
+      <translation>%1 o flechas</translation>
+    </message>
+    <message>
+      <source>Left drag: look · %1: move · Shift: run</source>
+      <translation>Arrastre izquierdo: mirar · %1: moverse · Mayús: correr</translation>
+    </message>
+    <message>
+      <source>Mouse: look · %1: move · Shift: run</source>
+      <translation>Ratón: mirar · %1: moverse · Mayús: correr</translation>
+    </message>
+    <message>
+      <source>Walk</source>
+      <translation>Caminar</translation>
+    </message>
+    <message>
+      <source>Walk on the terrain at the crosshair. Esc returns to the map.</source>
+      <translation>Caminar por el terreno en la posición de la mira. Esc vuelve al mapa.</translation>
+    </message>
   </context>
 </TS>

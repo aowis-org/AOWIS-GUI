@@ -274,5 +274,33 @@ Cliquer pour choisir les couleurs</translation>
         <numerusform> · %n en attente</numerusform>
       </translation>
     </message>
+    <message>
+      <source>Walking — Esc to return to the map</source>
+      <translation>Marche — Échap : retour à la carte</translation>
+    </message>
+    <message>
+      <source>Arrow keys</source>
+      <translation>Touches fléchées</translation>
+    </message>
+    <message>
+      <source>%1 or arrows</source>
+      <translation>%1 ou flèches</translation>
+    </message>
+    <message>
+      <source>Left drag: look · %1: move · Shift: run</source>
+      <translation>Glisser avec le bouton gauche : regarder · %1 : se déplacer · Maj : courir</translation>
+    </message>
+    <message>
+      <source>Mouse: look · %1: move · Shift: run</source>
+      <translation>Souris : regarder · %1 : se déplacer · Maj : courir</translation>
+    </message>
+    <message>
+      <source>Walk</source>
+      <translation>Marcher</translation>
+    </message>
+    <message>
+      <source>Walk on the terrain at the crosshair. Esc returns to the map.</source>
+      <translation>Marcher sur le terrain au niveau du réticule. Échap permet de revenir à la carte.</translation>
+    </message>
   </context>
 </TS>

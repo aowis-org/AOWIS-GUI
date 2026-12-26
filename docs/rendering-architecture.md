@@ -149,7 +149,44 @@ drives the HUD hint; `MapBgfxSurface` opens the globe controls card once on
 the first globe view (`map_hints/globe_controls_help_shown`). The HUD tilt
 slider follows the mode (`MapBgfxGlobeHudController`).
 
+## Ground exploration
+
+In Distribution Monitor, switch to the 3D globe, position the crosshair on
+the desired terrain and choose **Walk** in the globe HUD. If the crosshair
+looks into the sky, walking starts at the current geographic map centre.
+The camera stands 1.7 m above the drawn ground. Use the existing configured
+map pan keys (or arrow keys) to move forward, back or sideways and hold
+Shift to run. The mouse turns the view; movement remains horizontal even
+when looking up or down. The sensitivity is the configured 3D orbit
+sensitivity.
+
+On native desktop, first-person mouse look uses the existing Wayland
+relative-pointer lock or the cursor-warp path on other platforms. If
+Wayland relative input is unavailable, use repeated left drags to turn.
+The WebAssembly host also uses repeated left drags for now; it does not
+request browser pointer lock. Escape returns to orbit near the current
+position. Leaving the monitor, losing focus, or changing the native
+surface ends the mode and clears all held input.
+
+Walking is an exploration-only view; the shared editor surface does not
+offer it. While walking, the camera captures map input and the HUD shows
+the controls instead of actionable map controls. No hydraulic assets,
+revision history or project data are modified. The player follows the
+retained terrain mesh, with cached/requested DEM elevation beneath the
+camera as a fallback outside the visible terrain. Missing tiles retain
+the last known ground height until data arrives. This is terrain-height
+following, not collision detection against buildings, rocks or project
+assets. It does not add micro-terrain beyond the source DEM resolution.
+
 ## Verification
+
+For walking, run the Render suite including `aowis-render-globe-walking-motion`,
+`aowis-render-globe-walking` and `aowis-render-bgfx-hud`. On the live monitor
+globe, check walking/running and sideways movement, looking up/down while
+moving, terrain updates after an initially cold tile load, Escape, focus
+loss, switching to the Distribution Editor, and returning to normal
+2D/3D orbit and zoom. Repeat on Wayland, a desktop cursor-warp platform,
+and WebAssembly (drag look).
 
 ```bash
 cmake --build build-linux-tests --target \

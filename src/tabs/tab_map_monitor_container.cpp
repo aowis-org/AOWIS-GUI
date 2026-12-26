@@ -448,8 +448,8 @@ MapMonitorContainer::MapMonitorContainer(MapModel *map_model, MapTileRepository 
             {
                 // Map fullscreen hides the left menu, whose buttons'
                 // shortcuts (map providers, visuals) then cannot fire.
-                if (event->type() == QEvent::KeyPress && this->bgfx_fullscreen_active
-                    && MapNavigationWidget::triggerButtonShortcut(this->map_menu, event))
+                if (!this->map->walkingModeActive() && event->type() == QEvent::KeyPress
+                    && this->bgfx_fullscreen_active && MapNavigationWidget::triggerButtonShortcut(this->map_menu, event))
                 {
                     event->accept();
                     return true;
@@ -490,6 +490,11 @@ MapMonitorContainer::MapMonitorContainer(MapModel *map_model, MapTileRepository 
             [surface](const CoordinateWGS84 &coordinate, double *elevation_m)
         {
             return surface->cachedTerrainElevationAtCoordinate(coordinate, elevation_m);
+        });
+        this->map->setWalkingGroundResolver(
+            [surface](const CoordinateWGS84 &coordinate, double *height_m, bool request_missing)
+        {
+            return surface->walkingGroundHeightAtCoordinate(coordinate, height_m, request_missing);
         });
         this->map->setRenderSurfaceGlobeSurfacePointResolver(
             [surface](const QPointF &screen_position, GeoWgs84Ellipsoid::EcefPositionD *point)
@@ -559,6 +564,7 @@ MapMonitorContainer::MapMonitorContainer(MapModel *map_model, MapTileRepository 
         // entity data textures, never geometry; palettes and ranges are
         // uniforms (MapBgfxEntityStyle).
         this->bgfx_surface = surface;
+        surface->setHudWalkingAvailable(!this->editor_mode);
 
         // --- Native HUD (slices 6a, 6b; globe controls Phase 3 slice 5) -----
         // Button clicks arrive queued from the surface (never inside the
@@ -575,6 +581,15 @@ MapMonitorContainer::MapMonitorContainer(MapModel *map_model, MapTileRepository 
                 case MapBgfxHud::Action::CompassDrag:
                 case MapBgfxHud::Action::CompassWheel:
                     this->bgfx_globe_hud->handleCommand(command);
+                    break;
+                case MapBgfxHud::Action::EnterWalkingMode:
+                    if (!this->editor_mode && this->bgfx_surface != nullptr
+                        && this->bgfx_surface->globeAvailable())
+                    {
+                        this->bgfx_surface->closeHudPopup();
+                        if (this->map->startWalkingMode(command.position))
+                            setNetworkHovered(false);
+                    }
                     break;
                 case MapBgfxHud::Action::JoystickDrag:
                     this->map->beginJoystickPan(command.position);
@@ -925,6 +940,7 @@ MapMonitorContainer::MapMonitorContainer(MapModel *map_model, MapTileRepository 
 MapMonitorContainer::~MapMonitorContainer()
 {
     // The resolvers capture the bgfx surface.
+    this->map->setWalkingGroundResolver(MapWidget::WalkingGroundResolver());
     this->map->setRenderSurfaceScreenCoordinateResolver(MapWidget::ScreenCoordinateResolver());
     this->map->setRenderSurfaceGlobeSurfacePointResolver(MapWidget::GlobeSurfacePointResolver());
     this->map->setCachedTerrainElevationResolver(MapWidget::CachedTerrainElevationResolver());
@@ -1025,6 +1041,10 @@ bool MapMonitorContainer::eventFilter(QObject *watched, QEvent *event)
     if (watched == this->map && event->type() == QEvent::Resize
         && this->editor_input_canvas != nullptr)
         this->editor_input_canvas->resize(this->map->size());
+    // During walking, MapWidget exclusively owns input; do not select
+    // hydraulic entities or activate a hidden HUD panel under its cursor.
+    if (watched == this->map && this->map->walkingModeActive())
+        return QWidget::eventFilter(watched, event);
     // WASM sends map input through the Qt MapWidget. Desktop events enter
     // through MapBgfxSurface's native-window handlers instead.
     if (this->editor_mode && watched == this->map && this->editor_input_canvas != nullptr)
@@ -1424,6 +1444,7 @@ void MapMonitorContainer::handleBgfxHudAction(int action, int group, int value, 
         case MapBgfxHud::Action::CompassDrag:
         case MapBgfxHud::Action::CompassWheel:
         case MapBgfxHud::Action::JoystickDrag:
+        case MapBgfxHud::Action::EnterWalkingMode:
         case MapBgfxHud::Action::None:
             break;
     }
@@ -1699,7 +1720,10 @@ void MapMonitorContainer::setEditorMode(bool enabled)
 {
     if (this->editor_mode == enabled)
         return;
+    this->map->stopWalkingMode(false);
     this->editor_mode = enabled;
+    if (this->bgfx_surface != nullptr)
+        this->bgfx_surface->setHudWalkingAvailable(!enabled);
     this->network_hovered = false;
     if (this->bgfx_fullscreen_shortcut != nullptr)
         this->bgfx_fullscreen_shortcut->setEnabled(
@@ -1714,13 +1738,14 @@ void MapMonitorContainer::activateMonitorSurface()
     MapBgfxSurface *surface = this->bgfx_surface;
     if (surface == nullptr)
         return;
+    surface->setHudWalkingAvailable(true);
     surface->closeHudPopup();
     surface->setKeyboardFocusWidget(nullptr);
     surface->setNavigationHandlers(
         [this](QKeyEvent *event)
         {
-            if (event->type() == QEvent::KeyPress && this->bgfx_fullscreen_active
-                && MapNavigationWidget::triggerButtonShortcut(this->map_menu, event))
+            if (!this->map->walkingModeActive() && event->type() == QEvent::KeyPress
+                && this->bgfx_fullscreen_active && MapNavigationWidget::triggerButtonShortcut(this->map_menu, event))
             {
                 event->accept();
                 return true;
@@ -1746,6 +1771,15 @@ void MapMonitorContainer::activateMonitorSurface()
             case MapBgfxHud::Action::CompassDrag:
             case MapBgfxHud::Action::CompassWheel:
                 this->bgfx_globe_hud->handleCommand(command);
+                break;
+            case MapBgfxHud::Action::EnterWalkingMode:
+                if (!this->editor_mode && this->bgfx_surface != nullptr
+                    && this->bgfx_surface->globeAvailable())
+                {
+                    this->bgfx_surface->closeHudPopup();
+                    if (this->map->startWalkingMode(command.position))
+                        setNetworkHovered(false);
+                }
                 break;
             case MapBgfxHud::Action::JoystickDrag:
                 this->map->beginJoystickPan(command.position);

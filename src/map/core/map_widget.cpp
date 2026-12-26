@@ -16,6 +16,7 @@
 #include <emscripten.h>
 #endif
 
+#include <algorithm>
 #include <cmath>
 #include <utility>
 
@@ -115,6 +116,9 @@ MapWidget::~MapWidget()
 {
 #ifndef Q_OS_WASM
     endView3dOrbit(false);
+#else
+    if (this->view_3d_orbit_input == View3dOrbitInput::Walking)
+        endView3dOrbit(false);
 #endif
 #ifdef Q_OS_WASM
     emscripten_set_mousemove_callback(EMSCRIPTEN_EVENT_TARGET_WINDOW, this, EM_TRUE, nullptr);
@@ -134,6 +138,7 @@ void MapWidget::fitViewToBounds(
     if (this->m_model == nullptr)
         return;
 
+    stopWalkingMode(false);
     cancelSmoothZoom();
     this->m_model->fitViewToBounds(
         minimum, maximum, size(), elevation_minimum_m, elevation_maximum_m);
@@ -185,6 +190,8 @@ void MapWidget::init()
     {
         if (this->m_model->viewMode() == MapViewMode::Globe)
             emit signalZoomLevelChanged(this->m_model->viewGlobeZoomLevel(size()));
+        if (walkingModeActive())
+            return; // the walking controller reports the player's position
         if (this->m_model->viewMode() == MapViewMode::Globe
             && this->render_surface_screen_coordinate_resolver)
         {
@@ -214,6 +221,8 @@ void MapWidget::init()
         // The motion's octave units differ per mode (2D zoom level versus
         // -log2(globe distance)); never carry a glide across a mode switch.
         // A still-held zoom key restarts in the new mode on the next frame.
+        if (view_mode != MapViewMode::Globe)
+            stopWalkingMode(false);
         cancelSmoothZoom();
         if (hasKeyboardZoomInput())
             ensurePanAnimationRunning();
@@ -305,7 +314,7 @@ void MapWidget::setNavigationFrameDriver(bool external)
         this->pan_timer->stop();
         return;
     }
-    if (this->zoom_motion.active() || hasKeyboardPanInput() || hasKeyboardZoomInput()
+    if (walkingModeActive() || this->zoom_motion.active() || hasKeyboardPanInput() || hasKeyboardZoomInput()
         || vectorLength(this->pan_velocity) >= PanVelocityStopThreshold)
     {
         ensurePanAnimationRunning();
@@ -323,7 +332,9 @@ void MapWidget::advanceNavigationFrame(double elapsed_seconds)
 void MapWidget::setOrbitPointerLockWindow(QWindow *window)
 {
     // Never retarget a live lock; the next orbit gesture uses the new window.
-    if (this->view_3d_orbit_active)
+    if (walkingModeActive())
+        stopWalkingMode(false);
+    else if (this->view_3d_orbit_active)
         endView3dOrbit(false);
     this->orbit_pointer_lock_window = window;
 }
@@ -331,7 +342,7 @@ void MapWidget::setOrbitPointerLockWindow(QWindow *window)
 
 void MapWidget::stopPanAnimationIfIdle()
 {
-    if (this->zoom_motion.active() || hasKeyboardPanInput() || hasKeyboardZoomInput() || joystickPanActive()
+    if (walkingModeActive() || this->zoom_motion.active() || hasKeyboardPanInput() || hasKeyboardZoomInput() || joystickPanActive()
         || vectorLength(this->pan_velocity) >= PanVelocityStopThreshold)
     {
         return;
@@ -385,7 +396,13 @@ void MapWidget::advanceNavigation(qreal elapsed_seconds)
     // widget is visible exactly while the map is; stop when its tab hides.
     if (!isVisible())
     {
-        stopAllPanMovement();
+        cancelNavigationInput();
+        return;
+    }
+
+    if (walkingModeActive())
+    {
+        advanceWalking(elapsed_seconds);
         return;
     }
 
@@ -473,6 +490,141 @@ void MapWidget::advanceNavigation(qreal elapsed_seconds)
         panMapByPixels(delta, this->keyboard_pan_motion_active);
 
     stopPanAnimationIfIdle();
+}
+
+bool MapWidget::startWalkingMode(const QPointF &activation_position)
+{
+    if (!isVisible() || walkingModeActive() || this->m_model->viewMode() != MapViewMode::Globe
+        || this->m_model->globeEyePose() || !this->walking_ground_resolver
+        || !this->render_surface_globe_surface_point_resolver)
+        return false;
+
+    // Drop onto the drawn surface under the crosshair, never the HUD click.
+    // If the crosshair looks into the sky, use the map's geographic centre.
+    double lon = this->m_model->centerLon();
+    double lat = this->m_model->centerLat();
+    double height = 0.0;
+    GeoWgs84Ellipsoid::EcefPositionD surface;
+    if (this->render_surface_globe_surface_point_resolver(viewportCenter(), &surface))
+    {
+        if (!GeoWgs84Ellipsoid::ecefToGeodetic(surface, &lon, &lat, &height))
+            return false;
+    }
+
+    cancelNavigationInput();
+    this->walking.emplace(lon, lat, height, -this->m_model->viewGlobeYawDeg());
+    this->walking_ground_clock.invalidate();
+    this->walking_request_clock.invalidate();
+
+    // The map's retained orbit rig remains useful for imagery/terrain LOD
+    // and gives a sensible local view when walking ends. Set the explicit
+    // eye first so the orbit's terrain-follow filter cannot move it.
+    this->m_model->setGlobeEyePose(this->walking->eyePose());
+    if (!walkingModeActive())
+        return false;
+    this->m_model->setViewGlobeCameraMode(MapGlobeCameraMode::Orbit);
+    if (!walkingModeActive())
+        return false;
+    const double minimum_distance = MapModel::viewGlobeDistanceMForZoomLevel(
+        MapModel::MaxZoom, lat, std::max(1, this->height()));
+    this->m_model->setViewGlobeFocusAnchor(lon, lat, height,
+        -this->walking->headingDeg(), 60.0,
+        std::max(MapGlobeWalkingMotion::ReferenceDistanceM, minimum_distance), 0.0, size());
+    advanceWalking(0.0);
+    if (!walkingModeActive())
+        return false;
+
+    QPoint local = activation_position.toPoint();
+#ifndef Q_OS_WASM
+    // The queued HUD action may run after the pointer has moved slightly.
+    local = mapFromGlobal(QCursor::pos());
+#endif
+    beginView3dOrbit(local, mapToGlobal(local), View3dOrbitInput::Walking);
+    ensurePanAnimationRunning();
+    return true;
+}
+
+void MapWidget::stopWalkingMode(bool restore_cursor_position)
+{
+    if (!walkingModeActive())
+        return;
+    const MapGlobeWalking last = *this->walking;
+    this->walking.reset();
+    endView3dOrbit(restore_cursor_position);
+    stopAllPanMovement();
+
+    if (this->m_model->viewMode() == MapViewMode::Globe
+        && this->m_model->globeEyePose() && this->m_model->globeEyePose()->ground_walk)
+    {
+        // Return to orbit around the place the user reached, not the
+        // original start point. Keep the final heading.
+        this->m_model->setViewGlobeCameraMode(MapGlobeCameraMode::Orbit);
+        this->m_model->setViewGlobeFocusAnchor(last.longitudeDeg(), last.latitudeDeg(),
+            last.groundHeightM(), -last.headingDeg(), 60.0,
+            std::max(100.0, this->m_model->viewGlobeMinimumZoomDistanceM(size())),
+            0.0, size());
+        this->m_model->setGlobeEyePose(std::nullopt);
+    }
+    // A globe -> 2D switch already removed the explicit eye in MapModel.
+}
+
+void MapWidget::advanceWalking(qreal elapsed_seconds)
+{
+    if (!walkingModeActive())
+        return;
+    if (!this->m_model->globeEyePose() || !this->m_model->globeEyePose()->ground_walk)
+    {
+        stopWalkingMode(false);
+        return;
+    }
+    const QPointF direction = keyboardPanDirection();
+    const bool moved = this->walking->move(-direction.x(), direction.y(),
+                                           elapsed_seconds, hasFastKeyboardPanInput());
+    bool ground_changed = false;
+    if (moved || !this->walking_ground_clock.isValid()
+        || this->walking_ground_clock.elapsed() >= 100)
+    {
+        const bool request = !this->walking_request_clock.isValid()
+            || this->walking_request_clock.elapsed() >= 250;
+        if (request)
+            this->walking_request_clock.start();
+        this->walking_ground_clock.start();
+        CoordinateWGS84 coordinate;
+        coordinate.longitude_deg = this->walking->longitudeDeg();
+        coordinate.latitude_deg = this->walking->latitudeDeg();
+        double ground_height = 0.0;
+        const bool available = this->walking_ground_resolver
+            && this->walking_ground_resolver(coordinate, &ground_height, request);
+        if (!walkingModeActive())
+            return;
+        if (available)
+            ground_changed = this->walking->setGroundHeightM(ground_height);
+        // Keep the last known height if a DEM tile is temporarily missing.
+    }
+    if (moved || ground_changed || elapsed_seconds == 0.0)
+        publishWalkingPose(true);
+}
+
+void MapWidget::publishWalkingPose(bool position_changed)
+{
+    if (!walkingModeActive())
+        return;
+    const MapGlobeWalking state = *this->walking;
+    this->m_model->setGlobeEyePose(state.eyePose());
+    if (!position_changed || !walkingModeActive())
+        return;
+    this->m_model->setCenter(state.longitudeDeg(), state.latitudeDeg(), size());
+    CoordinateWGS84 coordinate;
+    coordinate.longitude_deg = state.longitudeDeg();
+    coordinate.latitude_deg = state.latitudeDeg();
+    emitPointerCoordinate(withCachedTerrainAltitude(coordinate));
+}
+
+void MapWidget::setWalkingGroundResolver(WalkingGroundResolver resolver)
+{
+    if (!resolver)
+        stopWalkingMode(false);
+    this->walking_ground_resolver = std::move(resolver);
 }
 
 void MapWidget::pollEdgePan()
@@ -740,7 +892,7 @@ QPointF MapWidget::keyboardPanDirection() const
 
 QPointF MapWidget::edgePanDirection() const
 {
-    if (!this->edge_panning_enabled || !this->isVisible())
+    if (walkingModeActive() || !this->edge_panning_enabled || !this->isVisible())
         return QPointF();
 
     if (QApplication::activePopupWidget() || QApplication::activeModalWidget())
@@ -806,6 +958,18 @@ bool MapWidget::handleKeyPressEvent(QKeyEvent *event)
 {
     if (!event)
         return false;
+
+    if (walkingModeActive())
+    {
+        if (event->key() == Qt::Key_Escape && !event->isAutoRepeat())
+            stopWalkingMode();
+        else if (event->key() == Qt::Key_Shift)
+            this->pan_fast_modifier_pressed = true;
+        else if (pressKeyboardPanKey(event))
+            this->pan_fast_modifier_pressed = event->modifiers().testFlag(Qt::ShiftModifier);
+        event->accept();
+        return true;
+    }
 
 #ifndef Q_OS_WASM
     const GuiShortcutRegistry &gesture_keys = guiShortcutRegistry();
@@ -951,7 +1115,14 @@ bool MapWidget::handleKeyReleaseEvent(QKeyEvent *event)
             *held_key.pressed = false;
     }
     if (!pan_released && !zoom_released)
+    {
+        if (walkingModeActive())
+        {
+            event->accept();
+            return true;
+        }
         return false;
+    }
 
     if (!event->isAutoRepeat())
     {
@@ -975,6 +1146,11 @@ bool MapWidget::handleKeyReleaseEvent(QKeyEvent *event)
 
 void MapWidget::cancelNavigationInput()
 {
+    if (walkingModeActive())
+    {
+        stopWalkingMode(false);
+        return;
+    }
     // A button/key release can be sent to the newly active window instead of
     // this map. Never carry a drag, orbit/pointer lock, joystick or held key
     // across focus loss. Do not warp the cursor into an inactive window.
@@ -1052,9 +1228,7 @@ void MapWidget::focusOutEvent(QFocusEvent *event)
 
 void MapWidget::hideEvent(QHideEvent *event)
 {
-    if (this->view_3d_orbit_active)
-        endView3dOrbit(false);
-    this->stopAllPanMovement();
+    cancelNavigationInput();
     this->edge_pan_poll_timer->stop();
     QWidget::hideEvent(event);
 }
@@ -1118,6 +1292,11 @@ void MapWidget::wheelEvent(QWheelEvent *event)
 
 void MapWidget::handleWheelEvent(QWheelEvent *event)
 {
+    if (walkingModeActive())
+    {
+        event->accept();
+        return;
+    }
     const QPoint angle_delta = event->angleDelta();
     const QPoint pixel_delta = event->pixelDelta();
     // Precise trackpads may report pixels without angle deltas.
@@ -1161,15 +1340,15 @@ void MapWidget::beginView3dOrbit(
     // second Qt pointer grab can conflict with the compositor pointer lock.
     if (qApp != nullptr)
         qApp->installEventFilter(this);
-#endif
-
-#ifdef Q_OS_WASM
+#else
+    if (input == View3dOrbitInput::Walking && qApp != nullptr)
+        qApp->installEventFilter(this);
     Q_UNUSED(global_position);
 #endif
 
     this->view_3d_orbit_active = true;
     this->view_3d_orbit_input = input;
-    if (input != View3dOrbitInput::HudJoystick)
+    if (input != View3dOrbitInput::HudJoystick && input != View3dOrbitInput::Walking)
         this->m_model->beginView3dRotateInteraction();
     // The gesture picks the globe camera mode (after the crosshair anchor
     // above): an orbit keeps its 0..90 degree tilt lock (a free-look view
@@ -1251,8 +1430,13 @@ void MapWidget::beginView3dOrbit(
     // pointer-constraints + relative-pointer protocols there. That gives us
     // unbounded relative motion even when the physical pointer would otherwise
     // reach a monitor edge.
-    QApplication::setOverrideCursor(Qt::BlankCursor);
-    this->view_3d_orbit_cursor_hidden = true;
+    const bool walking_drag_fallback = input == View3dOrbitInput::Walking
+        && wayland_platform && !wayland_pointer_locked;
+    if (!walking_drag_fallback)
+    {
+        QApplication::setOverrideCursor(Qt::BlankCursor);
+        this->view_3d_orbit_cursor_hidden = true;
+    }
     this->view_3d_orbit_mouse_grabbed = false;
     if (!wayland_pointer_locked)
     {
@@ -1275,6 +1459,7 @@ void MapWidget::endView3dOrbit(bool restore_cursor_position)
     }
 
     const bool joystick = this->view_3d_orbit_input == View3dOrbitInput::HudJoystick;
+    const bool walking_capture = this->view_3d_orbit_input == View3dOrbitInput::Walking;
     this->view_3d_orbit_active = false;
     this->view_3d_orbit_input = View3dOrbitInput::None;
     if (joystick)
@@ -1283,15 +1468,14 @@ void MapWidget::endView3dOrbit(bool restore_cursor_position)
         this->joystick_offset_px = QPointF();
         emit joystickChanged(QPointF(), false);
     }
-    else
+    else if (!walking_capture)
     {
         this->m_model->endView3dRotateInteraction();
         emit navigationGestureChanged(0);
     }
-#ifndef Q_OS_WASM
     if (qApp != nullptr)
         qApp->removeEventFilter(this);
-
+#ifndef Q_OS_WASM
     if (this->view_3d_orbit_wayland_pointer_lock.isLocked())
         this->view_3d_orbit_wayland_pointer_lock.unlock(restore_cursor_position);
 
@@ -1317,6 +1501,17 @@ void MapWidget::applyView3dOrbitPointerDelta(const QPoint &delta)
     if (delta.isNull())
         return;
 
+    if (this->view_3d_orbit_input == View3dOrbitInput::Walking)
+    {
+        if (walkingModeActive())
+        {
+            const double degrees_per_pixel = MapModel::ViewGlobeLookDegreesPerPixel
+                * guiConfiguration().map_navigation.orbit_3d_sensitivity;
+            if (this->walking->look(delta.x() * degrees_per_pixel, -delta.y() * degrees_per_pixel))
+                publishWalkingPose(false);
+        }
+        return;
+    }
     if (this->view_3d_orbit_input == View3dOrbitInput::HudJoystick)
     {
         // The virtual knob follows the captured motion, held at its reach.
@@ -1364,6 +1559,24 @@ void MapWidget::beginJoystickPan(const QPointF &position)
 
 bool MapWidget::eventFilter(QObject *watched, QEvent *event)
 {
+    // Do not let an application-wide shortcut reinterpret a captured
+    // movement key, or prevent Escape from releasing the pointer.
+    if (walkingModeActive() && event != nullptr)
+    {
+        if (event->type() == QEvent::ShortcutOverride)
+        {
+            event->accept();
+            return true;
+        }
+        if (event->type() == QEvent::KeyPress
+            && static_cast<QKeyEvent *>(event)->key() == Qt::Key_Escape)
+        {
+            if (!static_cast<QKeyEvent *>(event)->isAutoRepeat())
+                stopWalkingMode();
+            event->accept();
+            return true;
+        }
+    }
 #ifndef Q_OS_WASM
     if (this->view_3d_orbit_active && event != nullptr)
     {
@@ -1430,6 +1643,20 @@ bool MapWidget::handleMousePressEvent(QMouseEvent *event)
 {
     if (!event)
         return false;
+    if (walkingModeActive())
+    {
+        // Start a new drag without changing heading on hosts that lack
+        // unbounded relative input.
+#ifdef Q_OS_WASM
+        this->view_3d_orbit_last_position = event->position().toPoint();
+#else
+        if (!this->view_3d_orbit_pointer_warp_enabled
+            && !this->view_3d_orbit_wayland_pointer_lock.isLocked())
+            this->view_3d_orbit_last_global_position = event->globalPosition().toPoint();
+#endif
+        event->accept();
+        return true;
+    }
 
     if (this->m_model->viewMode() == MapViewMode::Globe
         && event->button() == Qt::MiddleButton)
@@ -1474,6 +1701,11 @@ bool MapWidget::handleMouseReleaseEvent(QMouseEvent *event)
 {
     if (!event)
         return false;
+    if (walkingModeActive())
+    {
+        event->accept();
+        return true;
+    }
 
     if (event->button() == Qt::MiddleButton && this->view_3d_orbit_active
         && this->view_3d_orbit_input != View3dOrbitInput::HudJoystick)
@@ -1534,7 +1766,8 @@ bool MapWidget::handleMouseMoveEvent(QMouseEvent *event)
         return false;
 
     const QPoint position = event->position().toPoint();
-    this->updatePointerCoordinates(position);
+    if (!walkingModeActive())
+        this->updatePointerCoordinates(position);
 
     // The configured hold keys (settings: Globe Navigation (hold)).
     const Qt::KeyboardModifier orbit_modifier =
@@ -1570,7 +1803,7 @@ bool MapWidget::handleMouseMoveEvent(QMouseEvent *event)
 
     if (this->view_3d_orbit_active)
     {
-        bool orbit_input_still_active = false;
+        bool orbit_input_still_active = this->view_3d_orbit_input == View3dOrbitInput::Walking;
         if (this->view_3d_orbit_input == View3dOrbitInput::MiddleMouse)
             orbit_input_still_active = event->buttons().testFlag(Qt::MiddleButton);
         else if (this->view_3d_orbit_input == View3dOrbitInput::OrbitModifier)
@@ -1613,6 +1846,8 @@ bool MapWidget::handleMouseMoveEvent(QMouseEvent *event)
             // the previous behavior rather than disabling orbit entirely.
             delta = global_position - this->view_3d_orbit_last_global_position;
             this->view_3d_orbit_last_global_position = global_position;
+            if (walkingModeActive() && !event->buttons().testFlag(Qt::LeftButton))
+                delta = QPoint();
         }
 
         applyView3dOrbitPointerDelta(delta);
@@ -1621,7 +1856,10 @@ bool MapWidget::handleMouseMoveEvent(QMouseEvent *event)
 #else
         const QPoint delta = position - this->view_3d_orbit_last_position;
         this->view_3d_orbit_last_position = position;
-        applyView3dOrbitPointerDelta(delta);
+        // The web host does not yet request browser pointer lock. Repeated
+        // left drags allow a full turn while keeping the pointer visible.
+        if (!walkingModeActive() || event->buttons().testFlag(Qt::LeftButton))
+            applyView3dOrbitPointerDelta(delta);
 #endif
         event->accept();
         return true;
@@ -1783,11 +2021,15 @@ void MapWidget::setCachedTerrainElevationResolver(CachedTerrainElevationResolver
 // Zoom buttons/menu: one smooth octave about the crosshair.
 void MapWidget::zoomIn()
 {
+    if (walkingModeActive())
+        return;
     queueZoomImpulse(1.0, viewportCenter());
 }
 
 void MapWidget::zoomOut()
 {
+    if (walkingModeActive())
+        return;
     queueZoomImpulse(-1.0, viewportCenter());
 }
 

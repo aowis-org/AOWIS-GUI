@@ -332,6 +332,12 @@ bool MapBgfxSurface::globeCoordinateAboveGroundToScreen(const CoordinateWGS84 &c
     return this->view->globeCoordinateAboveGroundToScreen(coordinate, height_m, screen_position);
 }
 
+bool MapBgfxSurface::walkingGroundHeightAtCoordinate(
+    const CoordinateWGS84 &coordinate, double *height_m, bool request_missing_tile) const
+{
+    return this->view->walkingGroundHeightAtCoordinate(coordinate, height_m, request_missing_tile);
+}
+
 bool MapBgfxSurface::cachedTerrainElevationAtCoordinate(const CoordinateWGS84 &coordinate, double *elevation_m) const
 {
     return this->view->cachedTerrainElevationAtCoordinate(coordinate, elevation_m);
@@ -535,6 +541,11 @@ void MapBgfxSurface::setHudLegend(const MapBgfxHud::Legend &legend)
 void MapBgfxSurface::closeHudPopup()
 {
     this->view->closeHudPopup();
+}
+
+void MapBgfxSurface::setHudWalkingAvailable(bool available)
+{
+    this->view->setHudWalkingAvailable(available);
 }
 
 void MapBgfxSurface::setHudViewSwitchVisible(bool visible)

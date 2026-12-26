@@ -44,6 +44,8 @@ public:
                                             double height_m, QPointF *screen_position) const;
     bool cachedTerrainElevationAtCoordinate(const CoordinateWGS84 &coordinate,
                                             double *elevation_m) const;
+    bool walkingGroundHeightAtCoordinate(const CoordinateWGS84 &coordinate,
+                                         double *height_m, bool request_missing_tile) const;
     bool globeSurfaceRayHitAtScreen(const QPointF &screen_position,
                                     MapGlobeSurfaceHit *hit) const;
     // The drawn globe surface (terrain mesh, else ellipsoid) under a screen
@@ -161,6 +163,7 @@ public:
     // The 2D/3D switch (shown by default; 3D is offered once the bgfx globe
     // exists).
     void setHudViewSwitchVisible(bool visible);
+    void setHudWalkingAvailable(bool available);
 
     // --- Map labels (map_label_settings.h) ----------------------------------------
     // Which labels are drawn; all off (default) costs nothing.
