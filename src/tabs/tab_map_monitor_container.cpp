@@ -448,8 +448,10 @@ MapMonitorContainer::MapMonitorContainer(MapModel *map_model, MapTileRepository 
             {
                 // Map fullscreen hides the left menu, whose buttons'
                 // shortcuts (map providers, visuals) then cannot fire.
-                if (!this->map->walkingModeActive() && event->type() == QEvent::KeyPress
-                    && this->bgfx_fullscreen_active && MapNavigationWidget::triggerButtonShortcut(this->map_menu, event))
+                if (event->type() == QEvent::KeyPress
+                    && (this->map->walkingModeActive()
+                        ? mapNavigationWidget()->triggerCapturedProviderShortcut(event)
+                        : this->bgfx_fullscreen_active && MapNavigationWidget::triggerButtonShortcut(this->map_menu, event)))
                 {
                     event->accept();
                     return true;
@@ -1057,7 +1059,15 @@ bool MapMonitorContainer::eventFilter(QObject *watched, QEvent *event)
     // During walking, MapWidget exclusively owns input; do not select
     // hydraulic entities or activate a hidden HUD panel under its cursor.
     if (watched == this->map && this->map->walkingModeActive())
+    {
+        if (event->type() == QEvent::KeyPress
+            && mapNavigationWidget()->triggerCapturedProviderShortcut(static_cast<QKeyEvent *>(event)))
+        {
+            event->accept();
+            return true;
+        }
         return QWidget::eventFilter(watched, event);
+    }
     // WASM sends map input through the Qt MapWidget. Desktop events enter
     // through MapBgfxSurface's native-window handlers instead.
     if (this->editor_mode && watched == this->map && this->editor_input_canvas != nullptr)
@@ -1757,8 +1767,10 @@ void MapMonitorContainer::activateMonitorSurface()
     surface->setNavigationHandlers(
         [this](QKeyEvent *event)
         {
-            if (!this->map->walkingModeActive() && event->type() == QEvent::KeyPress
-                && this->bgfx_fullscreen_active && MapNavigationWidget::triggerButtonShortcut(this->map_menu, event))
+            if (event->type() == QEvent::KeyPress
+                    && (this->map->walkingModeActive()
+                        ? mapNavigationWidget()->triggerCapturedProviderShortcut(event)
+                        : this->bgfx_fullscreen_active && MapNavigationWidget::triggerButtonShortcut(this->map_menu, event)))
             {
                 event->accept();
                 return true;

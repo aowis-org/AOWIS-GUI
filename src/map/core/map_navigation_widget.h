@@ -44,6 +44,7 @@ public:
     // shortcuts. The map forwards key presses here to trigger the provider
     // shortcuts or a matching visible-on-page button.
     static bool triggerButtonShortcut(QWidget *root, const QKeyEvent *event);
+    bool triggerCapturedProviderShortcut(const QKeyEvent *event);
     
 protected:
     void changeEvent(QEvent *event) override;

@@ -483,6 +483,9 @@ void MapNavigationWidget::activateMapProvider(const QString &provider_id)
     emit providerSelectionRequested();
     this->map->model()->setProviderId(provider_id);
 
+    if (this->map->walkingModeActive())
+        return;
+
     QWidget *focus_target = this->keyboard_focus_target;
     QTimer::singleShot(0, focus_target, [focus_target]
     {
@@ -563,6 +566,12 @@ void MapNavigationWidget::mapProviderChange(MapProvider provider)
 {
     Q_UNUSED(provider)
     refreshProviderChoices();
+}
+
+bool MapNavigationWidget::triggerCapturedProviderShortcut(const QKeyEvent *event)
+{
+    return event != nullptr && !event->isAutoRepeat()
+        && triggerProviderShortcut(QKeySequence(event->keyCombination()));
 }
 
 bool MapNavigationWidget::triggerProviderShortcut(const QKeySequence &pressed)
