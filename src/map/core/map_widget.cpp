@@ -1585,7 +1585,7 @@ void MapWidget::applyView3dOrbitPointerDelta(const QPoint &delta)
 
     if (this->view_3d_orbit_input == View3dOrbitInput::Walking)
     {
-        if (walkingModeActive() && !this->vehicle_menu_open && !this->walking->drivingVehicle())
+        if (walkingModeActive() && !this->vehicle_menu_open)
         {
             const double degrees_per_pixel = MapModel::ViewGlobeLookDegreesPerPixel
                 * guiConfiguration().map_navigation.orbit_3d_sensitivity;
