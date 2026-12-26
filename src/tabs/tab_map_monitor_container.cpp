@@ -491,6 +491,9 @@ MapMonitorContainer::MapMonitorContainer(MapModel *map_model, MapTileRepository 
         {
             return surface->cachedTerrainElevationAtCoordinate(coordinate, elevation_m);
         });
+        this->map->setVehicleMenuHandlers(
+            [surface](bool open, bool failed) { surface->setVehicleMenu(open, failed); },
+            [surface]() { return surface->spawnSherpAhead(); });
         this->map->setWalkingGroundResolver(
             [surface](const CoordinateWGS84 &coordinate, double *height_m, bool request_missing)
         {
@@ -941,6 +944,7 @@ MapMonitorContainer::~MapMonitorContainer()
 {
     // The resolvers capture the bgfx surface.
     this->map->setWalkingGroundResolver(MapWidget::WalkingGroundResolver());
+    this->map->setVehicleMenuHandlers({}, {});
     this->map->setRenderSurfaceScreenCoordinateResolver(MapWidget::ScreenCoordinateResolver());
     this->map->setRenderSurfaceGlobeSurfacePointResolver(MapWidget::GlobeSurfacePointResolver());
     this->map->setCachedTerrainElevationResolver(MapWidget::CachedTerrainElevationResolver());

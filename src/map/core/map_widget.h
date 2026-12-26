@@ -81,6 +81,11 @@ public:
     void stopWalkingMode(bool restore_cursor_position = true);
     bool walkingModeActive() const { return this->walking.has_value(); }
     void setWalkingGroundResolver(WalkingGroundResolver resolver);
+    void setVehicleMenuHandlers(std::function<void(bool, bool)> menu, std::function<bool()> spawn)
+    {
+        this->vehicle_menu_handler = std::move(menu);
+        this->vehicle_spawn_handler = std::move(spawn);
+    }
 
     // Single navigation clock. A render surface that presents frames itself
     // (bgfx) enables the external driver and calls advanceNavigationFrame()
@@ -259,6 +264,10 @@ private:
     ScreenCoordinateResolver render_surface_screen_coordinate_resolver;
     GlobeSurfacePointResolver render_surface_globe_surface_point_resolver;
     CachedTerrainElevationResolver cached_terrain_elevation_resolver;
+    void setVehicleMenuOpen(bool open, bool failed = false);
+    bool vehicle_menu_open = false;
+    std::function<void(bool, bool)> vehicle_menu_handler;
+    std::function<bool()> vehicle_spawn_handler;
     WalkingGroundResolver walking_ground_resolver;
     std::optional<MapGlobeWalking> walking;
     QElapsedTimer walking_ground_clock;

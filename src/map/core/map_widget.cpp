@@ -544,12 +544,24 @@ bool MapWidget::startWalkingMode(const QPointF &activation_position)
     return true;
 }
 
+void MapWidget::setVehicleMenuOpen(bool open, bool failed)
+{
+    this->vehicle_menu_open = open;
+    stopAllPanMovement();
+    if (this->vehicle_menu_handler)
+        this->vehicle_menu_handler(open, failed);
+    if (walkingModeActive())
+        ensurePanAnimationRunning();
+}
+
 void MapWidget::stopWalkingMode(bool restore_cursor_position)
 {
     if (!walkingModeActive())
         return;
     const MapGlobeWalking last = *this->walking;
     this->walking.reset();
+    if (this->vehicle_menu_open)
+        setVehicleMenuOpen(false);
     endView3dOrbit(restore_cursor_position);
     stopAllPanMovement();
 
@@ -577,7 +589,7 @@ void MapWidget::advanceWalking(qreal elapsed_seconds)
         stopWalkingMode(false);
         return;
     }
-    const QPointF direction = keyboardPanDirection();
+    const QPointF direction = this->vehicle_menu_open ? QPointF() : keyboardPanDirection();
     const bool moved = this->walking->move(-direction.x(), direction.y(),
                                            elapsed_seconds, hasFastKeyboardPanInput());
     bool ground_changed = false;
@@ -961,7 +973,25 @@ bool MapWidget::handleKeyPressEvent(QKeyEvent *event)
 
     if (walkingModeActive())
     {
-        if (event->key() == Qt::Key_Escape && !event->isAutoRepeat())
+        if (event->key() == Qt::Key_Tab)
+        {
+            if (!event->isAutoRepeat() && this->vehicle_menu_handler)
+                setVehicleMenuOpen(!this->vehicle_menu_open);
+        }
+        else if (this->vehicle_menu_open)
+        {
+            if (!event->isAutoRepeat())
+            {
+                if (event->key() == Qt::Key_Escape)
+                    setVehicleMenuOpen(false);
+                else if (event->key() == Qt::Key_Return || event->key() == Qt::Key_Enter)
+                {
+                    const bool spawned = this->vehicle_spawn_handler && this->vehicle_spawn_handler();
+                    setVehicleMenuOpen(!spawned, !spawned);
+                }
+            }
+        }
+        else if (event->key() == Qt::Key_Escape && !event->isAutoRepeat())
             stopWalkingMode();
         else if (event->key() == Qt::Key_Shift)
             this->pan_fast_modifier_pressed = true;
@@ -1503,7 +1533,7 @@ void MapWidget::applyView3dOrbitPointerDelta(const QPoint &delta)
 
     if (this->view_3d_orbit_input == View3dOrbitInput::Walking)
     {
-        if (walkingModeActive())
+        if (walkingModeActive() && !this->vehicle_menu_open)
         {
             const double degrees_per_pixel = MapModel::ViewGlobeLookDegreesPerPixel
                 * guiConfiguration().map_navigation.orbit_3d_sensitivity;
@@ -1569,13 +1599,10 @@ bool MapWidget::eventFilter(QObject *watched, QEvent *event)
             return true;
         }
         if (event->type() == QEvent::KeyPress
-            && static_cast<QKeyEvent *>(event)->key() == Qt::Key_Escape)
-        {
-            if (!static_cast<QKeyEvent *>(event)->isAutoRepeat())
-                stopWalkingMode();
-            event->accept();
-            return true;
-        }
+            && (this->vehicle_menu_open
+                || static_cast<QKeyEvent *>(event)->key() == Qt::Key_Escape
+                || static_cast<QKeyEvent *>(event)->key() == Qt::Key_Tab))
+            return handleKeyPressEvent(static_cast<QKeyEvent *>(event));
     }
 #ifndef Q_OS_WASM
     if (this->view_3d_orbit_active && event != nullptr)

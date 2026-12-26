@@ -44,6 +44,8 @@ public:
                                             double height_m, QPointF *screen_position) const;
     bool cachedTerrainElevationAtCoordinate(const CoordinateWGS84 &coordinate,
                                             double *elevation_m) const;
+    void setVehicleMenu(bool open, bool failed) { this->view->setVehicleMenu(open, failed); }
+    bool spawnSherpAhead() { return this->view->spawnSherpAhead(); }
     bool walkingGroundHeightAtCoordinate(const CoordinateWGS84 &coordinate,
                                          double *height_m, bool request_missing_tile) const;
     bool globeSurfaceRayHitAtScreen(const QPointF &screen_position,
