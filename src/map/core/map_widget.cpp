@@ -1385,6 +1385,13 @@ void MapWidget::handleWheelEvent(QWheelEvent *event)
 {
     if (walkingModeActive())
     {
+        if (!this->vehicle_menu_open)
+        {
+            const double steps = event->angleDelta().y() != 0
+                ? double(event->angleDelta().y()) / 120.0
+                : double(event->pixelDelta().y()) / 240.0;
+            this->walking->zoomChaseCamera(steps * guiConfiguration().map_navigation.scroll_zoom_sensitivity);
+        }
         event->accept();
         return;
     }
@@ -1737,6 +1744,8 @@ bool MapWidget::handleMousePressEvent(QMouseEvent *event)
         return false;
     if (walkingModeActive())
     {
+        if (!this->vehicle_menu_open && event->button() == Qt::RightButton)
+            this->walking->resetChaseCamera();
         // Start a new drag without changing heading on hosts that lack
         // unbounded relative input.
 #ifdef Q_OS_WASM
