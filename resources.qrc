@@ -88,6 +88,9 @@
         <file alias="tank_albedo.png">assets/map3d/tank_albedo.png</file>
         <file alias="reservoir_albedo.png">assets/map3d/reservoir_albedo.png</file>
     </qresource>
+    <qresource prefix="/vehicles/">
+        <file alias="sherp.glb">assets/vehicles/sherp.glb</file>
+    </qresource>
     <qresource prefix="/examples/epanet/">
         <file alias="NET3.INP">assets/examples/epanet/NET3.INP</file>
         <file alias="NET3.ini">assets/examples/epanet/NET3.ini</file>
