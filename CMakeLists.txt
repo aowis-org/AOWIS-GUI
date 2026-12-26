@@ -1812,6 +1812,14 @@ if(BUILD_TESTING AND NOT EMSCRIPTEN)
         COMMAND aowis-map-camera-invalidation-tests)
     set_tests_properties(aowis-map-camera-invalidation PROPERTIES LABELS "aowis")
 
+    add_executable(aowis-map-vehicle-menu-input-tests
+        tests/map_vehicle_menu_input_test.cpp)
+    target_include_directories(aowis-map-vehicle-menu-input-tests PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/src)
+    add_test(NAME aowis-map-vehicle-menu-input
+        COMMAND aowis-map-vehicle-menu-input-tests)
+    set_tests_properties(aowis-map-vehicle-menu-input PROPERTIES LABELS "aowis")
+
     # Continuous camera interpolation is independent of discrete imagery LOD.
     add_executable(aowis-map-zoom-animation-tests
         tests/map_zoom_animation_test.cpp)

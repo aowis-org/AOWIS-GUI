@@ -1,4 +1,5 @@
 #include "map/core/map_widget.h"
+#include "map/core/map_vehicle_menu_input.h"
 #include "map/core/map_input_focus_policy.h"
 #include "map/core/map_zoom_animation.h"
 #include "config/gui_configuration.h"
@@ -973,30 +974,36 @@ bool MapWidget::handleKeyPressEvent(QKeyEvent *event)
 
     if (walkingModeActive())
     {
-        if (event->key() == Qt::Key_Tab)
+        using namespace MapVehicleMenuInput;
+        Key key = Key::Other;
+        switch (event->key())
         {
-            if (!event->isAutoRepeat() && this->vehicle_menu_handler)
-                setVehicleMenuOpen(!this->vehicle_menu_open);
+        case Qt::Key_Tab: key = Key::Tab; break;
+        case Qt::Key_Escape: key = Key::Escape; break;
+        case Qt::Key_Return:
+        case Qt::Key_Enter: key = Key::Enter; break;
+        default: break;
         }
-        else if (this->vehicle_menu_open)
+        switch (action(true, this->vehicle_menu_open,
+                       bool(this->vehicle_menu_handler), key, event->isAutoRepeat()))
         {
-            if (!event->isAutoRepeat())
-            {
-                if (event->key() == Qt::Key_Escape)
-                    setVehicleMenuOpen(false);
-                else if (event->key() == Qt::Key_Return || event->key() == Qt::Key_Enter)
-                {
-                    const bool spawned = this->vehicle_spawn_handler && this->vehicle_spawn_handler();
-                    setVehicleMenuOpen(!spawned, !spawned);
-                }
-            }
+        case Action::Open: setVehicleMenuOpen(true); break;
+        case Action::Close: setVehicleMenuOpen(false); break;
+        case Action::Spawn:
+        {
+            const bool spawned = this->vehicle_spawn_handler && this->vehicle_spawn_handler();
+            setVehicleMenuOpen(!spawned, !spawned);
+            break;
         }
-        else if (event->key() == Qt::Key_Escape && !event->isAutoRepeat())
-            stopWalkingMode();
-        else if (event->key() == Qt::Key_Shift)
-            this->pan_fast_modifier_pressed = true;
-        else if (pressKeyboardPanKey(event))
-            this->pan_fast_modifier_pressed = event->modifiers().testFlag(Qt::ShiftModifier);
+        case Action::StopWalking: stopWalkingMode(); break;
+        case Action::Consume: break;
+        case Action::Pass:
+            if (event->key() == Qt::Key_Shift)
+                this->pan_fast_modifier_pressed = true;
+            else if (pressKeyboardPanKey(event))
+                this->pan_fast_modifier_pressed = event->modifiers().testFlag(Qt::ShiftModifier);
+            break;
+        }
         event->accept();
         return true;
     }
