@@ -595,6 +595,7 @@ void MapWidget::advanceWalking(qreal elapsed_seconds)
     if (this->walking_physics_stepper)
     {
         MapGlobeWalking state = *this->walking;
+        this->walking->takeJumpRequest();
         const MapGlobeWalkingStep step = this->walking_physics_stepper(
             state, -direction.x(), direction.y(), elapsed_seconds, running);
         if (!walkingModeActive())
@@ -605,7 +606,10 @@ void MapWidget::advanceWalking(qreal elapsed_seconds)
             // motion. In particular, waiting for terrain must not fall
             // through to the old height-sampled movement path.
             if (step == MapGlobeWalkingStep::Moved)
+            {
+                state.takeJumpRequest();
                 *this->walking = state;
+            }
             if (step == MapGlobeWalkingStep::Moved || elapsed_seconds == 0.0)
                 publishWalkingPose(true);
             return;
@@ -1043,7 +1047,12 @@ bool MapWidget::handleKeyPressEvent(QKeyEvent *event)
         case Action::StopWalking: stopWalkingMode(); break;
         case Action::Consume: break;
         case Action::Pass:
-            if (event->key() == Qt::Key_Shift)
+            if (event->key() == Qt::Key_Space)
+            {
+                if (!event->isAutoRepeat() && this->walking_physics_stepper)
+                    this->walking->requestJump();
+            }
+            else if (event->key() == Qt::Key_Shift)
                 this->pan_fast_modifier_pressed = true;
             else if (pressKeyboardPanKey(event))
                 this->pan_fast_modifier_pressed = event->modifiers().testFlag(Qt::ShiftModifier);
@@ -1653,6 +1662,7 @@ bool MapWidget::eventFilter(QObject *watched, QEvent *event)
         if (event->type() == QEvent::KeyPress
             && (this->vehicle_menu_open
                 || static_cast<QKeyEvent *>(event)->key() == Qt::Key_Escape
+                || static_cast<QKeyEvent *>(event)->key() == Qt::Key_Space
                 || static_cast<QKeyEvent *>(event)->key() == Qt::Key_Tab
                 || (this->vehicle_access_handler &&
                     (static_cast<QKeyEvent *>(event)->key() == Qt::Key_Return
