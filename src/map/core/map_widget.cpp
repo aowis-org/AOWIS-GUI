@@ -591,8 +591,30 @@ void MapWidget::advanceWalking(qreal elapsed_seconds)
         return;
     }
     const QPointF direction = this->vehicle_menu_open ? QPointF() : keyboardPanDirection();
+    const bool running = hasFastKeyboardPanInput();
+    if (this->walking_physics_stepper)
+    {
+        MapGlobeWalking state = *this->walking;
+        const MapGlobeWalkingStep step = this->walking_physics_stepper(
+            state, -direction.x(), direction.y(), elapsed_seconds, running);
+        if (!walkingModeActive())
+            return;
+        if (step != MapGlobeWalkingStep::Unavailable)
+        {
+            // Physics is authoritative for both horizontal and vertical
+            // motion. In particular, waiting for terrain must not fall
+            // through to the old height-sampled movement path.
+            if (step == MapGlobeWalkingStep::Moved)
+                *this->walking = state;
+            if (step == MapGlobeWalkingStep::Moved || elapsed_seconds == 0.0)
+                publishWalkingPose(true);
+            return;
+        }
+    }
+
+    // Hosts/builds without physics continue to use the kinematic controller.
     const bool moved = this->walking->move(-direction.x(), direction.y(),
-                                           elapsed_seconds, hasFastKeyboardPanInput());
+                                           elapsed_seconds, running);
     bool ground_changed = false;
     if (moved || !this->walking_ground_clock.isValid()
         || this->walking_ground_clock.elapsed() >= 100)

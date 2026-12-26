@@ -48,6 +48,11 @@ public:
     bool spawnSherpAhead() { return this->view->spawnSherpAhead(); }
     bool walkingGroundHeightAtCoordinate(const CoordinateWGS84 &coordinate,
                                          double *height_m, bool request_missing_tile) const;
+    MapGlobeWalkingStep advanceWalkingPhysics(MapGlobeWalking &walking,
+        double right, double forward, double seconds, bool running)
+    {
+        return this->view->advanceWalkingPhysics(walking, right, forward, seconds, running);
+    }
     bool globeSurfaceRayHitAtScreen(const QPointF &screen_position,
                                     MapGlobeSurfaceHit *hit) const;
     // The drawn globe surface (terrain mesh, else ellipsoid) under a screen

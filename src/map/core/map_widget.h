@@ -55,6 +55,9 @@ public:
     using WalkingGroundResolver =
         std::function<bool(const CoordinateWGS84 &, double *, bool request_missing_tile)>;
 
+    using WalkingPhysicsStepper = std::function<MapGlobeWalkingStep(
+        MapGlobeWalking &, double right, double forward, double seconds, bool running)>;
+
     explicit MapWidget(MapModel *model, MapTileRepository *tile_repository, GpsProvider *gps, QWidget *parent = nullptr);
     ~MapWidget() override;
 
@@ -81,6 +84,10 @@ public:
     void stopWalkingMode(bool restore_cursor_position = true);
     bool walkingModeActive() const { return this->walking.has_value(); }
     void setWalkingGroundResolver(WalkingGroundResolver resolver);
+    void setWalkingPhysicsStepper(WalkingPhysicsStepper stepper)
+    {
+        this->walking_physics_stepper = std::move(stepper);
+    }
     void setVehicleMenuHandlers(std::function<void(bool, bool)> menu, std::function<bool()> spawn)
     {
         this->vehicle_menu_handler = std::move(menu);
@@ -269,6 +276,7 @@ private:
     std::function<void(bool, bool)> vehicle_menu_handler;
     std::function<bool()> vehicle_spawn_handler;
     WalkingGroundResolver walking_ground_resolver;
+    WalkingPhysicsStepper walking_physics_stepper;
     std::optional<MapGlobeWalking> walking;
     QElapsedTimer walking_ground_clock;
     QElapsedTimer walking_request_clock;
