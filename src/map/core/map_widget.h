@@ -94,6 +94,11 @@ public:
         this->vehicle_spawn_handler = std::move(spawn);
     }
 
+    void setVehicleAccessHandler(std::function<bool(MapGlobeWalking &)> toggle)
+    {
+        this->vehicle_access_handler = std::move(toggle);
+    }
+
     // Single navigation clock. A render surface that presents frames itself
     // (bgfx) enables the external driver and calls advanceNavigationFrame()
     // once per presented frame, *before* sampling the camera. MapWidget's own
@@ -275,6 +280,7 @@ private:
     bool vehicle_menu_open = false;
     std::function<void(bool, bool)> vehicle_menu_handler;
     std::function<bool()> vehicle_spawn_handler;
+    std::function<bool(MapGlobeWalking &)> vehicle_access_handler;
     WalkingGroundResolver walking_ground_resolver;
     WalkingPhysicsStepper walking_physics_stepper;
     std::optional<MapGlobeWalking> walking;

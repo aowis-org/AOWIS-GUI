@@ -3,14 +3,14 @@
 namespace MapVehicleMenuInput
 {
 enum class Key { Tab, Escape, Enter, Other };
-enum class Action { Pass, Consume, Open, Close, Spawn, StopWalking };
+enum class Action { Pass, Consume, Open, Close, Spawn, ToggleVehicle, StopWalking };
 
-constexpr Action action(bool walking, bool open, bool available, Key key, bool repeat)
+constexpr Action action(bool walking, bool open, bool available, Key key, bool repeat, bool driving = false, bool access_available = false)
 {
     if (!walking)
         return Action::Pass;
     if (key == Key::Tab)
-        return repeat || !available ? Action::Consume : (open ? Action::Close : Action::Open);
+        return repeat || !available || driving ? Action::Consume : (open ? Action::Close : Action::Open);
     if (open)
     {
         if (!repeat && key == Key::Escape)
@@ -21,6 +21,8 @@ constexpr Action action(bool walking, bool open, bool available, Key key, bool r
     }
     if (key == Key::Escape)
         return repeat ? Action::Consume : Action::StopWalking;
+    if (key == Key::Enter && access_available)
+        return repeat ? Action::Consume : Action::ToggleVehicle;
     return Action::Pass;
 }
 }

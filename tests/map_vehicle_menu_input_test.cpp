@@ -18,4 +18,12 @@ static_assert(action(true, true, true, Key::Escape, true) == Action::Consume);
 static_assert(action(true, true, true, Key::Other, false) == Action::Consume);
 static_assert(action(true, false, true, Key::Other, false) == Action::Pass);
 
+static_assert(action(true, false, true, Key::Enter, false, false, true) == Action::ToggleVehicle);
+static_assert(action(true, false, true, Key::Enter, true, false, true) == Action::Consume);
+static_assert(action(true, true, true, Key::Enter, false, false, true) == Action::Spawn);
+static_assert(action(true, false, true, Key::Enter, false, true, true) == Action::ToggleVehicle);
+static_assert(action(true, false, true, Key::Tab, false, true, true) == Action::Consume);
+static_assert(action(true, false, true, Key::Escape, false, true, true) == Action::StopWalking);
+static_assert(action(true, false, true, Key::Other, false, true, true) == Action::Pass);
+
 int main() { return 0; }

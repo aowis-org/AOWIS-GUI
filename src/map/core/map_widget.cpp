@@ -612,6 +612,10 @@ void MapWidget::advanceWalking(qreal elapsed_seconds)
         }
     }
 
+    // A seated camera must never fall back to a floating walking controller.
+    if (this->walking->drivingVehicle())
+        return;
+
     // Hosts/builds without physics continue to use the kinematic controller.
     const bool moved = this->walking->move(-direction.x(), direction.y(),
                                            elapsed_seconds, running);
@@ -1007,7 +1011,8 @@ bool MapWidget::handleKeyPressEvent(QKeyEvent *event)
         default: break;
         }
         switch (action(true, this->vehicle_menu_open,
-                       bool(this->vehicle_menu_handler), key, event->isAutoRepeat()))
+                       bool(this->vehicle_menu_handler), key, event->isAutoRepeat(),
+                       this->walking->drivingVehicle(), bool(this->vehicle_access_handler)))
         {
         case Action::Open: setVehicleMenuOpen(true); break;
         case Action::Close: setVehicleMenuOpen(false); break;
@@ -1015,6 +1020,24 @@ bool MapWidget::handleKeyPressEvent(QKeyEvent *event)
         {
             const bool spawned = this->vehicle_spawn_handler && this->vehicle_spawn_handler();
             setVehicleMenuOpen(!spawned, !spawned);
+            break;
+        }
+        case Action::ToggleVehicle:
+        {
+            // Clear held movement keys on either transition. A failed
+            // exit also applies the brakes and leaves the user in the seat.
+            stopAllPanMovement();
+            MapGlobeWalking state = *this->walking;
+            const bool toggled = this->vehicle_access_handler && this->vehicle_access_handler(state);
+            if (walkingModeActive())
+            {
+                if (toggled)
+                {
+                    *this->walking = state;
+                    publishWalkingPose(true);
+                }
+                ensurePanAnimationRunning();
+            }
             break;
         }
         case Action::StopWalking: stopWalkingMode(); break;
@@ -1562,7 +1585,7 @@ void MapWidget::applyView3dOrbitPointerDelta(const QPoint &delta)
 
     if (this->view_3d_orbit_input == View3dOrbitInput::Walking)
     {
-        if (walkingModeActive() && !this->vehicle_menu_open)
+        if (walkingModeActive() && !this->vehicle_menu_open && !this->walking->drivingVehicle())
         {
             const double degrees_per_pixel = MapModel::ViewGlobeLookDegreesPerPixel
                 * guiConfiguration().map_navigation.orbit_3d_sensitivity;
@@ -1630,7 +1653,10 @@ bool MapWidget::eventFilter(QObject *watched, QEvent *event)
         if (event->type() == QEvent::KeyPress
             && (this->vehicle_menu_open
                 || static_cast<QKeyEvent *>(event)->key() == Qt::Key_Escape
-                || static_cast<QKeyEvent *>(event)->key() == Qt::Key_Tab))
+                || static_cast<QKeyEvent *>(event)->key() == Qt::Key_Tab
+                || (this->vehicle_access_handler &&
+                    (static_cast<QKeyEvent *>(event)->key() == Qt::Key_Return
+                     || static_cast<QKeyEvent *>(event)->key() == Qt::Key_Enter))))
             return handleKeyPressEvent(static_cast<QKeyEvent *>(event));
     }
 #ifndef Q_OS_WASM

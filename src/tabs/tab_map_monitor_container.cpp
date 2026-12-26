@@ -494,6 +494,8 @@ MapMonitorContainer::MapMonitorContainer(MapModel *map_model, MapTileRepository 
         this->map->setVehicleMenuHandlers(
             [surface](bool open, bool failed) { surface->setVehicleMenu(open, failed); },
             [surface]() { return surface->spawnSherpAhead(); });
+        this->map->setVehicleAccessHandler(
+            [surface](MapGlobeWalking &walking) { return surface->toggleSherpDriving(walking); });
         this->map->setWalkingPhysicsStepper(
             [surface](MapGlobeWalking &walking, double right, double forward, double seconds, bool running)
         {
@@ -951,6 +953,7 @@ MapMonitorContainer::~MapMonitorContainer()
     this->map->setWalkingGroundResolver(MapWidget::WalkingGroundResolver());
     this->map->setWalkingPhysicsStepper({});
     this->map->setVehicleMenuHandlers({}, {});
+    this->map->setVehicleAccessHandler({});
     this->map->setRenderSurfaceScreenCoordinateResolver(MapWidget::ScreenCoordinateResolver());
     this->map->setRenderSurfaceGlobeSurfacePointResolver(MapWidget::GlobeSurfacePointResolver());
     this->map->setCachedTerrainElevationResolver(MapWidget::CachedTerrainElevationResolver());
