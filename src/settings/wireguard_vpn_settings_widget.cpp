@@ -2,6 +2,7 @@
 
 #include "config/connection_wireguard_references.h"
 #include "config/map_server_client_configuration.h"
+#include "config/hydrology_server_client_configuration.h"
 #ifdef AOWIS_STANDALONE
 #include "config/map_upstream_wireguard_references.h"
 #endif
@@ -611,6 +612,12 @@ void WireGuardVpnSettingsWidget::refreshFromStorage()
     if (this->references.contains(map_server.wireguard_profile_id))
         this->references[map_server.wireguard_profile_id].append({QStringLiteral("map-server"), tr("Map server"),
             tr("Map server"), map_server.base_url});
+    const auto hydrology_server = readHydrologyServerClientConfiguration();
+    if (this->references.contains(hydrology_server.wireguard_profile_id))
+        this->references[hydrology_server.wireguard_profile_id].append(
+            {QStringLiteral("hydrology-server"), tr("Hydrology server"),
+             tr("Hydrology server"), hydrology_server.base_url});
+
 #ifdef AOWIS_STANDALONE
     // Embedded MAP cascading upstreams (Settings -> Map Settings).
     QList<MapUpstreamWireGuardReference> upstreams;

@@ -158,7 +158,8 @@ QList<ProjectServerProfile> loadProjectServerProfiles()
             // The map-server connection shares the collection
             // (config/map_server_client_configuration.h); it is not a DVMDB
             // source and not worth a warning.
-            if (record.value(QStringLiteral("service_type")).toString() != QStringLiteral("map-server"))
+            if (record.value(QStringLiteral("service_type")).toString() != QStringLiteral("map-server")
+                && record.value(QStringLiteral("service_type")).toString() != QStringLiteral("hydrology-server"))
                 qWarning() << "Skipping connection record of an unsupported version or service"
                            << QString::fromStdString(stored.info.id.value());
             continue;

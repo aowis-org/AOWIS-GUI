@@ -314,6 +314,10 @@
       <source>WireGuard VPN is unavailable in WebAssembly: browser networking does not provide the required UDP/TUN access.</source>
       <translation>شبكة WireGuard غير متاحة في WebAssembly: المتصفح لا يوفر وصول UDP/TUN المطلوب.</translation>
     </message>
+    <message>
+      <source>Hydrology Settings</source>
+      <translation>إعدادات Hydrology</translation>
+    </message>
   </context>
   <context>
     <name>MapWorkspaceWidget</name>
@@ -10202,6 +10206,10 @@ Valve settings have different physical units. Sorting groups compatible quantiti
       <source>Map server</source>
       <translation>خادم الخرائط</translation>
     </message>
+    <message>
+      <source>Hydrology server</source>
+      <translation>خادم Hydrology</translation>
+    </message>
   </context>
   <context>
     <name>WireGuardProfileImport</name>
@@ -10755,6 +10763,100 @@ Valve settings have different physical units. Sorting groups compatible quantiti
     <message>
       <source>The queued edits were not saved in time, so the Commit was not started.</source>
       <translation>لم تُحفظ التعديلات المنتظرة في الوقت المناسب، لذلك لم يبدأ الإيداع.</translation>
+    </message>
+  </context>
+  <context>
+    <name>HydrologySettingsWidget</name>
+    <message>
+      <source>Hydrology server connection</source>
+      <translation>اتصال خادم Hydrology</translation>
+    </message>
+    <message>
+      <source>Server URL</source>
+      <translation>عنوان الخادم</translation>
+    </message>
+    <message>
+      <source>Transport</source>
+      <translation>النقل</translation>
+    </message>
+    <message>
+      <source>Save</source>
+      <translation>حفظ</translation>
+    </message>
+    <message>
+      <source>Check connection</source>
+      <translation>التحقق من الاتصال</translation>
+    </message>
+    <message>
+      <source>Check the saved server connection.</source>
+      <translation>التحقق من اتصال الخادم المحفوظ.</translation>
+    </message>
+    <message>
+      <source>Manage WireGuard profiles…</source>
+      <translation>إدارة ملفات تعريف WireGuard…</translation>
+    </message>
+    <message>
+      <source>Direct connection</source>
+      <translation>اتصال مباشر</translation>
+    </message>
+    <message>
+      <source>WireGuard: %1</source>
+      <translation>WireGuard: %1</translation>
+    </message>
+    <message>
+      <source>Missing or unavailable WireGuard profile</source>
+      <translation>ملف تعريف WireGuard مفقود أو غير متاح</translation>
+    </message>
+    <message>
+      <source>Enter a valid HTTP or HTTPS server URL.</source>
+      <translation>أدخل عنوان خادم HTTP أو HTTPS صالحًا.</translation>
+    </message>
+    <message>
+      <source>Could not save the Hydrology connection.</source>
+      <translation>تعذر حفظ اتصال Hydrology.</translation>
+    </message>
+    <message>
+      <source>Connection saved.</source>
+      <translation>تم حفظ الاتصال.</translation>
+    </message>
+    <message>
+      <source>Checking Hydrology server…</source>
+      <translation>جارٍ التحقق من خادم Hydrology…</translation>
+    </message>
+    <message>
+      <source>Hydrology server reachable, but requires authentication. Authentication is not supported yet.</source>
+      <translation>خادم Hydrology متاح، لكنه يتطلب المصادقة. المصادقة غير مدعومة بعد.</translation>
+    </message>
+    <message>
+      <source>Hydrology server reachable.</source>
+      <translation>خادم Hydrology متاح.</translation>
+    </message>
+    <message>
+      <source>Hydrology server unavailable: %1</source>
+      <translation>خادم Hydrology غير متاح: %1</translation>
+    </message>
+    <message>
+      <source>Server terrain cell limit: %1</source>
+      <translation>الحد الأقصى لخلايا التضاريس في الخادم: %1</translation>
+    </message>
+  </context>
+  <context>
+    <name>HydrologyServerClient</name>
+    <message>
+      <source>No valid Hydrology server URL configured.</source>
+      <translation>لم يتم تكوين عنوان صالح لخادم Hydrology.</translation>
+    </message>
+    <message>
+      <source>Hydrology server (%1)</source>
+      <translation>خادم Hydrology (%1)</translation>
+    </message>
+    <message>
+      <source>WireGuard tunnel failed to start.</source>
+      <translation>تعذر تشغيل نفق WireGuard.</translation>
+    </message>
+    <message>
+      <source>WireGuard is unavailable in this build.</source>
+      <translation>WireGuard غير متاح في هذا الإصدار.</translation>
     </message>
   </context>
 </TS>

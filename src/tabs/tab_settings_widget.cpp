@@ -2,6 +2,7 @@
 
 #include "settings/keyboard_shortcuts_settings_widget.h"
 #include "settings/map_settings_widget.h"
+#include "settings/hydrology_settings_widget.h"
 #include "settings/units_settings_widget.h"
 #include "settings/wireguard_vpn_settings_widget.h"
 
@@ -54,6 +55,12 @@ SettingsWidget::SettingsWidget(QWidget *parent)
     wireguard_entry->setToolTip(tr("WireGuard VPN is unavailable in WebAssembly: browser networking does not provide the required UDP/TUN access."));
 #endif
 
+    this->hydrology_settings_page = new HydrologySettingsWidget(this->pages);
+    this->table_of_contents->addItem(tr("Hydrology Settings"));
+    this->pages->addWidget(this->hydrology_settings_page);
+    connect(this->hydrology_settings_page, &HydrologySettingsWidget::manageWireGuardProfilesRequested,
+            this, [this]() { this->table_of_contents->setCurrentRow(this->pages->indexOf(this->wireguard_vpn_page)); });
+
     // Connection editors manage profiles centrally, never in their own pages.
     connect(this->map_settings_page, &MapSettingsWidget::manageWireGuardProfilesRequested,
             this, [this]()
@@ -96,13 +103,14 @@ bool SettingsWidget::showsWireGuardSettings() const
 void SettingsWidget::changeEvent(QEvent *event)
 {
     QWidget::changeEvent(event);
-    if (event->type() == QEvent::LanguageChange && this->table_of_contents->count() == 4)
+    if (event->type() == QEvent::LanguageChange && this->table_of_contents->count() == 5)
     {
         this->table_of_contents->item(0)->setText(tr("Keyboard Shortcuts"));
         this->table_of_contents->item(1)->setText(tr("Map Settings"));
         this->table_of_contents->item(2)->setText(tr("Units"));
         QListWidgetItem *entry = this->table_of_contents->item(3);
         entry->setText(tr("WireGuard VPN"));
+        this->table_of_contents->item(4)->setText(tr("Hydrology Settings"));
 #if defined(__EMSCRIPTEN__) || defined(Q_OS_WASM)
         entry->setToolTip(tr("WireGuard VPN is unavailable in WebAssembly: browser networking does not provide the required UDP/TUN access."));
 #else

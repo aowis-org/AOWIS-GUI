@@ -306,6 +306,10 @@
       <source>WireGuard VPN is unavailable in WebAssembly: browser networking does not provide the required UDP/TUN access.</source>
       <translation>WireGuard VPN est indisponible dans WebAssembly : le navigateur ne fournit pas l’accès UDP/TUN nécessaire.</translation>
     </message>
+    <message>
+      <source>Hydrology Settings</source>
+      <translation>Paramètres Hydrology</translation>
+    </message>
   </context>
   <context>
     <name>MapWorkspaceWidget</name>
@@ -10114,6 +10118,10 @@ Les réglages des vannes utilisent des unités physiques différentes. Le tri re
       <source>Map server</source>
       <translation>Serveur cartographique</translation>
     </message>
+    <message>
+      <source>Hydrology server</source>
+      <translation>Serveur Hydrology</translation>
+    </message>
   </context>
   <context>
     <name>WireGuardProfileImport</name>
@@ -10667,6 +10675,100 @@ Les réglages des vannes utilisent des unités physiques différentes. Le tri re
     <message>
       <source>The queued edits were not saved in time, so the Commit was not started.</source>
       <translation>Les modifications en attente n’ont pas été enregistrées à temps, la validation n’a donc pas été lancée.</translation>
+    </message>
+  </context>
+  <context>
+    <name>HydrologySettingsWidget</name>
+    <message>
+      <source>Hydrology server connection</source>
+      <translation>Connexion au serveur Hydrology</translation>
+    </message>
+    <message>
+      <source>Server URL</source>
+      <translation>URL du serveur</translation>
+    </message>
+    <message>
+      <source>Transport</source>
+      <translation>Transport</translation>
+    </message>
+    <message>
+      <source>Save</source>
+      <translation>Enregistrer</translation>
+    </message>
+    <message>
+      <source>Check connection</source>
+      <translation>Vérifier la connexion</translation>
+    </message>
+    <message>
+      <source>Check the saved server connection.</source>
+      <translation>Vérifier la connexion enregistrée au serveur.</translation>
+    </message>
+    <message>
+      <source>Manage WireGuard profiles…</source>
+      <translation>Gérer les profils WireGuard…</translation>
+    </message>
+    <message>
+      <source>Direct connection</source>
+      <translation>Connexion directe</translation>
+    </message>
+    <message>
+      <source>WireGuard: %1</source>
+      <translation>WireGuard : %1</translation>
+    </message>
+    <message>
+      <source>Missing or unavailable WireGuard profile</source>
+      <translation>Profil WireGuard manquant ou indisponible</translation>
+    </message>
+    <message>
+      <source>Enter a valid HTTP or HTTPS server URL.</source>
+      <translation>Saisissez une URL de serveur HTTP ou HTTPS valide.</translation>
+    </message>
+    <message>
+      <source>Could not save the Hydrology connection.</source>
+      <translation>Impossible d’enregistrer la connexion Hydrology.</translation>
+    </message>
+    <message>
+      <source>Connection saved.</source>
+      <translation>Connexion enregistrée.</translation>
+    </message>
+    <message>
+      <source>Checking Hydrology server…</source>
+      <translation>Vérification du serveur Hydrology…</translation>
+    </message>
+    <message>
+      <source>Hydrology server reachable, but requires authentication. Authentication is not supported yet.</source>
+      <translation>Serveur Hydrology accessible, mais authentification requise. L’authentification n’est pas encore prise en charge.</translation>
+    </message>
+    <message>
+      <source>Hydrology server reachable.</source>
+      <translation>Serveur Hydrology accessible.</translation>
+    </message>
+    <message>
+      <source>Hydrology server unavailable: %1</source>
+      <translation>Serveur Hydrology indisponible : %1</translation>
+    </message>
+    <message>
+      <source>Server terrain cell limit: %1</source>
+      <translation>Limite de cellules de terrain du serveur : %1</translation>
+    </message>
+  </context>
+  <context>
+    <name>HydrologyServerClient</name>
+    <message>
+      <source>No valid Hydrology server URL configured.</source>
+      <translation>Aucune URL de serveur Hydrology valide configurée.</translation>
+    </message>
+    <message>
+      <source>Hydrology server (%1)</source>
+      <translation>Serveur Hydrology (%1)</translation>
+    </message>
+    <message>
+      <source>WireGuard tunnel failed to start.</source>
+      <translation>Impossible de démarrer le tunnel WireGuard.</translation>
+    </message>
+    <message>
+      <source>WireGuard is unavailable in this build.</source>
+      <translation>WireGuard n’est pas disponible dans cette version.</translation>
     </message>
   </context>
 </TS>

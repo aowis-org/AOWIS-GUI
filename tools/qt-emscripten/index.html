@@ -532,6 +532,9 @@
           // JavaScript map had its own receiver; there is none any more.
           window.aowisGuiConfiguration = guiConfiguration;
           window.aowisMapServerConfiguration = configuration;
+          window.aowisHydrologyServerConfiguration = Object.freeze({
+              baseUrl: (values['hydrology_server/base_url'] || '').trim().replace(/\/+$/, '')
+          });
 
           console.info('Loaded and activated AOWIS configuration:', {
               configurationUrl: configurationUrl.toString(),

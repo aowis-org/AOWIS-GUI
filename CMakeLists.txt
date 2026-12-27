@@ -356,6 +356,8 @@ qt_add_executable(aowis-server-gui
     src/config/gui_configuration.h
     src/config/map_server_client_configuration.cpp
     src/config/map_server_client_configuration.h
+    src/config/hydrology_server_client_configuration.cpp
+    src/config/hydrology_server_client_configuration.h
     src/config/project_server_profile_storage.cpp
     src/config/project_server_profile_storage.h
     src/config/project_server_duplicates.cpp
@@ -411,6 +413,8 @@ qt_add_executable(aowis-server-gui
     src/settings/keyboard_shortcuts_settings_widget.cpp
     src/settings/keyboard_shortcuts_settings_widget.h
     src/settings/map_settings_widget.cpp
+    src/settings/hydrology_settings_widget.cpp
+    src/settings/hydrology_settings_widget.h
     src/settings/wireguard_profile_import.cpp
     src/settings/wireguard_profile_import.h
     src/settings/map_settings_widget.h
@@ -495,6 +499,8 @@ qt_add_executable(aowis-server-gui
 
     # Services
     src/services/map_server_transport_factory.cpp
+    src/services/hydrology_server_client.cpp
+    src/services/hydrology_server_client.h
     src/services/map_server_transport_factory.h
     src/services/map_inherited_provider_client.cpp
     src/services/map_inherited_provider_client.h
@@ -1062,6 +1068,8 @@ if(BUILD_TESTING AND NOT EMSCRIPTEN)
         src/settings/wireguard_vpn_settings_widget.h
         src/config/map_server_client_configuration.cpp
         src/config/map_server_client_configuration.h
+        src/config/hydrology_server_client_configuration.cpp
+        src/config/hydrology_server_client_configuration.h
         src/network/wireguard_tunnel_pool.cpp
         src/network/wireguard_tunnel_pool.h
         src/network/wireguard_runtime_status.cpp
@@ -1198,6 +1206,21 @@ if(BUILD_TESTING AND NOT EMSCRIPTEN)
     add_test(NAME aowis-map-available-provider-directory
         COMMAND aowis-map-available-provider-directory-tests)
     set_tests_properties(aowis-map-available-provider-directory PROPERTIES LABELS "aowis")
+
+    # Hydrology configuration and direct HTTP contract; no native tunnel
+    # engine on this target, including when the application has WireGuard.
+    add_executable(aowis-hydrology-server-client-tests
+        tests/hydrology_server_client_test.cpp
+        src/services/hydrology_server_client.cpp
+        src/services/hydrology_server_client.h
+        src/config/hydrology_server_client_configuration.cpp
+        src/config/gui_config_store.cpp)
+    target_include_directories(aowis-hydrology-server-client-tests PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/src)
+    target_link_libraries(aowis-hydrology-server-client-tests PRIVATE
+        Qt6::Core Qt6::Network aowis::config)
+    add_test(NAME aowis-hydrology-server-client COMMAND aowis-hydrology-server-client-tests)
+    set_tests_properties(aowis-hydrology-server-client PROPERTIES LABELS "aowis" TIMEOUT 20)
 
     # Map-server connection in AOWIS-CONFIG; former INI section removed.
     add_executable(aowis-map-server-client-configuration-tests

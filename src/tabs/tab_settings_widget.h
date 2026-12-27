@@ -7,6 +7,7 @@
 
 class KeyboardShortcutsSettingsWidget;
 class MapSettingsWidget;
+class HydrologySettingsWidget;
 class UnitsSettingsWidget;
 class WireGuardVpnSettingsWidget;
 class QListWidget;
@@ -37,6 +38,7 @@ private:
     QStackedWidget *pages = nullptr;
     KeyboardShortcutsSettingsWidget *keyboard_shortcuts_page = nullptr;
     MapSettingsWidget *map_settings_page = nullptr;
+    HydrologySettingsWidget *hydrology_settings_page = nullptr;
     UnitsSettingsWidget *units_settings_page = nullptr;
     WireGuardVpnSettingsWidget *wireguard_vpn_page = nullptr;
 };
