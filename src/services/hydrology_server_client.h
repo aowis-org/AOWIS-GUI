@@ -30,6 +30,15 @@ public:
     // Never follows redirects or retries a POST. Reset invalidates callbacks.
     bool requestJson(Method method, const QString &path, const QJsonObject &body,
                      JsonCallback callback);
+    struct DepthReply {
+        QByteArray bytes;
+        QString error;
+        bool ok() const { return error.isEmpty(); }
+    };
+    using DepthCallback = std::function<void(DepthReply)>;
+    bool requestDepthWindow(const QString &job, const QString &scenario,
+                            int x, int y, int width, int height, DepthCallback callback);
+    void cancelDepthWindow();
     QUrl endpoint() const { return api_endpoint; }
     void start();
     void stop();
@@ -52,6 +61,7 @@ private:
     WireGuardTunnelLease lease;
 #endif
     QPointer<QNetworkReply> api_reply;
+    bool depth_request = false;
     QUrl api_endpoint;
     QJsonObject current_capabilities;
     State current_state = State::Checking;

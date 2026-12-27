@@ -10782,6 +10782,10 @@ Ventileinstellungen haben unterschiedliche physikalische Einheiten. Beim Sortier
       <source>Invalid Hydrology JSON response.</source>
       <translation>Ungültige JSON-Antwort des Hydrologie-Servers.</translation>
     </message>
+    <message>
+      <source>Invalid water-depth raster response.</source>
+      <translation>Ungültige Wassertiefenraster-Antwort.</translation>
+    </message>
   </context>
   <context>
     <name>RainfallSelectionPanel</name>
@@ -11066,6 +11070,104 @@ Ventileinstellungen haben unterschiedliche physikalische Einheiten. Beim Sortier
     <message>
       <source>Terrain job: %1</source>
       <translation>Geländeauftrag: %1</translation>
+    </message>
+    <message>
+      <source>Cancel depth download</source>
+      <translation>Tiefen-Download abbrechen</translation>
+    </message>
+    <message>
+      <source>Water depth</source>
+      <translation>Wassertiefe</translation>
+    </message>
+    <message>
+      <source>Show depth heatmap (2D)</source>
+      <translation>Wassertiefen-Heatmap anzeigen (2D)</translation>
+    </message>
+    <message>
+      <source>Displays the last completed run, independent of the current rainfall selection.</source>
+      <translation>Zeigt die letzte abgeschlossene Simulation unabhängig von der aktuellen Niederschlagsauswahl.</translation>
+    </message>
+    <message>
+      <source>Color palette</source>
+      <translation>Farbpalette</translation>
+    </message>
+    <message>
+      <source>Flip palette</source>
+      <translation>Farbpalette umkehren</translation>
+    </message>
+    <message>
+      <source>Opacity</source>
+      <translation>Deckkraft</translation>
+    </message>
+    <message>
+      <source>Retry depth download</source>
+      <translation>Tiefen-Download wiederholen</translation>
+    </message>
+    <message>
+      <source>Downloading water depth: %1%</source>
+      <translation>Wassertiefe wird geladen: %1 %</translation>
+    </message>
+    <message>
+      <source>Depth display failed: %1</source>
+      <translation>Wassertiefendarstellung fehlgeschlagen: %1</translation>
+    </message>
+    <message>
+      <source>Maximum water depth: %1 m</source>
+      <translation>Maximale Wassertiefe: %1 m</translation>
+    </message>
+  </context>
+  <context>
+    <name>RainfallDepthLayer</name>
+    <message>
+      <source>Hydrology connection changed during depth download.</source>
+      <translation>Hydrologie-Verbindung während des Tiefen-Downloads geändert.</translation>
+    </message>
+    <message>
+      <source>Water-depth result is unavailable on the active Hydrology connection.</source>
+      <translation>Das Wassertiefenergebnis ist über die aktive Hydrologie-Verbindung nicht verfügbar.</translation>
+    </message>
+    <message>
+      <source>Invalid or inconsistent depth raster geometry.</source>
+      <translation>Ungültige oder inkonsistente Geometrie des Wassertiefenrasters.</translation>
+    </message>
+    <message>
+      <source>Not enough memory to display the depth raster.</source>
+      <translation>Nicht genügend Speicher zur Darstellung des Tiefenrasters.</translation>
+    </message>
+    <message>
+      <source>Water-depth download canceled.</source>
+      <translation>Wassertiefen-Download abgebrochen.</translation>
+    </message>
+    <message>
+      <source>Invalid water-depth raster samples.</source>
+      <translation>Ungültige Wassertiefenrasterwerte.</translation>
+    </message>
+    <message>
+      <source>Incomplete water-depth raster.</source>
+      <translation>Unvollständiges Wassertiefenraster.</translation>
+    </message>
+    <message>
+      <source>Could not request the water-depth raster.</source>
+      <translation>Wassertiefenraster konnte nicht angefordert werden.</translation>
+    </message>
+  </context>
+  <context>
+    <name>RainfallDepthOverlay</name>
+    <message>
+      <source>Standing-water depth [m]</source>
+      <translation>Tiefe stehenden Wassers [m]</translation>
+    </message>
+    <message>
+      <source>No standing water</source>
+      <translation>Kein stehendes Wasser</translation>
+    </message>
+    <message>
+      <source>Block maxima at this zoom</source>
+      <translation>Blockmaxima bei diesem Zoom</translation>
+    </message>
+    <message>
+      <source>Dry cells transparent</source>
+      <translation>Trockene Zellen transparent</translation>
     </message>
   </context>
 </TS>

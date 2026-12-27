@@ -79,9 +79,39 @@ The GUI does not yet persist or restore job handles across application restarts.
 The server retains completed terrain/scenario artifacts.
 
 The final result retains the server endpoint, terrain metadata, rainfall
-scenario and inundation status in memory for the upcoming visualization layer.
+scenario and inundation status in memory for the visualization layer.
 A completed model can report no available depth raster (unresolved partial
 merge). This must never be treated as zero depth. Conditional pond allocation
 is reported. This is a static terrain screening model, not a flood forecast or
 time-dependent flow simulation; velocity and playback will require additional
-solver work. No raster is downloaded or rendered in this patch.
+solver work.
+
+## Standing-water depth visualization (2D)
+
+After a completed available depth result, the GUI uses the same Hydrology
+connection to retrieve the float32 little-endian depth raster in sequential
+512×512 (or smaller edge) windows. This is asynchronous HTTP delivery; the
+full raster and its max-depth overview are held in memory for this first
+implementation. The exact terrain-job WGS84 cell-edge geometry determines
+placement; no map-tile data or circular node stamps are used. Invalid
+geometry, nonfinite/negative samples, incomplete transfers and incorrect
+byte counts fail the download rather than being displayed as dry cells.
+A failed or canceled download can be retried without resubmitting simulation.
+A new run clears the old display, and leaving Drainage Editor hides it.
+
+The engineering layer draws the actual cell footprints in the shared bgfx
+2D map overlay. At overview zoom it draws the maximum of each coarse block,
+never an averaged or interpolated depth; the map legend labels block maxima.
+The visible draw list is bounded independently of solver resource limits.
+The downloaded result determines a fixed 0-to-global-maximum scale in metres,
+so panning/zooming never changes its color meaning. Dry cells are transparent.
+The Distribution Monitor's existing color palettes, flip option and opacity
+control are reused; the map overlay has a matching continuous ramp legend.
+A zero-depth result is explicitly labeled as no standing water.
+
+The controls apply to the last run, independent of the currently drawn
+selection. 3D terrain-draped rendering is intentionally not part of this
+patch: a screen-space polygon overlay would incorrectly show depths over
+occluding relief. Flow velocity and time-dependent playback likewise remain
+unavailable with this static solver. Large results need RAM for the source
+grid and maximum-depth overview; viewport-driven streaming is future work.

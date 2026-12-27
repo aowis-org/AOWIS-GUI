@@ -10782,6 +10782,10 @@ Los ajustes de las válvulas usan unidades físicas diferentes. La ordenación a
       <source>Invalid Hydrology JSON response.</source>
       <translation>Respuesta JSON de Hydrology no válida.</translation>
     </message>
+    <message>
+      <source>Invalid water-depth raster response.</source>
+      <translation>Respuesta de ráster de profundidad de agua no válida.</translation>
+    </message>
   </context>
   <context>
     <name>RainfallSelectionPanel</name>
@@ -11066,6 +11070,104 @@ Los ajustes de las válvulas usan unidades físicas diferentes. La ordenación a
     <message>
       <source>Terrain job: %1</source>
       <translation>Tarea de terreno: %1</translation>
+    </message>
+    <message>
+      <source>Cancel depth download</source>
+      <translation>Cancelar descarga de profundidad</translation>
+    </message>
+    <message>
+      <source>Water depth</source>
+      <translation>Profundidad del agua</translation>
+    </message>
+    <message>
+      <source>Show depth heatmap (2D)</source>
+      <translation>Mostrar mapa de profundidad (2D)</translation>
+    </message>
+    <message>
+      <source>Displays the last completed run, independent of the current rainfall selection.</source>
+      <translation>Muestra la última simulación terminada, independientemente de la selección de lluvia actual.</translation>
+    </message>
+    <message>
+      <source>Color palette</source>
+      <translation>Paleta de colores</translation>
+    </message>
+    <message>
+      <source>Flip palette</source>
+      <translation>Invertir paleta</translation>
+    </message>
+    <message>
+      <source>Opacity</source>
+      <translation>Opacidad</translation>
+    </message>
+    <message>
+      <source>Retry depth download</source>
+      <translation>Reintentar descarga de profundidad</translation>
+    </message>
+    <message>
+      <source>Downloading water depth: %1%</source>
+      <translation>Descargando profundidad de agua: %1 %</translation>
+    </message>
+    <message>
+      <source>Depth display failed: %1</source>
+      <translation>Fallo al mostrar la profundidad: %1</translation>
+    </message>
+    <message>
+      <source>Maximum water depth: %1 m</source>
+      <translation>Profundidad máxima del agua: %1 m</translation>
+    </message>
+  </context>
+  <context>
+    <name>RainfallDepthLayer</name>
+    <message>
+      <source>Hydrology connection changed during depth download.</source>
+      <translation>Cambió la conexión a Hydrology durante la descarga de profundidad.</translation>
+    </message>
+    <message>
+      <source>Water-depth result is unavailable on the active Hydrology connection.</source>
+      <translation>El resultado de profundidad de agua no está disponible en la conexión activa a Hydrology.</translation>
+    </message>
+    <message>
+      <source>Invalid or inconsistent depth raster geometry.</source>
+      <translation>Geometría del ráster de profundidad no válida o incoherente.</translation>
+    </message>
+    <message>
+      <source>Not enough memory to display the depth raster.</source>
+      <translation>Memoria insuficiente para mostrar el ráster de profundidad.</translation>
+    </message>
+    <message>
+      <source>Water-depth download canceled.</source>
+      <translation>Descarga de profundidad de agua cancelada.</translation>
+    </message>
+    <message>
+      <source>Invalid water-depth raster samples.</source>
+      <translation>Valores del ráster de profundidad de agua no válidos.</translation>
+    </message>
+    <message>
+      <source>Incomplete water-depth raster.</source>
+      <translation>Ráster de profundidad de agua incompleto.</translation>
+    </message>
+    <message>
+      <source>Could not request the water-depth raster.</source>
+      <translation>No se pudo solicitar el ráster de profundidad de agua.</translation>
+    </message>
+  </context>
+  <context>
+    <name>RainfallDepthOverlay</name>
+    <message>
+      <source>Standing-water depth [m]</source>
+      <translation>Profundidad de agua estancada [m]</translation>
+    </message>
+    <message>
+      <source>No standing water</source>
+      <translation>Sin agua estancada</translation>
+    </message>
+    <message>
+      <source>Block maxima at this zoom</source>
+      <translation>Máximos por bloque a este zoom</translation>
+    </message>
+    <message>
+      <source>Dry cells transparent</source>
+      <translation>Celdas secas transparentes</translation>
     </message>
   </context>
 </TS>

@@ -95,6 +95,7 @@ MapWorkspaceWidget::~MapWorkspaceWidget()
     }
     if (this->monitor_controller != nullptr)
     {
+        this->monitor_controller->setRainfallDepthVisualization(nullptr);
         this->monitor_controller->setRainfallSelection(nullptr);
         this->monitor_controller->setEditorInputCanvas(nullptr);
     }
@@ -173,8 +174,10 @@ void MapWorkspaceWidget::setCurrentMode(int index)
         // Synchronously retire editor callbacks before another mode can use
         // the shared native window. The monitor controller owns navigation in drainage modes;
         // management reuses editor input only for cache rectangle selection.
-        if (this->selected_mode == DrainageEditor)
+        if (this->selected_mode == DrainageEditor) {
+            this->monitor_controller->setRainfallDepthVisualization(nullptr);
             this->monitor_controller->setRainfallSelection(nullptr);
+        }
         if (was_editor_input && !editor_input)
             this->editor_controller->activateSharedSurface(false);
         if (editor_input)
@@ -191,8 +194,10 @@ void MapWorkspaceWidget::setCurrentMode(int index)
             this->monitor_controller->setBasemapOnly(basemap_only);
         }
 
-        if (index == DrainageEditor)
+        if (index == DrainageEditor) {
             this->monitor_controller->setRainfallSelection(this->rainfall_panel);
+            this->monitor_controller->setRainfallDepthVisualization(this->rainfall_simulation_widget);
+        }
 
         // Changing modes moves only the tools, NEVER the viewport or its
         // native surface. Drainage is an imagery/terrain-only render profile.

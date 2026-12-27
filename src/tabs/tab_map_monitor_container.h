@@ -62,6 +62,7 @@ class MapAnnotationScaleSlider;
 
 class MapModeToolPanel;
 class RainfallSelectionPanel;
+class RainfallSimulationWidget;
 class QKeyEvent;
 
 class MapMonitorMenuWidget : public QWidget
@@ -139,6 +140,7 @@ public:
     bool surfaceReady() const;
     void setEditorInputCanvas(QWidget *canvas);
     void setRainfallSelection(RainfallSelectionPanel *panel);
+    void setRainfallDepthVisualization(RainfallSimulationWidget *widget);
     void activateMonitorSurface();
     void setEditorMode(bool enabled);
     void setBasemapOnly(bool enabled);
@@ -200,6 +202,8 @@ private:
     QWidget *editor_input_canvas = nullptr;
     QPointer<RainfallSelectionPanel> rainfall_panel;
     QMetaObject::Connection rainfall_connection;
+    QPointer<RainfallSimulationWidget> rainfall_depth_widget;
+    QMetaObject::Connection rainfall_depth_connection;
     bool rainfall_pointer_captured = false;
     QPointF rainfall_press_position;
     bool handleRainfallMouse(QMouseEvent *event);

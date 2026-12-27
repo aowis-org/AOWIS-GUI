@@ -10870,6 +10870,10 @@ Valve settings have different physical units. Sorting groups compatible quantiti
       <source>Invalid Hydrology JSON response.</source>
       <translation>استجابة JSON غير صالحة من خدمة الهيدرولوجيا.</translation>
     </message>
+    <message>
+      <source>Invalid water-depth raster response.</source>
+      <translation>استجابة شبكة عمق المياه غير صالحة.</translation>
+    </message>
   </context>
   <context>
     <name>RainfallSelectionPanel</name>
@@ -11154,6 +11158,104 @@ Valve settings have different physical units. Sorting groups compatible quantiti
     <message>
       <source>Terrain job: %1</source>
       <translation>مهمة التضاريس: %1</translation>
+    </message>
+    <message>
+      <source>Cancel depth download</source>
+      <translation>إلغاء تنزيل العمق</translation>
+    </message>
+    <message>
+      <source>Water depth</source>
+      <translation>عمق المياه</translation>
+    </message>
+    <message>
+      <source>Show depth heatmap (2D)</source>
+      <translation>إظهار خريطة عمق المياه (ثنائية الأبعاد)</translation>
+    </message>
+    <message>
+      <source>Displays the last completed run, independent of the current rainfall selection.</source>
+      <translation>يعرض آخر محاكاة مكتملة بصرف النظر عن منطقة الأمطار المحددة حاليًا.</translation>
+    </message>
+    <message>
+      <source>Color palette</source>
+      <translation>لوحة الألوان</translation>
+    </message>
+    <message>
+      <source>Flip palette</source>
+      <translation>عكس لوحة الألوان</translation>
+    </message>
+    <message>
+      <source>Opacity</source>
+      <translation>عتامة</translation>
+    </message>
+    <message>
+      <source>Retry depth download</source>
+      <translation>إعادة محاولة تنزيل العمق</translation>
+    </message>
+    <message>
+      <source>Downloading water depth: %1%</source>
+      <translation>جارٍ تنزيل عمق المياه: %1%</translation>
+    </message>
+    <message>
+      <source>Depth display failed: %1</source>
+      <translation>فشل عرض العمق: %1</translation>
+    </message>
+    <message>
+      <source>Maximum water depth: %1 m</source>
+      <translation>أقصى عمق للمياه: %1 م</translation>
+    </message>
+  </context>
+  <context>
+    <name>RainfallDepthLayer</name>
+    <message>
+      <source>Hydrology connection changed during depth download.</source>
+      <translation>تغير اتصال الهيدرولوجيا أثناء تنزيل بيانات العمق.</translation>
+    </message>
+    <message>
+      <source>Water-depth result is unavailable on the active Hydrology connection.</source>
+      <translation>نتيجة عمق المياه غير متاحة عبر اتصال الهيدرولوجيا النشط.</translation>
+    </message>
+    <message>
+      <source>Invalid or inconsistent depth raster geometry.</source>
+      <translation>هندسة شبكة العمق غير صالحة أو غير متسقة.</translation>
+    </message>
+    <message>
+      <source>Not enough memory to display the depth raster.</source>
+      <translation>الذاكرة غير كافية لعرض شبكة العمق.</translation>
+    </message>
+    <message>
+      <source>Water-depth download canceled.</source>
+      <translation>تم إلغاء تنزيل عمق المياه.</translation>
+    </message>
+    <message>
+      <source>Invalid water-depth raster samples.</source>
+      <translation>قيم شبكة عمق المياه غير صالحة.</translation>
+    </message>
+    <message>
+      <source>Incomplete water-depth raster.</source>
+      <translation>شبكة عمق المياه غير مكتملة.</translation>
+    </message>
+    <message>
+      <source>Could not request the water-depth raster.</source>
+      <translation>تعذر طلب شبكة عمق المياه.</translation>
+    </message>
+  </context>
+  <context>
+    <name>RainfallDepthOverlay</name>
+    <message>
+      <source>Standing-water depth [m]</source>
+      <translation>عمق المياه الراكدة [م]</translation>
+    </message>
+    <message>
+      <source>No standing water</source>
+      <translation>لا توجد مياه راكدة</translation>
+    </message>
+    <message>
+      <source>Block maxima at this zoom</source>
+      <translation>القيم القصوى للكتل عند هذا التكبير</translation>
+    </message>
+    <message>
+      <source>Dry cells transparent</source>
+      <translation>الخلايا الجافة شفافة</translation>
     </message>
   </context>
 </TS>

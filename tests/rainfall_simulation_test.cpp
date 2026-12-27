@@ -1,4 +1,5 @@
 #include "drainage/rainfall_simulation.h"
+#include "drainage/rainfall_depth_layer.h"
 #include "config/hydrology_server_client_configuration.h"
 
 #include <QCoreApplication>
@@ -39,7 +40,13 @@ const QString task = terrain + QStringLiteral("/rainfall-scenario-tasks");
 const QString task_status = task + QLatin1Char('/') + task_id;
 const QString scenario = terrain + QStringLiteral("/rainfall-scenarios/") + scenario_id;
 struct Call { QString method, path; QJsonObject body; };
-struct Answer { int status; QJsonObject body; int delay_ms = 0; };
+struct Answer {
+    int status;
+    QJsonObject body;
+    int delay_ms = 0;
+    QByteArray binary = {};
+    QByteArray content_type = "application/json";
+};
 
 class MockServer
 {
@@ -78,9 +85,10 @@ public:
                         calls.append(call);
                         answer = handle(call);
                     }
-                    const auto body = QJsonDocument(answer.body).toJson(QJsonDocument::Compact);
+                    const auto body = answer.content_type == "application/json"
+                        ? QJsonDocument(answer.body).toJson(QJsonDocument::Compact) : answer.binary;
                     const QByteArray response = "HTTP/1.1 " + QByteArray::number(answer.status) +
-                        " Response\r\nContent-Type: application/json\r\nConnection: close\r\nContent-Length: " +
+                        " Response\r\nContent-Type: " + answer.content_type + "\r\nConnection: close\r\nContent-Length: " +
                         QByteArray::number(body.size()) + "\r\n\r\n" + body;
                     QTimer::singleShot(answer.delay_ms, socket, [socket, response] {
                         socket->write(response);
@@ -96,7 +104,9 @@ QJsonObject terrainState(const QString &state)
 {
     return {{QStringLiteral("id"), job_id}, {QStringLiteral("state"), state},
             {QStringLiteral("columns"), 10}, {QStringLiteral("rows"), 10},
-            {QStringLiteral("west"), 7.9}, {QStringLiteral("north"), 51.1}};
+            {QStringLiteral("west"), 7.9}, {QStringLiteral("north"), 51.1},
+            {QStringLiteral("step_lon_deg"), .1}, {QStringLiteral("step_lat_deg"), .1},
+            {QStringLiteral("horizontal_crs"), QStringLiteral("EPSG:4326")}};
 }
 QJsonObject taskState(const QString &state)
 {
@@ -109,6 +119,7 @@ QJsonObject derivedState(const QString &state, bool ready, bool depth)
     return {{QStringLiteral("job_id"), job_id}, {QStringLiteral("scenario_id"), scenario_id},
             {QStringLiteral("state"), state}, {QStringLiteral("cache_ready"), ready},
             {QStringLiteral("depth_available"), depth},
+            {QStringLiteral("columns"), 10}, {QStringLiteral("rows"), 10},
             {QStringLiteral("inundation_status"), depth ? QStringLiteral("available")
                                                        : QStringLiteral("unresolved_partial_merge")}};
 }
@@ -137,6 +148,7 @@ int main(int argc, char **argv)
                "connection ready")) return 1;
 
     bool depth = true;
+    bool corrupt = false;
     mock.handle = [&](const Call &c) -> Answer {
         if (c.method == QStringLiteral("POST") && c.path == jobs)
             return {202, terrainState(QStringLiteral("queued"))};
@@ -152,6 +164,14 @@ int main(int argc, char **argv)
             return {202, derivedState(QStringLiteral("queued"), false, false)};
         if (c.method == QStringLiteral("GET") && c.path == scenario + QStringLiteral("/inundation/status"))
             return {200, derivedState(QStringLiteral("completed"), true, depth)};
+        if (c.method == QStringLiteral("GET") && c.path == scenario +
+                QStringLiteral("/inundation/depth?x=0&y=0&width=10&height=10")) {
+            QByteArray raster(400, char(0));
+            raster[2] = char(0x20);
+            raster[3] = char(0x40); // first cell: f32 little-endian 2.5 m
+            if (corrupt) raster.chop(1);
+            return {200, {}, 0, raster, "application/vnd.aowis.raster-f32le"};
+        }
         return unexpected();
     };
     auto ring = RainfallArea::rectangle({8, 50}, {9, 51});
@@ -180,6 +200,20 @@ int main(int argc, char **argv)
                vertices.size() == 5 && vertices.first().toArray() == vertices.last().toArray() &&
                vertices.first().toArray().at(0).toDouble() == 8,
                "scenario request uses event-total canonical values and closed WGS84 polygon")) return 1;
+    RainfallDepthLayer layer(&client);
+    layer.load(simulation.result());
+    if (!check(waitFor([&] { return layer.state() != RainfallDepthLayer::State::Loading; }), "depth download") ||
+        !check(layer.raster() && layer.raster()->maximum() == 2.5f &&
+               layer.raster()->geometry().north == 51.1 && layer.progressPercent() == 100,
+               "binary depth transport and geometry")) return 1;
+    corrupt = true;
+    layer.load(simulation.result());
+    if (!check(waitFor([&] { return layer.state() != RainfallDepthLayer::State::Loading; }), "corrupt download") ||
+        !check(layer.state() == RainfallDepthLayer::State::Failed && !layer.raster(),
+               "truncated raster never published")) return 1;
+    corrupt = false;
+    layer.clear();
+
     // Unresolved partial merge must never be shown as an available zero raster.
     depth = false;
     mock.calls.clear();

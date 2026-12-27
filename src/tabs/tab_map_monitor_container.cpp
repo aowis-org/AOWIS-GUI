@@ -7,6 +7,8 @@
 #include "tabs/map_mode_tool_panel.h"
 #include "drainage/rainfall_selection_panel.h"
 #include "drainage/rainfall_selection_overlay.h"
+#include "drainage/rainfall_simulation_widget.h"
+#include "drainage/rainfall_depth_overlay.h"
 
 #include "network/hydraulic_data.h"
 #include "network/network_symbology_values.h"
@@ -1735,6 +1737,16 @@ void MapMonitorContainer::setRainfallSelection(RainfallSelectionPanel *panel)
     }
 }
 
+void MapMonitorContainer::setRainfallDepthVisualization(RainfallSimulationWidget *widget)
+{
+    QObject::disconnect(this->rainfall_depth_connection);
+    this->rainfall_depth_widget = widget;
+    if (widget)
+        this->rainfall_depth_connection = connect(widget, &RainfallSimulationWidget::depthVisualizationChanged,
+            this, [this] { if (this->bgfx_surface) this->bgfx_surface->requestRedraw(); });
+    if (this->bgfx_surface) this->bgfx_surface->requestRedraw();
+}
+
 void MapMonitorContainer::cancelRainfallGesture()
 {
     this->rainfall_pointer_captured = false;
@@ -1969,8 +1981,22 @@ void MapMonitorContainer::activateMonitorSurface()
             this->monitor_annotation_overlay->buildAnnotations2d(
                 canvas, cache, camera, viewport, &annotations,
                 this->annotation_scale_percent, glyphs, &attachment_positions);
+            // Drainage uses the same bgfx overlay canvas, but raster cells
+            // are geographic rectangles, not circular Distribution stamps.
             if (this->rainfall_panel && this->basemap_only)
+            {
+                canvas->setWhiteTexel(cache->whiteU(), cache->whiteV());
+                const auto *widget = this->rainfall_depth_widget.data();
+                const auto *raster = widget ? widget->visibleDepthRaster() : nullptr;
+                std::size_t level = 0;
+                if (raster)
+                    level = RainfallDepthOverlay::draw(canvas, cache, *raster, camera, viewport,
+                        widget->depthPalette(), widget->depthPaletteFlipped(), widget->depthOpacity());
                 RainfallSelectionOverlay::draw2d(canvas, this->rainfall_panel->selection(), camera, viewport);
+                if (raster)
+                    RainfallDepthOverlay::legend(canvas, cache, *raster, viewport,
+                        widget->depthPalette(), widget->depthPaletteFlipped(), level);
+            }
             return QPointF();
         });
     // The 3D Monitor uses exactly the Editor's full-colour pixmaps and
@@ -2023,11 +2049,13 @@ void MapMonitorContainer::activateMonitorSurface()
                         && this->bgfx_surface->globeCoordinateAboveGroundToScreen(
                             coordinate, height_m, screen);
                 });
-            if (this->rainfall_panel && this->basemap_only)
+            if (this->rainfall_panel && this->basemap_only) {
+                canvas->setWhiteTexel(cache->whiteU(), cache->whiteV());
                 RainfallSelectionOverlay::draw(canvas, this->rainfall_panel->selection(), viewport,
                     [&projector](RainfallArea::Point point, QPointF *out) {
                         return projector(point.longitude, point.latitude, out, nullptr);
                     }, true);
+            }
         });
     // Suppress only the generic globe icons, not the 2D symbols or the
     // monitor's network colours, legend, simulation values and flow arrows.

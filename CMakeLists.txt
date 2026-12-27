@@ -471,6 +471,11 @@ qt_add_executable(aowis-server-gui
     src/drainage/rainfall_simulation.cpp
     src/drainage/rainfall_simulation_widget.h
     src/drainage/rainfall_simulation_widget.cpp
+    src/drainage/rainfall_depth_raster.h
+    src/drainage/rainfall_depth_view.h
+    src/drainage/rainfall_depth_overlay.h
+    src/drainage/rainfall_depth_layer.h
+    src/drainage/rainfall_depth_layer.cpp
     src/drainage/rainfall_selection_panel.h
     src/drainage/rainfall_selection_panel.cpp
     src/drainage/rainfall_selection_overlay.h
@@ -807,6 +812,11 @@ if(BUILD_TESTING AND NOT EMSCRIPTEN)
     target_include_directories(aowis-rainfall-simulation-request-tests PRIVATE src)
     add_test(NAME aowis-rainfall-simulation-request COMMAND aowis-rainfall-simulation-request-tests)
     set_tests_properties(aowis-rainfall-simulation-request PROPERTIES LABELS "aowis")
+
+    add_executable(aowis-rainfall-depth-raster-tests tests/rainfall_depth_raster_test.cpp)
+    target_include_directories(aowis-rainfall-depth-raster-tests PRIVATE src)
+    add_test(NAME aowis-rainfall-depth-raster COMMAND aowis-rainfall-depth-raster-tests)
+    set_tests_properties(aowis-rainfall-depth-raster PROPERTIES LABELS "aowis")
 
     # The five-mode contract is independent of Qt and the graphics backend.
     add_executable(aowis-map-workspace-contract-tests
@@ -1260,6 +1270,8 @@ if(BUILD_TESTING AND NOT EMSCRIPTEN)
 
     add_executable(aowis-rainfall-simulation-tests
         tests/rainfall_simulation_test.cpp
+        src/drainage/rainfall_depth_layer.cpp
+        src/drainage/rainfall_depth_layer.h
         src/drainage/rainfall_simulation.cpp
         src/drainage/rainfall_simulation.h
         src/services/hydrology_server_client.cpp
