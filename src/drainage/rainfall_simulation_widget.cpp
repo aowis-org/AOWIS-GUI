@@ -8,6 +8,7 @@
 #include <QSpinBox>
 #include <QSignalBlocker>
 #include <QStandardItemModel>
+#include <QStringList>
 #include <QLabel>
 #include <QProgressBar>
 #include <QPushButton>
@@ -15,7 +16,7 @@
 #include <QVBoxLayout>
 
 RainfallSimulationWidget::RainfallSimulationWidget(RainfallSelectionPanel *panel)
-    : QGroupBox(panel), panel(panel), simulation(&client), depth(&client)
+    : QGroupBox(panel), panel(panel), simulation(&client), depth(&client), tools(&client)
 {
     auto *layout = new QVBoxLayout(this);
     run_button = new QPushButton(this);
@@ -76,6 +77,25 @@ RainfallSimulationWidget::RainfallSimulationWidget(RainfallSelectionPanel *panel
                              static_cast<QWidget *>(depth_palette), static_cast<QWidget *>(flip_palette),
                              static_cast<QWidget *>(opacity_label), static_cast<QWidget *>(depth_opacity)})
         depth_layout->addWidget(control);
+    show_directions = new QCheckBox(depth_controls);
+    show_directions->setObjectName(QStringLiteral("rainfallShowDirections"));
+    inspect_mode = new QCheckBox(depth_controls);
+    inspect_mode->setObjectName(QStringLiteral("rainfallInspectCell"));
+    inspection = new QLabel(depth_controls);
+    inspection->setWordWrap(true);
+    inspection->setTextFormat(Qt::PlainText);
+    inspection->setTextInteractionFlags(Qt::TextSelectableByMouse);
+    depth_layout->addWidget(show_directions);
+    depth_layout->addWidget(inspect_mode);
+    depth_layout->addWidget(inspection);
+    tools.changed = [this] { refresh(); emit resultToolsChanged(); };
+    connect(show_directions, &QCheckBox::toggled, this, [this](bool on) {
+        if (on && simulation.phase()==RainfallSimulation::Phase::Completed && !tools.busy())
+            tools.loadDirections(simulation.result());
+        else if (!on && tools.work()==RainfallResultTools::Work::Directions) tools.cancel();
+        refresh(); emit resultToolsChanged();
+    });
+    connect(inspect_mode, &QCheckBox::toggled, this, [this] { refresh(); emit resultToolsChanged(); });
     layout->addWidget(depth_controls);
     retry_depth = new QPushButton(this);
     retry_depth->setObjectName(QStringLiteral("rainfallRetryDepth"));
@@ -98,13 +118,22 @@ RainfallSimulationWidget::RainfallSimulationWidget(RainfallSelectionPanel *panel
     });
     connect(cancel_button, &QPushButton::clicked, this, [this] {
         if (depth.state() == RainfallDepthLayer::State::Loading) depth.cancel();
-        else simulation.cancel();
+        else if (tools.busy()) {
+            const bool directions=tools.work()==RainfallResultTools::Work::Directions;
+            tools.cancel();
+            if (directions) show_directions->setChecked(false);
+        } else simulation.cancel();
     });
     connect(panel, &RainfallSelectionPanel::areaChanged, this, &RainfallSimulationWidget::refresh);
     connect(panel, &RainfallSelectionPanel::parametersChanged, this, &RainfallSimulationWidget::refresh);
     connect(&client, &HydrologyServerClient::statusChanged, this, &RainfallSimulationWidget::refresh);
     connect(&simulation, &RainfallSimulation::changed, this, [this] {
-        if (simulation.running()) depth.clear();
+        if (simulation.running()) {
+            depth.clear();
+            if (show_directions->isChecked()) show_directions->setChecked(false);
+            if (inspect_mode->isChecked()) inspect_mode->setChecked(false);
+            if (tools.directionsReady() || tools.selected || tools.busy() || !tools.error.isEmpty()) tools.clear();
+        }
         else if (simulation.phase() == RainfallSimulation::Phase::Completed &&
                  depth.scenarioId() != simulation.result().scenario_id)
             loadSelectedMetric();
@@ -171,7 +200,7 @@ QString RainfallSimulationWidget::metricName() const
 
 void RainfallSimulationWidget::loadSelectedMetric()
 {
-    if (simulation.phase() != RainfallSimulation::Phase::Completed) return;
+    if (simulation.phase() != RainfallSimulation::Phase::Completed || tools.busy()) return;
     if (rasterMetric() == Rainfall::RasterMetric::StandingDepth && !simulation.result().depthAvailable()) {
         const QSignalBlocker blocker(metric_combo);
         metric_combo->setCurrentIndex(metric_combo->findData(int(Rainfall::RasterMetric::GeneratedRunoff)));
@@ -188,7 +217,40 @@ void RainfallSimulationWidget::refresh()
     setTitle(tr("Rainfall simulation"));
     run_button->setText(tr("Run Simulation"));
     const bool downloading = depth.state() == RainfallDepthLayer::State::Loading;
-    cancel_button->setText(downloading ? tr("Cancel raster download") : tr("Cancel Simulation"));
+    const bool tool_busy = tools.busy();
+    show_directions->setText(tr("Show D8 flow directions"));
+    show_directions->setToolTip(tr("Terrain-derived downstream links, not flow velocity. Arrows are sampled for readability."));
+    inspect_mode->setText(tr("Inspect cell (right-click map)"));
+    inspect_mode->setToolTip(tr("Inspect the completed result while no rainfall selection tool is active."));
+    if (show_directions->isChecked() && !tools.directionsReady() && !tool_busy) {
+        const QSignalBlocker blocker(show_directions);
+        show_directions->setChecked(false);
+    }
+    show_directions->setEnabled(!downloading && (!tool_busy || tools.work()==RainfallResultTools::Work::Directions));
+    inspect_mode->setEnabled(!downloading && !tool_busy);
+    metric_combo->setEnabled(!tool_busy);
+    const auto value=[this](const std::optional<double> &v) {
+        return v ? locale().toString(*v,'g',8) : tr("Unavailable");
+    };
+    QString details;
+    if (tools.work()==RainfallResultTools::Work::Directions)
+        details=tr("Downloading directions: %1%").arg(tools.progress());
+    else if (tools.work()==RainfallResultTools::Work::Inspect) details=tr("Reading result cell…");
+    else if (!tools.error.isEmpty()) details=tr("Result query failed: %1").arg(tools.error);
+    else if (tools.inspected && tools.selected) {
+        if (tools.area && *tools.area==0) details=tr("No terrain data at this cell.");
+        else {
+            const QStringList names{tr("No downstream link"),tr("N"),tr("NE"),tr("E"),tr("SE"),tr("S"),tr("SW"),tr("W"),tr("NW")};
+            details=tr("Cell %1, %2").arg(tools.selected->x).arg(tools.selected->y)
+                + QStringLiteral("\n") + tr("Water depth [m]: %1").arg(value(tools.depth))
+                + QStringLiteral("\n") + tr("Generated runoff [m³/cell]: %1").arg(value(tools.runoff))
+                + QStringLiteral("\n") + tr("Contributing area [m²]: %1").arg(value(tools.area))
+                + QStringLiteral("\n") + tr("D8 direction: %1").arg(tools.downstream ? names.at(*tools.downstream) : tr("Unavailable"));
+        }
+    }
+    inspection->setText(details);
+    inspection->setVisible(!details.isEmpty());
+    cancel_button->setText(tool_busy ? tr("Cancel result query") : downloading ? tr("Cancel raster download") : tr("Cancel Simulation"));
     depth_controls->setTitle(tr("Result visualization"));
     metric_label->setText(tr("Quantity"));
     {
@@ -215,8 +277,8 @@ void RainfallSimulationWidget::refresh()
     const bool has_area = panel->selection().mode() == RainfallArea::Mode::Idle &&
                          !panel->selection().completed().empty();
     const bool valid = Rainfall::validate(panel->parameters()) == Rainfall::ParameterError::None;
-    run_button->setEnabled(!running && !downloading && ready && has_area && valid);
-    cancel_button->setEnabled(downloading || (running && !simulation.canceling()));
+    run_button->setEnabled(!running && !downloading && !tool_busy && ready && has_area && valid);
+    cancel_button->setEnabled(tool_busy || downloading || (running && !simulation.canceling()));
     progress->setVisible(running || downloading);
     if (downloading) {
         progress->setRange(0, 100);
@@ -226,11 +288,11 @@ void RainfallSimulationWidget::refresh()
         progress->setRange(0, 0);
         progress->setTextVisible(false);
     }
-    panel->setSimulationRunning(running || downloading);
+    panel->setSimulationRunning(running || downloading || tool_busy);
     depth_controls->setVisible(simulation.phase() == Phase::Completed);
     retry_depth->setVisible(depth.state() == RainfallDepthLayer::State::Failed &&
         simulation.phase() == Phase::Completed);
-    retry_depth->setEnabled(ready && simulation.result().endpoint == client.endpoint());
+    retry_depth->setEnabled(!tool_busy && ready && simulation.result().endpoint == client.endpoint());
     QString text;
     if (running) {
         text = stageText() + QStringLiteral("\n") + stateText();
@@ -286,3 +348,13 @@ NetworkSymbologyPalette RainfallSimulationWidget::depthPalette() const
 
 bool RainfallSimulationWidget::depthPaletteFlipped() const { return flip_palette->isChecked(); }
 int RainfallSimulationWidget::depthOpacity() const { return depth_opacity->value(); }
+
+bool RainfallSimulationWidget::showDirections() const { return show_directions->isChecked() && tools.directionsReady(); }
+bool RainfallSimulationWidget::inspectMode() const {
+    return simulation.phase()==RainfallSimulation::Phase::Completed && inspect_mode->isChecked()
+        && !tools.busy() && depth.state()!=RainfallDepthLayer::State::Loading;
+}
+bool RainfallSimulationWidget::inspectAt(double lon, double lat) {
+    return inspectMode() && tools.inspect(simulation.result(),lon,lat);
+}
+void RainfallSimulationWidget::stopInspect() { inspect_mode->setChecked(false); }

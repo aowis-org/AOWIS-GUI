@@ -4,7 +4,7 @@
 namespace Rainfall
 {
 // These are distinct server products. None is a velocity or discharge field.
-enum class RasterMetric { StandingDepth, GeneratedRunoff, ContributingArea };
+enum class RasterMetric { StandingDepth, GeneratedRunoff, ContributingArea, Downstream };
 
 inline constexpr int sampleBytes(RasterMetric metric)
 {

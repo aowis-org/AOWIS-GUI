@@ -11255,6 +11255,102 @@ Valve settings have different physical units. Sorting groups compatible quantiti
       <source>Standing-water depth [m]</source>
       <translation>عمق المياه الراكدة [م]</translation>
     </message>
+    <message>
+      <source>Cancel result query</source>
+      <translation>إلغاء استعلام النتائج</translation>
+    </message>
+    <message>
+      <source>Cell %1, %2</source>
+      <translation>الخلية %1، %2</translation>
+    </message>
+    <message>
+      <source>Contributing area [m²]: %1</source>
+      <translation>مساحة التصريف المساهمة [م²]: %1</translation>
+    </message>
+    <message>
+      <source>D8 direction: %1</source>
+      <translation>اتجاه D8: %1</translation>
+    </message>
+    <message>
+      <source>Downloading directions: %1%</source>
+      <translation>جارٍ تنزيل الاتجاهات: %1٪</translation>
+    </message>
+    <message>
+      <source>Generated runoff [m³/cell]: %1</source>
+      <translation>الجريان المتولد [م³/خلية]: %1</translation>
+    </message>
+    <message>
+      <source>Inspect cell (right-click map)</source>
+      <translation>فحص الخلية (نقر يمين على الخريطة)</translation>
+    </message>
+    <message>
+      <source>Inspect the completed result while no rainfall selection tool is active.</source>
+      <translation>افحص النتيجة المكتملة عند عدم تنشيط أداة تحديد منطقة المطر.</translation>
+    </message>
+    <message>
+      <source>No downstream link</source>
+      <translation>لا يوجد رابط باتجاه المصب</translation>
+    </message>
+    <message>
+      <source>No terrain data at this cell.</source>
+      <translation>لا توجد بيانات تضاريس في هذه الخلية.</translation>
+    </message>
+    <message>
+      <source>Reading result cell…</source>
+      <translation>جارٍ قراءة الخلية…</translation>
+    </message>
+    <message>
+      <source>Result query failed: %1</source>
+      <translation>تعذر استعلام النتيجة: %1</translation>
+    </message>
+    <message>
+      <source>Show D8 flow directions</source>
+      <translation>إظهار اتجاهات الجريان D8</translation>
+    </message>
+    <message>
+      <source>Terrain-derived downstream links, not flow velocity. Arrows are sampled for readability.</source>
+      <translation>روابط نحو المصب مستمدة من التضاريس، وليست سرعة الجريان. تعرض عينة من الأسهم لتحسين القراءة.</translation>
+    </message>
+    <message>
+      <source>Unavailable</source>
+      <translation>غير متاح</translation>
+    </message>
+    <message>
+      <source>Water depth [m]: %1</source>
+      <translation>عمق المياه [م]: %1</translation>
+    </message>
+    <message>
+      <source>N</source>
+      <translation>شمال</translation>
+    </message>
+    <message>
+      <source>NE</source>
+      <translation>شمال شرق</translation>
+    </message>
+    <message>
+      <source>E</source>
+      <translation>شرق</translation>
+    </message>
+    <message>
+      <source>SE</source>
+      <translation>جنوب شرق</translation>
+    </message>
+    <message>
+      <source>S</source>
+      <translation>جنوب</translation>
+    </message>
+    <message>
+      <source>SW</source>
+      <translation>جنوب غرب</translation>
+    </message>
+    <message>
+      <source>W</source>
+      <translation>غرب</translation>
+    </message>
+    <message>
+      <source>NW</source>
+      <translation>شمال غرب</translation>
+    </message>
   </context>
   <context>
     <name>RainfallDepthLayer</name>
@@ -11368,6 +11464,41 @@ Valve settings have different physical units. Sorting groups compatible quantiti
     <message>
       <source>Zero cells transparent</source>
       <translation>الخلايا الصفرية شفافة</translation>
+    </message>
+  </context>
+  <context>
+    <name>RainfallResultTools</name>
+    <message>
+      <source>Direction raster allocation failed</source>
+      <translation>تعذر تخصيص ذاكرة شبكة الاتجاهات</translation>
+    </message>
+    <message>
+      <source>Outside the result grid</source>
+      <translation>خارج شبكة النتائج</translation>
+    </message>
+    <message>
+      <source>Result is unavailable on the active Hydrology server</source>
+      <translation>النتيجة غير متاحة على خادم الهيدرولوجيا النشط</translation>
+    </message>
+    <message>
+      <source>Invalid result grid</source>
+      <translation>شبكة نتائج غير صالحة</translation>
+    </message>
+    <message>
+      <source>Invalid downstream link</source>
+      <translation>رابط المصب غير صالح</translation>
+    </message>
+    <message>
+      <source>Could not request downstream raster</source>
+      <translation>تعذر طلب شبكة اتجاهات المصب</translation>
+    </message>
+    <message>
+      <source>Invalid result sample</source>
+      <translation>قيمة نتيجة غير صالحة</translation>
+    </message>
+    <message>
+      <source>Could not request result cell</source>
+      <translation>تعذر طلب خلية النتيجة</translation>
     </message>
   </context>
 </TS>

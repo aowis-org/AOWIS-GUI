@@ -1,5 +1,6 @@
 #include "drainage/rainfall_simulation.h"
 #include "drainage/rainfall_depth_layer.h"
+#include "drainage/rainfall_result_tools.h"
 #include "config/hydrology_server_client_configuration.h"
 
 #include <QCoreApplication>
@@ -185,6 +186,27 @@ int main(int argc, char **argv)
             return {200, {}, area ? 0 : runoff_delay, raster,
                 wrong_mime ? "application/vnd.aowis.raster-f32le" : "application/vnd.aowis.raster-f64le"};
         }
+        const QString single = QStringLiteral("?x=0&y=0&width=1&height=1");
+        if (c.method==QStringLiteral("GET")) {
+            if (c.path==terrain+QStringLiteral("/raster/downstream?x=0&y=0&width=10&height=10") ||
+                c.path==terrain+QStringLiteral("/raster/downstream")+single) {
+                const bool all=!c.path.endsWith(single);
+                QByteArray bytes(all ? 800 : 8, char(255)); // other cells -1
+                for (int i=0;i<8;++i) bytes[i]=char(i==0 ? 1 : 0); // first -> east
+                return {200,{},0,bytes,"application/vnd.aowis.raster-i64le"};
+            }
+            if (c.path==scenario+QStringLiteral("/inundation/depth")+single) {
+                QByteArray bytes(4,char(0)); bytes[2]=char(0x20); bytes[3]=char(0x40);
+                return {200,{},0,bytes,"application/vnd.aowis.raster-f32le"};
+            }
+            if (c.path==scenario+QStringLiteral("/runoff")+single ||
+                c.path==terrain+QStringLiteral("/raster/upstream-area")+single) {
+                const auto bits=std::bit_cast<std::uint64_t>(c.path.contains(QStringLiteral("upstream-area"))?9000000.0:125.25);
+                QByteArray bytes(8,char(0));
+                for (int i=0;i<8;++i) bytes[i]=char(bits>>(8*i));
+                return {200,{},0,bytes,"application/vnd.aowis.raster-f64le"};
+            }
+        }
         return unexpected();
     };
     auto ring = RainfallArea::rectangle({8, 50}, {9, 51});
@@ -252,6 +274,23 @@ int main(int argc, char **argv)
     runoff_delay = 0;
     layer.clear();
 
+    RainfallResultTools tools(&client);
+    if (!check(tools.inspect(simulation.result(),7.95,51.05) &&
+               waitFor([&] { return !tools.busy(); }), "inspect four cell rasters") ||
+        !check(tools.inspected && tools.depth==2.5 && tools.runoff==125.25 &&
+               tools.area==9000000 && tools.downstream==3, "native quantities and east D8 link")) return 1;
+    tools.loadDirections(simulation.result());
+    if (!check(waitFor([&] { return !tools.busy(); }) && tools.directionsReady() &&
+               tools.directions().size()==100 && tools.directions().front()==3 &&
+               tools.directions().back()==0, "direction raster conversion")) return 1;
+    const auto callsBefore=mock.calls.size();
+    if (!check(tools.inspect(simulation.result(),7.95,51.05) &&
+               waitFor([&] { return !tools.busy(); }) && tools.downstream==3 &&
+               mock.calls.size()==callsBefore+3, "cached direction avoids duplicate read")) return 1;
+    tools.clear();
+    if (!check(!tools.inspect(simulation.result(),0,0) && !tools.selected,
+               "outside grid does not query raster")) return 1;
+
     // Unresolved partial merge must never be shown as an available zero raster.
     depth = false;
     mock.calls.clear();
@@ -266,6 +305,13 @@ int main(int argc, char **argv)
     if (!check(waitFor([&] { return layer.state() != RainfallDepthLayer::State::Loading; }), "runoff despite unavailable depth") ||
         !check(layer.raster() && layer.raster()->maximum()==125.25f, "runoff independent of depth availability")) return 1;
     layer.clear();
+
+    tools.clear();
+    if (!check(tools.inspect(simulation.result(),7.95,51.05) &&
+               waitFor([&] { return !tools.busy(); }) &&
+               tools.inspected && !tools.depth && tools.downstream==3,
+               "inspect without unavailable depth")) return 1;
+    tools.clear();
 
     // Cancel while the first POST is in flight: wait for its UUID, then DELETE;
     // a completed/canceled previous phase must not launch another POST.

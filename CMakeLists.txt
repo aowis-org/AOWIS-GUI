@@ -813,6 +813,11 @@ if(BUILD_TESTING AND NOT EMSCRIPTEN)
     add_test(NAME aowis-rainfall-simulation-request COMMAND aowis-rainfall-simulation-request-tests)
     set_tests_properties(aowis-rainfall-simulation-request PROPERTIES LABELS "aowis")
 
+    add_executable(aowis-rainfall-result-cells-tests tests/rainfall_result_cells_test.cpp)
+    target_include_directories(aowis-rainfall-result-cells-tests PRIVATE src)
+    add_test(NAME aowis-rainfall-result-cells COMMAND aowis-rainfall-result-cells-tests)
+    set_tests_properties(aowis-rainfall-result-cells PROPERTIES LABELS "aowis")
+
     add_executable(aowis-rainfall-depth-raster-tests tests/rainfall_depth_raster_test.cpp)
     target_include_directories(aowis-rainfall-depth-raster-tests PRIVATE src)
     add_test(NAME aowis-rainfall-depth-raster COMMAND aowis-rainfall-depth-raster-tests)

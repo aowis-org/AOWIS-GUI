@@ -11167,6 +11167,102 @@ Les réglages des vannes utilisent des unités physiques différentes. Le tri re
       <source>Standing-water depth [m]</source>
       <translation>Profondeur d’eau stagnante [m]</translation>
     </message>
+    <message>
+      <source>Cancel result query</source>
+      <translation>Annuler la requête</translation>
+    </message>
+    <message>
+      <source>Cell %1, %2</source>
+      <translation>Cellule %1, %2</translation>
+    </message>
+    <message>
+      <source>Contributing area [m²]: %1</source>
+      <translation>Surface contributive [m²] : %1</translation>
+    </message>
+    <message>
+      <source>D8 direction: %1</source>
+      <translation>Direction D8 : %1</translation>
+    </message>
+    <message>
+      <source>Downloading directions: %1%</source>
+      <translation>Téléchargement des directions : %1 %</translation>
+    </message>
+    <message>
+      <source>Generated runoff [m³/cell]: %1</source>
+      <translation>Ruissellement généré [m³/cellule] : %1</translation>
+    </message>
+    <message>
+      <source>Inspect cell (right-click map)</source>
+      <translation>Inspecter la cellule (clic droit sur la carte)</translation>
+    </message>
+    <message>
+      <source>Inspect the completed result while no rainfall selection tool is active.</source>
+      <translation>Inspecter le résultat terminé lorsqu’aucun outil de sélection de pluie n’est actif.</translation>
+    </message>
+    <message>
+      <source>No downstream link</source>
+      <translation>Aucun lien aval</translation>
+    </message>
+    <message>
+      <source>No terrain data at this cell.</source>
+      <translation>Aucune donnée de terrain dans cette cellule.</translation>
+    </message>
+    <message>
+      <source>Reading result cell…</source>
+      <translation>Lecture de la cellule…</translation>
+    </message>
+    <message>
+      <source>Result query failed: %1</source>
+      <translation>Échec de la requête : %1</translation>
+    </message>
+    <message>
+      <source>Show D8 flow directions</source>
+      <translation>Afficher les directions D8</translation>
+    </message>
+    <message>
+      <source>Terrain-derived downstream links, not flow velocity. Arrows are sampled for readability.</source>
+      <translation>Liens aval dérivés du terrain, pas la vitesse. Les flèches sont échantillonnées pour la lisibilité.</translation>
+    </message>
+    <message>
+      <source>Unavailable</source>
+      <translation>Indisponible</translation>
+    </message>
+    <message>
+      <source>Water depth [m]: %1</source>
+      <translation>Profondeur d’eau [m] : %1</translation>
+    </message>
+    <message>
+      <source>N</source>
+      <translation>N</translation>
+    </message>
+    <message>
+      <source>NE</source>
+      <translation>NE</translation>
+    </message>
+    <message>
+      <source>E</source>
+      <translation>E</translation>
+    </message>
+    <message>
+      <source>SE</source>
+      <translation>SE</translation>
+    </message>
+    <message>
+      <source>S</source>
+      <translation>S</translation>
+    </message>
+    <message>
+      <source>SW</source>
+      <translation>SO</translation>
+    </message>
+    <message>
+      <source>W</source>
+      <translation>O</translation>
+    </message>
+    <message>
+      <source>NW</source>
+      <translation>NO</translation>
+    </message>
   </context>
   <context>
     <name>RainfallDepthLayer</name>
@@ -11280,6 +11376,41 @@ Les réglages des vannes utilisent des unités physiques différentes. Le tri re
     <message>
       <source>Zero cells transparent</source>
       <translation>Cellules nulles transparentes</translation>
+    </message>
+  </context>
+  <context>
+    <name>RainfallResultTools</name>
+    <message>
+      <source>Direction raster allocation failed</source>
+      <translation>Échec de l’allocation du raster de direction</translation>
+    </message>
+    <message>
+      <source>Outside the result grid</source>
+      <translation>Hors du raster de résultats</translation>
+    </message>
+    <message>
+      <source>Result is unavailable on the active Hydrology server</source>
+      <translation>Résultat indisponible sur le serveur Hydrologie actif</translation>
+    </message>
+    <message>
+      <source>Invalid result grid</source>
+      <translation>Raster de résultats invalide</translation>
+    </message>
+    <message>
+      <source>Invalid downstream link</source>
+      <translation>Lien aval invalide</translation>
+    </message>
+    <message>
+      <source>Could not request downstream raster</source>
+      <translation>Impossible de demander le raster aval</translation>
+    </message>
+    <message>
+      <source>Invalid result sample</source>
+      <translation>Valeur de résultat invalide</translation>
+    </message>
+    <message>
+      <source>Could not request result cell</source>
+      <translation>Impossible de demander la cellule</translation>
     </message>
   </context>
 </TS>

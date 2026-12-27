@@ -2,6 +2,7 @@
 
 #include "drainage/rainfall_simulation.h"
 #include "drainage/rainfall_depth_layer.h"
+#include "drainage/rainfall_result_tools.h"
 #include "network/network_symbology.h"
 #include <QGroupBox>
 
@@ -26,9 +27,15 @@ public:
     bool depthPaletteFlipped() const;
     int depthOpacity() const;
     Rainfall::RasterMetric rasterMetric() const;
+    const RainfallResultTools &resultTools() const { return tools; }
+    bool showDirections() const;
+    bool inspectMode() const;
+    bool inspectAt(double lon, double lat);
+    void stopInspect();
 
 signals:
     void depthVisualizationChanged();
+    void resultToolsChanged();
 
 protected:
     void showEvent(QShowEvent *event) override;
@@ -44,6 +51,7 @@ private:
     HydrologyServerClient client;
     RainfallSimulation simulation;
     RainfallDepthLayer depth;
+    RainfallResultTools tools;
     QPushButton *run_button = nullptr;
     QPushButton *cancel_button = nullptr;
     QLabel *status = nullptr;
@@ -59,5 +67,8 @@ private:
     QLabel *palette_label = nullptr;
     QLabel *opacity_label = nullptr;
     QPushButton *retry_depth = nullptr;
+    QCheckBox *show_directions = nullptr;
+    QCheckBox *inspect_mode = nullptr;
+    QLabel *inspection = nullptr;
     bool started = false;
 };

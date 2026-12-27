@@ -9,6 +9,7 @@
 #include "drainage/rainfall_selection_overlay.h"
 #include "drainage/rainfall_simulation_widget.h"
 #include "drainage/rainfall_depth_overlay.h"
+#include "drainage/rainfall_direction_overlay.h"
 
 #include "network/hydraulic_data.h"
 #include "network/network_symbology_values.h"
@@ -1740,10 +1741,16 @@ void MapMonitorContainer::setRainfallSelection(RainfallSelectionPanel *panel)
 void MapMonitorContainer::setRainfallDepthVisualization(RainfallSimulationWidget *widget)
 {
     QObject::disconnect(this->rainfall_depth_connection);
+    QObject::disconnect(this->rainfall_tools_connection);
+    if (this->rainfall_depth_widget && this->rainfall_depth_widget != widget)
+        this->rainfall_depth_widget->stopInspect();
     this->rainfall_depth_widget = widget;
     if (widget)
         this->rainfall_depth_connection = connect(widget, &RainfallSimulationWidget::depthVisualizationChanged,
             this, &MapMonitorContainer::refreshRainfallDepthVisualization);
+    if (widget)
+        this->rainfall_tools_connection = connect(widget, &RainfallSimulationWidget::resultToolsChanged,
+            this, [this] { if (this->bgfx_surface) this->bgfx_surface->requestRedraw(); });
     refreshRainfallDepthVisualization();
 }
 
@@ -1774,6 +1781,11 @@ bool MapMonitorContainer::handleRainfallKey(QKeyEvent *event)
 {
     if (!this->rainfall_panel || this->editor_mode || !this->basemap_only ||
         event->type() != QEvent::KeyPress) return false;
+    if (event->key()==Qt::Key_Escape && this->rainfall_depth_widget &&
+        this->rainfall_depth_widget->inspectMode() &&
+        this->rainfall_panel->selection().mode()==RainfallArea::Mode::Idle) {
+        this->rainfall_depth_widget->stopInspect(); event->accept(); return true;
+    }
     return this->rainfall_panel->handleKey(event);
 }
 
@@ -1823,6 +1835,18 @@ bool MapMonitorContainer::handleRainfallMouse(QMouseEvent *event)
                 else if (auto point = pick(event->position())) selection.finishRectangle(*point);
                 else { selection.abandonDrag(); selection.invalidPick(); }
             }
+            event->accept();
+            return true;
+        }
+    }
+    // Explicit inspection mode owns plain right clicks only while the
+    // rainfall selector is idle; navigation and armed area tools win.
+    if (selection.mode()==Mode::Idle && this->rainfall_depth_widget &&
+        this->rainfall_depth_widget->inspectMode() && event->button()==Qt::RightButton &&
+        event->modifiers()==Qt::NoModifier && event->type()==QEvent::MouseButtonPress) {
+        if (const auto point=pick(event->position())) {
+            this->rainfall_pointer_captured=true;
+            this->rainfall_depth_widget->inspectAt(point->longitude,point->latitude);
             event->accept();
             return true;
         }
@@ -2009,6 +2033,19 @@ void MapMonitorContainer::activateMonitorSurface()
                 if (raster)
                     level = RainfallDepthOverlay::draw(canvas, cache, *raster, camera, viewport,
                         widget->depthPalette(), widget->depthPaletteFlipped(), widget->depthOpacity(), widget->rasterMetric());
+                if (widget) {
+                    const auto &g=widget->resultTools().geometry();
+                    const double anchor=(g.west+180+g.columns*g.step_lon*.5)/360;
+                    const double reference=MapBgfx2d::wrapNearest(anchor,camera.center.x);
+                    RainfallDirectionOverlay::draw(canvas, widget->resultTools(), widget->showDirections(), viewport,
+                        [&](RainfallArea::Point point,QPointF *out) {
+                            auto world=MapBgfx2d::worldFromWgs84(point.longitude,point.latitude);
+                            world.x=MapBgfx2d::wrapNearest(world.x,reference);
+                            *out=QPointF(camera.viewport_width*.5+(world.x-camera.center.x)*camera.world_pixels,
+                                         camera.viewport_height*.5+(world.y-camera.center.y)*camera.world_pixels);
+                            return true;
+                        }, &camera);
+                }
                 RainfallSelectionOverlay::draw2d(canvas, this->rainfall_panel->selection(), camera, viewport);
                 if (raster)
                     RainfallDepthOverlay::legend(canvas, cache, *raster, viewport,
@@ -2074,6 +2111,17 @@ void MapMonitorContainer::activateMonitorSurface()
                     }, true);
                 const auto *widget = this->rainfall_depth_widget.data();
                 const auto *raster = widget ? widget->visibleDepthRaster() : nullptr;
+                if (widget && this->bgfx_surface && this->bgfx_surface->mapTilesVisible()) {
+                    // Approximate candidate neighbourhood only; actual arrow
+                    // placement always uses the live terrain projector.
+                    const auto vicinity=MapBgfx2d::cameraFor(this->map_model->centerLon(),
+                        this->map_model->centerLat(), this->map_model->viewGlobeZoomLevel(viewport.toSize()),
+                        viewport.width()*4,viewport.height()*4);
+                    RainfallDirectionOverlay::draw(canvas, widget->resultTools(), widget->showDirections(), viewport,
+                        [&projector](RainfallArea::Point point,QPointF *out) {
+                            return projector(point.longitude,point.latitude,out,nullptr);
+                        }, &vicinity, true);
+                }
                 if (raster && this->bgfx_surface && this->bgfx_surface->mapTilesVisible())
                     RainfallDepthOverlay::legend(canvas, cache, *raster, viewport,
                         widget->depthPalette(), widget->depthPaletteFlipped(), 0, true, widget->rasterMetric());

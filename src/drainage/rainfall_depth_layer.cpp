@@ -47,7 +47,7 @@ void RainfallDepthLayer::load(const RainfallSimulation::Result &result, Rainfall
     job = result.job_id;
     scenario = result.scenario_id;
     endpoint = result.endpoint;
-    if (job.isEmpty() || scenario.isEmpty() ||
+    if (metric == Rainfall::RasterMetric::Downstream || job.isEmpty() || scenario.isEmpty() ||
         (metric == Rainfall::RasterMetric::StandingDepth && !result.depthAvailable()) ||
         endpoint.isEmpty() || endpoint != client->endpoint()) {
         fail(tr("Raster result is unavailable on the active Hydrology connection."));
