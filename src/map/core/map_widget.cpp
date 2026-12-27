@@ -127,6 +127,17 @@ MapWidget::~MapWidget()
 #endif
 }
 
+void MapWidget::focusAfterShortcut(QWidget *target)
+{
+    if (walkingModeActive())
+        return;
+    QTimer::singleShot(0, target, [target]
+    {
+        if (target->isVisible())
+            target->setFocus(Qt::ShortcutFocusReason);
+    });
+}
+
 MapModel *MapWidget::model() const
 {
     return this->m_model;

@@ -20,7 +20,9 @@ This folder holds what the GUI adds as a host:
 
 Around it: `src/map/core/map_widget.*` (`MapWidget`, the navigation
 controller: keys, wheel, mouse, joystick, smooth zoom in `map_zoom_animation.h`),
-`map_navigation_widget.*` (the left menu, labels switches), Wayland pointer
+`map_navigation_widget.*` (the left menu, labels switches),
+`map_provider_selector.*` (provider drop-down and its shortcuts, one in every
+map mode's sidebar on the shared `MapModel`), Wayland pointer
 lock, `gui_map_provider_catalog.*` (the process's `MapProviderCatalog`,
 fallbacks in the GUI configuration), and `src/map/render/` (the network
 symbology resolver from hydraulic results, entity pixmaps). The map server

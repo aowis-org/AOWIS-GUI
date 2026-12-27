@@ -17,8 +17,7 @@
 #include <QTimer>
 
 class QKeyEvent;
-class QKeySequence;
-class QShortcut;
+class MapProviderSelector;
 
 #include "map/core/map_widget.h"
 #include "common/_enums_structs.h"
@@ -31,7 +30,6 @@ class MapNavigationWidget : public QWidget
 public:
     explicit MapNavigationWidget(MapWidget *map, CanvasMode mode, QWidget *keyboard_focus_target, QWidget *parent = nullptr);
     
-    void mapProviderChange(MapProvider provider);
     // The map label switches (all off initially).
     MapLabelSettings labelSettings() const;
     // The network this map shows has entities (true) or none (false): the
@@ -57,11 +55,8 @@ private:
     
     QLabel *label_map_opacity = nullptr;
     QLabel *label_labels_title = nullptr;
-    QComboBox *combo_provider = nullptr;
-    QShortcut *provider_shortcuts[5] = {nullptr, nullptr, nullptr, nullptr, nullptr};
-    void refreshProviderChoices();
+    MapProviderSelector *provider_selector = nullptr;
     void refreshLocalizedText();
-    bool triggerProviderShortcut(const QKeySequence &pressed);
     
     QCheckBox *check_3d_icons = nullptr;
     // Map labels: IDs (monitor and editor), values of the colouring metric
@@ -81,11 +76,9 @@ private:
     int icon_size_2d_px = NetworkSymbologyDefaultIconSizePx;
     double icon_size_2d_m = NetworkSymbologyDefaultIconSizeM;
 
-    void activateMapProvider(const QString &provider_id);
     void sync3dIconsForViewMode(MapViewMode view_mode);
     void syncIconSizeSliderForViewMode(MapViewMode view_mode);
     void refreshIconSizeUnitPresentation();
-    void refreshShortcutPresentation();
     QWidget *createLabelControls();
     
 signals:

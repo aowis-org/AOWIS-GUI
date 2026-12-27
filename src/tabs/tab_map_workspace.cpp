@@ -2,6 +2,8 @@
 
 #include "map/render/map_render_diagnostics.h"
 #include "common/_sizes.h"
+#include "map/core/gui_available_map_provider_directory.h"
+#include "map/core/map_provider_selector.h"
 #include "tabs/tab_map_editor_container.h"
 #include "tabs/map_mode_tool_panel.h"
 #include "tabs/map_mode_tab_bar.h"
@@ -56,7 +58,7 @@ MapWorkspaceWidget::MapWorkspaceWidget(MapEditorContainer *editor,
     this->mode_tool_stack->addWidget(createEmptyModeTools(DrainageMonitor));
     this->rainfall_panel = new RainfallSelectionPanel();
     this->rainfall_simulation_widget = new RainfallSimulationWidget(this->rainfall_panel);
-    auto *rainfall_layout = static_cast<QVBoxLayout *>(this->rainfall_panel->layout());
+    QVBoxLayout *rainfall_layout = static_cast<QVBoxLayout *>(this->rainfall_panel->layout());
     rainfall_layout->insertWidget(rainfall_layout->count() - 1, this->rainfall_simulation_widget);
     this->drainage_tools = new MapModeToolPanel(
         this->rainfall_panel, Sizes::SidebarMapEditLeftWidth,
@@ -250,6 +252,12 @@ QWidget *MapWorkspaceWidget::createModeSelector(Mode mode)
     title->setFont(title_font);
     layout->addWidget(title);
 
+    // The distribution modes have theirs in the map navigation controls.
+    if (mode == DrainageMonitor || mode == DrainageEditor)
+        layout->addWidget(createProviderSelector(this->shared_map, selector));
+    else if (mode == MapManagement)
+        layout->addWidget(createProviderSelector(this->editor_controller->inputCanvas(), selector));
+
     connect(this, &MapWorkspaceWidget::languageChanged, selector, [tabs, title, mode] {
         tabs->setAccessibleName(tr("Map modes"));
         title->setText(tr(MapWorkspace::Modes[mode].title));
@@ -265,9 +273,22 @@ QWidget *MapWorkspaceWidget::createModeSelector(Mode mode)
     return selector;
 }
 
+QWidget *MapWorkspaceWidget::createProviderSelector(QWidget *keyboard_focus_target, QWidget *parent)
+{
+    MapProviderSelector *selector = new MapProviderSelector(
+        this->shared_map->model(), &guiAvailableMapProviderDirectory(), parent);
+    connect(selector, &MapProviderSelector::selectionRequested,
+            this, &MapWorkspaceWidget::providerSelectionRequested);
+    connect(selector, &MapProviderSelector::shortcutActivated, this, [this, keyboard_focus_target]
+    {
+        this->shared_map->focusAfterShortcut(keyboard_focus_target);
+    });
+    return selector;
+}
+
 QWidget *MapWorkspaceWidget::createEmptyModeTools(Mode mode)
 {
-    // The Drainage Monitor remains empty, but all five selectors
+    // The Drainage Monitor has no tools of its own yet, but all five selectors
     // occupy the same sidebar stack so the persistent map never disappears.
     QWidget *sidebar = new QWidget(this->mode_tool_stack);
     QVBoxLayout *layout = new QVBoxLayout(sidebar);

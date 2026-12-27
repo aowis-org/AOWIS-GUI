@@ -82,6 +82,9 @@ public:
     // created. The cursor is captured until Escape, focus loss or tab change.
     bool startWalkingMode(const QPointF &activation_position);
     void stopWalkingMode(bool restore_cursor_position = true);
+    // After a sidebar shortcut: the keyboard belongs to the map again. Walking
+    // already owns it.
+    void focusAfterShortcut(QWidget *target);
     bool walkingModeActive() const { return this->walking.has_value(); }
     void setWalkingGroundResolver(WalkingGroundResolver resolver);
     void setWalkingPhysicsStepper(WalkingPhysicsStepper stepper)

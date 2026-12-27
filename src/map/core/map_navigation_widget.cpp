@@ -1,8 +1,8 @@
 #include "map/core/map_navigation_widget.h"
 #include "map/core/gui_available_map_provider_directory.h"
+#include "map/core/map_provider_selector.h"
 
 #include "config/gui_configuration.h"
-#include "map/core/gui_map_provider_catalog.h"
 #include "config/shortcut_registry.h"
 #include "map/core/map_symbology_slider.h"
 #include "map/core/map_symbology_length_units.h"
@@ -10,39 +10,10 @@
 #include "config/unit_profile_manager.h"
 
 #include <QEvent>
-#include <functional>
 #include <QKeyEvent>
 #include <QKeySequence>
-#include <QMenu>
-#include <QShortcut>
 #include <QSignalBlocker>
-#include <QStringList>
 #include <QtMath>
-
-#ifdef Q_OS_WASM
-#include "widgets/wasm_popup_menu.h"
-#endif
-
-namespace
-{
-constexpr GuiShortcutId ProviderShortcutIds[] = {
-    GuiShortcutId::MapProviderGoogleSatellite,
-    GuiShortcutId::MapProviderOpenStreetMap,
-    GuiShortcutId::MapProviderOpenTopoMap,
-    GuiShortcutId::MapProviderCycloOsm,
-    GuiShortcutId::MapProviderArcGisSat
-};
-// Shortcut slot and dropdown order use provider UUIDs, not Render's legacy
-// four-element MapProvider enum. Custom provider identities stay unaffected.
-constexpr const char *ProviderShortcutUuids[] = {
-    GuiAvailableMapProviderDirectory::DefaultProviderId,
-    "0381bc44-67e9-5af9-aeb0-023ccba36658",
-    "178a60e6-178a-507b-af86-f45427150986",
-    "49bda1b9-15aa-55e6-8933-2172c785e775",
-    "a0d790c2-f231-55fd-b95e-23c9bd6cb3fc"
-};
-constexpr int ProviderShortcutCount = sizeof(ProviderShortcutIds) / sizeof(ProviderShortcutIds[0]);
-}
 
 MapNavigationWidget::MapNavigationWidget(MapWidget *map, CanvasMode mode, QWidget *keyboard_focus_target, QWidget *parent)
     : QWidget{parent},
@@ -51,27 +22,6 @@ MapNavigationWidget::MapNavigationWidget(MapWidget *map, CanvasMode mode, QWidge
     map( map ),
     keyboard_focus_target( keyboard_focus_target != nullptr ? keyboard_focus_target : map )
 {
-    // These shortcuts are independent of the provider selector: there are no
-    // longer any radio buttons, and the selected server layer may be custom.
-    // Qt handles them while the sidebar is visible; fullscreen key forwarding
-    // below handles them when the sidebar is hidden.
-    for (int index = 0; index < ProviderShortcutCount; ++index)
-    {
-        const QString provider_id = QString::fromLatin1(ProviderShortcutUuids[index]);
-        QShortcut *shortcut = new QShortcut(this);
-        shortcut->setContext(Qt::WindowShortcut);
-        connect(shortcut, &QShortcut::activated, this, [this, provider_id]
-        {
-            activateMapProvider(provider_id);
-        });
-        this->provider_shortcuts[index] = shortcut;
-    }
-    connect(&guiShortcutRegistry(), &GuiShortcutRegistry::shortcutChanged,
-            this, [this](GuiShortcutId)
-    {
-        refreshShortcutPresentation();
-    });
-
     const MapViewMode initial_view_mode = this->map->model()->viewMode();
     connect(this->map->model(), &MapModel::viewModeChanged, this, [this](MapViewMode view_mode)
     {
@@ -153,54 +103,13 @@ MapNavigationWidget::MapNavigationWidget(MapWidget *map, CanvasMode mode, QWidge
     syncIconSizeSliderForViewMode(initial_view_mode);
     
     // Pan and zoom live on the map's HUD (joystick, zoom buttons).
-    this->combo_provider = new QComboBox(this);
-    this->combo_provider->setContextMenuPolicy(Qt::CustomContextMenu);
-    connect(this->combo_provider, &QWidget::customContextMenuRequested,
-            this, [this](const QPoint &position)
-    {
-#ifdef Q_OS_WASM
-        WasmPopupMenu *menu = new WasmPopupMenu(this->combo_provider);
-        menu->setDeleteOnClose(true);
-#else
-        QMenu *menu = new QMenu(this->combo_provider);
-        menu->setAttribute(Qt::WA_DeleteOnClose);
-#endif
-        for (int index = 0; index < ProviderShortcutCount; ++index)
-        {
-            const GuiShortcutId shortcut_id = ProviderShortcutIds[index];
-            const QString provider_id = QString::fromLatin1(ProviderShortcutUuids[index]);
-            const MapProviderEntry *provider = guiAvailableMapProviderDirectory().provider(provider_id);
-            const QString provider_name = provider == nullptr
-                ? tr("Map provider %1").arg(index + 1) : provider->name;
-            const QString action_text = tr("Edit %1 shortcut (%2)…").arg(
-                provider_name, guiShortcutPresentation(shortcut_id));
-#ifdef Q_OS_WASM
-            menu->addAction(action_text, [shortcut_id]
-            {
-                guiShortcutRegistry().requestEdit(shortcut_id);
-            });
-#else
-            QAction *action = menu->addAction(action_text);
-            connect(action, &QAction::triggered, this, [shortcut_id]
-            {
-                guiShortcutRegistry().requestEdit(shortcut_id);
-            });
-#endif
-        }
-        menu->popup(this->combo_provider->mapToGlobal(position));
-    });
-    this->grid->addWidget(this->combo_provider, 0, 0, 1, 3);
-    connect(this->combo_provider, &QComboBox::activated, this, [this](int index)
-    {
-        if (index < 0) return;
-        emit providerSelectionRequested();
-        this->map->model()->setProviderId(this->combo_provider->itemData(index).toString());
-    });
-    connect(&guiAvailableMapProviderDirectory(), &GuiAvailableMapProviderDirectory::catalogChanged,
-            this, &MapNavigationWidget::refreshProviderChoices);
-    connect(this->map->model(), &MapModel::providerIdChanged,
-            this, [this](const QString &) {refreshProviderChoices();});
-    refreshProviderChoices();
+    this->provider_selector = new MapProviderSelector(
+        this->map->model(), &guiAvailableMapProviderDirectory(), this);
+    connect(this->provider_selector, &MapProviderSelector::selectionRequested,
+            this, &MapNavigationWidget::providerSelectionRequested);
+    connect(this->provider_selector, &MapProviderSelector::shortcutActivated, this,
+            [this] { this->map->focusAfterShortcut(this->keyboard_focus_target); });
+    this->grid->addWidget(this->provider_selector, 0, 0, 1, 3);
     this->grid->addWidget(this->label_map_opacity, 1, 0, 1, 3);
     this->grid->addWidget(slider_map_visibility, 2, 0, 1, 3);
     const int icon_label_row = this->check_3d_icons != nullptr ? 4 : 3;
@@ -331,7 +240,6 @@ void MapNavigationWidget::refreshLocalizedText()
     }
     else
         this->slider_icon_size->setToolTip(tr("Scales entity icons and 3D entity models."));
-    this->refreshShortcutPresentation();
 }
 
 void MapNavigationWidget::changeEvent(QEvent *event)
@@ -478,116 +386,9 @@ void MapNavigationWidget::syncIconSizeSliderForViewMode(MapViewMode view_mode)
     emit signalIconSizeChanged(bounded_value);
 }
 
-void MapNavigationWidget::activateMapProvider(const QString &provider_id)
-{
-    emit providerSelectionRequested();
-    this->map->model()->setProviderId(provider_id);
-
-    if (this->map->walkingModeActive())
-        return;
-
-    QWidget *focus_target = this->keyboard_focus_target;
-    QTimer::singleShot(0, focus_target, [focus_target]
-    {
-        if (focus_target->isVisible())
-            focus_target->setFocus(Qt::ShortcutFocusReason);
-    });
-}
-
-void MapNavigationWidget::refreshShortcutPresentation()
-{
-    QStringList shortcuts;
-    for (int provider_number = 1; provider_number <= ProviderShortcutCount; ++provider_number)
-    {
-        const int shortcut_index = provider_number - 1;
-        const GuiShortcutId shortcut_id = ProviderShortcutIds[shortcut_index];
-        QShortcut *shortcut = this->provider_shortcuts[shortcut_index];
-        shortcut->setKey(guiShortcutRegistry().keySequence(shortcut_id));
-
-        const QString provider_id = QString::fromLatin1(ProviderShortcutUuids[shortcut_index]);
-        const int combo_index = this->combo_provider->findData(provider_id);
-        shortcut->setEnabled(combo_index >= 0 && !shortcut->key().isEmpty());
-        if (combo_index < 0)
-            continue;
-
-        const QString name = this->combo_provider->itemText(combo_index);
-        const QString hotkey = guiShortcutPresentation(shortcut_id);
-        this->combo_provider->setItemData(combo_index,
-            tr("%1\nKeyboard shortcut: %2").arg(name, hotkey), Qt::ToolTipRole);
-        shortcuts.append(QStringLiteral("%1: %2").arg(hotkey, name));
-    }
-
-    this->combo_provider->setToolTip(tr("Select a map layer advertised by the server."
-        "\nKeyboard shortcuts:\n%1\nRight-click to edit shortcuts.").arg(
-        shortcuts.join(QLatin1Char('\n'))));
-}
-
-void MapNavigationWidget::refreshProviderChoices()
-{
-    const QString active_id = this->map->model()->providerId();
-    const QSignalBlocker blocker(this->combo_provider);
-    this->combo_provider->clear();
-    const QVector<MapProviderEntry> providers = guiAvailableMapProviderDirectory().providers();
-    const std::function<void(const MapProviderEntry &)> addProvider = [this](const MapProviderEntry &entry)
-    {
-        this->combo_provider->addItem(entry.name, entry.id);
-        const QString tooltip = guiAvailableMapProviderDirectory().isInherited(entry.id)
-            ? tr("Inherited from MAP upstream: %1").arg(
-                guiAvailableMapProviderDirectory().upstreams(entry.id).join(", "))
-            : entry.name;
-        this->combo_provider->setItemData(this->combo_provider->count() - 1,
-            tooltip, Qt::ToolTipRole);
-    };
-    // Keep the five presets in F1-F5 order regardless of a previously saved
-    // MAP catalog's order. Preserve all additional providers afterwards.
-    for (int index = 0; index < ProviderShortcutCount; ++index)
-    {
-        const QString id = QString::fromLatin1(ProviderShortcutUuids[index]);
-        for (const MapProviderEntry &entry : providers)
-            if (entry.enabled && entry.id == id)
-                addProvider(entry);
-    }
-    for (const MapProviderEntry &entry : providers)
-    {
-        if (!entry.enabled)
-            continue;
-        bool is_preset = false;
-        for (int index = 0; index < ProviderShortcutCount; ++index)
-            if (entry.id == QString::fromLatin1(ProviderShortcutUuids[index]))
-                is_preset = true;
-        if (!is_preset)
-            addProvider(entry);
-    }
-    this->combo_provider->setCurrentIndex(this->combo_provider->findData(active_id));
-    refreshShortcutPresentation();
-}
-
-void MapNavigationWidget::mapProviderChange(MapProvider provider)
-{
-    Q_UNUSED(provider)
-    refreshProviderChoices();
-}
-
 bool MapNavigationWidget::triggerCapturedProviderShortcut(const QKeyEvent *event)
 {
-    return event != nullptr && !event->isAutoRepeat()
-        && triggerProviderShortcut(QKeySequence(event->keyCombination()));
-}
-
-bool MapNavigationWidget::triggerProviderShortcut(const QKeySequence &pressed)
-{
-    if (!this->isEnabled())
-        return false;
-
-    for (int index = 0; index < ProviderShortcutCount; ++index)
-    {
-        const QShortcut *shortcut = this->provider_shortcuts[index];
-        if (!shortcut->isEnabled() || shortcut->key().matches(pressed) != QKeySequence::ExactMatch)
-            continue;
-        activateMapProvider(QString::fromLatin1(ProviderShortcutUuids[index]));
-        return true;
-    }
-    return false;
+    return this->provider_selector->triggerShortcut(event);
 }
 
 void MapNavigationWidget::setNetworkPresent(bool present)
@@ -605,10 +406,10 @@ bool MapNavigationWidget::triggerButtonShortcut(QWidget *root, const QKeyEvent *
     if (root == nullptr || event == nullptr || event->isAutoRepeat())
         return false;
     const QKeySequence pressed(event->keyCombination());
-    const QList<MapNavigationWidget *> navigation_widgets = root->findChildren<MapNavigationWidget *>();
-    for (MapNavigationWidget *navigation : navigation_widgets)
+    const QList<MapProviderSelector *> provider_selectors = root->findChildren<MapProviderSelector *>();
+    for (MapProviderSelector *selector : provider_selectors)
     {
-        if (navigation->triggerProviderShortcut(pressed))
+        if (selector->triggerShortcut(event))
             return true;
     }
     const QList<QAbstractButton *> buttons = root->findChildren<QAbstractButton *>();

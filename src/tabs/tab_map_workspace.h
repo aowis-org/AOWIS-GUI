@@ -65,6 +65,8 @@ public slots:
 
 signals:
     void languageChanged();
+    // A provider was chosen in a drainage or management sidebar.
+    void providerSelectionRequested();
     void currentModeChanged(int index);
 
 protected:
@@ -72,6 +74,7 @@ protected:
 
 private:
     QWidget *createModeSelector(Mode mode);
+    QWidget *createProviderSelector(QWidget *keyboard_focus_target, QWidget *parent);
     QWidget *createEmptyModeTools(Mode mode);
 
     Mode selected_mode = DistributionMonitor;

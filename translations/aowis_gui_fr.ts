@@ -8168,20 +8168,6 @@ Demande de base totale : %1</numerusform>
   <context>
     <name>MapNavigationWidget</name>
     <message>
-      <source>Inherited from MAP upstream: %1</source>
-      <translation>Hérité du serveur MAP amont : %1</translation>
-    </message>
-    <message>
-      <source>%1
-Keyboard shortcut: %2</source>
-      <translation>%1
-Raccourci clavier : %2</translation>
-    </message>
-    <message>
-      <source>Edit %1 shortcut (%2)…</source>
-      <translation>Modifier le raccourci %1 (%2)…</translation>
-    </message>
-    <message>
       <source>Icon Size</source>
       <translation>Taille des icônes</translation>
     </message>
@@ -8200,10 +8186,6 @@ Raccourci clavier : %2</translation>
     <message>
       <source>Link Values</source>
       <translation>Valeurs des liens</translation>
-    </message>
-    <message>
-      <source>Map provider %1</source>
-      <translation>Fournisseur de carte %1</translation>
     </message>
     <message>
       <source>Meters keep a true world-space icon size. Pixels keep a compact visual size while preserving 3D perspective.</source>
@@ -8228,16 +8210,6 @@ Raccourci clavier : %2</translation>
     <message>
       <source>Scales entity icons and 3D entity models.</source>
       <translation>Modifie la taille des icônes des entités et des modèles 3D.</translation>
-    </message>
-    <message>
-      <source>Select a map layer advertised by the server.
-Keyboard shortcuts:
-%1
-Right-click to edit shortcuts.</source>
-      <translation>Choisissez une couche proposée par le serveur.
-Raccourcis clavier :
-%1
-Clic droit pour modifier les raccourcis.</translation>
     </message>
     <message>
       <source>Sets the reservoir, tank, pump and valve icon size at the 3D focus depth or directly on the 2D map.</source>
@@ -8270,6 +8242,37 @@ Clic droit pour modifier les raccourcis.</translation>
     <message>
       <source>Write the value of the node metric the map is coloured by (legend unit).</source>
       <translation>Affiche la valeur de la métrique des nœuds utilisée pour colorer la carte (unité de la légende).</translation>
+    </message>
+  </context>
+  <context>
+    <name>MapProviderSelector</name>
+    <message>
+      <source>Inherited from MAP upstream: %1</source>
+      <translation>Hérité du serveur MAP amont : %1</translation>
+    </message>
+    <message>
+      <source>%1
+Keyboard shortcut: %2</source>
+      <translation>%1
+Raccourci clavier : %2</translation>
+    </message>
+    <message>
+      <source>Edit %1 shortcut (%2)…</source>
+      <translation>Modifier le raccourci %1 (%2)…</translation>
+    </message>
+    <message>
+      <source>Map provider %1</source>
+      <translation>Fournisseur de carte %1</translation>
+    </message>
+    <message>
+      <source>Select a map layer advertised by the server.
+Keyboard shortcuts:
+%1
+Right-click to edit shortcuts.</source>
+      <translation>Choisissez une couche proposée par le serveur.
+Raccourcis clavier :
+%1
+Clic droit pour modifier les raccourcis.</translation>
     </message>
   </context>
   <context>

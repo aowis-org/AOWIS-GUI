@@ -892,7 +892,7 @@ MainWindow::MainWindow(QWidget *parent)
             this->map_model_monitor, &MapModel::providerCatalogChanged);
     // Prefer Google Satellite at startup even if Render starts on a legacy
     // preset or the remote catalog arrives asynchronously. Never override an
-    // explicit selection made in either toolbar while waiting for the catalog.
+    // explicit selection made in any map mode while waiting for the catalog.
     const std::function<void()> select_default_provider = [this]()
     {
         if (!this->initial_map_provider_pending) return;
@@ -904,6 +904,8 @@ MainWindow::MainWindow(QWidget *parent)
     connect(this->map_editor->mapNavigationWidget(), &MapNavigationWidget::providerSelectionRequested,
             this, [this]() { this->initial_map_provider_pending = false; });
     connect(this->map_monitor->mapNavigationWidget(), &MapNavigationWidget::providerSelectionRequested,
+            this, [this]() { this->initial_map_provider_pending = false; });
+    connect(this->map_workspace, &MapWorkspaceWidget::providerSelectionRequested,
             this, [this]() { this->initial_map_provider_pending = false; });
     connect(&guiAvailableMapProviderDirectory(), &GuiAvailableMapProviderDirectory::catalogChanged,
             this, select_default_provider);
@@ -920,13 +922,9 @@ MainWindow::MainWindow(QWidget *parent)
     };
     this->map_model_monitor->setOrbitSensitivitySource(orbit_sensitivity);
 
-    // Both distribution toolbars select providers on the same MapModel.
+    // Every mode's MapProviderSelector selects on the same MapModel.
     // The model itself owns the 2D/3D camera-scale transfer in setViewMode().
     // No editor/monitor synchronization or per-view camera snapshots exist.
-    connect(this->map_model_monitor, &MapModel::providerChanged,
-            this->map_editor->mapNavigationWidget(), &MapNavigationWidget::mapProviderChange);
-    connect(this->map_model_monitor, &MapModel::providerChanged,
-            this->map_monitor->mapNavigationWidget(), &MapNavigationWidget::mapProviderChange);
 
     connect(this->top_control_bar, &TopControlBar::signalHeadlossFormulaChanged, this->dock_entity_inspector, &EntityInspectorDock::onHeadlossFormulaChanged);
     connect(this->top_control_bar, &TopControlBar::signalHeadlossFormulaChanged, this, [this](HeadlossFormulas)

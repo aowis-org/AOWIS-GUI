@@ -8168,20 +8168,6 @@ Demanda base total: %1</numerusform>
   <context>
     <name>MapNavigationWidget</name>
     <message>
-      <source>Inherited from MAP upstream: %1</source>
-      <translation>Heredado del servidor MAP ascendente: %1</translation>
-    </message>
-    <message>
-      <source>%1
-Keyboard shortcut: %2</source>
-      <translation>%1
-Atajo de teclado: %2</translation>
-    </message>
-    <message>
-      <source>Edit %1 shortcut (%2)…</source>
-      <translation>Editar atajo de %1 (%2)…</translation>
-    </message>
-    <message>
       <source>Icon Size</source>
       <translation>Tamaño de iconos</translation>
     </message>
@@ -8200,10 +8186,6 @@ Atajo de teclado: %2</translation>
     <message>
       <source>Link Values</source>
       <translation>Valores de enlaces</translation>
-    </message>
-    <message>
-      <source>Map provider %1</source>
-      <translation>Proveedor de mapas %1</translation>
     </message>
     <message>
       <source>Meters keep a true world-space icon size. Pixels keep a compact visual size while preserving 3D perspective.</source>
@@ -8228,16 +8210,6 @@ Atajo de teclado: %2</translation>
     <message>
       <source>Scales entity icons and 3D entity models.</source>
       <translation>Escala los iconos de entidades y los modelos 3D.</translation>
-    </message>
-    <message>
-      <source>Select a map layer advertised by the server.
-Keyboard shortcuts:
-%1
-Right-click to edit shortcuts.</source>
-      <translation>Seleccione una capa de mapas ofrecida por el servidor.
-Atajos de teclado:
-%1
-Clic derecho para editarlos.</translation>
     </message>
     <message>
       <source>Sets the reservoir, tank, pump and valve icon size at the 3D focus depth or directly on the 2D map.</source>
@@ -8270,6 +8242,37 @@ Clic derecho para editarlos.</translation>
     <message>
       <source>Write the value of the node metric the map is coloured by (legend unit).</source>
       <translation>Muestra el valor de la métrica de nodos que determina el color del mapa (unidad de la leyenda).</translation>
+    </message>
+  </context>
+  <context>
+    <name>MapProviderSelector</name>
+    <message>
+      <source>Inherited from MAP upstream: %1</source>
+      <translation>Heredado del servidor MAP ascendente: %1</translation>
+    </message>
+    <message>
+      <source>%1
+Keyboard shortcut: %2</source>
+      <translation>%1
+Atajo de teclado: %2</translation>
+    </message>
+    <message>
+      <source>Edit %1 shortcut (%2)…</source>
+      <translation>Editar atajo de %1 (%2)…</translation>
+    </message>
+    <message>
+      <source>Map provider %1</source>
+      <translation>Proveedor de mapas %1</translation>
+    </message>
+    <message>
+      <source>Select a map layer advertised by the server.
+Keyboard shortcuts:
+%1
+Right-click to edit shortcuts.</source>
+      <translation>Seleccione una capa de mapas ofrecida por el servidor.
+Atajos de teclado:
+%1
+Clic derecho para editarlos.</translation>
     </message>
   </context>
   <context>

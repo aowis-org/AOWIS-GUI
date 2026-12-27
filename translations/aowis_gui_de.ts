@@ -8168,20 +8168,6 @@ Gesamter Grundbedarf: %1</numerusform>
   <context>
     <name>MapNavigationWidget</name>
     <message>
-      <source>Inherited from MAP upstream: %1</source>
-      <translation>Geerbt vom MAP-Upstream: %1</translation>
-    </message>
-    <message>
-      <source>%1
-Keyboard shortcut: %2</source>
-      <translation>%1
-Tastenkürzel: %2</translation>
-    </message>
-    <message>
-      <source>Edit %1 shortcut (%2)…</source>
-      <translation>Tastenkürzel für %1 bearbeiten (%2)…</translation>
-    </message>
-    <message>
       <source>Icon Size</source>
       <translation>Symbolgröße</translation>
     </message>
@@ -8200,10 +8186,6 @@ Tastenkürzel: %2</translation>
     <message>
       <source>Link Values</source>
       <translation>Kantenwerte</translation>
-    </message>
-    <message>
-      <source>Map provider %1</source>
-      <translation>Kartenanbieter %1</translation>
     </message>
     <message>
       <source>Meters keep a true world-space icon size. Pixels keep a compact visual size while preserving 3D perspective.</source>
@@ -8228,16 +8210,6 @@ Tastenkürzel: %2</translation>
     <message>
       <source>Scales entity icons and 3D entity models.</source>
       <translation>Skaliert Objektsymbole und 3D-Objektmodelle.</translation>
-    </message>
-    <message>
-      <source>Select a map layer advertised by the server.
-Keyboard shortcuts:
-%1
-Right-click to edit shortcuts.</source>
-      <translation>Eine vom Server angebotene Kartenebene auswählen.
-Tastenkürzel:
-%1
-Rechtsklick zum Bearbeiten der Tastenkürzel.</translation>
     </message>
     <message>
       <source>Sets the reservoir, tank, pump and valve icon size at the 3D focus depth or directly on the 2D map.</source>
@@ -8270,6 +8242,37 @@ Rechtsklick zum Bearbeiten der Tastenkürzel.</translation>
     <message>
       <source>Write the value of the node metric the map is coloured by (legend unit).</source>
       <translation>Zeigt den Wert der für die Kartenfarbe verwendeten Knotenkenngröße an (Legendeneinheit).</translation>
+    </message>
+  </context>
+  <context>
+    <name>MapProviderSelector</name>
+    <message>
+      <source>Inherited from MAP upstream: %1</source>
+      <translation>Geerbt vom MAP-Upstream: %1</translation>
+    </message>
+    <message>
+      <source>%1
+Keyboard shortcut: %2</source>
+      <translation>%1
+Tastenkürzel: %2</translation>
+    </message>
+    <message>
+      <source>Edit %1 shortcut (%2)…</source>
+      <translation>Tastenkürzel für %1 bearbeiten (%2)…</translation>
+    </message>
+    <message>
+      <source>Map provider %1</source>
+      <translation>Kartenanbieter %1</translation>
+    </message>
+    <message>
+      <source>Select a map layer advertised by the server.
+Keyboard shortcuts:
+%1
+Right-click to edit shortcuts.</source>
+      <translation>Eine vom Server angebotene Kartenebene auswählen.
+Tastenkürzel:
+%1
+Rechtsklick zum Bearbeiten der Tastenkürzel.</translation>
     </message>
   </context>
   <context>

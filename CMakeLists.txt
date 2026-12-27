@@ -534,6 +534,8 @@ qt_add_executable(aowis-server-gui
     src/map/core/map_models.h
     src/map/core/map_navigation_widget.cpp
     src/map/core/map_navigation_widget.h
+    src/map/core/map_provider_selector.cpp
+    src/map/core/map_provider_selector.h
     src/map/core/map_scale_renderer.h
     src/map/core/map_wayland_pointer_lock.cpp
     src/map/core/map_wayland_pointer_lock.h
@@ -1269,6 +1271,28 @@ if(BUILD_TESTING AND NOT EMSCRIPTEN)
     add_test(NAME aowis-map-available-provider-directory
         COMMAND aowis-map-available-provider-directory-tests)
     set_tests_properties(aowis-map-available-provider-directory PROPERTIES LABELS "aowis")
+
+    # Map provider drop-down and shortcuts shared by all map mode sidebars.
+    add_executable(aowis-map-provider-selector-tests
+        tests/map_provider_selector_test.cpp
+        src/map/core/map_provider_selector.cpp
+        src/map/core/map_provider_selector.h
+        src/map/core/gui_available_map_provider_directory.cpp
+        src/map/core/gui_available_map_provider_directory.h
+        src/services/map_inherited_provider_client.cpp
+        src/services/map_inherited_provider_client.h
+        src/config/shortcut_registry.cpp
+        src/config/shortcut_registry.h
+        src/config/gui_configuration.cpp
+        src/config/gui_preferences.cpp
+        src/config/gui_config_store.cpp)
+    target_include_directories(aowis-map-provider-selector-tests PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/src)
+    target_link_libraries(aowis-map-provider-selector-tests PRIVATE
+        Qt6::Widgets Qt6::Network aowis::config AOWIS::RenderMap AOWIS::RenderMapRest)
+    add_test(NAME aowis-map-provider-selector COMMAND aowis-map-provider-selector-tests)
+    set_tests_properties(aowis-map-provider-selector PROPERTIES
+        LABELS "aowis" TIMEOUT 30 ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
 
     # Hydrology configuration and direct HTTP contract; no native tunnel
     # engine on this target, including when the application has WireGuard.

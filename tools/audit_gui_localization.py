@@ -36,6 +36,7 @@ KNOWN_DIRECT = {
     'src/simulation/simulation_diagnostics_widget.cpp': 'SimulationDiagnosticsWidget',
     'src/tabs/tab_map_monitor_container.cpp': 'MapMonitorContainer',
     'src/map/core/map_navigation_widget.cpp': 'MapNavigationWidget',
+    'src/map/core/map_provider_selector.cpp': 'MapProviderSelector',
     'src/map/editor/map_canvas_pipes.cpp': 'MapCanvasPipes',
     'src/config/shortcut_registry.cpp': 'GuiShortcutRegistry',
     'src/settings/map_settings_widget.cpp': 'MapSettingsWidget',
