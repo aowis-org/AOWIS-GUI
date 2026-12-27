@@ -800,8 +800,10 @@ MapMonitorContainer::MapMonitorContainer(MapModel *map_model, MapTileRepository 
             emit signalShowMapLegendNode(VisualNode::None);
             emit signalShowMapLegendLink(VisualLink::None);
             emit signalShowMapLegendHeatmap(VisualHeatmap::None);
-            if (!this->editor_mode && !this->basemap_only)
-                refreshBgfxLegend();
+            if (!this->editor_mode) {
+                if (this->basemap_only) refreshRainfallDepthVisualization();
+                else refreshBgfxLegend();
+            }
             // HUD inputs: current download numbers now, then the poll.
             refreshBgfxDownloadActivity();
             if (this->bgfx_download_poll_timer != nullptr)
@@ -1780,8 +1782,8 @@ void MapMonitorContainer::refreshRainfallDepthVisualization()
     this->bgfx_surface->setGlobeRasterOverlay(std::move(provider), ++this->rainfall_depth_revision, opacity);
     if (this->basemap_only) {
         MapBgfxHud::Legend legend;
-        if (widget && widget->visibleDepthRaster())
-            legend = mapBgfxRainfallLegend(*widget->visibleDepthRaster(), widget->depthPalette(),
+        if (widget)
+            legend = mapBgfxRainfallLegend(widget->visibleDepthRaster(), widget->depthPalette(),
                 widget->depthPaletteFlipped(), widget->rasterMetric(), widget->depthDisplayMode());
         this->bgfx_surface->setHudLegend(legend);
     }
@@ -1907,7 +1909,7 @@ void MapMonitorContainer::setBasemapOnly(bool enabled)
         // Drainage should show the unfaded basemap even if Monitor or Editor
         // has configured a background-opacity preview.
         this->bgfx_surface->setBackgroundOpacity(0);
-        this->bgfx_surface->setHudLegend(MapBgfxHud::Legend());
+        refreshRainfallDepthVisualization();
         this->bgfx_surface->setSimulationErrorEntities({}, {});
         this->bgfx_surface->setSelectedEntity(InfrastructureEntity::Unknown, QUuid());
         this->bgfx_surface->setLabelSettings(MapLabelSettings());

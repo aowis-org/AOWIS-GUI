@@ -10,6 +10,7 @@
 
 #include <array>
 #include <cmath>
+#include <limits>
 
 namespace
 {
@@ -259,14 +260,14 @@ MapBgfxLabelValueFormat mapBgfxLabelValueFormat(const HydraulicData &hydraulic_d
     return format;
 }
 
-MapBgfxHud::Legend mapBgfxRainfallLegend(const Rainfall::DepthRaster &raster,
+MapBgfxHud::Legend mapBgfxRainfallLegend(const Rainfall::DepthRaster *raster,
     NetworkSymbologyPalette palette, bool flipped, Rainfall::RasterMetric metric,
     Rainfall::DepthDisplayMode mode)
 {
     auto text = [](const char *source) { return QCoreApplication::translate("RainfallDepthOverlay", source); };
     using Metric = Rainfall::RasterMetric;
     const QString quantity = metric == Metric::GeneratedRunoff
-        ? (raster.cornerMaximumDisplay()
+        ? ((raster && raster->cornerMaximumDisplay())
             ? text(QT_TRANSLATE_NOOP("RainfallDepthOverlay", "Generated runoff [m³/node]"))
             : text(QT_TRANSLATE_NOOP("RainfallDepthOverlay", "Generated runoff [m³/cell]")))
         : metric == Metric::ContributingArea
@@ -279,21 +280,22 @@ MapBgfxHud::Legend mapBgfxRainfallLegend(const Rainfall::DepthRaster &raster,
     group.values.append(0);
     auto &ramp = group.ramp;
     ramp.visible = true;
-    ramp.minimum = 0;
-    ramp.maximum = raster.maximum();
+    ramp.minimum = raster ? 0.0 : std::numeric_limits<double>::quiet_NaN();
+    ramp.maximum = raster ? raster->maximum() : ramp.minimum;
     ramp.colors = paletteStops(palette, flipped);
     ramp.palette = int(palette);
     ramp.flipped = flipped;
     ramp.default_palette = int(NetworkSymbologyPalette::Viridis);
     ramp.logarithmic = metric == Metric::ContributingArea;
-    ramp.note = raster.maximum() == 0 ? (metric == Metric::StandingDepth
+    ramp.note = !raster ? text(QT_TRANSLATE_NOOP("RainfallDepthOverlay", "No visible raster"))
+        : raster->maximum() == 0 ? (metric == Metric::StandingDepth
             ? text(QT_TRANSLATE_NOOP("RainfallDepthOverlay", "No standing water"))
             : text(QT_TRANSLATE_NOOP("RainfallDepthOverlay", "No positive values")))
-            : raster.hasNativeNodeDepths()
+            : raster->hasNativeNodeDepths()
                 ? (mode==Rainfall::DepthDisplayMode::Smooth
                     ? text(QT_TRANSLATE_NOOP("RainfallDepthOverlay", "Smooth display; overview maxima"))
                     : text(QT_TRANSLATE_NOOP("RainfallDepthOverlay", "Triangle depth; overview maxima")))
-            : raster.cornerMaximumDisplay()
+            : (raster && raster->cornerMaximumDisplay())
                 ? (metric == Metric::ContributingArea
                     ? text(QT_TRANSLATE_NOOP("RainfallDepthOverlay", "Max corner value; log scale"))
                     : text(QT_TRANSLATE_NOOP("RainfallDepthOverlay", "Max corner value per quad")))

@@ -10,7 +10,7 @@ namespace Rainfall { class DepthRaster; }
 #include "drainage/rainfall_raster_metric.h"
 #include "drainage/rainfall_depth_view.h"
 
-MapBgfxHud::Legend mapBgfxRainfallLegend(const Rainfall::DepthRaster &raster,
+MapBgfxHud::Legend mapBgfxRainfallLegend(const Rainfall::DepthRaster *raster,
     NetworkSymbologyPalette palette, bool flipped, Rainfall::RasterMetric metric,
     Rainfall::DepthDisplayMode mode);
 
