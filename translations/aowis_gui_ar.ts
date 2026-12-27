@@ -10859,4 +10859,67 @@ Valve settings have different physical units. Sorting groups compatible quantiti
       <translation>WireGuard غير متاح في هذا الإصدار.</translation>
     </message>
   </context>
+  <context>
+    <name>RainfallSelectionPanel</name>
+    <message>
+      <source>Rainfall area</source>
+      <translation>منطقة هطول الأمطار</translation>
+    </message>
+    <message>
+      <source>Rectangle</source>
+      <translation>مستطيل</translation>
+    </message>
+    <message>
+      <source>Free area</source>
+      <translation>منطقة حرة</translation>
+    </message>
+    <message>
+      <source>Finish polygon</source>
+      <translation>إنهاء المضلع</translation>
+    </message>
+    <message>
+      <source>Undo vertex</source>
+      <translation>التراجع عن الرأس</translation>
+    </message>
+    <message>
+      <source>Cancel selection</source>
+      <translation>إلغاء التحديد</translation>
+    </message>
+    <message>
+      <source>Clear area</source>
+      <translation>مسح المنطقة</translation>
+    </message>
+    <message>
+      <source>Right-drag on the map to draw a rectangle.</source>
+      <translation>اسحب بزر الفأرة الأيمن على الخريطة لرسم مستطيل.</translation>
+    </message>
+    <message>
+      <source>Right-click to place vertices. Enter finishes; Backspace removes the last vertex.</source>
+      <translation>انقر بزر الفأرة الأيمن لوضع الرؤوس. اضغط Enter للإنهاء وBackspace لإزالة الرأس الأخير.</translation>
+    </message>
+    <message>
+      <source>Rainfall area selected (%1 vertices).</source>
+      <translation>تم تحديد منطقة هطول الأمطار (%1 رؤوس).</translation>
+    </message>
+    <message>
+      <source>Choose a rainfall area tool.</source>
+      <translation>اختر أداة تحديد منطقة هطول الأمطار.</translation>
+    </message>
+    <message>
+      <source>No valid geographic point at this position.</source>
+      <translation>لا توجد نقطة جغرافية صالحة في هذا الموضع.</translation>
+    </message>
+    <message>
+      <source>At least three vertices are required.</source>
+      <translation>يلزم وجود ثلاثة رؤوس على الأقل.</translation>
+    </message>
+    <message>
+      <source>Area must be nonzero and must not intersect itself.</source>
+      <translation>يجب أن تكون المساحة غير صفرية وألا تتقاطع مع نفسها.</translation>
+    </message>
+    <message>
+      <source>Selection crosses the antimeridian or spans 180 degrees.</source>
+      <translation>يتجاوز التحديد خط الزوال المقابل أو يمتد على 180 درجة.</translation>
+    </message>
+  </context>
 </TS>

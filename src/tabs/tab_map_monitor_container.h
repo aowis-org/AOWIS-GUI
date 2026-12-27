@@ -2,6 +2,8 @@
 #define TAB_MAP_MONITOR_CONTAINER_H
 
 #include <QEvent>
+#include <QPointer>
+#include <QMetaObject>
 #include <QMouseEvent>
 #include <QObject>
 #include <QWidget>
@@ -59,6 +61,8 @@ class MapAnnotationScaleSlider;
 #include "common/_sizes.h"
 
 class MapModeToolPanel;
+class RainfallSelectionPanel;
+class QKeyEvent;
 
 class MapMonitorMenuWidget : public QWidget
 {
@@ -134,6 +138,7 @@ public:
     MapBgfxSurface *sharedBgfxSurface() const;
     bool surfaceReady() const;
     void setEditorInputCanvas(QWidget *canvas);
+    void setRainfallSelection(RainfallSelectionPanel *panel);
     void activateMonitorSurface();
     void setEditorMode(bool enabled);
     void setBasemapOnly(bool enabled);
@@ -193,6 +198,13 @@ private:
     // resolved symbology through applySymbology().
     MapBgfxSurface *bgfx_surface = nullptr;
     QWidget *editor_input_canvas = nullptr;
+    QPointer<RainfallSelectionPanel> rainfall_panel;
+    QMetaObject::Connection rainfall_connection;
+    bool rainfall_pointer_captured = false;
+    QPointF rainfall_press_position;
+    bool handleRainfallMouse(QMouseEvent *event);
+    bool handleRainfallKey(QKeyEvent *event);
+    void cancelRainfallGesture();
     bool editor_mode = false;
     bool basemap_only = false;
     // The logical selection belongs to monitoring even when its GPU

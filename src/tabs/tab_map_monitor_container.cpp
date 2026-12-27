@@ -5,6 +5,8 @@
 #include "tabs/tab_map_monitor_container.h"
 #include "tabs/map_workspace_mode.h"
 #include "tabs/map_mode_tool_panel.h"
+#include "drainage/rainfall_selection_panel.h"
+#include "drainage/rainfall_selection_overlay.h"
 
 #include "network/hydraulic_data.h"
 #include "network/network_symbology_values.h"
@@ -35,6 +37,7 @@
 #include <QJsonObject>
 #include <QKeyEvent>
 #include <QMouseEvent>
+#include <QRectF>
 #include <QPalette>
 #include <QShortcut>
 #include <QSignalBlocker>
@@ -456,10 +459,11 @@ MapMonitorContainer::MapMonitorContainer(MapModel *map_model, MapTileRepository 
                     event->accept();
                     return true;
                 }
+                if (handleRainfallKey(event)) return true;
                 return this->map->handleKeyPressEvent(event);
             },
             [this](QKeyEvent *event) { return this->map->handleKeyReleaseEvent(event); },
-            [this]() { this->map->cancelNavigationInput(); });
+            [this]() { cancelRainfallGesture(); this->map->cancelNavigationInput(); });
         surface->setNavigationWheelHandler(
             [this](QWheelEvent *event) { this->map->handleWheelEvent(event); });
         surface->setNavigationFrameHandler(
@@ -576,7 +580,7 @@ MapMonitorContainer::MapMonitorContainer(MapModel *map_model, MapTileRepository 
         // entity data textures, never geometry; palettes and ranges are
         // uniforms (MapBgfxEntityStyle).
         this->bgfx_surface = surface;
-        surface->setHudWalkingAvailable(!this->editor_mode);
+        surface->setHudWalkingAvailable(!this->editor_mode && !this->rainfall_panel);
 
         // --- Native HUD (slices 6a, 6b; globe controls Phase 3 slice 5) -----
         // Button clicks arrive queued from the surface (never inside the
@@ -595,7 +599,7 @@ MapMonitorContainer::MapMonitorContainer(MapModel *map_model, MapTileRepository 
                     this->bgfx_globe_hud->handleCommand(command);
                     break;
                 case MapBgfxHud::Action::EnterWalkingMode:
-                    if (!this->editor_mode && this->bgfx_surface != nullptr
+                    if (!this->editor_mode && !this->rainfall_panel && this->bgfx_surface != nullptr
                         && this->bgfx_surface->globeAvailable())
                     {
                         this->bgfx_surface->closeHudPopup();
@@ -1105,6 +1109,15 @@ bool MapMonitorContainer::eventFilter(QObject *watched, QEvent *event)
     if (watched == this->map && event->type() == QEvent::MouseButtonPress)
         this->map->setFocus(Qt::MouseFocusReason);
 #endif
+    if (watched == this->map && this->rainfall_panel)
+    {
+        if (event->type() == QEvent::FocusOut || event->type() == QEvent::Hide)
+            cancelRainfallGesture();
+        if (this->rainfall_pointer_captured &&
+            (event->type() == QEvent::MouseMove || event->type() == QEvent::MouseButtonRelease)
+            && handleRainfallMouse(static_cast<QMouseEvent *>(event)))
+            return true;
+    }
     // The bgfx HUD sits on top of the map: it sees every pointer event first
     // (desktop: forwarded from the native window through MapWidget; WASM:
     // MapWidget receives them directly), and what it consumes never reaches
@@ -1142,6 +1155,17 @@ bool MapMonitorContainer::eventFilter(QObject *watched, QEvent *event)
         if (event->type() == QEvent::FocusOut)
             this->bgfx_surface->closeHudPopup();
 #endif
+    }
+
+    if (watched == this->map && this->rainfall_panel)
+    {
+        if (event->type() == QEvent::KeyPress && handleRainfallKey(static_cast<QKeyEvent *>(event)))
+            return true;
+        if (!over_bgfx_hud_panel &&
+            (event->type() == QEvent::MouseButtonPress || event->type() == QEvent::MouseButtonDblClick ||
+             event->type() == QEvent::MouseButtonRelease || event->type() == QEvent::MouseMove)
+            && handleRainfallMouse(static_cast<QMouseEvent *>(event)))
+            return true;
     }
 
     if (watched == this->map && !this->basemap_only)
@@ -1686,6 +1710,113 @@ void MapMonitorContainer::setEditorInputCanvas(QWidget *canvas)
     this->editor_input_canvas = canvas;
 }
 
+void MapMonitorContainer::setRainfallSelection(RainfallSelectionPanel *panel)
+{
+    cancelRainfallGesture();
+    if (this->rainfall_panel) this->rainfall_panel->selection().cancel();
+    QObject::disconnect(this->rainfall_connection);
+    this->rainfall_panel = panel;
+    if (panel)
+    {
+        this->map->stopWalkingMode(false);
+        this->map->cancelNavigationInput();
+        this->rainfall_connection = connect(panel, &RainfallSelectionPanel::areaChanged, this, [this] {
+            if (this->bgfx_surface) this->bgfx_surface->requestRedraw();
+        });
+        // The initial monitor profile may not yet have installed its overlay
+        // builders. Reuse those callbacks, with the independent rainfall layer.
+        activateMonitorSurface();
+        if (this->basemap_only) setBasemapOnly(true);
+    }
+    if (this->bgfx_surface)
+    {
+        this->bgfx_surface->setHudWalkingAvailable(!panel && !this->editor_mode);
+        this->bgfx_surface->requestRedraw();
+    }
+}
+
+void MapMonitorContainer::cancelRainfallGesture()
+{
+    this->rainfall_pointer_captured = false;
+    if (this->rainfall_panel) this->rainfall_panel->selection().abandonDrag();
+}
+
+bool MapMonitorContainer::handleRainfallKey(QKeyEvent *event)
+{
+    if (!this->rainfall_panel || this->editor_mode || !this->basemap_only ||
+        event->type() != QEvent::KeyPress) return false;
+    return this->rainfall_panel->handleKey(event);
+}
+
+bool MapMonitorContainer::handleRainfallMouse(QMouseEvent *event)
+{
+    using RainfallArea::Mode;
+    if (!this->rainfall_panel || this->editor_mode || !this->basemap_only ||
+        !this->bgfx_render_surface_active || !this->bgfx_surface) return false;
+    auto &selection = this->rainfall_panel->selection();
+    const auto pick = [this](QPointF pos) -> std::optional<RainfallArea::Point> {
+        if (!QRectF(QPointF(), QSizeF(this->map->size())).contains(pos)) return std::nullopt;
+        CoordinateWGS84 coordinate;
+        if (this->map_model->viewMode() == MapViewMode::Globe)
+        {
+            if (!this->bgfx_surface->terrainCoordinateAtScreen(pos, &coordinate, true))
+                return std::nullopt;
+        }
+        else
+            coordinate = this->map_model->wgs84FromScreen(pos.toPoint(), this->map->size());
+        RainfallArea::Point point{coordinate.longitude_deg, coordinate.latitude_deg};
+        return RainfallArea::validPoint(point) ? std::optional<RainfallArea::Point>(point) : std::nullopt;
+    };
+    if (this->rainfall_pointer_captured)
+    {
+        if (event->type() == QEvent::MouseMove)
+        {
+            if (!(event->buttons() & Qt::RightButton))
+            {
+                cancelRainfallGesture();
+                return false;
+            }
+            if (selection.dragging())
+            {
+                if (auto point = pick(event->position())) selection.updateRectangle(*point);
+                else selection.invalidPick();
+            }
+            event->accept();
+            return true;
+        }
+        if (event->type() == QEvent::MouseButtonRelease && event->button() == Qt::RightButton)
+        {
+            this->rainfall_pointer_captured = false;
+            if (selection.dragging())
+            {
+                if ((event->position() - this->rainfall_press_position).manhattanLength() < 3)
+                    selection.abandonDrag();
+                else if (auto point = pick(event->position())) selection.finishRectangle(*point);
+                else { selection.abandonDrag(); selection.invalidPick(); }
+            }
+            event->accept();
+            return true;
+        }
+    }
+    // Modifier-based globe orbit/look, wheel and left/middle navigation keep
+    // their established owners. Only an armed rainfall tool takes plain right
+    // clicks/drags; the idle tool never consumes map gestures.
+    if (selection.mode() == Mode::Idle || event->button() != Qt::RightButton ||
+        event->modifiers() != Qt::NoModifier ||
+        (event->type() != QEvent::MouseButtonPress && event->type() != QEvent::MouseButtonDblClick))
+        return false;
+    this->rainfall_pointer_captured = true;
+    this->rainfall_press_position = event->position();
+    if (auto point = pick(event->position()))
+    {
+        if (selection.mode() == Mode::Rectangle) selection.beginRectangle(*point);
+        else selection.addVertex(*point);
+    }
+    else selection.invalidPick();
+    event->accept();
+    return true;
+}
+
 void MapMonitorContainer::setBasemapOnly(bool enabled)
 {
     // Returning from Map Management to Drainage can re-activate the monitor
@@ -1746,7 +1877,7 @@ void MapMonitorContainer::setEditorMode(bool enabled)
     this->map->stopWalkingMode(false);
     this->editor_mode = enabled;
     if (this->bgfx_surface != nullptr)
-        this->bgfx_surface->setHudWalkingAvailable(!enabled);
+        this->bgfx_surface->setHudWalkingAvailable(!enabled && !this->rainfall_panel);
     this->network_hovered = false;
     if (this->bgfx_fullscreen_shortcut != nullptr)
         this->bgfx_fullscreen_shortcut->setEnabled(
@@ -1761,12 +1892,13 @@ void MapMonitorContainer::activateMonitorSurface()
     MapBgfxSurface *surface = this->bgfx_surface;
     if (surface == nullptr)
         return;
-    surface->setHudWalkingAvailable(true);
+    surface->setHudWalkingAvailable(!this->rainfall_panel);
     surface->closeHudPopup();
     surface->setKeyboardFocusWidget(nullptr);
     surface->setNavigationHandlers(
         [this](QKeyEvent *event)
         {
+            if (handleRainfallKey(event)) return true;
             if (event->type() == QEvent::KeyPress
                     && (this->map->walkingModeActive()
                         ? mapNavigationWidget()->triggerCapturedProviderShortcut(event)
@@ -1778,7 +1910,7 @@ void MapMonitorContainer::activateMonitorSurface()
             return this->map->handleKeyPressEvent(event);
         },
         [this](QKeyEvent *event) { return this->map->handleKeyReleaseEvent(event); },
-        [this]() { this->map->cancelNavigationInput(); });
+        [this]() { cancelRainfallGesture(); this->map->cancelNavigationInput(); });
     surface->setNavigationMouseHandlers(
         [this](QMouseEvent *event) { return QCoreApplication::sendEvent(this->map, event); },
         [this](QMouseEvent *event) { return QCoreApplication::sendEvent(this->map, event); },
@@ -1798,7 +1930,7 @@ void MapMonitorContainer::activateMonitorSurface()
                 this->bgfx_globe_hud->handleCommand(command);
                 break;
             case MapBgfxHud::Action::EnterWalkingMode:
-                if (!this->editor_mode && this->bgfx_surface != nullptr
+                if (!this->editor_mode && !this->rainfall_panel && this->bgfx_surface != nullptr
                     && this->bgfx_surface->globeAvailable())
                 {
                     this->bgfx_surface->closeHudPopup();
@@ -1837,6 +1969,8 @@ void MapMonitorContainer::activateMonitorSurface()
             this->monitor_annotation_overlay->buildAnnotations2d(
                 canvas, cache, camera, viewport, &annotations,
                 this->annotation_scale_percent, glyphs, &attachment_positions);
+            if (this->rainfall_panel && this->basemap_only)
+                RainfallSelectionOverlay::draw2d(canvas, this->rainfall_panel->selection(), camera, viewport);
             return QPointF();
         });
     // The 3D Monitor uses exactly the Editor's full-colour pixmaps and
@@ -1889,6 +2023,11 @@ void MapMonitorContainer::activateMonitorSurface()
                         && this->bgfx_surface->globeCoordinateAboveGroundToScreen(
                             coordinate, height_m, screen);
                 });
+            if (this->rainfall_panel && this->basemap_only)
+                RainfallSelectionOverlay::draw(canvas, this->rainfall_panel->selection(), viewport,
+                    [&projector](RainfallArea::Point point, QPointF *out) {
+                        return projector(point.longitude, point.latitude, out, nullptr);
+                    }, true);
         });
     // Suppress only the generic globe icons, not the 2D symbols or the
     // monitor's network colours, legend, simulation values and flow arrows.

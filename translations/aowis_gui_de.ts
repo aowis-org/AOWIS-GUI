@@ -10771,4 +10771,67 @@ Ventileinstellungen haben unterschiedliche physikalische Einheiten. Beim Sortier
       <translation>WireGuard ist in diesem Build nicht verfügbar.</translation>
     </message>
   </context>
+  <context>
+    <name>RainfallSelectionPanel</name>
+    <message>
+      <source>Rainfall area</source>
+      <translation>Niederschlagsgebiet</translation>
+    </message>
+    <message>
+      <source>Rectangle</source>
+      <translation>Rechteck</translation>
+    </message>
+    <message>
+      <source>Free area</source>
+      <translation>Freie Fläche</translation>
+    </message>
+    <message>
+      <source>Finish polygon</source>
+      <translation>Polygon abschließen</translation>
+    </message>
+    <message>
+      <source>Undo vertex</source>
+      <translation>Eckpunkt zurücknehmen</translation>
+    </message>
+    <message>
+      <source>Cancel selection</source>
+      <translation>Auswahl abbrechen</translation>
+    </message>
+    <message>
+      <source>Clear area</source>
+      <translation>Fläche löschen</translation>
+    </message>
+    <message>
+      <source>Right-drag on the map to draw a rectangle.</source>
+      <translation>Mit der rechten Maustaste ein Rechteck auf der Karte ziehen.</translation>
+    </message>
+    <message>
+      <source>Right-click to place vertices. Enter finishes; Backspace removes the last vertex.</source>
+      <translation>Eckpunkte per Rechtsklick setzen. Enter schließt ab; Rücktaste entfernt den letzten Eckpunkt.</translation>
+    </message>
+    <message>
+      <source>Rainfall area selected (%1 vertices).</source>
+      <translation>Niederschlagsgebiet ausgewählt (%1 Eckpunkte).</translation>
+    </message>
+    <message>
+      <source>Choose a rainfall area tool.</source>
+      <translation>Ein Werkzeug zur Flächenauswahl wählen.</translation>
+    </message>
+    <message>
+      <source>No valid geographic point at this position.</source>
+      <translation>An dieser Position ist kein gültiger geografischer Punkt vorhanden.</translation>
+    </message>
+    <message>
+      <source>At least three vertices are required.</source>
+      <translation>Mindestens drei Eckpunkte sind erforderlich.</translation>
+    </message>
+    <message>
+      <source>Area must be nonzero and must not intersect itself.</source>
+      <translation>Die Fläche muss größer als null sein und darf sich nicht selbst schneiden.</translation>
+    </message>
+    <message>
+      <source>Selection crosses the antimeridian or spans 180 degrees.</source>
+      <translation>Die Auswahl überschreitet den Antimeridian oder erstreckt sich über 180 Grad.</translation>
+    </message>
+  </context>
 </TS>

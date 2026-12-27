@@ -28,7 +28,7 @@ struct ModeInfo
     const char *icon_resource;
     Domain domain;
     Activity activity;
-    // Drainage has blank tool panels; management owns tile/terrain tools.
+    // Drainage Editor has rainfall tools; management owns tile/terrain tools.
     bool tools_implemented;
 };
 
@@ -40,7 +40,7 @@ inline constexpr std::array<ModeInfo, 5> Modes{{
     {"Drainage Monitor", ":/icon/water_drainage_monitor.png",
      Domain::Drainage, Activity::Monitor, false},
     {"Drainage Editor", ":/icon/water_drainage_editor.png",
-     Domain::Drainage, Activity::Editor, false},
+     Domain::Drainage, Activity::Editor, true},
     {"Map Management", ":/icon/map_config.png",
      Domain::Management, Activity::Manage, true}
 }};

@@ -7,6 +7,7 @@
 #include "tabs/map_mode_tab_bar.h"
 #include "tabs/map_workspace_viewport_page.h"
 #include "tabs/tab_map_monitor_container.h"
+#include "drainage/rainfall_selection_panel.h"
 
 #include <QDebug>
 #include <QEvent>
@@ -52,7 +53,11 @@ MapWorkspaceWidget::MapWorkspaceWidget(MapEditorContainer *editor,
     this->mode_tool_stack->addWidget(this->monitor_tools);
     this->mode_tool_stack->addWidget(this->editor_tools);
     this->mode_tool_stack->addWidget(createEmptyModeTools(DrainageMonitor));
-    this->mode_tool_stack->addWidget(createEmptyModeTools(DrainageEditor));
+    this->rainfall_panel = new RainfallSelectionPanel();
+    this->drainage_tools = new MapModeToolPanel(
+        this->rainfall_panel, Sizes::SidebarMapEditLeftWidth,
+        MapModeToolPanel::ScrollbarWidthPolicy::Fixed, true, this->mode_tool_stack);
+    this->mode_tool_stack->addWidget(this->drainage_tools);
     this->management_tools = new MapModeToolPanel(
         editor->managementControls(), Sizes::SidebarMapEditLeftWidth,
         MapModeToolPanel::ScrollbarWidthPolicy::Fixed, true, this->mode_tool_stack);
@@ -71,6 +76,7 @@ MapWorkspaceWidget::MapWorkspaceWidget(MapEditorContainer *editor,
     this->editor_tools->setModeSelector(createModeSelector(DistributionEditor));
     this->monitor_tools->setModeSelector(createModeSelector(DistributionMonitor));
     this->management_tools->setModeSelector(createModeSelector(MapManagement));
+    this->drainage_tools->setModeSelector(createModeSelector(DrainageEditor));
 }
 
 MapWorkspaceWidget::~MapWorkspaceWidget()
@@ -84,7 +90,10 @@ MapWorkspaceWidget::~MapWorkspaceWidget()
         this->monitor_controller->setEditorMode(false);
     }
     if (this->monitor_controller != nullptr)
+    {
+        this->monitor_controller->setRainfallSelection(nullptr);
         this->monitor_controller->setEditorInputCanvas(nullptr);
+    }
     delete this->editor_controller;
     this->editor_controller = nullptr;
 }
@@ -132,8 +141,9 @@ MapModeToolPanel *MapWorkspaceWidget::activeToolPanel() const
     case DistributionEditor:
         return this->editor_tools;
     case DrainageMonitor:
-    case DrainageEditor:
         return nullptr;
+    case DrainageEditor:
+        return this->drainage_tools;
     case MapManagement:
         return this->management_tools;
     }
@@ -157,8 +167,10 @@ void MapWorkspaceWidget::setCurrentMode(int index)
         const bool basemap_only = !MapWorkspace::rendersDistributionNetwork(index);
 
         // Synchronously retire editor callbacks before another mode can use
-        // the shared native window. The monitor controller owns navigation in drainage placeholders;
+        // the shared native window. The monitor controller owns navigation in drainage modes;
         // management reuses editor input only for cache rectangle selection.
+        if (this->selected_mode == DrainageEditor)
+            this->monitor_controller->setRainfallSelection(nullptr);
         if (was_editor_input && !editor_input)
             this->editor_controller->activateSharedSurface(false);
         if (editor_input)
@@ -174,6 +186,9 @@ void MapWorkspaceWidget::setCurrentMode(int index)
             this->monitor_controller->setEditorMode(false);
             this->monitor_controller->setBasemapOnly(basemap_only);
         }
+
+        if (index == DrainageEditor)
+            this->monitor_controller->setRainfallSelection(this->rainfall_panel);
 
         // Changing modes moves only the tools, NEVER the viewport or its
         // native surface. Drainage is an imagery/terrain-only render profile.
@@ -243,7 +258,7 @@ QWidget *MapWorkspaceWidget::createModeSelector(Mode mode)
 
 QWidget *MapWorkspaceWidget::createEmptyModeTools(Mode mode)
 {
-    // Drainage controls intentionally remain empty, but all five selectors
+    // The Drainage Monitor remains empty, but all five selectors
     // occupy the same sidebar stack so the persistent map never disappears.
     QWidget *sidebar = new QWidget(this->mode_tool_stack);
     QVBoxLayout *layout = new QVBoxLayout(sidebar);

@@ -464,6 +464,10 @@ qt_add_executable(aowis-server-gui
     src/tabs/project_graph_bgfx_viewport.h
     src/tabs/project_graph_render_policy.h
     src/tabs/project_graph_placement.h
+    src/drainage/rainfall_area_selection.h
+    src/drainage/rainfall_selection_panel.h
+    src/drainage/rainfall_selection_panel.cpp
+    src/drainage/rainfall_selection_overlay.h
     src/tabs/tab_map_workspace.cpp
     src/tabs/map_workspace_viewport_page.cpp
     src/tabs/tab_map_workspace.h
@@ -772,7 +776,13 @@ if(BUILD_TESTING AND NOT EMSCRIPTEN)
     add_test(NAME aowis-render-core-link COMMAND aowis-render-core-link-tests)
     set_tests_properties(aowis-render-core-link PROPERTIES LABELS "aowis")
 
-    # The four-mode contract is independent of Qt and the graphics backend.
+    # Geographic rainfall selection has no dependency on Qt or the renderer.
+    add_executable(aowis-rainfall-area-selection-tests tests/rainfall_area_selection_test.cpp)
+    target_include_directories(aowis-rainfall-area-selection-tests PRIVATE src)
+    add_test(NAME aowis-rainfall-area-selection COMMAND aowis-rainfall-area-selection-tests)
+    set_tests_properties(aowis-rainfall-area-selection PROPERTIES LABELS "aowis")
+
+    # The five-mode contract is independent of Qt and the graphics backend.
     add_executable(aowis-map-workspace-contract-tests
         tests/map_workspace_contract_test.cpp)
     target_include_directories(aowis-map-workspace-contract-tests PRIVATE

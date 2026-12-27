@@ -11,11 +11,12 @@ class MapEditorContainer;
 class MapMonitorContainer;
 class MapWidget;
 class MapModel;
+class RainfallSelectionPanel;
 class QStackedWidget;
 class QTabBar;
 
 // Five map modes share one persistent viewport and camera. Distribution
-// uses monitor/editor rendering profiles; drainage uses basemap-only mode.
+// uses monitor/editor rendering profiles; drainage uses an independent overlay.
 class MapWorkspaceWidget final : public QWidget
 {
     Q_OBJECT
@@ -51,9 +52,9 @@ public:
     // including while a drainage mode is active.
     MapWidget *activeMap() const;
     MapModel *activeModel() const;
-    // Distribution tools are independent of the renderer. Drainage tools
-    // intentionally remain empty until domain functionality is implemented.
+    // Drainage Editor owns its own geographic rainfall tools.
     MapModeToolPanel *activeToolPanel() const;
+    RainfallSelectionPanel *rainfallSelectionPanel() const { return rainfall_panel; }
 
 
 public slots:
@@ -80,5 +81,7 @@ private:
     MapModeToolPanel *monitor_tools = nullptr;
     MapModeToolPanel *editor_tools = nullptr;
     MapModeToolPanel *management_tools = nullptr;
+    MapModeToolPanel *drainage_tools = nullptr;
+    RainfallSelectionPanel *rainfall_panel = nullptr;
     QList<QTabBar *> mode_tabs;
 };

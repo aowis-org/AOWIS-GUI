@@ -10771,4 +10771,67 @@ Los ajustes de las válvulas usan unidades físicas diferentes. La ordenación a
       <translation>WireGuard no está disponible en esta compilación.</translation>
     </message>
   </context>
+  <context>
+    <name>RainfallSelectionPanel</name>
+    <message>
+      <source>Rainfall area</source>
+      <translation>Área de precipitación</translation>
+    </message>
+    <message>
+      <source>Rectangle</source>
+      <translation>Rectángulo</translation>
+    </message>
+    <message>
+      <source>Free area</source>
+      <translation>Área libre</translation>
+    </message>
+    <message>
+      <source>Finish polygon</source>
+      <translation>Finalizar polígono</translation>
+    </message>
+    <message>
+      <source>Undo vertex</source>
+      <translation>Deshacer vértice</translation>
+    </message>
+    <message>
+      <source>Cancel selection</source>
+      <translation>Cancelar selección</translation>
+    </message>
+    <message>
+      <source>Clear area</source>
+      <translation>Borrar área</translation>
+    </message>
+    <message>
+      <source>Right-drag on the map to draw a rectangle.</source>
+      <translation>Arrastre con el botón derecho en el mapa para dibujar un rectángulo.</translation>
+    </message>
+    <message>
+      <source>Right-click to place vertices. Enter finishes; Backspace removes the last vertex.</source>
+      <translation>Haga clic con el botón derecho para colocar vértices. Intro finaliza; Retroceso elimina el último vértice.</translation>
+    </message>
+    <message>
+      <source>Rainfall area selected (%1 vertices).</source>
+      <translation>Área de precipitación seleccionada (%1 vértices).</translation>
+    </message>
+    <message>
+      <source>Choose a rainfall area tool.</source>
+      <translation>Elija una herramienta de selección de área.</translation>
+    </message>
+    <message>
+      <source>No valid geographic point at this position.</source>
+      <translation>No hay un punto geográfico válido en esta posición.</translation>
+    </message>
+    <message>
+      <source>At least three vertices are required.</source>
+      <translation>Se requieren al menos tres vértices.</translation>
+    </message>
+    <message>
+      <source>Area must be nonzero and must not intersect itself.</source>
+      <translation>El área debe ser distinta de cero y no cruzarse consigo misma.</translation>
+    </message>
+    <message>
+      <source>Selection crosses the antimeridian or spans 180 degrees.</source>
+      <translation>La selección cruza el antimeridiano o abarca 180 grados.</translation>
+    </message>
+  </context>
 </TS>

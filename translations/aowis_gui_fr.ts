@@ -10771,4 +10771,67 @@ Les réglages des vannes utilisent des unités physiques différentes. Le tri re
       <translation>WireGuard n’est pas disponible dans cette version.</translation>
     </message>
   </context>
+  <context>
+    <name>RainfallSelectionPanel</name>
+    <message>
+      <source>Rainfall area</source>
+      <translation>Zone de précipitations</translation>
+    </message>
+    <message>
+      <source>Rectangle</source>
+      <translation>Rectangle</translation>
+    </message>
+    <message>
+      <source>Free area</source>
+      <translation>Zone libre</translation>
+    </message>
+    <message>
+      <source>Finish polygon</source>
+      <translation>Terminer le polygone</translation>
+    </message>
+    <message>
+      <source>Undo vertex</source>
+      <translation>Annuler le sommet</translation>
+    </message>
+    <message>
+      <source>Cancel selection</source>
+      <translation>Annuler la sélection</translation>
+    </message>
+    <message>
+      <source>Clear area</source>
+      <translation>Effacer la zone</translation>
+    </message>
+    <message>
+      <source>Right-drag on the map to draw a rectangle.</source>
+      <translation>Faites glisser le bouton droit sur la carte pour dessiner un rectangle.</translation>
+    </message>
+    <message>
+      <source>Right-click to place vertices. Enter finishes; Backspace removes the last vertex.</source>
+      <translation>Cliquez avec le bouton droit pour placer des sommets. Entrée termine ; Retour arrière retire le dernier sommet.</translation>
+    </message>
+    <message>
+      <source>Rainfall area selected (%1 vertices).</source>
+      <translation>Zone de précipitations sélectionnée (%1 sommets).</translation>
+    </message>
+    <message>
+      <source>Choose a rainfall area tool.</source>
+      <translation>Choisissez un outil de sélection de zone.</translation>
+    </message>
+    <message>
+      <source>No valid geographic point at this position.</source>
+      <translation>Aucun point géographique valide à cette position.</translation>
+    </message>
+    <message>
+      <source>At least three vertices are required.</source>
+      <translation>Au moins trois sommets sont nécessaires.</translation>
+    </message>
+    <message>
+      <source>Area must be nonzero and must not intersect itself.</source>
+      <translation>La surface doit être non nulle et ne pas se croiser.</translation>
+    </message>
+    <message>
+      <source>Selection crosses the antimeridian or spans 180 degrees.</source>
+      <translation>La sélection franchit l’antiméridien ou couvre 180 degrés.</translation>
+    </message>
+  </context>
 </TS>
