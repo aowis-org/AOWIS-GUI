@@ -464,6 +464,7 @@ qt_add_executable(aowis-server-gui
     src/tabs/project_graph_bgfx_viewport.h
     src/tabs/project_graph_render_policy.h
     src/tabs/project_graph_placement.h
+    src/drainage/rainfall_area_picking.h
     src/drainage/rainfall_area_selection.h
     src/drainage/rainfall_parameters.h
     src/drainage/rainfall_simulation_request.h
@@ -476,6 +477,9 @@ qt_add_executable(aowis-server-gui
     src/drainage/rainfall_grid_overlay.h
     src/drainage/rainfall_result_geometry.h
     src/drainage/rainfall_depth_overlay.h
+    src/drainage/rainfall_heatmap.h
+    src/drainage/rainfall_legend_content.h
+    src/drainage/rainfall_legend_content.cpp
     src/drainage/rainfall_depth_layer.h
     src/drainage/rainfall_depth_layer.cpp
     src/drainage/rainfall_selection_panel.h
@@ -693,6 +697,7 @@ target_compile_definitions(aowis-server-gui PRIVATE AOWIS_PROJECTS_BGFX_BRIDGE=1
 target_sources(aowis-server-gui PRIVATE
     src/map/bgfx/map_bgfx_legend_content.h
     src/map/bgfx/map_bgfx_legend_content.cpp
+    src/map/bgfx/map_bgfx_legend_palettes.h
     src/map/bgfx/map_bgfx_editor_overlay.h
     src/map/bgfx/map_bgfx_editor_overlay.cpp
     src/map/bgfx/map_bgfx_editor_icons.h
@@ -1294,6 +1299,34 @@ if(BUILD_TESTING AND NOT EMSCRIPTEN)
     target_link_libraries(aowis-rainfall-simulation-tests PRIVATE Qt6::Core Qt6::Network aowis::config)
     add_test(NAME aowis-rainfall-simulation COMMAND aowis-rainfall-simulation-tests)
     set_tests_properties(aowis-rainfall-simulation PROPERTIES LABELS "aowis" TIMEOUT 30)
+
+    # Drainage Editor heatmap: the sidebar's result, the HUD legend content and
+    # the real HUD's drop-downs and palette menu, without a GPU.
+    add_executable(aowis-rainfall-heatmap-hud-tests
+        tests/rainfall_heatmap_hud_test.cpp
+        src/drainage/rainfall_legend_content.cpp
+        src/drainage/rainfall_legend_content.h
+        src/drainage/rainfall_simulation_widget.cpp
+        src/drainage/rainfall_simulation_widget.h
+        src/drainage/rainfall_selection_panel.cpp
+        src/drainage/rainfall_selection_panel.h
+        src/drainage/rainfall_depth_layer.cpp
+        src/drainage/rainfall_depth_layer.h
+        src/drainage/rainfall_simulation.cpp
+        src/drainage/rainfall_simulation.h
+        src/services/hydrology_server_client.cpp
+        src/services/hydrology_server_client.h
+        src/config/hydrology_server_client_configuration.cpp
+        src/config/gui_configuration.cpp
+        src/config/gui_preferences.cpp
+        src/config/gui_preferences.h
+        src/config/gui_config_store.cpp)
+    target_include_directories(aowis-rainfall-heatmap-hud-tests PRIVATE src)
+    target_link_libraries(aowis-rainfall-heatmap-hud-tests PRIVATE
+        Qt6::Widgets Qt6::Network aowis::config AOWIS::RenderMap)
+    add_test(NAME aowis-rainfall-heatmap-hud COMMAND aowis-rainfall-heatmap-hud-tests)
+    set_tests_properties(aowis-rainfall-heatmap-hud PROPERTIES
+        LABELS "aowis" TIMEOUT 60 ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
 
     # Exercise the actual remote MAP wrapper and REST client with a local
     # HTTP fixture and isolated direct connection configuration.

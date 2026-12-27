@@ -6,18 +6,28 @@ used for all map modes. Select Rectangle or Free area in the rainfall sidebar.
 - Rectangle: right-drag between opposite geographic corners in either 2D
   or 3D. A 3D selection remains a WGS84 longitude/latitude rectangle rather
   than an arbitrary screen-space quadrilateral.
-- Free area: right-click to place polygon vertices. Finish polygon (or Enter)
-  closes the polygon. Backspace or Undo vertex removes the last point.
-- Escape or Cancel selection abandons the current draft and restores the
-  previous completed area. Clear area removes all selection geometry.
+- Free area: the area is always closed, so there is no finishing step. Three
+  right-clicks make a triangle. From then on the edge nearest to the pointer
+  stretches to it as a preview, and a right-click puts a new corner there. The
+  preview is red where the area would cross itself; such a click is refused.
+- Moving corners works at any time, also without a tool and during or after a
+  run: over a corner the pointer turns into four arrows, and a left or right
+  drag moves that corner. A rectangle follows as a whole and its opposite corner
+  stays put, unless Free area is active. An invalid shape is drawn red and snaps
+  back on release. During cell inspection, right-clicks inspect and only left
+  drags move corners.
+- Backspace undoes the last step since a tool was started or stopped. Escape gives up a
+  drag in progress, otherwise it stops the tool; so does clicking the tool's
+  button again. Stopping keeps the area. A tool started again continues with
+  the existing area, also Free area on a rectangle. Clear area removes it.
+- Turning on cell inspection stops the tool; starting a simulation does not.
 - Left/middle navigation and modifier-based globe navigation keep their existing
   behaviour. Walking/vehicle mode is unavailable while in the Drainage Editor.
 
 The selected area is stored as WGS84 longitude/latitude vertices, independent
 of display mode and camera. The existing native 2D and globe overlay callbacks
 draw the outline and markers. Switching away from Drainage Editor hides the
-overlay and cancels an unfinished draft; the completed area is retained for the
-session. A missed globe pick cannot commit an invented location. Invalid
+overlay and stops the tool; the completed area is retained for the session. A missed globe pick cannot commit an invented location. Invalid
 self-intersecting or zero-area polygons and unsupported antimeridian selections
 are rejected. No simulation size limit or cell estimate is introduced.
 
@@ -53,8 +63,11 @@ not send credentials. The existing direct/WireGuard route and URL prefix are
 used for every request. The server fetches DEM elevations from its Map service;
 the GUI never sends renderer terrain tiles.
 
-The submitted event is a snapshot. Controls are locked while the workflow is
-running; switching map modes does not stop it. A run creates a terrain envelope
+The submitted event is a snapshot. The rainfall parameters are locked while the
+workflow is running; the area stays editable, and editing it does not affect the
+run. Where the area then differs from that of the running or last completed run,
+the result stays, a dashed outline shows the simulated area and the panel says
+that the area has changed. Switching map modes does not stop a run. A run creates a terrain envelope
 around the rainfall bounding box (10% of each span per side, at least two
 nominal cells, clipped to supported WGS84 bounds). Rain falls only in the exact
 closed polygon. This is not a watershed delineation: water can flow out of the
@@ -110,9 +123,29 @@ display. The engineering grid uses the same quad geometry.
 The visible draw list is bounded independently of solver resource limits.
 The downloaded result determines a fixed 0-to-global-maximum scale in metres,
 so panning/zooming never changes its color meaning. Dry cells are transparent.
-The Distribution Monitor's existing color palettes, flip option and opacity
-control are reused; the map overlay has a matching continuous ramp legend.
 A zero-depth result is explicitly labeled as no standing water.
+
+### HUD legend
+
+After a completed run the map shows the same HUD legend as the Distribution
+Monitor (`MapBgfxHud`, bottom right, also in fullscreen):
+
+- The Heatmap drop-down selects contributing area (the default),
+  standing-water depth, generated runoff or None. None hides the heatmap and keeps the raster, so
+  switching it back on needs no download. Depth is not offered when the model
+  outcome has no depth raster; runoff is shown instead. Download progress and
+  failure appear in the drop-down, and choosing the quantity again retries.
+- Clicking the colour ramp opens the palette menu with Flip and Reset. The
+  choice is saved as `rainfall_palette` / `rainfall_palette_flipped`,
+  independently of the monitor's heatmap palette.
+- For depths on native DEM nodes, the Depth display drop-down selects
+  Engineering or Smooth (visual only).
+
+Values stay in SI units. The sidebar keeps opacity, grid, flow directions and
+cell inspection. `Rainfall::legendContent()` builds the legend from
+`RainfallSimulationWidget::legendState()`; the overlay, globe tiles and legend
+all use one `Rainfall::HeatmapStyle`. Regression test:
+`aowis-rainfall-heatmap-hud`.
 
 The controls apply to the last run, independent of the currently drawn
 selection. Globe heatmaps reuse the terrain-draped tile overlay so they

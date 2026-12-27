@@ -62,6 +62,12 @@ KNOWN_DIRECT = {
     'src/tabs/tab_settings_widget.cpp': 'SettingsWidget',
     'src/settings/wireguard_vpn_settings_widget.cpp': 'WireGuardVpnSettingsWidget',
     'src/services/map_upstream_tunnels.cpp': 'MapUpstreamTunnels',
+    'src/drainage/rainfall_simulation_widget.cpp': 'RainfallSimulationWidget',
+    'src/drainage/rainfall_selection_panel.cpp': 'RainfallSelectionPanel',
+    'src/drainage/rainfall_simulation.cpp': 'RainfallSimulation',
+    'src/drainage/rainfall_depth_layer.cpp': 'RainfallDepthLayer',
+    'src/services/hydrology_server_client.cpp': 'HydrologyServerClient',
+    'src/settings/hydrology_settings_widget.cpp': 'HydrologySettingsWidget',
 }
 
 

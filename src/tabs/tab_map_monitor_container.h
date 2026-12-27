@@ -30,10 +30,12 @@
 #include <QLabel>
 
 #include <QIcon>
+#include <QWindow>
 
 #include <memory>
 #include <optional>
 
+#include "drainage/rainfall_area_picking.h"
 #include "common/_enums_structs.h"
 #include "network/network_symbology.h"
 #include "map/render/map_network_symbology_resolver.h"
@@ -202,13 +204,30 @@ private:
     QWidget *editor_input_canvas = nullptr;
     QPointer<RainfallSelectionPanel> rainfall_panel;
     QMetaObject::Connection rainfall_connection;
+    QMetaObject::Connection rainfall_preview_connection;
     QPointer<RainfallSimulationWidget> rainfall_depth_widget;
     QMetaObject::Connection rainfall_depth_connection;
     QMetaObject::Connection rainfall_tools_connection;
     quint64 rainfall_depth_revision = 0;
     void refreshRainfallDepthVisualization();
+    // HUD legend of the Drainage Editor: its content, and an entry of one of
+    // its drop-downs (Rainfall::LegendQuantityGroup / LegendDisplayModeGroup).
+    void refreshRainfallLegend();
+    void handleRainfallLegendVisual(int group, int value);
     bool rainfall_pointer_captured = false;
+    Qt::MouseButton rainfall_pointer_button = Qt::RightButton;
     QPointF rainfall_press_position;
+    // From the grabbed corner to the pointer, so that it does not jump.
+    QPointF rainfall_grab_offset;
+    // The four arrows over a corner of the rainfall area.
+    bool rainfall_node_cursor = false;
+    // Desktop: only the native map window sees the pointer leave the map.
+    QPointer<QWindow> rainfall_hover_window;
+    RainfallAreaPicking::Project rainfallProjector() const;
+    std::optional<RainfallArea::Point> rainfallPointAt(const QPointF &position) const;
+    void updateRainfallHover(const QPointF &position);
+    void clearRainfallHover();
+    void refreshRainfallSelection();
     bool handleRainfallMouse(QMouseEvent *event);
     bool handleRainfallKey(QKeyEvent *event);
     void cancelRainfallGesture();

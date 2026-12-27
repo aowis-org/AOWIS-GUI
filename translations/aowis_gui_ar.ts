@@ -10894,18 +10894,6 @@ Valve settings have different physical units. Sorting groups compatible quantiti
       <translation>منطقة حرة</translation>
     </message>
     <message>
-      <source>Finish polygon</source>
-      <translation>إنهاء المضلع</translation>
-    </message>
-    <message>
-      <source>Undo vertex</source>
-      <translation>التراجع عن الرأس</translation>
-    </message>
-    <message>
-      <source>Cancel selection</source>
-      <translation>إلغاء التحديد</translation>
-    </message>
-    <message>
       <source>Clear area</source>
       <translation>مسح المنطقة</translation>
     </message>
@@ -10914,12 +10902,20 @@ Valve settings have different physical units. Sorting groups compatible quantiti
       <translation>اسحب بزر الفأرة الأيمن على الخريطة لرسم مستطيل.</translation>
     </message>
     <message>
-      <source>Right-click to place vertices. Enter finishes; Backspace removes the last vertex.</source>
-      <translation>انقر بزر الفأرة الأيمن لوضع الرؤوس. اضغط Enter للإنهاء وBackspace لإزالة الرأس الأخير.</translation>
+      <source>Drag a corner to resize the rectangle, or right-drag elsewhere to draw a new one. Backspace undoes; Esc stops.</source>
+      <translation>اسحب زاوية لتعديل المستطيل، أو اسحب بزر الفأرة الأيمن في مكان آخر لرسم مستطيل جديد. Backspace للتراجع وEsc للإيقاف.</translation>
     </message>
     <message>
-      <source>Rainfall area selected (%1 vertices).</source>
-      <translation>تم تحديد منطقة هطول الأمطار (%1 رؤوس).</translation>
+      <source>Right-click three points on the map to create an area.</source>
+      <translation>انقر بزر الفأرة الأيمن على ثلاث نقاط في الخريطة لإنشاء منطقة.</translation>
+    </message>
+    <message>
+      <source>Right-click to stretch the nearest edge to the pointer. Drag a corner to move it. Backspace undoes; Esc stops.</source>
+      <translation>يؤدي النقر بزر الفأرة الأيمن إلى تمديد أقرب حافة حتى المؤشر. اسحب زاوية لتحريكها. Backspace للتراجع وEsc للإيقاف.</translation>
+    </message>
+    <message>
+      <source>Rainfall area selected (%1 vertices). Drag a corner to change it.</source>
+      <translation>تم تحديد منطقة هطول الأمطار (%1 رؤوس). اسحب زاوية لتغييرها.</translation>
     </message>
     <message>
       <source>Choose a rainfall area tool.</source>
@@ -10928,10 +10924,6 @@ Valve settings have different physical units. Sorting groups compatible quantiti
     <message>
       <source>No valid geographic point at this position.</source>
       <translation>لا توجد نقطة جغرافية صالحة في هذا الموضع.</translation>
-    </message>
-    <message>
-      <source>At least three vertices are required.</source>
-      <translation>يلزم وجود ثلاثة رؤوس على الأقل.</translation>
     </message>
     <message>
       <source>Area must be nonzero and must not intersect itself.</source>
@@ -11052,6 +11044,10 @@ Valve settings have different physical units. Sorting groups compatible quantiti
   <context>
     <name>RainfallSimulationWidget</name>
     <message>
+      <source>The area has changed since this run. The dashed outline shows the simulated area.</source>
+      <translation>تغيّرت المنطقة منذ هذا التشغيل. يعرض المخطط المتقطع المنطقة التي تمت محاكاتها.</translation>
+    </message>
+    <message>
       <source>1/4: Terrain analysis</source>
       <translation>1/4: تحليل التضاريس</translation>
     </message>
@@ -11168,76 +11164,24 @@ Valve settings have different physical units. Sorting groups compatible quantiti
       <translation>مهمة التضاريس: %1</translation>
     </message>
     <message>
-      <source>Cancel depth download</source>
-      <translation>إلغاء تنزيل العمق</translation>
-    </message>
-    <message>
-      <source>Water depth</source>
-      <translation>عمق المياه</translation>
-    </message>
-    <message>
-      <source>Show depth heatmap</source>
-      <translation>إظهار خريطة عمق المياه</translation>
-    </message>
-    <message>
       <source>Displays the last completed run, independent of the current rainfall selection.</source>
       <translation>يعرض آخر محاكاة مكتملة بصرف النظر عن منطقة الأمطار المحددة حاليًا.</translation>
-    </message>
-    <message>
-      <source>Color palette</source>
-      <translation>لوحة الألوان</translation>
-    </message>
-    <message>
-      <source>Flip palette</source>
-      <translation>عكس لوحة الألوان</translation>
     </message>
     <message>
       <source>Opacity</source>
       <translation>عتامة</translation>
     </message>
     <message>
-      <source>Retry depth download</source>
-      <translation>إعادة محاولة تنزيل العمق</translation>
-    </message>
-    <message>
-      <source>Downloading water depth: %1%</source>
-      <translation>جارٍ تنزيل عمق المياه: %1%</translation>
-    </message>
-    <message>
-      <source>Depth display failed: %1</source>
-      <translation>فشل عرض العمق: %1</translation>
-    </message>
-    <message>
-      <source>Maximum water depth: %1 m</source>
-      <translation>أقصى عمق للمياه: %1 م</translation>
-    </message>
-    <message>
       <source>Cancel raster download</source>
       <translation>إلغاء تنزيل الشبكة</translation>
-    </message>
-    <message>
-      <source>Contributing area [m²]</source>
-      <translation>مساحة التصريف المساهمة [م²]</translation>
     </message>
     <message>
       <source>Downloading %1: %2%</source>
       <translation>جارٍ تنزيل %1: %2٪</translation>
     </message>
     <message>
-      <source>Generated runoff [m³/cell]</source>
-      <translation>الجريان السطحي المتولد [م³/خلية]</translation>
-    </message>
-    <message>
-      <source>Generated runoff is local event-total volume, not discharge. Contributing area is terrain-derived, independent of rainfall.</source>
-      <translation>الجريان السطحي المتولد هو الحجم المحلي الكلي للحدث، وليس معدل التصريف. وتُحسب المساحة المساهمة من التضاريس بشكل مستقل عن المطر.</translation>
-    </message>
-    <message>
       <source>Maximum — %1: %2</source>
       <translation>القيمة القصوى — %1: %2</translation>
-    </message>
-    <message>
-      <source>Quantity</source>
-      <translation>الكمية</translation>
     </message>
     <message>
       <source>Raster display failed: %1</source>
@@ -11250,14 +11194,6 @@ Valve settings have different physical units. Sorting groups compatible quantiti
     <message>
       <source>Retry raster download</source>
       <translation>إعادة محاولة تنزيل الشبكة</translation>
-    </message>
-    <message>
-      <source>Show heatmap</source>
-      <translation>إظهار الخريطة الحرارية</translation>
-    </message>
-    <message>
-      <source>Standing-water depth [m]</source>
-      <translation>عمق المياه الراكدة [م]</translation>
     </message>
     <message>
       <source>Cancel result query</source>
@@ -11391,6 +11327,34 @@ Valve settings have different physical units. Sorting groups compatible quantiti
       <source>Approx. cell size: %1 × %2 m</source>
       <translation>حجم الخلية التقريبي: %1 × %2 م</translation>
     </message>
+    <message>
+      <source>DEM node %1, %2</source>
+      <translation>عقدة DEM %1، %2</translation>
+    </message>
+    <message>
+      <source>Generated runoff [m³/node]: %1</source>
+      <translation>الجريان المتولد [م³/عقدة]: %1</translation>
+    </message>
+    <message>
+      <source>Native grid: %1 × %2 DEM nodes</source>
+      <translation>الشبكة الأصلية: %1 × %2 عقدة DEM</translation>
+    </message>
+    <message>
+      <source>Native mesh heatmap: interpolated node depths; overview uses maxima. Inspect a DEM node for its exact value.</source>
+      <translation>خريطة حرارية على الشبكة الأصلية: أعماق مستوفاة بين العقد؛ يستخدم العرض العام القيم القصوى. افحص عقدة DEM لمعرفة قيمتها الدقيقة.</translation>
+    </message>
+    <message>
+      <source>Native mesh heatmap: maximum of four corner results per quad. Inspect a DEM node for its exact value.</source>
+      <translation>خريطة حرارية على الشبكة الأصلية: أقصى قيمة للزوايا الأربع لكل مربع شبكي. افحص عقدة DEM لمعرفة قيمتها الدقيقة.</translation>
+    </message>
+    <message>
+      <source>No retained standing water in this simulation.</source>
+      <translation>لا توجد مياه راكدة متبقية في هذه المحاكاة.</translation>
+    </message>
+    <message>
+      <source>Smooth heatmap: visual interpolation and edge fading only; overview uses maxima. Inspect a DEM node for its exact value.</source>
+      <translation>خريطة حرارية منعّمة: استيفاء وتلاشٍ للحواف للعرض فقط؛ يستخدم العرض العام القيم القصوى. افحص عقدة DEM لمعرفة قيمتها الدقيقة.</translation>
+    </message>
   </context>
   <context>
     <name>RainfallDepthLayer</name>
@@ -11462,40 +11426,12 @@ Valve settings have different physical units. Sorting groups compatible quantiti
   <context>
     <name>RainfallDepthOverlay</name>
     <message>
-      <source>Standing-water depth [m]</source>
-      <translation>عمق المياه الراكدة [م]</translation>
-    </message>
-    <message>
       <source>No standing water</source>
       <translation>لا توجد مياه راكدة</translation>
     </message>
     <message>
-      <source>Block maxima at this zoom</source>
-      <translation>القيم القصوى للكتل عند هذا التكبير</translation>
-    </message>
-    <message>
-      <source>Max depth per map texel</source>
-      <translation>أقصى عمق لكل بكسل خريطة</translation>
-    </message>
-    <message>
-      <source>Dry cells transparent</source>
-      <translation>الخلايا الجافة شفافة</translation>
-    </message>
-    <message>
-      <source>Contributing area [m²]</source>
-      <translation>مساحة التصريف المساهمة [م²]</translation>
-    </message>
-    <message>
-      <source>Generated runoff [m³/cell]</source>
-      <translation>الجريان السطحي المتولد [م³/خلية]</translation>
-    </message>
-    <message>
       <source>Log scale; maxima at this zoom</source>
       <translation>مقياس لوغاريتمي؛ القيم القصوى</translation>
-    </message>
-    <message>
-      <source>Max value per map texel</source>
-      <translation>أقصى قيمة لكل بكسل خريطة</translation>
     </message>
     <message>
       <source>No positive values</source>
@@ -11504,6 +11440,66 @@ Valve settings have different physical units. Sorting groups compatible quantiti
     <message>
       <source>Zero cells transparent</source>
       <translation>الخلايا الصفرية شفافة</translation>
+    </message>
+    <message>
+      <source>Contributing area</source>
+      <translation>مساحة التصريف المساهمة</translation>
+    </message>
+    <message>
+      <source>Depth display</source>
+      <translation>عرض العمق</translation>
+    </message>
+    <message>
+      <source>Download failed</source>
+      <translation>فشل التنزيل</translation>
+    </message>
+    <message>
+      <source>Engineering</source>
+      <translation>هندسي</translation>
+    </message>
+    <message>
+      <source>Generated runoff</source>
+      <translation>الجريان السطحي المتولد</translation>
+    </message>
+    <message>
+      <source>Local event-total volume, not discharge</source>
+      <translation>الحجم المحلي الكلي للحدث، وليس معدل التصريف</translation>
+    </message>
+    <message>
+      <source>Max corner value per quad</source>
+      <translation>أقصى قيمة للزوايا لكل مربع شبكي</translation>
+    </message>
+    <message>
+      <source>Max corner value; log scale</source>
+      <translation>أقصى قيمة للزوايا؛ مقياس لوغاريتمي</translation>
+    </message>
+    <message>
+      <source>Smooth (visual only)</source>
+      <translation>منعّم (للعرض فقط)</translation>
+    </message>
+    <message>
+      <source>Smooth display; overview maxima</source>
+      <translation>عرض منعّم؛ القيم القصوى في العرض العام</translation>
+    </message>
+    <message>
+      <source>Standing-water depth</source>
+      <translation>عمق المياه الراكدة</translation>
+    </message>
+    <message>
+      <source>Terrain-derived, independent of rainfall</source>
+      <translation>مشتقة من التضاريس ومستقلة عن المطر</translation>
+    </message>
+    <message>
+      <source>Triangle depth; overview maxima</source>
+      <translation>عمق المثلثات؛ القيم القصوى في العرض العام</translation>
+    </message>
+    <message>
+      <source>m³/cell</source>
+      <translation>m³/خلية</translation>
+    </message>
+    <message>
+      <source>m³/node</source>
+      <translation>m³/عقدة</translation>
     </message>
   </context>
   <context>

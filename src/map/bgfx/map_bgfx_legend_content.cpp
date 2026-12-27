@@ -3,18 +3,17 @@
 #include "config/unit_profile_manager.h"
 #include "entity_inspector/map_legend_metric_descriptors.h"
 #include "entity_inspector/map_legend_unit_presentation.h"
+#include "map/bgfx/map_bgfx_legend_palettes.h"
 #include "network/hydraulic_data.h"
-#include "network/network_symbology_rendering.h"
 
 #include <QCoreApplication>
 
 #include <array>
 #include <cmath>
-#include <limits>
 
 namespace
 {
-// EntityMapLegendHud's combo contents and palette menu order.
+// EntityMapLegendHud's combo contents.
 const std::array<VisualNode, 13> node_visuals = {{
     VisualNode::None,
     VisualNode::Elevation,
@@ -62,25 +61,6 @@ const std::array<VisualHeatmap, 13> heatmap_visuals = {{
     VisualHeatmap::LakeWater
 }};
 
-const std::array<NetworkSymbologyPalette, NetworkSymbologyPaletteCount> palette_choices = {{
-    NetworkSymbologyPalette::Viridis,
-    NetworkSymbologyPalette::Cividis,
-    NetworkSymbologyPalette::Plasma,
-    NetworkSymbologyPalette::Inferno,
-    NetworkSymbologyPalette::Magma,
-    NetworkSymbologyPalette::Batlow,
-    NetworkSymbologyPalette::Turbo,
-    NetworkSymbologyPalette::CoolWarm,
-    NetworkSymbologyPalette::RedBlue
-}};
-
-QString legendGroupTitle(const QString &scope, const QString &metric, const QString &unit)
-{
-    if (unit.isEmpty())
-        return QStringLiteral("%1 · %2").arg(scope, metric);
-    return QStringLiteral("%1 · %2 [%3]").arg(scope, metric, unit);
-}
-
 MapLegendMetrics::RoughnessStyle roughnessStyle(HydraulicHeadlossFormula formula)
 {
     switch (formula)
@@ -95,28 +75,6 @@ MapLegendMetrics::RoughnessStyle roughnessStyle(HydraulicHeadlossFormula formula
     return MapLegendMetrics::RoughnessStyle::HazenWilliams;
 }
 
-bool paletteIsDiverging(NetworkSymbologyPalette palette)
-{
-    return palette == NetworkSymbologyPalette::CoolWarm
-        || palette == NetworkSymbologyPalette::RedBlue;
-}
-
-// The palette's stops in ramp order; flipped reverses them, which is what
-// networkSymbologyInterpolatedRampColor(1 - fraction) does per sample.
-QVector<QRgb> paletteStops(NetworkSymbologyPalette palette, bool flipped)
-{
-    const std::array<QColor, NetworkSymbologyRampColorCount> &colors =
-        networkSymbologyPaletteColors(palette);
-    QVector<QRgb> stops;
-    stops.reserve(qsizetype(colors.size()));
-    for (std::size_t index = 0; index < colors.size(); ++index)
-    {
-        const std::size_t source = flipped ? colors.size() - 1 - index : index;
-        stops.append(colors.at(source).rgb());
-    }
-    return stops;
-}
-
 void setRamp(MapBgfxHud::LegendRamp *ramp, const MapLegendUnitPresentation::Range &displayed,
              NetworkSymbologyPalette palette, bool flipped,
              NetworkSymbologyPalette default_palette)
@@ -124,25 +82,8 @@ void setRamp(MapBgfxHud::LegendRamp *ramp, const MapLegendUnitPresentation::Rang
     ramp->minimum = displayed.minimum;
     ramp->maximum = displayed.maximum;
     ramp->unit = displayed.unit;
-    ramp->colors = paletteStops(palette, flipped);
-    ramp->palette = static_cast<int>(palette);
-    ramp->flipped = flipped;
-    ramp->default_palette = static_cast<int>(default_palette);
-    ramp->default_flipped = false;
+    MapBgfxLegendPalettes::setPalette(ramp, palette, flipped, default_palette);
 }
-void appendPaletteChoices(MapBgfxHud::Legend &legend)
-{
-    for (const NetworkSymbologyPalette palette : palette_choices)
-    {
-        MapBgfxHud::LegendPaletteChoice choice;
-        choice.value = static_cast<int>(palette);
-        choice.name = networkSymbologyPaletteName(palette);
-        choice.colors = paletteStops(palette, false);
-        choice.diverging = paletteIsDiverging(palette);
-        legend.palettes.append(choice);
-    }
-}
-
 }
 
 MapBgfxHud::Legend mapBgfxLegendContent(const HydraulicData &hydraulic_data,
@@ -160,9 +101,10 @@ MapBgfxHud::Legend mapBgfxLegendContent(const HydraulicData &hydraulic_data,
             const MapLegendMetrics::Descriptor &option = MapLegendMetrics::node(visual);
             if (visual == settings.visual_node)
                 group.current = int(group.items.size());
-            group.items.append(legendGroupTitle(QCoreApplication::translate("MapBgfxLegendContent", "Node"),
-                                                MapLegendUnitPresentation::label(option),
-                                                MapLegendUnitPresentation::unit(context, option)));
+            group.items.append(MapBgfxLegendPalettes::groupTitle(
+                QCoreApplication::translate("MapBgfxLegendContent", "Node"),
+                MapLegendUnitPresentation::label(option),
+                MapLegendUnitPresentation::unit(context, option)));
             group.values.append(static_cast<int>(visual));
         }
         group.ramp.visible = settings.visual_node != VisualNode::None;
@@ -194,8 +136,9 @@ MapBgfxHud::Legend mapBgfxLegendContent(const HydraulicData &hydraulic_data,
             const QString unit = selected && settings.visual_link != VisualLink::None
                 ? displayed.unit
                 : MapLegendUnitPresentation::unit(context, option);
-            group.items.append(legendGroupTitle(QCoreApplication::translate("MapBgfxLegendContent", "Link"),
-                                                MapLegendUnitPresentation::label(option), unit));
+            group.items.append(MapBgfxLegendPalettes::groupTitle(
+                QCoreApplication::translate("MapBgfxLegendContent", "Link"),
+                MapLegendUnitPresentation::label(option), unit));
             group.values.append(static_cast<int>(visual));
         }
         group.ramp.visible = settings.visual_link != VisualLink::None;
@@ -211,9 +154,10 @@ MapBgfxHud::Legend mapBgfxLegendContent(const HydraulicData &hydraulic_data,
             const MapLegendMetrics::Descriptor &option = MapLegendMetrics::heatmap(visual);
             if (visual == settings.visual_heatmap)
                 group.current = int(group.items.size());
-            group.items.append(legendGroupTitle(QCoreApplication::translate("MapBgfxLegendContent", "Heatmap"),
-                                                MapLegendUnitPresentation::label(option),
-                                                MapLegendUnitPresentation::unit(context, option)));
+            group.items.append(MapBgfxLegendPalettes::groupTitle(
+                QCoreApplication::translate("MapBgfxLegendContent", "Heatmap"),
+                MapLegendUnitPresentation::label(option),
+                MapLegendUnitPresentation::unit(context, option)));
             group.values.append(static_cast<int>(visual));
         }
         group.ramp.visible = settings.visual_heatmap != VisualHeatmap::None;
@@ -224,7 +168,7 @@ MapBgfxHud::Legend mapBgfxLegendContent(const HydraulicData &hydraulic_data,
                 settings.heatmap_palette_flipped, NetworkSymbologyDefaultHeatmapPalette);
     }
 
-    appendPaletteChoices(legend);
+    MapBgfxLegendPalettes::appendChoices(&legend);
     return legend;
 }
 
@@ -258,50 +202,4 @@ MapBgfxLabelValueFormat mapBgfxLabelValueFormat(const HydraulicData &hydraulic_d
     format.offset = displayed.minimum - format.scale * low;
     format.valid = std::isfinite(format.scale) && std::isfinite(format.offset);
     return format;
-}
-
-MapBgfxHud::Legend mapBgfxRainfallLegend(const Rainfall::DepthRaster *raster,
-    NetworkSymbologyPalette palette, bool flipped, Rainfall::RasterMetric metric,
-    Rainfall::DepthDisplayMode mode)
-{
-    auto text = [](const char *source) { return QCoreApplication::translate("RainfallDepthOverlay", source); };
-    using Metric = Rainfall::RasterMetric;
-    const QString quantity = metric == Metric::GeneratedRunoff
-        ? ((raster && raster->cornerMaximumDisplay())
-            ? text(QT_TRANSLATE_NOOP("RainfallDepthOverlay", "Generated runoff [m³/node]"))
-            : text(QT_TRANSLATE_NOOP("RainfallDepthOverlay", "Generated runoff [m³/cell]")))
-        : metric == Metric::ContributingArea
-            ? text(QT_TRANSLATE_NOOP("RainfallDepthOverlay", "Contributing area [m²]"))
-            : text(QT_TRANSLATE_NOOP("RainfallDepthOverlay", "Standing-water depth [m]"));
-    MapBgfxHud::Legend legend;
-    legend.visible = true;
-    auto &group = legend.groups[0];
-    group.items.append(quantity);
-    group.values.append(0);
-    auto &ramp = group.ramp;
-    ramp.visible = true;
-    ramp.minimum = raster ? 0.0 : std::numeric_limits<double>::quiet_NaN();
-    ramp.maximum = raster ? raster->maximum() : ramp.minimum;
-    ramp.colors = paletteStops(palette, flipped);
-    ramp.palette = int(palette);
-    ramp.flipped = flipped;
-    ramp.default_palette = int(NetworkSymbologyPalette::Viridis);
-    ramp.logarithmic = metric == Metric::ContributingArea;
-    ramp.note = !raster ? text(QT_TRANSLATE_NOOP("RainfallDepthOverlay", "No visible raster"))
-        : raster->maximum() == 0 ? (metric == Metric::StandingDepth
-            ? text(QT_TRANSLATE_NOOP("RainfallDepthOverlay", "No standing water"))
-            : text(QT_TRANSLATE_NOOP("RainfallDepthOverlay", "No positive values")))
-            : raster->hasNativeNodeDepths()
-                ? (mode==Rainfall::DepthDisplayMode::Smooth
-                    ? text(QT_TRANSLATE_NOOP("RainfallDepthOverlay", "Smooth display; overview maxima"))
-                    : text(QT_TRANSLATE_NOOP("RainfallDepthOverlay", "Triangle depth; overview maxima")))
-            : (raster && raster->cornerMaximumDisplay())
-                ? (metric == Metric::ContributingArea
-                    ? text(QT_TRANSLATE_NOOP("RainfallDepthOverlay", "Max corner value; log scale"))
-                    : text(QT_TRANSLATE_NOOP("RainfallDepthOverlay", "Max corner value per quad")))
-            : metric == Metric::ContributingArea
-                ? text(QT_TRANSLATE_NOOP("RainfallDepthOverlay", "Log scale; maxima at this zoom"))
-            : text(QT_TRANSLATE_NOOP("RainfallDepthOverlay", "Zero cells transparent"));
-    appendPaletteChoices(legend);
-    return legend;
 }

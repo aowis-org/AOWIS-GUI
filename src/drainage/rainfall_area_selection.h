@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstddef>
 #include <functional>
 #include <utility>
 #include <vector>
@@ -101,133 +102,256 @@ inline Ring rectangle(Point a, Point b)
     return {{west, south}, {east, south}, {east, north}, {west, north}};
 }
 
+// The polygon corners of a rectangle selection, as rectangle() orders them.
+inline bool isRectangle(const Ring &ring)
+{
+    return ring.size() == 4 && ring == rectangle(ring[0], ring[2]);
+}
+
+// As validate(), but also accepts the first corners of a free area.
+inline Error validateDraft(const Ring &ring)
+{
+    if (ring.size() >= 3) return validate(ring);
+    for (const Point &p : ring)
+        if (!validPoint(p)) return Error::InvalidCoordinate;
+    if (ring.size() < 2) return Error::None;
+    if (ring[0] == ring[1]) return Error::InvalidShape;
+    return std::abs(ring[0].longitude - ring[1].longitude) >= 180.0
+        ? Error::Antimeridian : Error::None;
+}
+
+// What a click at the pointer would do: grab a corner, or stretch the edge
+// from corner `index` to the next one out to `point`.
+struct Hover
+{
+    enum class Kind { None, Node, Edge };
+    Kind kind = Kind::None;
+    std::size_t index = 0;
+    Point point;
+    Error error = Error::None;
+    bool operator==(const Hover &) const = default;
+};
+
+// The area is always closed: from three corners on, every step commits a
+// valid ring, so there is no finishing step. A tool stays active until it is
+// stopped, and stopping keeps the area. Corners can be moved without a tool.
 class Selection
 {
 public:
-    explicit Selection(std::function<void()> changed = {}) : changed(std::move(changed)) {}
-    Mode mode() const { return current_mode; }
-    Error error() const { return current_error; }
-    bool dragging() const { return rectangle_drag; }
-    const Ring &completed() const { return committed; }
-    const Ring &draft() const { return pending; }
+    // preview_changed: only hover() changed, the area did not.
+    explicit Selection(std::function<void()> changed = {}, std::function<void()> preview_changed = {})
+        : changed(std::move(changed)), preview_changed(std::move(preview_changed)) {}
+    Mode mode() const { return this->current_mode; }
+    Error error() const { return this->current_error; }
+    const Hover &hover() const { return this->current_hover; }
+    bool dragging() const { return this->drag != Drag::None; }
+    bool movingNode() const { return this->node_drag; }
+    const Ring &completed() const { return this->committed; }
+    // Not part of the area: the first two corners of a free area, or the
+    // shape of the drag in progress.
+    const Ring &draft() const { return this->pending; }
+    // The shape on the map.
+    const Ring &ring() const { return this->pending.empty() ? this->committed : this->pending; }
+    bool canUndo() const { return !dragging() && !this->history.empty(); }
+    bool ready() const { return !this->committed.empty() && this->pending.empty() && !dragging(); }
     Ring closedRing() const
     {
-        Ring result = committed;
+        Ring result = this->committed;
         if (!result.empty()) result.push_back(result.front());
         return result;
     }
 
+    // Starting a tool continues with the existing area.
     void start(Mode mode)
     {
-        current_mode = mode;
-        current_error = Error::None;
-        rectangle_drag = false;
-        pending.clear();
-        notify();
+        this->current_mode = mode;
+        this->current_error = Error::None;
+        this->current_hover = {};
+        this->pending.clear();
+        this->history.clear();
+        endDrag();
+        notifyChanged();
     }
 
-    void cancel() { start(Mode::Idle); }
+    void stop() { start(Mode::Idle); }
+
     void clear()
     {
-        committed.clear();
-        cancel();
+        abandonDrag();
+        if (ring().empty()) return;
+        remember();
+        this->committed.clear();
+        this->pending.clear();
+        this->current_error = Error::None;
+        this->current_hover = {};
+        notifyChanged();
     }
+
     void invalidPick()
     {
-        current_error = Error::InvalidCoordinate;
-        notify();
+        this->current_error = Error::InvalidCoordinate;
+        notifyChanged();
     }
+
+    void setHover(Hover hover)
+    {
+        if (dragging() || hover.index >= ring().size()
+            || (hover.kind == Hover::Kind::Edge && this->current_mode != Mode::Polygon))
+            hover = {};
+        if (hover.kind == Hover::Kind::Edge)
+            hover.error = validateDraft(extended(hover.point, hover.index));
+        if (hover == this->current_hover) return;
+        this->current_hover = hover;
+        // The refusal of an earlier click is over once a click would work.
+        if (hover.kind == Hover::Kind::Edge && hover.error == Error::None
+            && this->current_error != Error::None)
+        {
+            this->current_error = Error::None;
+            notifyChanged();
+        }
+        else if (this->preview_changed) this->preview_changed();
+    }
+
+    // The shape after adding a corner to the edge that starts at `edge`.
+    Ring extended(Point p, std::size_t edge) const
+    {
+        Ring result = ring();
+        const std::size_t position = std::min(edge, result.size()) + 1;
+        result.insert(result.begin() + std::ptrdiff_t(std::min(position, result.size())), p);
+        return result;
+    }
+
+    void addVertex(Point p, std::size_t edge)
+    {
+        if (this->current_mode != Mode::Polygon || dragging()) return;
+        if (!validPoint(p)) { invalidPick(); return; }
+        if (std::find(ring().begin(), ring().end(), p) != ring().end()) return;
+        Ring next = extended(p, edge);
+        this->current_error = validateDraft(next);
+        if (this->current_error == Error::None) commit(std::move(next));
+        else notifyChanged();
+    }
+    // Continues after the last corner.
+    void addVertex(Point p) { addVertex(p, ring().size()); }
 
     void beginRectangle(Point p)
     {
-        if (current_mode != Mode::Rectangle) return;
+        if (this->current_mode != Mode::Rectangle || dragging()) return;
         if (!validPoint(p)) { invalidPick(); return; }
-        anchor = p;
-        rectangle_drag = true;
-        pending = {p};
-        current_error = Error::None;
-        notify();
+        beginDrag(Drag::Rectangle);
+        this->anchor = p;
+        this->pending = {p};
+        notifyChanged();
     }
 
-    void updateRectangle(Point p)
+    // A rectangle stays one, with the opposite corner fixed, unless the free
+    // area tool is active.
+    void beginMove(std::size_t index)
     {
-        if (!rectangle_drag) return;
+        if (dragging() || index >= ring().size()) return;
+        const Ring shape = ring();
+        const bool rectangular = this->current_mode != Mode::Polygon && isRectangle(shape);
+        beginDrag(rectangular ? Drag::Rectangle : Drag::Vertex);
+        this->node_drag = true;
+        this->drag_index = index;
+        if (rectangular) this->anchor = shape[(index + 2) % 4];
+        this->pending = shape;
+        notifyChanged();
+    }
+
+    void updateDrag(Point p)
+    {
+        if (!dragging()) return;
         if (!validPoint(p)) { invalidPick(); return; }
-        Ring candidate = rectangle(anchor, p);
-        current_error = validate(candidate);
-        pending = current_error == Error::Antimeridian ? Ring{anchor} : std::move(candidate);
-        notify();
+        moveTo(p);
+        notifyChanged();
     }
 
-    void finishRectangle(Point p)
+    // An invalid shape is refused: the area stays as it was before the drag.
+    void finishDrag(Point p)
     {
-        if (!rectangle_drag) return;
-        if (!validPoint(p))
-        {
-            abandonDrag();
-            invalidPick();
-            return;
-        }
-        pending = rectangle(anchor, p);
-        rectangle_drag = false;
-        current_error = validate(pending);
-        if (current_error == Error::None) commit();
-        else { pending.clear(); notify(); }
+        if (!dragging()) return;
+        if (!validPoint(p)) { abandonDrag(); invalidPick(); return; }
+        moveTo(p);
+        Ring next = std::move(this->pending);
+        this->pending = std::move(this->before_drag);
+        endDrag();
+        if (this->current_error == Error::None && next != ring()) commit(std::move(next));
+        else notifyChanged();
     }
 
-    // A cancelled or lost pointer gesture leaves the rectangle tool armed.
+    // A cancelled or lost pointer gesture leaves the tool active.
     void abandonDrag()
     {
-        if (!rectangle_drag) return;
-        rectangle_drag = false;
-        pending.clear();
-        current_error = Error::None;
-        notify();
+        if (!dragging()) return;
+        this->pending = std::move(this->before_drag);
+        endDrag();
+        this->current_error = Error::None;
+        notifyChanged();
     }
 
-    void addVertex(Point p)
+    // Takes back the last step since a tool was started or stopped.
+    void undo()
     {
-        if (current_mode != Mode::Polygon) return;
-        if (!validPoint(p)) { invalidPick(); return; }
-        if (!pending.empty() && pending.back() == p) return;
-        pending.push_back(p);
-        current_error = Error::None;
-        notify();
-    }
-
-    void undoVertex()
-    {
-        if (current_mode != Mode::Polygon || pending.empty()) return;
-        pending.pop_back();
-        current_error = Error::None;
-        notify();
-    }
-
-    void finishPolygon()
-    {
-        if (current_mode != Mode::Polygon) return;
-        current_error = validate(pending);
-        if (current_error == Error::None) commit();
-        else notify();
+        if (!canUndo()) return;
+        this->committed = std::move(this->history.back().committed);
+        this->pending = std::move(this->history.back().pending);
+        this->history.pop_back();
+        this->current_error = Error::None;
+        this->current_hover = {};
+        notifyChanged();
     }
 
 private:
-    void commit()
-    {
-        committed = std::move(pending);
-        pending.clear();
-        current_mode = Mode::Idle;
-        current_error = Error::None;
-        rectangle_drag = false;
-        notify();
-    }
-    void notify() const { if (changed) changed(); }
+    enum class Drag { None, Rectangle, Vertex };
+    struct Step { Ring committed, pending; };
 
-    std::function<void()> changed;
+    void beginDrag(Drag kind)
+    {
+        this->drag = kind;
+        this->before_drag = this->pending;
+        this->current_error = Error::None;
+        this->current_hover = {};
+    }
+    void endDrag()
+    {
+        this->drag = Drag::None;
+        this->node_drag = false;
+        this->before_drag.clear();
+    }
+    void moveTo(Point p)
+    {
+        Ring next = this->pending;
+        if (this->drag == Drag::Rectangle) next = rectangle(this->anchor, p);
+        else next[this->drag_index] = p;
+        this->current_error = validateDraft(next);
+        this->pending = this->drag == Drag::Rectangle && this->current_error == Error::Antimeridian
+            ? Ring{this->anchor} : std::move(next);
+    }
+    void remember()
+    {
+        this->history.push_back({this->committed, this->pending});
+    }
+    void commit(Ring next)
+    {
+        remember();
+        this->pending.clear();
+        (next.size() < 3 ? this->pending : this->committed) = std::move(next);
+        this->current_error = Error::None;
+        this->current_hover = {};
+        notifyChanged();
+    }
+    void notifyChanged() const { if (this->changed) this->changed(); }
+
+    std::function<void()> changed, preview_changed;
     Mode current_mode = Mode::Idle;
     Error current_error = Error::None;
+    Hover current_hover;
+    Drag drag = Drag::None;
+    bool node_drag = false;
+    std::size_t drag_index = 0;
     Point anchor;
-    Ring committed, pending;
-    bool rectangle_drag = false;
+    Ring committed, pending, before_drag;
+    std::vector<Step> history;
 };
 }

@@ -15,6 +15,7 @@ This folder holds what the GUI adds as a host:
 | `map_bgfx_editor_icons.*` | The editor's full-colour entity pixmaps with selected / error / stale glows, composited once per size and highlight into the overlay atlas |
 | `map_bgfx_globe_hud_controller.*` | Applies globe HUD commands (sliders, compass, X-Ray/Hide/Solid) to `MapModel` and supplies the globe HUD state in the user's units |
 | `map_bgfx_legend_content.*` | Builds the HUD legend from the monitor's metrics and ranges and applies the user's legend choices |
+| `map_bgfx_legend_palettes.h` | Titles, colour ramps and palette menu shared by the monitor and Drainage Editor legends |
 | `map_bgfx_globe_model_images.*` | Loads the tank and reservoir textures (`:/map-3d/`) handed to the view |
 
 Around it: `src/map/core/map_widget.*` (`MapWidget`, the navigation

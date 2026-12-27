@@ -338,6 +338,9 @@ GuiConfiguration loadConfiguration()
     palettes.heatmap_palette = parseSymbologyPaletteSetting(
         symbology.value(QStringLiteral("heatmap_palette")).toString(), NetworkSymbologyDefaultHeatmapPalette);
     palettes.heatmap_palette_flipped = symbology.value(QStringLiteral("heatmap_palette_flipped")).toBool(false);
+    palettes.rainfall_palette = parseSymbologyPaletteSetting(
+        symbology.value(QStringLiteral("rainfall_palette")).toString(), NetworkSymbologyDefaultHeatmapPalette);
+    palettes.rainfall_palette_flipped = symbology.value(QStringLiteral("rainfall_palette_flipped")).toBool(false);
 
     const QJsonObject shortcuts = GuiPreferences::group(guiShortcutPreferenceGroup());
     const GuiShortcutConfiguration advertised_shortcuts;
@@ -462,6 +465,17 @@ bool saveGuiHeatmapSymbologyPalette(NetworkSymbologyPalette palette, bool flippe
     {
         mutableGuiConfiguration().symbology_palettes.heatmap_palette = palette;
         mutableGuiConfiguration().symbology_palettes.heatmap_palette_flipped = flipped;
+    }
+    return saved;
+}
+
+bool saveGuiRainfallSymbologyPalette(NetworkSymbologyPalette palette, bool flipped)
+{
+    const bool saved = savePalette("rainfall", palette, flipped);
+    if (saved)
+    {
+        mutableGuiConfiguration().symbology_palettes.rainfall_palette = palette;
+        mutableGuiConfiguration().symbology_palettes.rainfall_palette_flipped = flipped;
     }
     return saved;
 }

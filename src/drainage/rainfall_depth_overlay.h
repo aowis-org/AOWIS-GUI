@@ -1,6 +1,7 @@
 #pragma once
 
 #include "drainage/rainfall_depth_view.h"
+#include "drainage/rainfall_heatmap.h"
 #include "drainage/rainfall_depth_tile.h"
 #include <QImage>
 #include "map/bgfx/map_bgfx_2d_projection.h"
@@ -105,22 +106,20 @@ inline void drawSmoothQuad(MapBgfxHudCanvas *canvas, double left,double top,doub
 
 inline std::size_t draw(MapBgfxHudCanvas *canvas, MapBgfxHudTextCache *cache,
                         const Rainfall::DepthRaster &raster, const MapBgfx2d::Camera &camera,
-                        const QSizeF &viewport, NetworkSymbologyPalette palette, bool flipped, int opacity,
-                        Rainfall::RasterMetric metric = Rainfall::RasterMetric::StandingDepth,
-                        Rainfall::DepthDisplayMode mode = Rainfall::DepthDisplayMode::Engineering)
+                        const QSizeF &viewport, const Rainfall::HeatmapStyle &style)
 {
     const Rainfall::DepthView view{camera.center.x, camera.center.y, camera.world_pixels,
                                    viewport.width(), viewport.height()};
     const auto visible = Rainfall::visibleDepth(raster, view);
-    if (!raster.sealed() || raster.maximum() <= 0 || opacity <= 0) return visible.level;
+    if (!raster.sealed() || raster.maximum() <= 0 || style.opacity_percent <= 0) return visible.level;
     const auto &level = raster.levels()[visible.level];
     canvas->setWhiteTexel(cache->whiteU(), cache->whiteV());
-    const quint32 alpha = quint32(std::clamp(opacity, 0, 100)*255/100) << 24;
+    const quint32 alpha = quint32(std::clamp(style.opacity_percent, 0, 100)*255/100) << 24;
     if (visible.level==0 && Rainfall::detailAtScale(raster,view.world_pixels)) {
         const auto &g=raster.geometry();
         const double maximum=raster.maximum();
         int subdivisions=1;
-        if (mode==Rainfall::DepthDisplayMode::Smooth) {
+        if (style.mode==Rainfall::DepthDisplayMode::Smooth) {
             // Bound HUD mesh complexity, not analysis size. Use one uniform
             // subdivision count so neighbouring quads share edge samples.
             int wet=0;
@@ -143,28 +142,28 @@ inline std::size_t draw(MapBgfxHudCanvas *canvas, MapBgfxHudTextCache *cache,
                 // native quad is only partially visible on screen.
                 const double left=visible.left+x*visible.dx, right=left+visible.dx;
                 const auto corners=raster.nativeCorners(x,y);
-                if (mode==Rainfall::DepthDisplayMode::Smooth) {
-                    drawSmoothQuad(canvas,left,top,right,bottom,corners,maximum,subdivisions,palette,flipped,alpha);
+                if (style.mode==Rainfall::DepthDisplayMode::Smooth) {
+                    drawSmoothQuad(canvas,left,top,right,bottom,corners,maximum,subdivisions,style.palette,style.palette_flipped,alpha);
                     continue;
                 }
                 const auto [nw,ne,sw,se]=corners;
                 const DepthVertex a{{left,top},nw/maximum}, b{{right,top},ne/maximum},
                                   c{{left,bottom},sw/maximum}, d{{right,bottom},se/maximum};
-                drawDepthTriangle(canvas,{a,c,b},palette,flipped,alpha);
-                drawDepthTriangle(canvas,{b,c,d},palette,flipped,alpha);
+                drawDepthTriangle(canvas,{a,c,b},style.palette,style.palette_flipped,alpha);
+                drawDepthTriangle(canvas,{b,c,d},style.palette,style.palette_flipped,alpha);
             }
         }
         return visible.level;
     }
     std::array<quint32, 256> colors;
     for (std::size_t i = 0; i < colors.size(); ++i)
-        colors[i] = alpha | (networkSymbologyInterpolatedRampColor(double(i)/255, palette, flipped).rgb() & 0x00ffffffu);
+        colors[i] = alpha | (networkSymbologyInterpolatedRampColor(double(i)/255, style.palette, style.palette_flipped).rgb() & 0x00ffffffu);
     for (int y = visible.y0; y < visible.y1; ++y) {
         for (int x = visible.x0; x < visible.x1; ++x) {
             const float depth = level.at(x,y);
             if (!(depth > 0)) continue; // dry source cells are transparent
             const auto rect = Rainfall::cellRect(raster.geometry(), view, visible, level.stride, x, y);
-            const int bucket = std::clamp(int(std::lround(255.0 * Rainfall::normalizedRasterValue(metric, depth, raster.maximum()))), 0, 255);
+            const int bucket = std::clamp(int(std::lround(255.0 * Rainfall::normalizedRasterValue(style.metric, depth, raster.maximum()))), 0, 255);
             canvas->fillRect({rect.left, rect.top, rect.right-rect.left, rect.bottom-rect.top}, colors[bucket]);
         }
     }
@@ -172,25 +171,23 @@ inline std::size_t draw(MapBgfxHudCanvas *canvas, MapBgfxHudTextCache *cache,
 }
 
 inline QImage tileImage(const Rainfall::DepthRaster &raster, int zoom, int x, int y,
-                        NetworkSymbologyPalette palette, bool flipped,
-                        Rainfall::RasterMetric metric = Rainfall::RasterMetric::StandingDepth,
-                        Rainfall::DepthDisplayMode mode = Rainfall::DepthDisplayMode::Engineering)
+                        const Rainfall::HeatmapStyle &style)
 {
     std::vector<float> coverage;
-    const auto values = Rainfall::depthTile(raster, zoom, x, y, mode, &coverage);
+    const auto values = Rainfall::depthTile(raster, zoom, x, y, style.mode, &coverage);
     if (values.empty()) return {};
     constexpr int size = Rainfall::DepthTileSize;
     QImage image(size, size, QImage::Format_RGBA8888_Premultiplied);
     if (image.isNull()) return {};
     std::array<QColor, 256> colors;
     for (std::size_t i = 0; i < colors.size(); ++i)
-        colors[i] = networkSymbologyInterpolatedRampColor(double(i)/255, palette, flipped);
+        colors[i] = networkSymbologyInterpolatedRampColor(double(i)/255, style.palette, style.palette_flipped);
     for (int row = 0; row < size; ++row) {
-        auto *pixel = image.scanLine(row);
+        uchar *pixel = image.scanLine(row);
         for (int col = 0; col < size; ++col, pixel += 4) {
             const float value = values[std::size_t(row)*size+col];
             if (value > 0) {
-                const auto &color = colors[std::clamp(int(std::lround(255.0*Rainfall::normalizedRasterValue(metric, value, raster.maximum()))), 0, 255)];
+                const auto &color = colors[std::clamp(int(std::lround(255.0*Rainfall::normalizedRasterValue(style.metric, value, raster.maximum()))), 0, 255)];
                 const int a=coverage.empty() ? 255 : int(std::lround(255*coverage[std::size_t(row)*size+col]));
                 // Premultiplied RGBA, matching the retained globe overlay.
                 pixel[0] = color.red()*a/255; pixel[1] = color.green()*a/255;

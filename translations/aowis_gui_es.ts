@@ -10806,18 +10806,6 @@ Los ajustes de las válvulas usan unidades físicas diferentes. La ordenación a
       <translation>Área libre</translation>
     </message>
     <message>
-      <source>Finish polygon</source>
-      <translation>Finalizar polígono</translation>
-    </message>
-    <message>
-      <source>Undo vertex</source>
-      <translation>Deshacer vértice</translation>
-    </message>
-    <message>
-      <source>Cancel selection</source>
-      <translation>Cancelar selección</translation>
-    </message>
-    <message>
       <source>Clear area</source>
       <translation>Borrar área</translation>
     </message>
@@ -10826,12 +10814,20 @@ Los ajustes de las válvulas usan unidades físicas diferentes. La ordenación a
       <translation>Arrastre con el botón derecho en el mapa para dibujar un rectángulo.</translation>
     </message>
     <message>
-      <source>Right-click to place vertices. Enter finishes; Backspace removes the last vertex.</source>
-      <translation>Haga clic con el botón derecho para colocar vértices. Intro finaliza; Retroceso elimina el último vértice.</translation>
+      <source>Drag a corner to resize the rectangle, or right-drag elsewhere to draw a new one. Backspace undoes; Esc stops.</source>
+      <translation>Arrastre una esquina para ajustar el rectángulo, o arrastre con el botón derecho en otro lugar para dibujar uno nuevo. Retroceso deshace; Esc termina.</translation>
     </message>
     <message>
-      <source>Rainfall area selected (%1 vertices).</source>
-      <translation>Área de precipitación seleccionada (%1 vértices).</translation>
+      <source>Right-click three points on the map to create an area.</source>
+      <translation>Haga clic con el botón derecho en tres puntos del mapa para crear un área.</translation>
+    </message>
+    <message>
+      <source>Right-click to stretch the nearest edge to the pointer. Drag a corner to move it. Backspace undoes; Esc stops.</source>
+      <translation>El clic derecho estira el borde más cercano hasta el puntero. Arrastre una esquina para moverla. Retroceso deshace; Esc termina.</translation>
+    </message>
+    <message>
+      <source>Rainfall area selected (%1 vertices). Drag a corner to change it.</source>
+      <translation>Área de precipitación seleccionada (%1 vértices). Arrastre una esquina para cambiarla.</translation>
     </message>
     <message>
       <source>Choose a rainfall area tool.</source>
@@ -10840,10 +10836,6 @@ Los ajustes de las válvulas usan unidades físicas diferentes. La ordenación a
     <message>
       <source>No valid geographic point at this position.</source>
       <translation>No hay un punto geográfico válido en esta posición.</translation>
-    </message>
-    <message>
-      <source>At least three vertices are required.</source>
-      <translation>Se requieren al menos tres vértices.</translation>
     </message>
     <message>
       <source>Area must be nonzero and must not intersect itself.</source>
@@ -10964,6 +10956,10 @@ Los ajustes de las válvulas usan unidades físicas diferentes. La ordenación a
   <context>
     <name>RainfallSimulationWidget</name>
     <message>
+      <source>The area has changed since this run. The dashed outline shows the simulated area.</source>
+      <translation>El área ha cambiado desde esta ejecución. El contorno discontinuo muestra el área simulada.</translation>
+    </message>
+    <message>
       <source>1/4: Terrain analysis</source>
       <translation>1/4: Análisis del terreno</translation>
     </message>
@@ -11080,76 +11076,24 @@ Los ajustes de las válvulas usan unidades físicas diferentes. La ordenación a
       <translation>Tarea de terreno: %1</translation>
     </message>
     <message>
-      <source>Cancel depth download</source>
-      <translation>Cancelar descarga de profundidad</translation>
-    </message>
-    <message>
-      <source>Water depth</source>
-      <translation>Profundidad del agua</translation>
-    </message>
-    <message>
-      <source>Show depth heatmap</source>
-      <translation>Mostrar mapa de profundidad</translation>
-    </message>
-    <message>
       <source>Displays the last completed run, independent of the current rainfall selection.</source>
       <translation>Muestra la última simulación terminada, independientemente de la selección de lluvia actual.</translation>
-    </message>
-    <message>
-      <source>Color palette</source>
-      <translation>Paleta de colores</translation>
-    </message>
-    <message>
-      <source>Flip palette</source>
-      <translation>Invertir paleta</translation>
     </message>
     <message>
       <source>Opacity</source>
       <translation>Opacidad</translation>
     </message>
     <message>
-      <source>Retry depth download</source>
-      <translation>Reintentar descarga de profundidad</translation>
-    </message>
-    <message>
-      <source>Downloading water depth: %1%</source>
-      <translation>Descargando profundidad de agua: %1 %</translation>
-    </message>
-    <message>
-      <source>Depth display failed: %1</source>
-      <translation>Fallo al mostrar la profundidad: %1</translation>
-    </message>
-    <message>
-      <source>Maximum water depth: %1 m</source>
-      <translation>Profundidad máxima del agua: %1 m</translation>
-    </message>
-    <message>
       <source>Cancel raster download</source>
       <translation>Cancelar descarga del ráster</translation>
-    </message>
-    <message>
-      <source>Contributing area [m²]</source>
-      <translation>Área contribuyente [m²]</translation>
     </message>
     <message>
       <source>Downloading %1: %2%</source>
       <translation>Descargando %1: %2 %</translation>
     </message>
     <message>
-      <source>Generated runoff [m³/cell]</source>
-      <translation>Escorrentía generada [m³/celda]</translation>
-    </message>
-    <message>
-      <source>Generated runoff is local event-total volume, not discharge. Contributing area is terrain-derived, independent of rainfall.</source>
-      <translation>La escorrentía generada es el volumen local total del evento, no el caudal. El área contribuyente se deriva del terreno, independientemente de la lluvia.</translation>
-    </message>
-    <message>
       <source>Maximum — %1: %2</source>
       <translation>Máximo — %1: %2</translation>
-    </message>
-    <message>
-      <source>Quantity</source>
-      <translation>Magnitud</translation>
     </message>
     <message>
       <source>Raster display failed: %1</source>
@@ -11162,14 +11106,6 @@ Los ajustes de las válvulas usan unidades físicas diferentes. La ordenación a
     <message>
       <source>Retry raster download</source>
       <translation>Reintentar descarga del ráster</translation>
-    </message>
-    <message>
-      <source>Show heatmap</source>
-      <translation>Mostrar mapa de calor</translation>
-    </message>
-    <message>
-      <source>Standing-water depth [m]</source>
-      <translation>Profundidad de agua estancada [m]</translation>
     </message>
     <message>
       <source>Cancel result query</source>
@@ -11303,6 +11239,34 @@ Los ajustes de las válvulas usan unidades físicas diferentes. La ordenación a
       <source>Approx. cell size: %1 × %2 m</source>
       <translation>Tamaño aprox. de celda: %1 × %2 m</translation>
     </message>
+    <message>
+      <source>DEM node %1, %2</source>
+      <translation>Nodo MDE %1, %2</translation>
+    </message>
+    <message>
+      <source>Generated runoff [m³/node]: %1</source>
+      <translation>Escorrentía generada [m³/nodo]: %1</translation>
+    </message>
+    <message>
+      <source>Native grid: %1 × %2 DEM nodes</source>
+      <translation>Malla nativa: %1 × %2 nodos MDE</translation>
+    </message>
+    <message>
+      <source>Native mesh heatmap: interpolated node depths; overview uses maxima. Inspect a DEM node for its exact value.</source>
+      <translation>Mapa de calor en malla nativa: profundidades interpoladas entre nodos; la vista general usa máximos. Inspeccione un nodo MDE para ver su valor exacto.</translation>
+    </message>
+    <message>
+      <source>Native mesh heatmap: maximum of four corner results per quad. Inspect a DEM node for its exact value.</source>
+      <translation>Mapa de calor en malla nativa: máximo de las cuatro esquinas por celda de malla. Inspeccione un nodo MDE para ver su valor exacto.</translation>
+    </message>
+    <message>
+      <source>No retained standing water in this simulation.</source>
+      <translation>No queda agua estancada en esta simulación.</translation>
+    </message>
+    <message>
+      <source>Smooth heatmap: visual interpolation and edge fading only; overview uses maxima. Inspect a DEM node for its exact value.</source>
+      <translation>Mapa de calor suavizado: interpolación y difuminado de bordes solo visuales; la vista general usa máximos. Inspeccione un nodo MDE para ver su valor exacto.</translation>
+    </message>
   </context>
   <context>
     <name>RainfallDepthLayer</name>
@@ -11374,40 +11338,12 @@ Los ajustes de las válvulas usan unidades físicas diferentes. La ordenación a
   <context>
     <name>RainfallDepthOverlay</name>
     <message>
-      <source>Standing-water depth [m]</source>
-      <translation>Profundidad de agua estancada [m]</translation>
-    </message>
-    <message>
       <source>No standing water</source>
       <translation>Sin agua estancada</translation>
     </message>
     <message>
-      <source>Block maxima at this zoom</source>
-      <translation>Máximos por bloque a este zoom</translation>
-    </message>
-    <message>
-      <source>Max depth per map texel</source>
-      <translation>Profundidad máx. por téxel</translation>
-    </message>
-    <message>
-      <source>Dry cells transparent</source>
-      <translation>Celdas secas transparentes</translation>
-    </message>
-    <message>
-      <source>Contributing area [m²]</source>
-      <translation>Área contribuyente [m²]</translation>
-    </message>
-    <message>
-      <source>Generated runoff [m³/cell]</source>
-      <translation>Escorrentía generada [m³/celda]</translation>
-    </message>
-    <message>
       <source>Log scale; maxima at this zoom</source>
       <translation>Escala log.; máximos en este zoom</translation>
-    </message>
-    <message>
-      <source>Max value per map texel</source>
-      <translation>Valor máx. por téxel</translation>
     </message>
     <message>
       <source>No positive values</source>
@@ -11416,6 +11352,66 @@ Los ajustes de las válvulas usan unidades físicas diferentes. La ordenación a
     <message>
       <source>Zero cells transparent</source>
       <translation>Celdas de valor cero transparentes</translation>
+    </message>
+    <message>
+      <source>Contributing area</source>
+      <translation>Área contribuyente</translation>
+    </message>
+    <message>
+      <source>Depth display</source>
+      <translation>Visualización de profundidad</translation>
+    </message>
+    <message>
+      <source>Download failed</source>
+      <translation>Error de descarga</translation>
+    </message>
+    <message>
+      <source>Engineering</source>
+      <translation>Técnica</translation>
+    </message>
+    <message>
+      <source>Generated runoff</source>
+      <translation>Escorrentía generada</translation>
+    </message>
+    <message>
+      <source>Local event-total volume, not discharge</source>
+      <translation>Volumen local total del evento, no el caudal</translation>
+    </message>
+    <message>
+      <source>Max corner value per quad</source>
+      <translation>Valor máx. de las esquinas por celda de malla</translation>
+    </message>
+    <message>
+      <source>Max corner value; log scale</source>
+      <translation>Valor máx. de las esquinas; escala log.</translation>
+    </message>
+    <message>
+      <source>Smooth (visual only)</source>
+      <translation>Suavizada (solo visual)</translation>
+    </message>
+    <message>
+      <source>Smooth display; overview maxima</source>
+      <translation>Visualización suavizada; máximos en la vista general</translation>
+    </message>
+    <message>
+      <source>Standing-water depth</source>
+      <translation>Profundidad de agua estancada</translation>
+    </message>
+    <message>
+      <source>Terrain-derived, independent of rainfall</source>
+      <translation>Derivada del terreno, independiente de la lluvia</translation>
+    </message>
+    <message>
+      <source>Triangle depth; overview maxima</source>
+      <translation>Profundidad por triángulo; máximos en la vista general</translation>
+    </message>
+    <message>
+      <source>m³/cell</source>
+      <translation>m³/celda</translation>
+    </message>
+    <message>
+      <source>m³/node</source>
+      <translation>m³/nodo</translation>
     </message>
   </context>
   <context>

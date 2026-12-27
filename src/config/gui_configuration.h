@@ -49,6 +49,9 @@ struct GuiSymbologyPaletteConfiguration
     bool link_palette_flipped = false;
     NetworkSymbologyPalette heatmap_palette = NetworkSymbologyDefaultHeatmapPalette;
     bool heatmap_palette_flipped = false;
+    // Drainage Editor heatmap, independent of the Distribution Monitor's.
+    NetworkSymbologyPalette rainfall_palette = NetworkSymbologyDefaultHeatmapPalette;
+    bool rainfall_palette_flipped = false;
 };
 
 struct GuiMapNavigationConfiguration
@@ -100,6 +103,7 @@ bool guiShortcutMatches(const QKeyEvent *event, const QString &shortcut,
 bool saveGuiNodeSymbologyPalette(NetworkSymbologyPalette palette, bool flipped);
 bool saveGuiLinkSymbologyPalette(NetworkSymbologyPalette palette, bool flipped);
 bool saveGuiHeatmapSymbologyPalette(NetworkSymbologyPalette palette, bool flipped);
+bool saveGuiRainfallSymbologyPalette(NetworkSymbologyPalette palette, bool flipped);
 void applyGuiMapNavigationConfiguration(const GuiMapNavigationConfiguration &configuration);
 bool saveGuiMapNavigationConfiguration(const GuiMapNavigationConfiguration &configuration);
 bool saveGuiMapPerformanceConfiguration(const GuiMapPerformanceConfiguration &configuration);

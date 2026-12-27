@@ -11,36 +11,33 @@
 #include <QVBoxLayout>
 
 RainfallSelectionPanel::RainfallSelectionPanel(QWidget *parent)
-    : QWidget(parent), area([this] { refresh(); emit areaChanged(); })
+    : QWidget(parent), area([this] { refresh(); emit areaChanged(); }, [this] { emit areaPreviewChanged(); })
 {
-    auto *layout = new QVBoxLayout(this);
+    QVBoxLayout *layout = new QVBoxLayout(this);
     layout->setContentsMargins(4, 4, 4, 4);
-    group = new QGroupBox(this);
-    auto *tools = new QVBoxLayout(group);
-    rectangle_button = new QPushButton(group);
-    polygon_button = new QPushButton(group);
-    finish_button = new QPushButton(group);
-    undo_button = new QPushButton(group);
-    cancel_button = new QPushButton(group);
-    clear_button = new QPushButton(group);
-    status = new QLabel(group);
-    status->setWordWrap(true);
-    rectangle_button->setObjectName(QStringLiteral("rainfallRectangle"));
-    polygon_button->setObjectName(QStringLiteral("rainfallPolygon"));
-    finish_button->setObjectName(QStringLiteral("rainfallFinishPolygon"));
-    rectangle_button->setCheckable(true);
-    polygon_button->setCheckable(true);
-    for (auto *button : {rectangle_button, polygon_button, finish_button, undo_button,
-                         cancel_button, clear_button})
+    this->group = new QGroupBox(this);
+    QVBoxLayout *tools = new QVBoxLayout(this->group);
+    this->rectangle_button = new QPushButton(this->group);
+    this->polygon_button = new QPushButton(this->group);
+    this->clear_button = new QPushButton(this->group);
+    this->status = new QLabel(this->group);
+    this->status->setWordWrap(true);
+    this->rectangle_button->setObjectName(QStringLiteral("rainfallRectangle"));
+    this->polygon_button->setObjectName(QStringLiteral("rainfallPolygon"));
+    this->clear_button->setObjectName(QStringLiteral("rainfallClearArea"));
+    this->status->setObjectName(QStringLiteral("rainfallAreaStatus"));
+    this->rectangle_button->setCheckable(true);
+    this->polygon_button->setCheckable(true);
+    for (QPushButton *button : {this->rectangle_button, this->polygon_button, this->clear_button})
         tools->addWidget(button);
-    tools->addWidget(status);
-    layout->addWidget(group);
+    tools->addWidget(this->status);
+    layout->addWidget(this->group);
 
-    parameter_group = new QGroupBox(this);
-    auto *parameters_layout = new QVBoxLayout(parameter_group);
+    this->parameter_group = new QGroupBox(this);
+    QVBoxLayout *parameters_layout = new QVBoxLayout(this->parameter_group);
     // Stacked labels fit the existing fixed-width, scrollable map sidebar.
     auto addField = [parameters_layout, this](QLabel *&label, QWidget *editor) {
-        label = new QLabel(parameter_group);
+        label = new QLabel(this->parameter_group);
         label->setWordWrap(true);
         label->setBuddy(editor);
         parameters_layout->addWidget(label);
@@ -48,98 +45,97 @@ RainfallSelectionPanel::RainfallSelectionPanel(QWidget *parent)
     };
 
     const Rainfall::Parameters defaults;
-    intensity = new QDoubleSpinBox(parameter_group);
-    intensity->setObjectName(QStringLiteral("rainfallIntensity"));
-    intensity->setDecimals(2);
+    this->intensity = new QDoubleSpinBox(this->parameter_group);
+    this->intensity->setObjectName(QStringLiteral("rainfallIntensity"));
+    this->intensity->setDecimals(2);
     // One-minute minimum: allow the whole server event-depth range.
-    intensity->setRange(0.0, Rainfall::maximum_depth_mm * 60.0);
-    intensity->setSingleStep(1.0);
-    intensity->setValue(defaults.intensity_mm_per_hour);
-    intensity->setSuffix(QStringLiteral(" mm/h"));
-    addField(intensity_label, intensity);
+    this->intensity->setRange(0.0, Rainfall::maximum_depth_mm * 60.0);
+    this->intensity->setSingleStep(1.0);
+    this->intensity->setValue(defaults.intensity_mm_per_hour);
+    this->intensity->setSuffix(QStringLiteral(" mm/h"));
+    addField(this->intensity_label, this->intensity);
 
-    rain_duration = new QSpinBox(parameter_group);
-    rain_duration->setObjectName(QStringLiteral("rainfallDuration"));
-    rain_duration->setRange(1, int(Rainfall::maximum_event_seconds / 60.0));
-    rain_duration->setValue(int(defaults.rainfall_duration_seconds / 60.0));
-    rain_duration->setSuffix(QStringLiteral(" min"));
-    addField(rain_duration_label, rain_duration);
+    this->rain_duration = new QSpinBox(this->parameter_group);
+    this->rain_duration->setObjectName(QStringLiteral("rainfallDuration"));
+    this->rain_duration->setRange(1, int(Rainfall::maximum_event_seconds / 60.0));
+    this->rain_duration->setValue(int(defaults.rainfall_duration_seconds / 60.0));
+    this->rain_duration->setSuffix(QStringLiteral(" min"));
+    addField(this->rain_duration_label, this->rain_duration);
 
-    runoff = new QDoubleSpinBox(parameter_group);
-    runoff->setObjectName(QStringLiteral("rainfallRunoffFraction"));
-    runoff->setDecimals(1);
-    runoff->setRange(0.0, 100.0);
-    runoff->setValue(defaults.effective_runoff_fraction * 100.0);
-    runoff->setSuffix(QStringLiteral(" %"));
-    addField(runoff_label, runoff);
+    this->runoff = new QDoubleSpinBox(this->parameter_group);
+    this->runoff->setObjectName(QStringLiteral("rainfallRunoffFraction"));
+    this->runoff->setDecimals(1);
+    this->runoff->setRange(0.0, 100.0);
+    this->runoff->setValue(defaults.effective_runoff_fraction * 100.0);
+    this->runoff->setSuffix(QStringLiteral(" %"));
+    addField(this->runoff_label, this->runoff);
 
-    depth_label = new QLabel(parameter_group);
-    depth_label->setObjectName(QStringLiteral("rainfallTotalDepth"));
-    depth_label->setWordWrap(true);
-    parameters_layout->addWidget(depth_label);
+    this->depth_label = new QLabel(this->parameter_group);
+    this->depth_label->setObjectName(QStringLiteral("rainfallTotalDepth"));
+    this->depth_label->setWordWrap(true);
+    parameters_layout->addWidget(this->depth_label);
 
-    simulation_duration = new QSpinBox(parameter_group);
-    simulation_duration->setObjectName(QStringLiteral("rainfallSimulationDuration"));
-    simulation_duration->setRange(1, int(Rainfall::maximum_event_seconds / 60.0));
-    simulation_duration->setValue(int(defaults.simulation_duration_seconds / 60.0));
-    simulation_duration->setSuffix(QStringLiteral(" min"));
-    addField(simulation_duration_label, simulation_duration);
+    this->simulation_duration = new QSpinBox(this->parameter_group);
+    this->simulation_duration->setObjectName(QStringLiteral("rainfallSimulationDuration"));
+    this->simulation_duration->setRange(1, int(Rainfall::maximum_event_seconds / 60.0));
+    this->simulation_duration->setValue(int(defaults.simulation_duration_seconds / 60.0));
+    this->simulation_duration->setSuffix(QStringLiteral(" min"));
+    addField(this->simulation_duration_label, this->simulation_duration);
 
-    terrain_label = new QLabel(parameter_group);
-    terrain_label->setObjectName(QStringLiteral("rainfallNativeGrid"));
-    terrain_label->setWordWrap(true);
-    parameters_layout->addWidget(terrain_label);
+    this->terrain_label = new QLabel(this->parameter_group);
+    this->terrain_label->setObjectName(QStringLiteral("rainfallNativeGrid"));
+    this->terrain_label->setWordWrap(true);
+    parameters_layout->addWidget(this->terrain_label);
 
-    parameter_status = new QLabel(parameter_group);
-    parameter_status->setObjectName(QStringLiteral("rainfallParameterStatus"));
-    parameter_status->setWordWrap(true);
-    parameters_layout->addWidget(parameter_status);
-    layout->addWidget(parameter_group);
+    this->parameter_status = new QLabel(this->parameter_group);
+    this->parameter_status->setObjectName(QStringLiteral("rainfallParameterStatus"));
+    this->parameter_status->setWordWrap(true);
+    parameters_layout->addWidget(this->parameter_status);
+    layout->addWidget(this->parameter_group);
     layout->addStretch();
 
     auto parameterChanged = [this] {
         refreshParameterStatus();
         emit parametersChanged();
     };
-    for (auto *spin : {intensity, runoff}) {
+    for (QDoubleSpinBox *spin : {this->intensity, this->runoff}) {
         spin->setKeyboardTracking(false);
         connect(spin, &QDoubleSpinBox::valueChanged, this, parameterChanged);
     }
-    for (auto *spin : {rain_duration, simulation_duration}) {
+    for (QSpinBox *spin : {this->rain_duration, this->simulation_duration}) {
         spin->setKeyboardTracking(false);
         connect(spin, &QSpinBox::valueChanged, this, parameterChanged);
     }
     refreshParameterTexts();
     refreshParameterStatus();
     using RainfallArea::Mode;
-    connect(rectangle_button, &QPushButton::clicked, this, [this] {
-        area.start(area.mode() == Mode::Rectangle ? Mode::Idle : Mode::Rectangle);
+    connect(this->rectangle_button, &QPushButton::clicked, this, [this] {
+        this->area.start(this->area.mode() == Mode::Rectangle ? Mode::Idle : Mode::Rectangle);
     });
-    connect(polygon_button, &QPushButton::clicked, this, [this] {
-        area.start(area.mode() == Mode::Polygon ? Mode::Idle : Mode::Polygon);
+    connect(this->polygon_button, &QPushButton::clicked, this, [this] {
+        this->area.start(this->area.mode() == Mode::Polygon ? Mode::Idle : Mode::Polygon);
     });
-    connect(finish_button, &QPushButton::clicked, this, [this] { area.finishPolygon(); });
-    connect(undo_button, &QPushButton::clicked, this, [this] { area.undoVertex(); });
-    connect(cancel_button, &QPushButton::clicked, this, [this] { area.cancel(); });
-    connect(clear_button, &QPushButton::clicked, this, [this] { area.clear(); });
+    connect(this->clear_button, &QPushButton::clicked, this, [this] { this->area.clear(); });
     refresh();
 }
 
 bool RainfallSelectionPanel::handleKey(QKeyEvent *event)
 {
     using RainfallArea::Mode;
-    if (area.mode() == Mode::Idle || (event->modifiers() != Qt::NoModifier && event->modifiers() != Qt::KeypadModifier))
+    if ((event->modifiers() != Qt::NoModifier && event->modifiers() != Qt::KeypadModifier))
         return false;
     const bool escape = event->key() == Qt::Key_Escape;
-    const bool finish = area.mode() == Mode::Polygon &&
-        (event->key() == Qt::Key_Return || event->key() == Qt::Key_Enter);
-    const bool undo = area.mode() == Mode::Polygon && event->key() == Qt::Key_Backspace;
-    if (!escape && !finish && !undo) return false;
+    if (!escape && event->key() != Qt::Key_Backspace) return false;
+    // Without a tool, only what a moved corner needs.
+    if (this->area.mode() == Mode::Idle && !this->area.dragging() && (escape || !this->area.canUndo()))
+        return false;
     if (!event->isAutoRepeat())
     {
-        if (escape) area.cancel();
-        else if (finish) area.finishPolygon();
-        else area.undoVertex();
+        // Escape first gives up a drag in progress, then the tool. Neither
+        // touches the area as it was before the drag.
+        if (!escape) this->area.undo();
+        else if (this->area.dragging()) this->area.abandonDrag();
+        else this->area.stop();
     }
     event->accept();
     return true;
@@ -149,69 +145,69 @@ void RainfallSelectionPanel::refresh()
 {
     using RainfallArea::Mode;
     using RainfallArea::Error;
-    group->setTitle(tr("Rainfall area"));
-    rectangle_button->setText(tr("Rectangle"));
-    polygon_button->setText(tr("Free area"));
-    finish_button->setText(tr("Finish polygon"));
-    undo_button->setText(tr("Undo vertex"));
-    cancel_button->setText(tr("Cancel selection"));
-    clear_button->setText(tr("Clear area"));
-    const auto mode = area.mode();
-    rectangle_button->setChecked(mode == Mode::Rectangle);
-    polygon_button->setChecked(mode == Mode::Polygon);
-    finish_button->setEnabled(mode == Mode::Polygon && area.draft().size() >= 3);
-    undo_button->setEnabled(mode == Mode::Polygon && !area.draft().empty());
-    cancel_button->setEnabled(mode != Mode::Idle);
-    clear_button->setEnabled(!area.completed().empty() || mode != Mode::Idle);
+    this->group->setTitle(tr("Rainfall area"));
+    this->rectangle_button->setText(tr("Rectangle"));
+    this->polygon_button->setText(tr("Free area"));
+    this->clear_button->setText(tr("Clear area"));
+    const auto mode = this->area.mode();
+    this->rectangle_button->setChecked(mode == Mode::Rectangle);
+    this->polygon_button->setChecked(mode == Mode::Polygon);
+    this->clear_button->setEnabled(!this->area.ring().empty());
     QString message;
-    if (mode == Mode::Rectangle) message = tr("Right-drag on the map to draw a rectangle.");
+    if (mode == Mode::Rectangle)
+        message = RainfallArea::isRectangle(this->area.completed())
+            ? tr("Drag a corner to resize the rectangle, or right-drag elsewhere to draw a new one. Backspace undoes; Esc stops.")
+            : tr("Right-drag on the map to draw a rectangle.");
     else if (mode == Mode::Polygon)
-        message = tr("Right-click to place vertices. Enter finishes; Backspace removes the last vertex.");
-    else if (!area.completed().empty())
-        message = tr("Rainfall area selected (%1 vertices).").arg(qulonglong(area.completed().size()));
+        message = this->area.completed().empty()
+            ? tr("Right-click three points on the map to create an area.")
+            : tr("Right-click to stretch the nearest edge to the pointer. Drag a corner to move it. Backspace undoes; Esc stops.");
+    else if (!this->area.completed().empty())
+        message = tr("Rainfall area selected (%1 vertices). Drag a corner to change it.").arg(qulonglong(this->area.completed().size()));
     else message = tr("Choose a rainfall area tool.");
-    switch (area.error())
+    switch (this->area.error())
     {
     case Error::None: break;
     case Error::InvalidCoordinate: message += QStringLiteral("\n") + tr("No valid geographic point at this position."); break;
-    case Error::TooFewVertices: message += QStringLiteral("\n") + tr("At least three vertices are required."); break;
+    // The first corners of a free area are a draft, not an error.
+    case Error::TooFewVertices: break;
     case Error::InvalidShape: message += QStringLiteral("\n") + tr("Area must be nonzero and must not intersect itself."); break;
     case Error::Antimeridian: message += QStringLiteral("\n") + tr("Selection crosses the antimeridian or spans 180 degrees."); break;
     }
-    status->setText(message);
+    this->status->setText(message);
 }
 
 Rainfall::Parameters RainfallSelectionPanel::parameters() const
 {
-    return {intensity->value(),
-            rain_duration->value() * 60.0,
-            simulation_duration->value() * 60.0,
-            runoff->value() / 100.0};
+    return {this->intensity->value(),
+            this->rain_duration->value() * 60.0,
+            this->simulation_duration->value() * 60.0,
+            this->runoff->value() / 100.0};
 }
 
 void RainfallSelectionPanel::setSimulationRunning(bool running)
 {
-    group->setEnabled(!running);
-    parameter_group->setEnabled(!running);
+    // The area stays editable: a run has its own copy.
+    this->parameter_group->setEnabled(!running);
 }
 
 void RainfallSelectionPanel::refreshParameterTexts()
 {
-    parameter_group->setTitle(tr("Rainfall parameters"));
-    intensity_label->setText(tr("Rainfall intensity"));
-    rain_duration_label->setText(tr("Rainfall duration"));
-    runoff_label->setText(tr("Effective runoff fraction"));
-    runoff->setToolTip(tr("Percentage of rainfall that becomes surface runoff. This is an assumption, not a soil infiltration model."));
-    simulation_duration_label->setText(tr("Simulation duration (time-dependent)"));
-    simulation_duration->setToolTip(tr("Total time from rainfall start, including any time after rainfall ends. Static inundation uses only event-total rainfall."));
-    terrain_label->setText(tr("Terrain grid: Native DEM"));
-    terrain_label->setToolTip(tr("Uses the original DEM sample positions and spacing supplied by the Map server."));
+    this->parameter_group->setTitle(tr("Rainfall parameters"));
+    this->intensity_label->setText(tr("Rainfall intensity"));
+    this->rain_duration_label->setText(tr("Rainfall duration"));
+    this->runoff_label->setText(tr("Effective runoff fraction"));
+    this->runoff->setToolTip(tr("Percentage of rainfall that becomes surface runoff. This is an assumption, not a soil infiltration model."));
+    this->simulation_duration_label->setText(tr("Simulation duration (time-dependent)"));
+    this->simulation_duration->setToolTip(tr("Total time from rainfall start, including any time after rainfall ends. Static inundation uses only event-total rainfall."));
+    this->terrain_label->setText(tr("Terrain grid: Native DEM"));
+    this->terrain_label->setToolTip(tr("Uses the original DEM sample positions and spacing supplied by the Map server."));
 }
 
 void RainfallSelectionPanel::refreshParameterStatus()
 {
     const auto p = parameters();
-    depth_label->setText(tr("Total rainfall depth: %1 mm").arg(
+    this->depth_label->setText(tr("Total rainfall depth: %1 mm").arg(
         locale().toString(p.depthMm(), 'g', 8)));
     QString message;
     using Rainfall::ParameterError;
@@ -228,14 +224,14 @@ void RainfallSelectionPanel::refreshParameterStatus()
         message = tr("Invalid rainfall parameters.");
         break;
     }
-    parameter_status->setText(message);
-    parameter_status->setVisible(!message.isEmpty());
+    this->parameter_status->setText(message);
+    this->parameter_status->setVisible(!message.isEmpty());
 }
 
 void RainfallSelectionPanel::changeEvent(QEvent *event)
 {
     QWidget::changeEvent(event);
-    if (!parameter_status) return;
+    if (!this->parameter_status) return;
     if (event->type() == QEvent::LanguageChange) {
         refresh();
         refreshParameterTexts();

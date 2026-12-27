@@ -16,14 +16,16 @@ class RainfallSelectionPanel final : public QWidget
     Q_OBJECT
 public:
     explicit RainfallSelectionPanel(QWidget *parent = nullptr);
-    RainfallArea::Selection &selection() { return area; }
-    const RainfallArea::Selection &selection() const { return area; }
+    RainfallArea::Selection &selection() { return this->area; }
+    const RainfallArea::Selection &selection() const { return this->area; }
     bool handleKey(QKeyEvent *event);
     Rainfall::Parameters parameters() const;
     void setSimulationRunning(bool running);
 
 signals:
     void areaChanged();
+    // Only what the pointer would do changed, not the area.
+    void areaPreviewChanged();
     void parametersChanged();
 
 protected:
@@ -37,9 +39,6 @@ private:
     QGroupBox *group;
     QPushButton *rectangle_button;
     QPushButton *polygon_button;
-    QPushButton *finish_button;
-    QPushButton *undo_button;
-    QPushButton *cancel_button;
     QPushButton *clear_button;
     QLabel *status;
     QGroupBox *parameter_group;
