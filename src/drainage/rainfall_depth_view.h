@@ -31,6 +31,30 @@ inline double latitudeAtY(double y)
         * 180.0 / std::numbers::pi;
 }
 
+// Fractional row in the same UV space as the bgfx native DEM mesh.
+// Longitude is already linear in Web Mercator.
+inline double nativeMercatorRow(const DepthGeometry &g, double y)
+{
+    const double row=(g.north-latitudeAtY(y))/g.step_lat;
+    if (row<0 || row>g.rows) return row;
+    const int i=std::min(int(row),g.rows-1);
+    const double top=mercatorY(g.north-i*g.step_lat);
+    const double bottom=mercatorY(g.north-(i+1)*g.step_lat);
+    return i+std::clamp((y-top)/(bottom-top),0.0,1.0);
+}
+
+// A minimum of two display pixels per native quad in both axes; smaller
+// footprints use the existing conservative maximum overview.
+inline bool detailAtScale(const DepthRaster &raster, double pixelsPerWorld)
+{
+    if (!raster.hasNativeNodeDepths()) return false;
+    const auto &g=raster.geometry();
+    const double minLat=std::clamp(0.0,g.south(),g.north);
+    return pixelsPerWorld*g.step_lon/360.0>=2 &&
+           pixelsPerWorld*(mercatorY(minLat-g.step_lat*.5)-
+                           mercatorY(minLat+g.step_lat*.5))>=2;
+}
+
 inline double screenY(const DepthView &v, double latitude)
 {
     return v.height * 0.5 + (mercatorY(latitude) - v.center_y) * v.world_pixels;

@@ -16,6 +16,61 @@
 
 namespace RainfallDepthOverlay
 {
+// Clip a linearly interpolated triangle to each existing palette interval.
+// The HUD already interpolates vertex colours, so separating the ramp
+// intervals gives the same scalar-to-colour mapping as the globe texture.
+// An entirely dry triangle is never submitted.
+struct DepthVertex {
+    MapBgfxHudPoint point;
+    double fraction;
+};
+inline QVector<DepthVertex> clipDepth(const QVector<DepthVertex> &polygon,
+                                       double limit, bool above)
+{
+    QVector<DepthVertex> out;
+    if (polygon.isEmpty()) return out;
+    auto a=polygon.back();
+    auto inside=[&](double v){return above ? v>=limit : v<=limit;};
+    for (const auto &b:polygon) {
+        if (inside(a.fraction)!=inside(b.fraction)) {
+            const double t=(limit-a.fraction)/(b.fraction-a.fraction);
+            out.append(DepthVertex{{std::lerp(a.point.x,b.point.x,t),
+                                    std::lerp(a.point.y,b.point.y,t)},limit});
+        }
+        if (inside(b.fraction)) out.append(b);
+        a=b;
+    }
+    return out;
+}
+
+inline void drawDepthTriangle(MapBgfxHudCanvas *canvas, const QVector<DepthVertex> &triangle,
+                              NetworkSymbologyPalette palette, bool flipped, quint32 alpha)
+{
+    const double low=std::min({triangle[0].fraction,triangle[1].fraction,triangle[2].fraction});
+    const double high=std::max({triangle[0].fraction,triangle[1].fraction,triangle[2].fraction});
+    if (high<=0) return;
+    const auto emitPolygon=[&](const QVector<DepthVertex> &polygon) {
+        if (polygon.size()<3) return;
+        QVector<MapBgfxHudPoint> points;
+        QVector<quint32> colors;
+        for (const auto &v:polygon) {
+            points.append(v.point);
+            colors.append(alpha | (networkSymbologyInterpolatedRampColor(v.fraction,palette,flipped).rgb() & 0x00ffffffu));
+        }
+        canvas->fillConvexPolygonArgb(points,colors);
+    };
+    if (low==high) {
+        emitPolygon(triangle);
+        return;
+    }
+    const int intervals=int(networkSymbologyPaletteColors(palette).size())-1;
+    for (int i=0;i<intervals;++i) {
+        const double a=double(i)/intervals,b=double(i+1)/intervals;
+        if (b<=low || a>=high) continue;
+        emitPolygon(clipDepth(clipDepth(triangle,a,true),b,false));
+    }
+}
+
 inline std::size_t draw(MapBgfxHudCanvas *canvas, MapBgfxHudTextCache *cache,
                         const Rainfall::DepthRaster &raster, const MapBgfx2d::Camera &camera,
                         const QSizeF &viewport, NetworkSymbologyPalette palette, bool flipped, int opacity,
@@ -28,6 +83,26 @@ inline std::size_t draw(MapBgfxHudCanvas *canvas, MapBgfxHudTextCache *cache,
     const auto &level = raster.levels()[visible.level];
     canvas->setWhiteTexel(cache->whiteU(), cache->whiteV());
     const quint32 alpha = quint32(std::clamp(opacity, 0, 100)*255/100) << 24;
+    if (visible.level==0 && Rainfall::detailAtScale(raster,view.world_pixels)) {
+        const auto &g=raster.geometry();
+        const double maximum=raster.maximum();
+        for (int y=visible.y0;y<visible.y1;++y) {
+            const double top=Rainfall::screenY(view,g.north-y*g.step_lat);
+            const double bottom=Rainfall::screenY(view,g.north-(y+1)*g.step_lat);
+            for (int x=visible.x0;x<visible.x1;++x) {
+                if (level.at(x,y)<=0) continue;
+                // Unclipped vertex positions preserve interpolation when a
+                // native quad is only partially visible on screen.
+                const double left=visible.left+x*visible.dx, right=left+visible.dx;
+                const auto [nw,ne,sw,se]=raster.nativeCorners(x,y);
+                const DepthVertex a{{left,top},nw/maximum}, b{{right,top},ne/maximum},
+                                  c{{left,bottom},sw/maximum}, d{{right,bottom},se/maximum};
+                drawDepthTriangle(canvas,{a,c,b},palette,flipped,alpha);
+                drawDepthTriangle(canvas,{b,c,d},palette,flipped,alpha);
+            }
+        }
+        return visible.level;
+    }
     std::array<quint32, 256> colors;
     for (std::size_t i = 0; i < colors.size(); ++i)
         colors[i] = alpha | (networkSymbologyInterpolatedRampColor(double(i)/255, palette, flipped).rgb() & 0x00ffffffu);
@@ -102,6 +177,8 @@ inline void legend(MapBgfxHudCanvas *canvas, MapBgfxHudTextCache *cache,
         raster.maximum() == 0 ? (metric == Metric::StandingDepth
             ? text(QT_TRANSLATE_NOOP("RainfallDepthOverlay", "No standing water"))
             : text(QT_TRANSLATE_NOOP("RainfallDepthOverlay", "No positive values")))
+            : raster.hasNativeNodeDepths()
+                ? text(QT_TRANSLATE_NOOP("RainfallDepthOverlay", "Triangle depth; overview maxima"))
             : raster.cornerMaximumDisplay()
                 ? (metric == Metric::ContributingArea
                     ? text(QT_TRANSLATE_NOOP("RainfallDepthOverlay", "Max corner value; log scale"))

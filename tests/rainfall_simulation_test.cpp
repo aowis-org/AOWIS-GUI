@@ -262,7 +262,7 @@ int main(int argc, char **argv)
         "native sample-centred job geometry")) return 1;
     layer.load(nodal_result);
     if (!check(waitFor([&] { return layer.state() != RainfallDepthLayer::State::Loading; }), "native nodal depth download") ||
-        !check(layer.raster() && layer.raster()->cornerMaximumDisplay() &&
+        !check(layer.raster() && layer.raster()->cornerMaximumDisplay() && layer.raster()->hasNativeNodeDepths() &&
                layer.raster()->geometry().columns==9 && layer.raster()->geometry().rows==9 &&
                std::abs(layer.raster()->geometry().north-51.05)<1e-10 &&
                layer.raster()->maximum()==2.5f && layer.progressPercent()==100,

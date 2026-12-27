@@ -47,6 +47,26 @@ int main()
         "node result display uses actual native quads") ||
         !check(nodal.levels().front().depths==std::vector<float>{5,5,2,5,5,0},
         "local pond survives display, dry quad remains zero")) return 1;
+    if (!check(nodal.hasNativeNodeDepths() &&
+               nodal.nativeTriangleDepth(1,1)==5 &&
+               nodal.nativeTriangleDepth(3,0)==2 &&
+               nodal.nativeTriangleDepth(3,2)==0,
+               "original DEM node depths preserved including outer edges") ||
+        !check(nodal.nativeTriangleDepth(.25,.25)==0 &&
+               nodal.nativeTriangleDepth(.75,.75)==2.5f &&
+               nodal.nativeTriangleDepth(.5,.5)==0,
+               "NE-SW diagonal separates wet and fully dry triangles") ||
+        !check(nodal.nativeTriangleDepth(1,.5)==2.5f &&
+               nodal.nativeTriangleDepth(-.01,1)==0 &&
+               nodal.nativeTriangleDepth(3.01,1)==0 &&
+               nodal.nativeTriangleDepth(1,std::numeric_limits<double>::quiet_NaN())==0,
+               "continuous shared edge and strict domain") ||
+        !check(detailAtScale(nodal,3600000) && !detailAtScale(nodal,256),
+               "native-detail/overview scale transition")) return 1;
+    const auto &ng=nodal.geometry();
+    const double middle=(mercatorY(ng.north)+mercatorY(ng.north-ng.step_lat))*.5;
+    if (!check(std::abs(nativeMercatorRow(ng,middle)-.5)<1e-10,
+               "triangle row follows Mercator UV, not geographic latitude")) return 1;
     DepthRaster invalid(g);
     const auto nan = bytes({std::numeric_limits<float>::quiet_NaN()});
     const auto negative = bytes({-1});
@@ -105,6 +125,13 @@ int main()
                    "decode f64le using same overview pyramid") ||
             !check(scalar.maximum()==4000000 && scalar.levels().front().at(1,0)==123.25f,
                    "physical scalar values preserved")) return 1;
+    }
+    for (auto metric : {RasterMetric::GeneratedRunoff, RasterMetric::ContributingArea}) {
+        DepthRaster scalar({2,2,8,51,.01,.01,true});
+        if (!check(scalar.write({0,0,2,2},volumes.data(),volumes.size(),metric) &&
+                   scalar.seal(metric) && !scalar.hasNativeNodeDepths() &&
+                   scalar.cornerMaximumDisplay() && scalar.maximum()==4000000,
+                   "other metrics keep their existing conservative heatmap")) return 1;
     }
     DepthRaster invalid64({1,1,8,51,.01,.01});
     for (double value : {-1.0, std::numeric_limits<double>::infinity(),

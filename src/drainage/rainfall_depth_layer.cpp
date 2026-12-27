@@ -112,7 +112,7 @@ void RainfallDepthLayer::requestNext()
         }
         if (self->y == raster.geometry().rows) {
             try {
-                if (!raster.seal()) {
+                if (!raster.seal(self->current_metric)) {
                     self->fail(tr("Incomplete raster."));
                     return;
                 }

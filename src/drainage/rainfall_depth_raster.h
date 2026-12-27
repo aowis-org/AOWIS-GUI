@@ -2,6 +2,7 @@
 
 #include "drainage/rainfall_raster_metric.h"
 #include <algorithm>
+#include <array>
 #include <bit>
 #include <cmath>
 #include <cstddef>
@@ -70,6 +71,26 @@ public:
     const std::vector<DepthLevel> &levels() const { return levels_; }
     bool sealed() const { return sealed_; }
     bool cornerMaximumDisplay() const { return corner_maximum_display_; }
+    bool hasNativeNodeDepths() const { return sealed_ && !native_nodes_.empty(); }
+    // NW, NE, SW, SE; the original terrain mesh splits along NE--SW.
+    std::array<float,4> nativeCorners(int x, int y) const {
+        const auto stride = std::size_t(geometry_.columns)+1;
+        const auto i = std::size_t(y)*stride+x;
+        return {native_nodes_[i],native_nodes_[i+1],native_nodes_[i+stride],native_nodes_[i+stride+1]};
+    }
+    // x/y in native quad units, with the local fraction measured in the
+    // mesh's Web Mercator texture coordinates. Never interpolate across
+    // the opposite diagonal or extend outside the original node lattice.
+    float nativeTriangleDepth(double x, double y) const {
+        if (!hasNativeNodeDepths() || !std::isfinite(x) || !std::isfinite(y) ||
+            x<0 || y<0 || x>geometry_.columns || y>geometry_.rows) return 0;
+        const int col=std::min(int(x),geometry_.columns-1);
+        const int row=std::min(int(y),geometry_.rows-1);
+        const double u=x-col, v=y-row;
+        const auto [nw,ne,sw,se]=nativeCorners(col,row);
+        return float(u+v<=1 ? (1-u-v)*nw+u*ne+v*sw
+                            : (u+v-1)*se+(1-v)*ne+(1-u)*sw);
+    }
     float maximum() const { return sealed_ ? levels_.back().depths.front() : 0.0f; }
 
     bool write(DepthWindow w, const char *bytes, std::size_t size,
@@ -104,17 +125,17 @@ public:
         return true;
     }
 
-    bool seal() {
+    bool seal(RasterMetric metric = RasterMetric::StandingDepth) {
         if (sealed_) return true;
         for (float value : levels_.front().depths)
             if (!std::isfinite(value) || value < 0) return false;
         if (geometry_.sample_centres) {
-            // Preserve the actual nodal values on the server. For engineering
-            // visualization only, colour each native terrain quad by the
-            // maximum of its four corner results (like the overview maxima).
+            // Retain original standing-depth nodes for close-range triangle
+            // interpolation. Other metrics and the overview retain maxima.
             // In-place compaction: target index never exceeds the NW source
             // index and cannot overwrite a sample needed by a later quad.
             auto &base=levels_.front();
+            if (metric == RasterMetric::StandingDepth) native_nodes_=base.depths;
             const auto quad=geometry_.displayQuads();
             const int stride=base.columns;
             for (int y=0;y<quad.rows;++y)
@@ -154,6 +175,7 @@ public:
 private:
     DepthGeometry geometry_;
     std::vector<DepthLevel> levels_;
+    std::vector<float> native_nodes_;
     bool sealed_ = false;
     bool corner_maximum_display_ = false;
 };

@@ -61,6 +61,29 @@ int main()
     if (!check(!high.empty(), "deep tile") ||
         !check(sample(.005,.015)==1 && sample(.015,.015)==0 &&
                sample(.005,.005)==2 && sample(.015,.005)==3,"north-up native depths")) return 1;
+    // A single wet NW vertex affects only the triangle NW-SW-NE;
+    // the opposite triangle remains dry at detailed zoom. At overview
+    // the same pond survives as the original conservative maximum.
+    const auto node=makeRaster({2,2,-.005,.025,.01,.01,true},{8,0,0,0});
+    const auto detail=depthTile(node,z,tileX,tileY);
+    auto nodeSample = [&](double longitude,double latitude) {
+        const int col=int(((longitude+180)/360*(1<<z)-tileX)*256);
+        const int row=int((mercatorY(latitude)*(1<<z)-tileY)*256);
+        return detail.at(row*256+col);
+    };
+    if (!check(!detail.empty() &&
+               nodeSample(.0025,.0175)>3 && nodeSample(.0025,.0175)<5 &&
+               nodeSample(.0075,.0125)==0 &&
+               nodeSample(.015,.015)==0,
+               "native triangle interpolation, dry opposite triangle and outside extent")) return 1;
+    const auto coarse=depthTile(node,1,1,0);
+    if (!check(!coarse.empty() && *std::max_element(coarse.begin(),coarse.end())==8,
+               "overview preserves original node peak")) return 1;
+    // For a wet diagonal endpoint, both triangles must remain continuous.
+    const auto diagonal=makeRaster({2,2,-.005,.025,.01,.01,true},{0,8,0,0});
+    if (!check(diagonal.nativeTriangleDepth(.5,.5)==4 &&
+               std::abs(diagonal.nativeTriangleDepth(.5,.50001)-4)<.001,
+               "shared diagonal continuous from both sides")) return 1;
     const auto edge = makeRaster({1,1,179.99,1,.01,.01},{8});
     if (!check(!depthTile(edge,1,1,0).empty() && depthTile(edge,1,0,0).empty(),"dateline edge not duplicated")) return 1;
     std::puts("Rainfall depth tile sampling passed.");

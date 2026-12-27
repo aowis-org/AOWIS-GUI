@@ -57,8 +57,8 @@ inline float pixelMaximum(const std::vector<DepthLevel> &levels, CellRange xs, C
 }
 } // namespace Detail
 
-// Web Mercator XYZ, north-up. Output pixels represent maximum standing
-// water depth over their footprint, rather than a smoothed point sample.
+// Web Mercator XYZ, north-up. At native detail sample the original
+// standing-depth triangles; at overview retain footprint maxima.
 // Null/empty tiles distinguish no wet cells from a coloured zero value.
 inline std::vector<float> depthTile(const DepthRaster &raster, int zoom, int x, int y)
 {
@@ -71,6 +71,24 @@ inline std::vector<float> depthTile(const DepthRaster &raster, int zoom, int x, 
     const auto lat = [=](int p) { return latitudeAtY((y + double(p)/DepthTileSize)/tiles); };
     if (lon(DepthTileSize) <= g.west || lon(0) >= g.east() ||
         lat(DepthTileSize) >= g.north || lat(0) <= g.south()) return {};
+
+    if (detailAtScale(raster,double(tiles)*DepthTileSize)) {
+        double xs[DepthTileSize], ys[DepthTileSize];
+        for (int p=0; p<DepthTileSize; ++p) {
+            xs[p]=(lon(p)+(lon(p+1)-lon(p))*.5-g.west)/g.step_lon;
+            ys[p]=nativeMercatorRow(g,(y+(p+.5)/DepthTileSize)/tiles);
+        }
+        std::vector<float> output(DepthTileSize*DepthTileSize);
+        bool wet=false;
+        for (int row=0; row<DepthTileSize; ++row)
+            for (int col=0; col<DepthTileSize; ++col) {
+                const float value=raster.nativeTriangleDepth(xs[col],ys[row]);
+                output[std::size_t(row)*DepthTileSize+col]=value;
+                wet |= value>0;
+            }
+        if (!wet) return {};
+        return output;
+    }
 
     Detail::CellRange xs[DepthTileSize], ys[DepthTileSize];
     for (int p = 0; p < DepthTileSize; ++p) {

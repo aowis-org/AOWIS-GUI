@@ -351,7 +351,9 @@ void RainfallSimulationWidget::refresh()
     else if (const auto *raster = depth.raster()) {
         text += QStringLiteral("\n") + tr("Maximum — %1: %2").arg(metricName(),
             locale().toString(double(raster->maximum()), 'g', 6));
-        if (raster->cornerMaximumDisplay())
+        if (raster->hasNativeNodeDepths())
+            text += QStringLiteral("\n") + tr("Native mesh heatmap: interpolated node depths; overview uses maxima. Inspect a DEM node for its exact value.");
+        else if (raster->cornerMaximumDisplay())
             text += QStringLiteral("\n") + tr("Native mesh heatmap: maximum of four corner results per quad. Inspect a DEM node for its exact value.");
         if (rasterMetric()==Rainfall::RasterMetric::StandingDepth && raster->maximum()==0)
             text += QStringLiteral("\n") + tr("No retained standing water in this simulation.");
