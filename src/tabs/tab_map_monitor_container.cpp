@@ -1766,7 +1766,7 @@ void MapMonitorContainer::refreshRainfallDepthVisualization()
         provider = [widget](int zoom, int x, int y) -> QImage {
             const auto *raster = widget ? widget->visibleDepthRaster() : nullptr;
             return raster ? RainfallDepthOverlay::tileImage(*raster, zoom, x, y,
-                widget->depthPalette(), widget->depthPaletteFlipped(), widget->rasterMetric()) : QImage();
+                widget->depthPalette(), widget->depthPaletteFlipped(), widget->rasterMetric(), widget->depthDisplayMode()) : QImage();
         };
     }
     this->bgfx_surface->setGlobeRasterOverlay(std::move(provider), ++this->rainfall_depth_revision, opacity);
@@ -2033,7 +2033,7 @@ void MapMonitorContainer::activateMonitorSurface()
                 std::size_t level = 0;
                 if (raster)
                     level = RainfallDepthOverlay::draw(canvas, cache, *raster, camera, viewport,
-                        widget->depthPalette(), widget->depthPaletteFlipped(), widget->depthOpacity(), widget->rasterMetric());
+                        widget->depthPalette(), widget->depthPaletteFlipped(), widget->depthOpacity(), widget->rasterMetric(), widget->depthDisplayMode());
                 if (widget) {
                     const auto &g=widget->resultTools().geometry();
                     if (widget->showGrid()) RainfallGridOverlay::draw2d(canvas,g,camera,viewport);
@@ -2051,7 +2051,7 @@ void MapMonitorContainer::activateMonitorSurface()
                 RainfallSelectionOverlay::draw2d(canvas, this->rainfall_panel->selection(), camera, viewport);
                 if (raster)
                     RainfallDepthOverlay::legend(canvas, cache, *raster, viewport,
-                        widget->depthPalette(), widget->depthPaletteFlipped(), level, false, widget->rasterMetric());
+                        widget->depthPalette(), widget->depthPaletteFlipped(), level, false, widget->rasterMetric(), widget->depthDisplayMode());
             }
             return QPointF();
         });
@@ -2129,7 +2129,7 @@ void MapMonitorContainer::activateMonitorSurface()
                 }
                 if (raster && this->bgfx_surface && this->bgfx_surface->mapTilesVisible())
                     RainfallDepthOverlay::legend(canvas, cache, *raster, viewport,
-                        widget->depthPalette(), widget->depthPaletteFlipped(), 0, true, widget->rasterMetric());
+                        widget->depthPalette(), widget->depthPaletteFlipped(), 0, true, widget->rasterMetric(), widget->depthDisplayMode());
             }
         });
     refreshRainfallDepthVisualization();

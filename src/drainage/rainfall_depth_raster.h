@@ -53,6 +53,43 @@ struct DepthLevel {
     float at(int x, int y) const { return depths[std::size_t(y) * columns + x]; }
 };
 
+enum class DepthDisplayMode { Engineering, Smooth };
+
+struct SmoothDepthSample {
+    float depth=0;
+    float coverage=0; // visual opacity only, not a wetted-area fraction
+};
+
+// Bounded cubic easing of the triangle's barycentric weights. Positive
+// weights stay positive; zero weights stay zero. Normalization preserves
+// constant fields, exact source nodes and continuity across shared edges.
+// The separately eased wet-node support only feathers the display opacity,
+// never creates water or changes the server's reported depth or volume.
+inline SmoothDepthSample smoothTriangleSample(const std::array<float,3> &depths,
+                                             const std::array<double,3> &weights)
+{
+    const auto ease=[](double t){return t*t*(3-2*t);};
+    double sum=0, depth=0, wet=0;
+    for (std::size_t i=0;i<3;++i) {
+        const double w=ease(std::clamp(weights[i],0.0,1.0));
+        depth+=w*depths[i];
+        sum+=w;
+        if (depths[i]>0) wet+=weights[i];
+    }
+    if (!(wet>0) || !(sum>0)) return {};
+    return {float(std::clamp(depth/sum,0.0,double(std::max({depths[0],depths[1],depths[2]})))),
+            float(ease(std::clamp(wet,0.0,1.0)))};
+}
+
+// NW, NE, SW, SE in the original terrain quad, in mesh UV space.
+inline SmoothDepthSample smoothQuadSample(const std::array<float,4> &corners,
+                                         double u,double v)
+{
+    const auto [nw,ne,sw,se]=corners;
+    return u+v<=1 ? smoothTriangleSample({nw,ne,sw},{1-u-v,u,v})
+                  : smoothTriangleSample({se,ne,sw},{u+v-1,1-v,1-u});
+}
+
 // Immutable after seal(). Raw level is north-to-south source pixels. Each
 // subsequent level stores the maximum of a 2x2 block, preserving small wet
 // areas on overview maps rather than averaging them away.
@@ -90,6 +127,13 @@ public:
         const auto [nw,ne,sw,se]=nativeCorners(col,row);
         return float(u+v<=1 ? (1-u-v)*nw+u*ne+v*sw
                             : (u+v-1)*se+(1-v)*ne+(1-u)*sw);
+    }
+    SmoothDepthSample smoothNativeTriangleSample(double x,double y) const {
+        if (!hasNativeNodeDepths() || !std::isfinite(x) || !std::isfinite(y) ||
+            x<0 || y<0 || x>geometry_.columns || y>geometry_.rows) return {};
+        const int col=std::min(int(x),geometry_.columns-1);
+        const int row=std::min(int(y),geometry_.rows-1);
+        return smoothQuadSample(nativeCorners(col,row),x-col,y-row);
     }
     float maximum() const { return sealed_ ? levels_.back().depths.front() : 0.0f; }
 

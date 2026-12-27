@@ -63,6 +63,52 @@ int main()
                "continuous shared edge and strict domain") ||
         !check(detailAtScale(nodal,3600000) && !detailAtScale(nodal,256),
                "native-detail/overview scale transition")) return 1;
+    // Exhaust all wet/dry corner patterns on the actual NE--SW triangles.
+    // The smoother must preserve the support and bounds of each triangle,
+    // yet alter the profile within it without touching the stored nodes.
+    for (unsigned mask=0;mask<16;++mask) {
+        const std::array<float,4> corners{
+            mask&1 ? 2.f : 0.f, mask&2 ? 3.f : 0.f,
+            mask&4 ? 5.f : 0.f, mask&8 ? 7.f : 0.f};
+        const auto [nw,ne,sw,se]=corners;
+        for (int j=0;j<=32;++j)
+            for (int i=0;i<=32;++i) {
+                const double u=i/32.0,v=j/32.0;
+                const auto sample=smoothQuadSample(corners,u,v);
+                const bool first=u+v<=1;
+                const double linear=first ? (1-u-v)*nw+u*ne+v*sw
+                                          : (u+v-1)*se+(1-v)*ne+(1-u)*sw;
+                const float peak=first ? std::max({nw,ne,sw}) : std::max({ne,sw,se});
+                const float minimum=first ? std::min({nw,ne,sw}) : std::min({ne,sw,se});
+                if (!check(sample.depth>=minimum && sample.depth<=peak &&
+                           sample.coverage>=0 && sample.coverage<=1 &&
+                           ((sample.depth>0)==(linear>0)) && ((sample.coverage>0)==(linear>0)),
+                           "smooth support and per-triangle bounds")) return 1;
+            }
+        if (!check(smoothQuadSample(corners,0,0).depth==nw &&
+                   smoothQuadSample(corners,1,0).depth==ne &&
+                   smoothQuadSample(corners,0,1).depth==sw &&
+                   smoothQuadSample(corners,1,1).depth==se,
+                   "all four source depths invariant")) return 1;
+    }
+    const auto smooth= smoothQuadSample({8,0,0,0},.375,.375);
+    if (!check(smooth.depth>0 && smooth.depth<2 && smooth.coverage>0 && smooth.coverage<.25f,
+               "rounded depth and feathered opacity near a dry edge") ||
+        !check(nodal.smoothNativeTriangleSample(1,1).depth==5 &&
+               nodal.smoothNativeTriangleSample(1,1).coverage==1 &&
+               nodal.smoothNativeTriangleSample(-.001,1).coverage==0 &&
+               nodal.smoothNativeTriangleSample(3.001,1).depth==0,
+               "native lattice boundaries and original peak preserved")) return 1;
+    for (int i=0;i<=32;++i) {
+        const double t=i/32.0;
+        const auto left=smoothQuadSample({2,3,5,0},1,t);
+        const auto right=smoothQuadSample({3,6,0,8},0,t);
+        const auto a=smoothTriangleSample({9,3,5},{0,t,1-t});
+        const auto b=smoothTriangleSample({0,3,5},{0,t,1-t});
+        if (!check(left.depth==right.depth && left.coverage==right.coverage &&
+                   a.depth==b.depth && a.coverage==b.coverage,
+                   "shared quad edges and original diagonal have identical smooth samples")) return 1;
+    }
     const auto &ng=nodal.geometry();
     const double middle=(mercatorY(ng.north)+mercatorY(ng.north-ng.step_lat))*.5;
     if (!check(std::abs(nativeMercatorRow(ng,middle)-.5)<1e-10,

@@ -55,6 +55,12 @@ RainfallSimulationWidget::RainfallSimulationWidget(RainfallSelectionPanel *panel
     show_depth = new QCheckBox(depth_controls);
     show_depth->setObjectName(QStringLiteral("rainfallShowDepth"));
     show_depth->setChecked(true);
+    depth_display_label = new QLabel(depth_controls);
+    depth_display = new QComboBox(depth_controls);
+    depth_display->setObjectName(QStringLiteral("rainfallDepthDisplay"));
+    depth_display->addItem(QString(),int(Rainfall::DepthDisplayMode::Engineering));
+    depth_display->addItem(QString(),int(Rainfall::DepthDisplayMode::Smooth));
+    depth_display_label->setBuddy(depth_display);
     palette_label = new QLabel(depth_controls);
     depth_palette = new QComboBox(depth_controls);
     depth_palette->setObjectName(QStringLiteral("rainfallDepthPalette"));
@@ -74,7 +80,8 @@ RainfallSimulationWidget::RainfallSimulationWidget(RainfallSelectionPanel *panel
     depth_opacity->setSuffix(QStringLiteral(" %"));
     palette_label->setBuddy(depth_palette);
     opacity_label->setBuddy(depth_opacity);
-    for (QWidget *control : {static_cast<QWidget *>(show_depth), static_cast<QWidget *>(palette_label),
+    for (QWidget *control : {static_cast<QWidget *>(show_depth), static_cast<QWidget *>(depth_display_label),
+                             static_cast<QWidget *>(depth_display), static_cast<QWidget *>(palette_label),
                              static_cast<QWidget *>(depth_palette), static_cast<QWidget *>(flip_palette),
                              static_cast<QWidget *>(opacity_label), static_cast<QWidget *>(depth_opacity)})
         depth_layout->addWidget(control);
@@ -106,6 +113,10 @@ RainfallSimulationWidget::RainfallSimulationWidget(RainfallSelectionPanel *panel
     retry_depth->setObjectName(QStringLiteral("rainfallRetryDepth"));
     layout->addWidget(retry_depth);
     connect(show_depth, &QCheckBox::toggled, this, &RainfallSimulationWidget::depthVisualizationChanged);
+    connect(depth_display, &QComboBox::currentIndexChanged, this, [this] {
+        refresh();
+        emit depthVisualizationChanged();
+    });
     connect(depth_palette, &QComboBox::currentIndexChanged, this, &RainfallSimulationWidget::depthVisualizationChanged);
     connect(flip_palette, &QCheckBox::toggled, this, &RainfallSimulationWidget::depthVisualizationChanged);
     connect(depth_opacity, &QSpinBox::valueChanged, this, &RainfallSimulationWidget::depthVisualizationChanged);
@@ -287,6 +298,17 @@ void RainfallSimulationWidget::refresh()
     metric_combo->setToolTip(tr("Generated runoff is local event-total volume, not discharge. Contributing area is terrain-derived, independent of rainfall."));
     show_depth->setText(tr("Show heatmap"));
     show_depth->setToolTip(tr("Displays the last completed run, independent of the current rainfall selection."));
+    depth_display_label->setText(tr("Depth display"));
+    {
+        const QSignalBlocker blocker(depth_display);
+        depth_display->setItemText(0,tr("Engineering"));
+        depth_display->setItemText(1,tr("Smooth (visual only)"));
+    }
+    const bool standing=rasterMetric()==Rainfall::RasterMetric::StandingDepth;
+    depth_display_label->setVisible(standing);
+    depth_display->setVisible(standing);
+    depth_display->setEnabled(standing && depth.raster() && depth.raster()->hasNativeNodeDepths());
+    depth_display->setToolTip(tr("Engineering uses linear DEM-triangle depths. Smooth rounds contours and feathers edges for display only, without modifying node results, exceeding triangle peaks or extending the wet footprint. Overview uses maxima."));
     palette_label->setText(tr("Color palette"));
     flip_palette->setText(tr("Flip palette"));
     opacity_label->setText(tr("Opacity"));
@@ -351,8 +373,11 @@ void RainfallSimulationWidget::refresh()
     else if (const auto *raster = depth.raster()) {
         text += QStringLiteral("\n") + tr("Maximum — %1: %2").arg(metricName(),
             locale().toString(double(raster->maximum()), 'g', 6));
-        if (raster->hasNativeNodeDepths())
-            text += QStringLiteral("\n") + tr("Native mesh heatmap: interpolated node depths; overview uses maxima. Inspect a DEM node for its exact value.");
+        if (raster->hasNativeNodeDepths()) {
+            text += QStringLiteral("\n") + (depthDisplayMode()==Rainfall::DepthDisplayMode::Smooth
+                ? tr("Smooth heatmap: visual interpolation and edge fading only; overview uses maxima. Inspect a DEM node for its exact value.")
+                : tr("Native mesh heatmap: interpolated node depths; overview uses maxima. Inspect a DEM node for its exact value."));
+        }
         else if (raster->cornerMaximumDisplay())
             text += QStringLiteral("\n") + tr("Native mesh heatmap: maximum of four corner results per quad. Inspect a DEM node for its exact value.");
         if (rasterMetric()==Rainfall::RasterMetric::StandingDepth && raster->maximum()==0)
@@ -387,6 +412,12 @@ NetworkSymbologyPalette RainfallSimulationWidget::depthPalette() const
 
 bool RainfallSimulationWidget::depthPaletteFlipped() const { return flip_palette->isChecked(); }
 int RainfallSimulationWidget::depthOpacity() const { return depth_opacity->value(); }
+Rainfall::DepthDisplayMode RainfallSimulationWidget::depthDisplayMode() const
+{
+    if (rasterMetric()!=Rainfall::RasterMetric::StandingDepth || !depth.raster() || !depth.raster()->hasNativeNodeDepths())
+        return Rainfall::DepthDisplayMode::Engineering;
+    return static_cast<Rainfall::DepthDisplayMode>(depth_display->currentData().toInt());
+}
 
 bool RainfallSimulationWidget::showGrid() const {
     return simulation.phase()==RainfallSimulation::Phase::Completed && show_grid->isChecked()

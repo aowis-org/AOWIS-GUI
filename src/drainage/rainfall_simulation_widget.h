@@ -26,6 +26,7 @@ public:
     NetworkSymbologyPalette depthPalette() const;
     bool depthPaletteFlipped() const;
     int depthOpacity() const;
+    Rainfall::DepthDisplayMode depthDisplayMode() const;
     Rainfall::RasterMetric rasterMetric() const;
     const RainfallResultTools &resultTools() const { return tools; }
     bool showDirections() const;
@@ -62,6 +63,8 @@ private:
     QCheckBox *show_depth = nullptr;
     QComboBox *metric_combo = nullptr;
     QLabel *metric_label = nullptr;
+    QLabel *depth_display_label = nullptr;
+    QComboBox *depth_display = nullptr;
     QComboBox *depth_palette = nullptr;
     QCheckBox *flip_palette = nullptr;
     QSpinBox *depth_opacity = nullptr;

@@ -60,8 +60,11 @@ inline float pixelMaximum(const std::vector<DepthLevel> &levels, CellRange xs, C
 // Web Mercator XYZ, north-up. At native detail sample the original
 // standing-depth triangles; at overview retain footprint maxima.
 // Null/empty tiles distinguish no wet cells from a coloured zero value.
-inline std::vector<float> depthTile(const DepthRaster &raster, int zoom, int x, int y)
+inline std::vector<float> depthTile(const DepthRaster &raster, int zoom, int x, int y,
+                                    DepthDisplayMode mode=DepthDisplayMode::Engineering,
+                                    std::vector<float> *coverage=nullptr)
 {
+    if (coverage) coverage->clear();
     if (!raster.sealed() || raster.maximum() <= 0 || zoom < 0 || zoom > 30)
         return {};
     const int tiles = 1 << zoom;
@@ -79,14 +82,25 @@ inline std::vector<float> depthTile(const DepthRaster &raster, int zoom, int x, 
             ys[p]=nativeMercatorRow(g,(y+(p+.5)/DepthTileSize)/tiles);
         }
         std::vector<float> output(DepthTileSize*DepthTileSize);
+        const bool smooth=mode==DepthDisplayMode::Smooth;
+        if (smooth && coverage) coverage->resize(output.size());
         bool wet=false;
         for (int row=0; row<DepthTileSize; ++row)
             for (int col=0; col<DepthTileSize; ++col) {
-                const float value=raster.nativeTriangleDepth(xs[col],ys[row]);
-                output[std::size_t(row)*DepthTileSize+col]=value;
-                wet |= value>0;
+                const auto i=std::size_t(row)*DepthTileSize+col;
+                if (smooth) {
+                    const auto sample=raster.smoothNativeTriangleSample(xs[col],ys[row]);
+                    output[i]=sample.depth;
+                    if (coverage) (*coverage)[i]=sample.coverage;
+                } else {
+                    output[i]=raster.nativeTriangleDepth(xs[col],ys[row]);
+                }
+                wet |= output[i]>0;
             }
-        if (!wet) return {};
+        if (!wet) {
+            if (coverage) coverage->clear();
+            return {};
+        }
         return output;
     }
 

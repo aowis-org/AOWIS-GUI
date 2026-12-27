@@ -79,6 +79,27 @@ int main()
     const auto coarse=depthTile(node,1,1,0);
     if (!check(!coarse.empty() && *std::max_element(coarse.begin(),coarse.end())==8,
                "overview preserves original node peak")) return 1;
+    std::vector<float> coverage;
+    const auto smoothDetail=depthTile(node,z,tileX,tileY,DepthDisplayMode::Smooth,&coverage);
+    if (!check(smoothDetail.size()==detail.size() && coverage.size()==detail.size(),
+               "smooth detail and opacity use the same tile geometry")) return 1;
+    bool faded=false, shaped=false;
+    for (std::size_t i=0;i<detail.size();++i) {
+        if (!check(smoothDetail[i]>=0 && smoothDetail[i]<=8 &&
+                   coverage[i]>=0 && coverage[i]<=1 &&
+                   ((smoothDetail[i]>0)==(detail[i]>0)) &&
+                   ((coverage[i]>0)==(detail[i]>0)),
+                   "no new wet texels, overshoot, or opacity outside support")) return 1;
+        faded |= coverage[i]>0 && coverage[i]<1;
+        shaped |= std::abs(smoothDetail[i]-detail[i])>.001f;
+    }
+    if (!check(faded && shaped,"smooth mode changes visual shape and fades edges") ||
+        !check(depthTile(node,1,1,0,DepthDisplayMode::Smooth,&coverage)==coarse && coverage.empty(),
+               "overview stays identical, even in smooth mode") ||
+        !check(depthTile(visible,z,tileX,tileY,DepthDisplayMode::Smooth,&coverage)==high && coverage.empty(),
+               "legacy cell geometry remains unchanged") ||
+        !check(depthTile(node,z,0,0,DepthDisplayMode::Smooth,&coverage).empty() && coverage.empty(),
+               "outside tile never leaves stale coverage")) return 1;
     // For a wet diagonal endpoint, both triangles must remain continuous.
     const auto diagonal=makeRaster({2,2,-.005,.025,.01,.01,true},{0,8,0,0});
     if (!check(diagonal.nativeTriangleDepth(.5,.5)==4 &&

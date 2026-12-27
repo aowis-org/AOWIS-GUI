@@ -71,10 +71,43 @@ inline void drawDepthTriangle(MapBgfxHudCanvas *canvas, const QVector<DepthVerte
     }
 }
 
+// Tessellate only the display triangles in the existing 2D HUD. Both
+// triangle halves use the same smooth sampler as the globe tile texture.
+inline constexpr int MaxSmoothSubdivisions=12;
+inline void drawSmoothQuad(MapBgfxHudCanvas *canvas, double left,double top,double right,double bottom,
+                           const std::array<float,4> &corners,double maximum,int n,
+                           NetworkSymbologyPalette palette,bool flipped,quint32 alpha)
+{
+    constexpr int stride=MaxSmoothSubdivisions+1;
+    std::array<quint32,stride*stride> colors{};
+    for (int j=0;j<=n;++j)
+        for (int i=0;i<=n;++i) {
+            const auto sample=Rainfall::smoothQuadSample(corners,double(i)/n,double(j)/n);
+            const quint32 a=quint32(std::lround((alpha>>24)*sample.coverage))<<24;
+            if (a)
+                colors[j*stride+i]=a | (networkSymbologyInterpolatedRampColor(sample.depth/maximum,palette,flipped).rgb() & 0x00ffffffu);
+        }
+    for (int j=0;j<n;++j) {
+        const double y0=std::lerp(top,bottom,double(j)/n), y1=std::lerp(top,bottom,double(j+1)/n);
+        for (int i=0;i<n;++i) {
+            const double x0=std::lerp(left,right,double(i)/n), x1=std::lerp(left,right,double(i+1)/n);
+            const quint32 a=colors[j*stride+i], b=colors[j*stride+i+1],
+                          c=colors[(j+1)*stride+i], d=colors[(j+1)*stride+i+1];
+            // Every subdivision uses NE--SW, including on the original
+            // diagonal. A dry original triangle remains entirely dry.
+            if ((a|b|c)>>24)
+                canvas->fillConvexPolygonArgb({{x0,y0},{x0,y1},{x1,y0}},{a,c,b});
+            if ((b|c|d)>>24)
+                canvas->fillConvexPolygonArgb({{x1,y0},{x0,y1},{x1,y1}},{b,c,d});
+        }
+    }
+}
+
 inline std::size_t draw(MapBgfxHudCanvas *canvas, MapBgfxHudTextCache *cache,
                         const Rainfall::DepthRaster &raster, const MapBgfx2d::Camera &camera,
                         const QSizeF &viewport, NetworkSymbologyPalette palette, bool flipped, int opacity,
-                        Rainfall::RasterMetric metric = Rainfall::RasterMetric::StandingDepth)
+                        Rainfall::RasterMetric metric = Rainfall::RasterMetric::StandingDepth,
+                        Rainfall::DepthDisplayMode mode = Rainfall::DepthDisplayMode::Engineering)
 {
     const Rainfall::DepthView view{camera.center.x, camera.center.y, camera.world_pixels,
                                    viewport.width(), viewport.height()};
@@ -86,6 +119,21 @@ inline std::size_t draw(MapBgfxHudCanvas *canvas, MapBgfxHudTextCache *cache,
     if (visible.level==0 && Rainfall::detailAtScale(raster,view.world_pixels)) {
         const auto &g=raster.geometry();
         const double maximum=raster.maximum();
+        int subdivisions=1;
+        if (mode==Rainfall::DepthDisplayMode::Smooth) {
+            // Bound HUD mesh complexity, not analysis size. Use one uniform
+            // subdivision count so neighbouring quads share edge samples.
+            int wet=0;
+            for (int y=visible.y0;y<visible.y1;++y)
+                for (int x=visible.x0;x<visible.x1;++x)
+                    wet+=level.at(x,y)>0;
+            if (wet==0) return visible.level;
+            const double dy=Rainfall::screenY(view,g.north-(visible.y0+1)*g.step_lat)-
+                            Rainfall::screenY(view,g.north-visible.y0*g.step_lat);
+            const int desired=int(std::clamp(std::ceil(std::max(visible.dx,dy)/5.0),2.0,double(MaxSmoothSubdivisions)));
+            const int budget=std::max(1,int(std::sqrt(32768.0/(2.0*wet))));
+            subdivisions=std::min(desired,budget);
+        }
         for (int y=visible.y0;y<visible.y1;++y) {
             const double top=Rainfall::screenY(view,g.north-y*g.step_lat);
             const double bottom=Rainfall::screenY(view,g.north-(y+1)*g.step_lat);
@@ -94,7 +142,12 @@ inline std::size_t draw(MapBgfxHudCanvas *canvas, MapBgfxHudTextCache *cache,
                 // Unclipped vertex positions preserve interpolation when a
                 // native quad is only partially visible on screen.
                 const double left=visible.left+x*visible.dx, right=left+visible.dx;
-                const auto [nw,ne,sw,se]=raster.nativeCorners(x,y);
+                const auto corners=raster.nativeCorners(x,y);
+                if (mode==Rainfall::DepthDisplayMode::Smooth) {
+                    drawSmoothQuad(canvas,left,top,right,bottom,corners,maximum,subdivisions,palette,flipped,alpha);
+                    continue;
+                }
+                const auto [nw,ne,sw,se]=corners;
                 const DepthVertex a{{left,top},nw/maximum}, b{{right,top},ne/maximum},
                                   c{{left,bottom},sw/maximum}, d{{right,bottom},se/maximum};
                 drawDepthTriangle(canvas,{a,c,b},palette,flipped,alpha);
@@ -120,9 +173,11 @@ inline std::size_t draw(MapBgfxHudCanvas *canvas, MapBgfxHudTextCache *cache,
 
 inline QImage tileImage(const Rainfall::DepthRaster &raster, int zoom, int x, int y,
                         NetworkSymbologyPalette palette, bool flipped,
-                        Rainfall::RasterMetric metric = Rainfall::RasterMetric::StandingDepth)
+                        Rainfall::RasterMetric metric = Rainfall::RasterMetric::StandingDepth,
+                        Rainfall::DepthDisplayMode mode = Rainfall::DepthDisplayMode::Engineering)
 {
-    const auto values = Rainfall::depthTile(raster, zoom, x, y);
+    std::vector<float> coverage;
+    const auto values = Rainfall::depthTile(raster, zoom, x, y, mode, &coverage);
     if (values.empty()) return {};
     constexpr int size = Rainfall::DepthTileSize;
     QImage image(size, size, QImage::Format_RGBA8888_Premultiplied);
@@ -136,7 +191,10 @@ inline QImage tileImage(const Rainfall::DepthRaster &raster, int zoom, int x, in
             const float value = values[std::size_t(row)*size+col];
             if (value > 0) {
                 const auto &color = colors[std::clamp(int(std::lround(255.0*Rainfall::normalizedRasterValue(metric, value, raster.maximum()))), 0, 255)];
-                pixel[0] = color.red(); pixel[1] = color.green(); pixel[2] = color.blue(); pixel[3] = 255;
+                const int a=coverage.empty() ? 255 : int(std::lround(255*coverage[std::size_t(row)*size+col]));
+                // Premultiplied RGBA, matching the retained globe overlay.
+                pixel[0] = color.red()*a/255; pixel[1] = color.green()*a/255;
+                pixel[2] = color.blue()*a/255; pixel[3] = a;
             } else {
                 pixel[0] = pixel[1] = pixel[2] = pixel[3] = 0;
             }
@@ -155,7 +213,8 @@ inline QString text(const char *source)
 inline void legend(MapBgfxHudCanvas *canvas, MapBgfxHudTextCache *cache,
                    const Rainfall::DepthRaster &raster, const QSizeF &viewport,
                    NetworkSymbologyPalette palette, bool flipped, std::size_t level, bool globe = false,
-                   Rainfall::RasterMetric metric = Rainfall::RasterMetric::StandingDepth)
+                   Rainfall::RasterMetric metric = Rainfall::RasterMetric::StandingDepth,
+                   Rainfall::DepthDisplayMode mode = Rainfall::DepthDisplayMode::Engineering)
 {
     const double width = std::min(260.0, viewport.width()-24.0);
     if (width < 125 || viewport.height() < 100) return;
@@ -178,7 +237,9 @@ inline void legend(MapBgfxHudCanvas *canvas, MapBgfxHudTextCache *cache,
             ? text(QT_TRANSLATE_NOOP("RainfallDepthOverlay", "No standing water"))
             : text(QT_TRANSLATE_NOOP("RainfallDepthOverlay", "No positive values")))
             : raster.hasNativeNodeDepths()
-                ? text(QT_TRANSLATE_NOOP("RainfallDepthOverlay", "Triangle depth; overview maxima"))
+                ? (mode==Rainfall::DepthDisplayMode::Smooth
+                    ? text(QT_TRANSLATE_NOOP("RainfallDepthOverlay", "Smooth display; overview maxima"))
+                    : text(QT_TRANSLATE_NOOP("RainfallDepthOverlay", "Triangle depth; overview maxima")))
             : raster.cornerMaximumDisplay()
                 ? (metric == Metric::ContributingArea
                     ? text(QT_TRANSLATE_NOOP("RainfallDepthOverlay", "Max corner value; log scale"))
