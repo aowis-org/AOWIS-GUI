@@ -129,6 +129,19 @@ void setRamp(MapBgfxHud::LegendRamp *ramp, const MapLegendUnitPresentation::Rang
     ramp->default_palette = static_cast<int>(default_palette);
     ramp->default_flipped = false;
 }
+void appendPaletteChoices(MapBgfxHud::Legend &legend)
+{
+    for (const NetworkSymbologyPalette palette : palette_choices)
+    {
+        MapBgfxHud::LegendPaletteChoice choice;
+        choice.value = static_cast<int>(palette);
+        choice.name = networkSymbologyPaletteName(palette);
+        choice.colors = paletteStops(palette, false);
+        choice.diverging = paletteIsDiverging(palette);
+        legend.palettes.append(choice);
+    }
+}
+
 }
 
 MapBgfxHud::Legend mapBgfxLegendContent(const HydraulicData &hydraulic_data,
@@ -210,15 +223,7 @@ MapBgfxHud::Legend mapBgfxLegendContent(const HydraulicData &hydraulic_data,
                 settings.heatmap_palette_flipped, NetworkSymbologyDefaultHeatmapPalette);
     }
 
-    for (const NetworkSymbologyPalette palette : palette_choices)
-    {
-        MapBgfxHud::LegendPaletteChoice choice;
-        choice.value = static_cast<int>(palette);
-        choice.name = networkSymbologyPaletteName(palette);
-        choice.colors = paletteStops(palette, false);
-        choice.diverging = paletteIsDiverging(palette);
-        legend.palettes.append(choice);
-    }
+    appendPaletteChoices(legend);
     return legend;
 }
 
@@ -252,4 +257,49 @@ MapBgfxLabelValueFormat mapBgfxLabelValueFormat(const HydraulicData &hydraulic_d
     format.offset = displayed.minimum - format.scale * low;
     format.valid = std::isfinite(format.scale) && std::isfinite(format.offset);
     return format;
+}
+
+MapBgfxHud::Legend mapBgfxRainfallLegend(const Rainfall::DepthRaster &raster,
+    NetworkSymbologyPalette palette, bool flipped, Rainfall::RasterMetric metric,
+    Rainfall::DepthDisplayMode mode)
+{
+    auto text = [](const char *source) { return QCoreApplication::translate("RainfallDepthOverlay", source); };
+    using Metric = Rainfall::RasterMetric;
+    const QString quantity = metric == Metric::GeneratedRunoff
+        ? (raster.cornerMaximumDisplay()
+            ? text(QT_TRANSLATE_NOOP("RainfallDepthOverlay", "Generated runoff [m³/node]"))
+            : text(QT_TRANSLATE_NOOP("RainfallDepthOverlay", "Generated runoff [m³/cell]")))
+        : metric == Metric::ContributingArea
+            ? text(QT_TRANSLATE_NOOP("RainfallDepthOverlay", "Contributing area [m²]"))
+            : text(QT_TRANSLATE_NOOP("RainfallDepthOverlay", "Standing-water depth [m]"));
+    MapBgfxHud::Legend legend;
+    legend.visible = true;
+    auto &group = legend.groups[0];
+    group.items.append(quantity);
+    group.values.append(0);
+    auto &ramp = group.ramp;
+    ramp.visible = true;
+    ramp.minimum = 0;
+    ramp.maximum = raster.maximum();
+    ramp.colors = paletteStops(palette, flipped);
+    ramp.palette = int(palette);
+    ramp.flipped = flipped;
+    ramp.default_palette = int(NetworkSymbologyPalette::Viridis);
+    ramp.logarithmic = metric == Metric::ContributingArea;
+    ramp.note = raster.maximum() == 0 ? (metric == Metric::StandingDepth
+            ? text(QT_TRANSLATE_NOOP("RainfallDepthOverlay", "No standing water"))
+            : text(QT_TRANSLATE_NOOP("RainfallDepthOverlay", "No positive values")))
+            : raster.hasNativeNodeDepths()
+                ? (mode==Rainfall::DepthDisplayMode::Smooth
+                    ? text(QT_TRANSLATE_NOOP("RainfallDepthOverlay", "Smooth display; overview maxima"))
+                    : text(QT_TRANSLATE_NOOP("RainfallDepthOverlay", "Triangle depth; overview maxima")))
+            : raster.cornerMaximumDisplay()
+                ? (metric == Metric::ContributingArea
+                    ? text(QT_TRANSLATE_NOOP("RainfallDepthOverlay", "Max corner value; log scale"))
+                    : text(QT_TRANSLATE_NOOP("RainfallDepthOverlay", "Max corner value per quad")))
+            : metric == Metric::ContributingArea
+                ? text(QT_TRANSLATE_NOOP("RainfallDepthOverlay", "Log scale; maxima at this zoom"))
+            : text(QT_TRANSLATE_NOOP("RainfallDepthOverlay", "Zero cells transparent"));
+    appendPaletteChoices(legend);
+    return legend;
 }

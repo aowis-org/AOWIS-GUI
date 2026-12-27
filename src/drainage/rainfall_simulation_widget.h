@@ -25,6 +25,7 @@ public:
     const Rainfall::DepthRaster *visibleDepthRaster() const;
     NetworkSymbologyPalette depthPalette() const;
     bool depthPaletteFlipped() const;
+    void setDepthPalette(NetworkSymbologyPalette palette, bool flipped);
     int depthOpacity() const;
     Rainfall::DepthDisplayMode depthDisplayMode() const;
     Rainfall::RasterMetric rasterMetric() const;
@@ -65,10 +66,9 @@ private:
     QLabel *metric_label = nullptr;
     QLabel *depth_display_label = nullptr;
     QComboBox *depth_display = nullptr;
-    QComboBox *depth_palette = nullptr;
-    QCheckBox *flip_palette = nullptr;
+    NetworkSymbologyPalette depth_palette = NetworkSymbologyPalette::Viridis;
+    bool flip_palette = false;
     QSpinBox *depth_opacity = nullptr;
-    QLabel *palette_label = nullptr;
     QLabel *opacity_label = nullptr;
     QPushButton *retry_depth = nullptr;
     QCheckBox *show_directions = nullptr;

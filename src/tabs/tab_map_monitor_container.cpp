@@ -1463,6 +1463,10 @@ void MapMonitorContainer::handleBgfxHudAction(int action, int group, int value, 
             // Saved as preference and mirrored to the dock like a palette
             // chosen there (setNodePalette() & co.).
             const NetworkSymbologyPalette palette = static_cast<NetworkSymbologyPalette>(value);
+            if (this->basemap_only && this->rainfall_depth_widget) {
+                this->rainfall_depth_widget->setDepthPalette(palette, flipped);
+                break;
+            }
             if (group == 0)
                 setNodePalette(palette, flipped);
             else if (group == 1)
@@ -1594,6 +1598,10 @@ void MapMonitorContainer::pushBgfxLegend(const NetworkSymbologyRanges &ranges)
 
 void MapMonitorContainer::refreshHudLegendText()
 {
+    if (this->basemap_only && this->rainfall_depth_widget) {
+        refreshRainfallDepthVisualization();
+        return;
+    }
     if (this->editor_mode || this->basemap_only || !this->hud_legend_ranges
         || this->bgfx_surface == nullptr || this->hydraulic_data == nullptr)
         return;
@@ -1770,6 +1778,13 @@ void MapMonitorContainer::refreshRainfallDepthVisualization()
         };
     }
     this->bgfx_surface->setGlobeRasterOverlay(std::move(provider), ++this->rainfall_depth_revision, opacity);
+    if (this->basemap_only) {
+        MapBgfxHud::Legend legend;
+        if (widget && widget->visibleDepthRaster())
+            legend = mapBgfxRainfallLegend(*widget->visibleDepthRaster(), widget->depthPalette(),
+                widget->depthPaletteFlipped(), widget->rasterMetric(), widget->depthDisplayMode());
+        this->bgfx_surface->setHudLegend(legend);
+    }
 }
 
 void MapMonitorContainer::cancelRainfallGesture()
@@ -2030,9 +2045,8 @@ void MapMonitorContainer::activateMonitorSurface()
                 canvas->setWhiteTexel(cache->whiteU(), cache->whiteV());
                 const auto *widget = this->rainfall_depth_widget.data();
                 const auto *raster = widget ? widget->visibleDepthRaster() : nullptr;
-                std::size_t level = 0;
                 if (raster)
-                    level = RainfallDepthOverlay::draw(canvas, cache, *raster, camera, viewport,
+                    RainfallDepthOverlay::draw(canvas, cache, *raster, camera, viewport,
                         widget->depthPalette(), widget->depthPaletteFlipped(), widget->depthOpacity(), widget->rasterMetric(), widget->depthDisplayMode());
                 if (widget) {
                     const auto &g=widget->resultTools().geometry();
@@ -2049,9 +2063,6 @@ void MapMonitorContainer::activateMonitorSurface()
                         }, &camera);
                 }
                 RainfallSelectionOverlay::draw2d(canvas, this->rainfall_panel->selection(), camera, viewport);
-                if (raster)
-                    RainfallDepthOverlay::legend(canvas, cache, *raster, viewport,
-                        widget->depthPalette(), widget->depthPaletteFlipped(), level, false, widget->rasterMetric(), widget->depthDisplayMode());
             }
             return QPointF();
         });
@@ -2127,9 +2138,6 @@ void MapMonitorContainer::activateMonitorSurface()
                     RainfallDirectionOverlay::draw(canvas, widget->resultTools(), widget->showDirections(), viewport,
                         project, &vicinity, true);
                 }
-                if (raster && this->bgfx_surface && this->bgfx_surface->mapTilesVisible())
-                    RainfallDepthOverlay::legend(canvas, cache, *raster, viewport,
-                        widget->depthPalette(), widget->depthPaletteFlipped(), 0, true, widget->rasterMetric(), widget->depthDisplayMode());
             }
         });
     refreshRainfallDepthVisualization();

@@ -61,28 +61,15 @@ RainfallSimulationWidget::RainfallSimulationWidget(RainfallSelectionPanel *panel
     depth_display->addItem(QString(),int(Rainfall::DepthDisplayMode::Engineering));
     depth_display->addItem(QString(),int(Rainfall::DepthDisplayMode::Smooth));
     depth_display_label->setBuddy(depth_display);
-    palette_label = new QLabel(depth_controls);
-    depth_palette = new QComboBox(depth_controls);
-    depth_palette->setObjectName(QStringLiteral("rainfallDepthPalette"));
-    for (auto palette : {NetworkSymbologyPalette::Viridis, NetworkSymbologyPalette::Cividis,
-                         NetworkSymbologyPalette::Plasma, NetworkSymbologyPalette::Inferno,
-                         NetworkSymbologyPalette::Magma, NetworkSymbologyPalette::Batlow,
-                         NetworkSymbologyPalette::Turbo, NetworkSymbologyPalette::CoolWarm,
-                         NetworkSymbologyPalette::RedBlue}) {
-        depth_palette->addItem(networkSymbologyPaletteName(palette), int(palette));
-    }
-    flip_palette = new QCheckBox(depth_controls);
     opacity_label = new QLabel(depth_controls);
     depth_opacity = new QSpinBox(depth_controls);
     depth_opacity->setObjectName(QStringLiteral("rainfallDepthOpacity"));
     depth_opacity->setRange(0,100);
     depth_opacity->setValue(75);
     depth_opacity->setSuffix(QStringLiteral(" %"));
-    palette_label->setBuddy(depth_palette);
     opacity_label->setBuddy(depth_opacity);
     for (QWidget *control : {static_cast<QWidget *>(show_depth), static_cast<QWidget *>(depth_display_label),
-                             static_cast<QWidget *>(depth_display), static_cast<QWidget *>(palette_label),
-                             static_cast<QWidget *>(depth_palette), static_cast<QWidget *>(flip_palette),
+                             static_cast<QWidget *>(depth_display),
                              static_cast<QWidget *>(opacity_label), static_cast<QWidget *>(depth_opacity)})
         depth_layout->addWidget(control);
     show_grid = new QCheckBox(depth_controls);
@@ -117,8 +104,6 @@ RainfallSimulationWidget::RainfallSimulationWidget(RainfallSelectionPanel *panel
         refresh();
         emit depthVisualizationChanged();
     });
-    connect(depth_palette, &QComboBox::currentIndexChanged, this, &RainfallSimulationWidget::depthVisualizationChanged);
-    connect(flip_palette, &QCheckBox::toggled, this, &RainfallSimulationWidget::depthVisualizationChanged);
     connect(depth_opacity, &QSpinBox::valueChanged, this, &RainfallSimulationWidget::depthVisualizationChanged);
     connect(metric_combo, &QComboBox::currentIndexChanged, this, [this] { loadSelectedMetric(); });
     connect(retry_depth, &QPushButton::clicked, this, &RainfallSimulationWidget::loadSelectedMetric);
@@ -309,8 +294,6 @@ void RainfallSimulationWidget::refresh()
     depth_display->setVisible(standing);
     depth_display->setEnabled(standing && depth.raster() && depth.raster()->hasNativeNodeDepths());
     depth_display->setToolTip(tr("Engineering uses linear DEM-triangle depths. Smooth rounds contours and feathers edges for display only, without modifying node results, exceeding triangle peaks or extending the wet footprint. Overview uses maxima."));
-    palette_label->setText(tr("Color palette"));
-    flip_palette->setText(tr("Flip palette"));
     opacity_label->setText(tr("Opacity"));
     retry_depth->setText(tr("Retry raster download"));
     // The static solver uses an open analysis envelope, not an entire watershed.
@@ -407,10 +390,17 @@ const Rainfall::DepthRaster *RainfallSimulationWidget::visibleDepthRaster() cons
 
 NetworkSymbologyPalette RainfallSimulationWidget::depthPalette() const
 {
-    return static_cast<NetworkSymbologyPalette>(depth_palette->currentData().toInt());
+    return depth_palette;
 }
 
-bool RainfallSimulationWidget::depthPaletteFlipped() const { return flip_palette->isChecked(); }
+bool RainfallSimulationWidget::depthPaletteFlipped() const { return flip_palette; }
+void RainfallSimulationWidget::setDepthPalette(NetworkSymbologyPalette palette, bool flipped)
+{
+    if (depth_palette == palette && flip_palette == flipped) return;
+    depth_palette = palette;
+    flip_palette = flipped;
+    emit depthVisualizationChanged();
+}
 int RainfallSimulationWidget::depthOpacity() const { return depth_opacity->value(); }
 Rainfall::DepthDisplayMode RainfallSimulationWidget::depthDisplayMode() const
 {

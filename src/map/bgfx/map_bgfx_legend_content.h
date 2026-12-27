@@ -6,6 +6,13 @@
 #include "network/network_symbology.h"
 
 class HydraulicData;
+namespace Rainfall { class DepthRaster; }
+#include "drainage/rainfall_raster_metric.h"
+#include "drainage/rainfall_depth_view.h"
+
+MapBgfxHud::Legend mapBgfxRainfallLegend(const Rainfall::DepthRaster &raster,
+    NetworkSymbologyPalette palette, bool flipped, Rainfall::RasterMetric metric,
+    Rainfall::DepthDisplayMode mode);
 
 // Content of the native bgfx map legend (slice 6b), computed exactly like
 // EntityMapLegendHud (entity_map_legend_dock.cpp) does for its widgets:
