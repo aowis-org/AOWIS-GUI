@@ -465,6 +465,7 @@ qt_add_executable(aowis-server-gui
     src/tabs/project_graph_render_policy.h
     src/tabs/project_graph_placement.h
     src/drainage/rainfall_area_selection.h
+    src/drainage/rainfall_parameters.h
     src/drainage/rainfall_selection_panel.h
     src/drainage/rainfall_selection_panel.cpp
     src/drainage/rainfall_selection_overlay.h
@@ -781,6 +782,21 @@ if(BUILD_TESTING AND NOT EMSCRIPTEN)
     target_include_directories(aowis-rainfall-area-selection-tests PRIVATE src)
     add_test(NAME aowis-rainfall-area-selection COMMAND aowis-rainfall-area-selection-tests)
     set_tests_properties(aowis-rainfall-area-selection PROPERTIES LABELS "aowis")
+
+    add_executable(aowis-rainfall-parameters-tests tests/rainfall_parameters_test.cpp)
+    target_include_directories(aowis-rainfall-parameters-tests PRIVATE src)
+    add_test(NAME aowis-rainfall-parameters COMMAND aowis-rainfall-parameters-tests)
+    set_tests_properties(aowis-rainfall-parameters PROPERTIES LABELS "aowis")
+
+    add_executable(aowis-rainfall-selection-panel-tests
+        tests/rainfall_selection_panel_test.cpp
+        src/drainage/rainfall_selection_panel.cpp
+        src/drainage/rainfall_selection_panel.h)
+    target_include_directories(aowis-rainfall-selection-panel-tests PRIVATE src)
+    target_link_libraries(aowis-rainfall-selection-panel-tests PRIVATE Qt6::Widgets)
+    add_test(NAME aowis-rainfall-selection-panel COMMAND aowis-rainfall-selection-panel-tests)
+    set_tests_properties(aowis-rainfall-selection-panel PROPERTIES
+        LABELS "aowis" ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
 
     # The five-mode contract is independent of Qt and the graphics backend.
     add_executable(aowis-map-workspace-contract-tests

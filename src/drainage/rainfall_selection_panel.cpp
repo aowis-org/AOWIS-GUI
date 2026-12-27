@@ -1,6 +1,9 @@
 #include "drainage/rainfall_selection_panel.h"
 
 #include <QEvent>
+#include <QDoubleSpinBox>
+#include <QSpinBox>
+#include <QLocale>
 #include <QGroupBox>
 #include <QKeyEvent>
 #include <QLabel>
@@ -32,7 +35,84 @@ RainfallSelectionPanel::RainfallSelectionPanel(QWidget *parent)
         tools->addWidget(button);
     tools->addWidget(status);
     layout->addWidget(group);
+
+    parameter_group = new QGroupBox(this);
+    auto *parameters_layout = new QVBoxLayout(parameter_group);
+    // Stacked labels fit the existing fixed-width, scrollable map sidebar.
+    auto addField = [parameters_layout, this](QLabel *&label, QWidget *editor) {
+        label = new QLabel(parameter_group);
+        label->setWordWrap(true);
+        label->setBuddy(editor);
+        parameters_layout->addWidget(label);
+        parameters_layout->addWidget(editor);
+    };
+
+    const Rainfall::Parameters defaults;
+    intensity = new QDoubleSpinBox(parameter_group);
+    intensity->setObjectName(QStringLiteral("rainfallIntensity"));
+    intensity->setDecimals(2);
+    // One-minute minimum: allow the whole server event-depth range.
+    intensity->setRange(0.0, Rainfall::maximum_depth_mm * 60.0);
+    intensity->setSingleStep(1.0);
+    intensity->setValue(defaults.intensity_mm_per_hour);
+    intensity->setSuffix(QStringLiteral(" mm/h"));
+    addField(intensity_label, intensity);
+
+    rain_duration = new QSpinBox(parameter_group);
+    rain_duration->setObjectName(QStringLiteral("rainfallDuration"));
+    rain_duration->setRange(1, int(Rainfall::maximum_event_seconds / 60.0));
+    rain_duration->setValue(int(defaults.rainfall_duration_seconds / 60.0));
+    rain_duration->setSuffix(QStringLiteral(" min"));
+    addField(rain_duration_label, rain_duration);
+
+    runoff = new QDoubleSpinBox(parameter_group);
+    runoff->setObjectName(QStringLiteral("rainfallRunoffFraction"));
+    runoff->setDecimals(1);
+    runoff->setRange(0.0, 100.0);
+    runoff->setValue(defaults.effective_runoff_fraction * 100.0);
+    runoff->setSuffix(QStringLiteral(" %"));
+    addField(runoff_label, runoff);
+
+    depth_label = new QLabel(parameter_group);
+    depth_label->setObjectName(QStringLiteral("rainfallTotalDepth"));
+    depth_label->setWordWrap(true);
+    parameters_layout->addWidget(depth_label);
+
+    simulation_duration = new QSpinBox(parameter_group);
+    simulation_duration->setObjectName(QStringLiteral("rainfallSimulationDuration"));
+    simulation_duration->setRange(1, int(Rainfall::maximum_event_seconds / 60.0));
+    simulation_duration->setValue(int(defaults.simulation_duration_seconds / 60.0));
+    simulation_duration->setSuffix(QStringLiteral(" min"));
+    addField(simulation_duration_label, simulation_duration);
+
+    resolution = new QSpinBox(parameter_group);
+    resolution->setObjectName(QStringLiteral("rainfallResolution"));
+    resolution->setRange(int(Rainfall::minimum_resolution_m), int(Rainfall::maximum_resolution_m));
+    resolution->setValue(int(defaults.resolution_m));
+    resolution->setSuffix(QStringLiteral(" m"));
+    addField(resolution_label, resolution);
+
+    parameter_status = new QLabel(parameter_group);
+    parameter_status->setObjectName(QStringLiteral("rainfallParameterStatus"));
+    parameter_status->setWordWrap(true);
+    parameters_layout->addWidget(parameter_status);
+    layout->addWidget(parameter_group);
     layout->addStretch();
+
+    auto parameterChanged = [this] {
+        refreshParameterStatus();
+        emit parametersChanged();
+    };
+    for (auto *spin : {intensity, runoff}) {
+        spin->setKeyboardTracking(false);
+        connect(spin, &QDoubleSpinBox::valueChanged, this, parameterChanged);
+    }
+    for (auto *spin : {rain_duration, simulation_duration, resolution}) {
+        spin->setKeyboardTracking(false);
+        connect(spin, &QSpinBox::valueChanged, this, parameterChanged);
+    }
+    refreshParameterTexts();
+    refreshParameterStatus();
     using RainfallArea::Mode;
     connect(rectangle_button, &QPushButton::clicked, this, [this] {
         area.start(area.mode() == Mode::Rectangle ? Mode::Idle : Mode::Rectangle);
@@ -103,8 +183,61 @@ void RainfallSelectionPanel::refresh()
     status->setText(message);
 }
 
+Rainfall::Parameters RainfallSelectionPanel::parameters() const
+{
+    return {intensity->value(),
+            rain_duration->value() * 60.0,
+            simulation_duration->value() * 60.0,
+            double(resolution->value()),
+            runoff->value() / 100.0};
+}
+
+void RainfallSelectionPanel::refreshParameterTexts()
+{
+    parameter_group->setTitle(tr("Rainfall parameters"));
+    intensity_label->setText(tr("Rainfall intensity"));
+    rain_duration_label->setText(tr("Rainfall duration"));
+    runoff_label->setText(tr("Effective runoff fraction"));
+    runoff->setToolTip(tr("Percentage of rainfall that becomes surface runoff. This is an assumption, not a soil infiltration model."));
+    simulation_duration_label->setText(tr("Simulation duration (time-dependent)"));
+    simulation_duration->setToolTip(tr("Total time from rainfall start, including any time after rainfall ends. Static inundation uses only event-total rainfall."));
+    resolution_label->setText(tr("Terrain resolution"));
+    resolution->setToolTip(tr("Requested terrain grid spacing. The terrain source determines the actual available detail."));
+}
+
+void RainfallSelectionPanel::refreshParameterStatus()
+{
+    const auto p = parameters();
+    depth_label->setText(tr("Total rainfall depth: %1 mm").arg(
+        locale().toString(p.depthMm(), 'g', 8)));
+    QString message;
+    using Rainfall::ParameterError;
+    switch (Rainfall::validate(p)) {
+    case ParameterError::None: break;
+    case ParameterError::InvalidSimulationDuration:
+        message = tr("Simulation duration must be at least the rainfall duration.");
+        break;
+    case ParameterError::InvalidDepth:
+        message = tr("Total rainfall depth exceeds the solver limit (%1 mm).").arg(
+            locale().toString(Rainfall::maximum_depth_mm, 'f', 0));
+        break;
+    default:
+        message = tr("Invalid rainfall parameters.");
+        break;
+    }
+    parameter_status->setText(message);
+    parameter_status->setVisible(!message.isEmpty());
+}
+
 void RainfallSelectionPanel::changeEvent(QEvent *event)
 {
     QWidget::changeEvent(event);
-    if (event->type() == QEvent::LanguageChange) refresh();
+    if (!parameter_status) return;
+    if (event->type() == QEvent::LanguageChange) {
+        refresh();
+        refreshParameterTexts();
+        refreshParameterStatus();
+    } else if (event->type() == QEvent::LocaleChange) {
+        refreshParameterStatus();
+    }
 }

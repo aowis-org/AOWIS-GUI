@@ -10833,5 +10833,57 @@ Ventileinstellungen haben unterschiedliche physikalische Einheiten. Beim Sortier
       <source>Selection crosses the antimeridian or spans 180 degrees.</source>
       <translation>Die Auswahl überschreitet den Antimeridian oder erstreckt sich über 180 Grad.</translation>
     </message>
+    <message>
+      <source>Rainfall parameters</source>
+      <translation>Niederschlagsparameter</translation>
+    </message>
+    <message>
+      <source>Rainfall intensity</source>
+      <translation>Niederschlagsintensität</translation>
+    </message>
+    <message>
+      <source>Rainfall duration</source>
+      <translation>Niederschlagsdauer</translation>
+    </message>
+    <message>
+      <source>Effective runoff fraction</source>
+      <translation>Effektiver Abflussanteil</translation>
+    </message>
+    <message>
+      <source>Percentage of rainfall that becomes surface runoff. This is an assumption, not a soil infiltration model.</source>
+      <translation>Anteil des Niederschlags, der zu Oberflächenabfluss wird. Dies ist eine Annahme, kein Bodeninfiltrationsmodell.</translation>
+    </message>
+    <message>
+      <source>Simulation duration (time-dependent)</source>
+      <translation>Simulationsdauer (zeitabhängig)</translation>
+    </message>
+    <message>
+      <source>Total time from rainfall start, including any time after rainfall ends. Static inundation uses only event-total rainfall.</source>
+      <translation>Gesamtzeit ab Niederschlagsbeginn, einschließlich der Zeit nach Niederschlagsende. Die statische Überflutungsberechnung nutzt nur die gesamte Niederschlagsmenge.</translation>
+    </message>
+    <message>
+      <source>Terrain resolution</source>
+      <translation>Geländeauflösung</translation>
+    </message>
+    <message>
+      <source>Requested terrain grid spacing. The terrain source determines the actual available detail.</source>
+      <translation>Angeforderte Rasterweite des Geländes. Die Geländequelle bestimmt den tatsächlich verfügbaren Detailgrad.</translation>
+    </message>
+    <message>
+      <source>Total rainfall depth: %1 mm</source>
+      <translation>Niederschlagssumme: %1 mm</translation>
+    </message>
+    <message>
+      <source>Simulation duration must be at least the rainfall duration.</source>
+      <translation>Die Simulationsdauer muss mindestens der Niederschlagsdauer entsprechen.</translation>
+    </message>
+    <message>
+      <source>Total rainfall depth exceeds the solver limit (%1 mm).</source>
+      <translation>Die Niederschlagssumme überschreitet die Solver-Grenze (%1 mm).</translation>
+    </message>
+    <message>
+      <source>Invalid rainfall parameters.</source>
+      <translation>Ungültige Niederschlagsparameter.</translation>
+    </message>
   </context>
 </TS>

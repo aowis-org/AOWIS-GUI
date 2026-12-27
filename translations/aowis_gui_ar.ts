@@ -10921,5 +10921,57 @@ Valve settings have different physical units. Sorting groups compatible quantiti
       <source>Selection crosses the antimeridian or spans 180 degrees.</source>
       <translation>يتجاوز التحديد خط الزوال المقابل أو يمتد على 180 درجة.</translation>
     </message>
+    <message>
+      <source>Rainfall parameters</source>
+      <translation>معلمات هطول الأمطار</translation>
+    </message>
+    <message>
+      <source>Rainfall intensity</source>
+      <translation>شدة هطول الأمطار</translation>
+    </message>
+    <message>
+      <source>Rainfall duration</source>
+      <translation>مدة هطول الأمطار</translation>
+    </message>
+    <message>
+      <source>Effective runoff fraction</source>
+      <translation>نسبة الجريان السطحي الفعلي</translation>
+    </message>
+    <message>
+      <source>Percentage of rainfall that becomes surface runoff. This is an assumption, not a soil infiltration model.</source>
+      <translation>النسبة المئوية من الأمطار التي تتحول إلى جريان سطحي. هذا افتراض وليس نموذجًا لتسرب المياه في التربة.</translation>
+    </message>
+    <message>
+      <source>Simulation duration (time-dependent)</source>
+      <translation>مدة المحاكاة (المعتمدة على الزمن)</translation>
+    </message>
+    <message>
+      <source>Total time from rainfall start, including any time after rainfall ends. Static inundation uses only event-total rainfall.</source>
+      <translation>الوقت الإجمالي منذ بدء هطول الأمطار، بما في ذلك الوقت بعد انتهائها. يستخدم حساب الغمر الساكن إجمالي هطول الأمطار فقط.</translation>
+    </message>
+    <message>
+      <source>Terrain resolution</source>
+      <translation>الدقة المكانية للتضاريس</translation>
+    </message>
+    <message>
+      <source>Requested terrain grid spacing. The terrain source determines the actual available detail.</source>
+      <translation>التباعد المطلوب لشبكة التضاريس. يحدد مصدر التضاريس مستوى التفاصيل المتاح فعليًا.</translation>
+    </message>
+    <message>
+      <source>Total rainfall depth: %1 mm</source>
+      <translation>إجمالي عمق هطول الأمطار: %1 مم</translation>
+    </message>
+    <message>
+      <source>Simulation duration must be at least the rainfall duration.</source>
+      <translation>يجب ألا تقل مدة المحاكاة عن مدة هطول الأمطار.</translation>
+    </message>
+    <message>
+      <source>Total rainfall depth exceeds the solver limit (%1 mm).</source>
+      <translation>يتجاوز إجمالي عمق هطول الأمطار حد المحلل (%1 مم).</translation>
+    </message>
+    <message>
+      <source>Invalid rainfall parameters.</source>
+      <translation>معلمات هطول الأمطار غير صالحة.</translation>
+    </message>
   </context>
 </TS>

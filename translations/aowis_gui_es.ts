@@ -10833,5 +10833,57 @@ Los ajustes de las válvulas usan unidades físicas diferentes. La ordenación a
       <source>Selection crosses the antimeridian or spans 180 degrees.</source>
       <translation>La selección cruza el antimeridiano o abarca 180 grados.</translation>
     </message>
+    <message>
+      <source>Rainfall parameters</source>
+      <translation>Parámetros de lluvia</translation>
+    </message>
+    <message>
+      <source>Rainfall intensity</source>
+      <translation>Intensidad de lluvia</translation>
+    </message>
+    <message>
+      <source>Rainfall duration</source>
+      <translation>Duración de la lluvia</translation>
+    </message>
+    <message>
+      <source>Effective runoff fraction</source>
+      <translation>Fracción de escorrentía efectiva</translation>
+    </message>
+    <message>
+      <source>Percentage of rainfall that becomes surface runoff. This is an assumption, not a soil infiltration model.</source>
+      <translation>Porcentaje de lluvia que se convierte en escorrentía superficial. Es una hipótesis, no un modelo de infiltración del suelo.</translation>
+    </message>
+    <message>
+      <source>Simulation duration (time-dependent)</source>
+      <translation>Duración de simulación (temporal)</translation>
+    </message>
+    <message>
+      <source>Total time from rainfall start, including any time after rainfall ends. Static inundation uses only event-total rainfall.</source>
+      <translation>Tiempo total desde el inicio de la lluvia, incluido el tiempo posterior a su fin. La inundación estática solo utiliza la precipitación acumulada del evento.</translation>
+    </message>
+    <message>
+      <source>Terrain resolution</source>
+      <translation>Resolución del terreno</translation>
+    </message>
+    <message>
+      <source>Requested terrain grid spacing. The terrain source determines the actual available detail.</source>
+      <translation>Espaciado de malla del terreno solicitado. La fuente del terreno determina el detalle disponible.</translation>
+    </message>
+    <message>
+      <source>Total rainfall depth: %1 mm</source>
+      <translation>Precipitación acumulada: %1 mm</translation>
+    </message>
+    <message>
+      <source>Simulation duration must be at least the rainfall duration.</source>
+      <translation>La duración de simulación debe ser al menos igual a la duración de la lluvia.</translation>
+    </message>
+    <message>
+      <source>Total rainfall depth exceeds the solver limit (%1 mm).</source>
+      <translation>La precipitación acumulada supera el límite del solucionador (%1 mm).</translation>
+    </message>
+    <message>
+      <source>Invalid rainfall parameters.</source>
+      <translation>Parámetros de lluvia no válidos.</translation>
+    </message>
   </context>
 </TS>
