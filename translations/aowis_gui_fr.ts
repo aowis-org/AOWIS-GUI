@@ -11080,8 +11080,8 @@ Les réglages des vannes utilisent des unités physiques différentes. Le tri re
       <translation>Profondeur d’eau</translation>
     </message>
     <message>
-      <source>Show depth heatmap (2D)</source>
-      <translation>Afficher la carte de profondeur (2D)</translation>
+      <source>Show depth heatmap</source>
+      <translation>Afficher la carte de profondeur</translation>
     </message>
     <message>
       <source>Displays the last completed run, independent of the current rainfall selection.</source>
@@ -11164,6 +11164,10 @@ Les réglages des vannes utilisent des unités physiques différentes. Le tri re
     <message>
       <source>Block maxima at this zoom</source>
       <translation>Maxima par bloc à ce zoom</translation>
+    </message>
+    <message>
+      <source>Max depth per map texel</source>
+      <translation>Profondeur max. par texel</translation>
     </message>
     <message>
       <source>Dry cells transparent</source>

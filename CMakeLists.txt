@@ -818,6 +818,11 @@ if(BUILD_TESTING AND NOT EMSCRIPTEN)
     add_test(NAME aowis-rainfall-depth-raster COMMAND aowis-rainfall-depth-raster-tests)
     set_tests_properties(aowis-rainfall-depth-raster PROPERTIES LABELS "aowis")
 
+    add_executable(aowis-rainfall-depth-tile-tests tests/rainfall_depth_tile_test.cpp)
+    target_include_directories(aowis-rainfall-depth-tile-tests PRIVATE src)
+    add_test(NAME aowis-rainfall-depth-tile COMMAND aowis-rainfall-depth-tile-tests)
+    set_tests_properties(aowis-rainfall-depth-tile PROPERTIES LABELS "aowis")
+
     # The five-mode contract is independent of Qt and the graphics backend.
     add_executable(aowis-map-workspace-contract-tests
         tests/map_workspace_contract_test.cpp)

@@ -583,6 +583,12 @@ void MapBgfxSurface::setGlobeOverlayBuilder(GlobeOverlayBuilder builder)
     this->view->setGlobeOverlayBuilder(std::move(builder));
 }
 
+void MapBgfxSurface::setGlobeRasterOverlay(MapBgfxGlobeSurface::RasterTileProvider provider,
+                                            quint64 revision, double opacity)
+{
+    this->view->setGlobeRasterOverlay(std::move(provider), revision, opacity);
+}
+
 MapBgfxSurface::HudPointer MapBgfxSurface::handleHudMouseEvent(QMouseEvent *event)
 {
     return this->view->handleHudMouseEvent(event);

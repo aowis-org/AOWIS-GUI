@@ -11080,8 +11080,8 @@ Ventileinstellungen haben unterschiedliche physikalische Einheiten. Beim Sortier
       <translation>Wassertiefe</translation>
     </message>
     <message>
-      <source>Show depth heatmap (2D)</source>
-      <translation>Wassertiefen-Heatmap anzeigen (2D)</translation>
+      <source>Show depth heatmap</source>
+      <translation>Wassertiefen-Heatmap anzeigen</translation>
     </message>
     <message>
       <source>Displays the last completed run, independent of the current rainfall selection.</source>
@@ -11164,6 +11164,10 @@ Ventileinstellungen haben unterschiedliche physikalische Einheiten. Beim Sortier
     <message>
       <source>Block maxima at this zoom</source>
       <translation>Blockmaxima bei diesem Zoom</translation>
+    </message>
+    <message>
+      <source>Max depth per map texel</source>
+      <translation>Max. Tiefe pro Kartentexel</translation>
     </message>
     <message>
       <source>Dry cells transparent</source>

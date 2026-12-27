@@ -11168,8 +11168,8 @@ Valve settings have different physical units. Sorting groups compatible quantiti
       <translation>عمق المياه</translation>
     </message>
     <message>
-      <source>Show depth heatmap (2D)</source>
-      <translation>إظهار خريطة عمق المياه (ثنائية الأبعاد)</translation>
+      <source>Show depth heatmap</source>
+      <translation>إظهار خريطة عمق المياه</translation>
     </message>
     <message>
       <source>Displays the last completed run, independent of the current rainfall selection.</source>
@@ -11252,6 +11252,10 @@ Valve settings have different physical units. Sorting groups compatible quantiti
     <message>
       <source>Block maxima at this zoom</source>
       <translation>القيم القصوى للكتل عند هذا التكبير</translation>
+    </message>
+    <message>
+      <source>Max depth per map texel</source>
+      <translation>أقصى عمق لكل بكسل خريطة</translation>
     </message>
     <message>
       <source>Dry cells transparent</source>

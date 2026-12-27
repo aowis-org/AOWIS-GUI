@@ -157,7 +157,7 @@ void RainfallSimulationWidget::refresh()
     const bool downloading = depth.state() == RainfallDepthLayer::State::Loading;
     cancel_button->setText(downloading ? tr("Cancel depth download") : tr("Cancel Simulation"));
     depth_controls->setTitle(tr("Water depth"));
-    show_depth->setText(tr("Show depth heatmap (2D)"));
+    show_depth->setText(tr("Show depth heatmap"));
     show_depth->setToolTip(tr("Displays the last completed run, independent of the current rainfall selection."));
     palette_label->setText(tr("Color palette"));
     flip_palette->setText(tr("Flip palette"));

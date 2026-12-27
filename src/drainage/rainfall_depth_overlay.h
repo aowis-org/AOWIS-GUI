@@ -1,6 +1,8 @@
 #pragma once
 
 #include "drainage/rainfall_depth_view.h"
+#include "drainage/rainfall_depth_tile.h"
+#include <QImage>
 #include "map/bgfx/map_bgfx_2d_projection.h"
 #include "map/bgfx/map_bgfx_hud.h"
 #include "map/bgfx/map_bgfx_hud_canvas.h"
@@ -40,6 +42,32 @@ inline std::size_t draw(MapBgfxHudCanvas *canvas, MapBgfxHudTextCache *cache,
     return visible.level;
 }
 
+inline QImage tileImage(const Rainfall::DepthRaster &raster, int zoom, int x, int y,
+                        NetworkSymbologyPalette palette, bool flipped)
+{
+    const auto values = Rainfall::depthTile(raster, zoom, x, y);
+    if (values.empty()) return {};
+    constexpr int size = Rainfall::DepthTileSize;
+    QImage image(size, size, QImage::Format_RGBA8888_Premultiplied);
+    if (image.isNull()) return {};
+    std::array<QColor, 256> colors;
+    for (std::size_t i = 0; i < colors.size(); ++i)
+        colors[i] = networkSymbologyInterpolatedRampColor(double(i)/255, palette, flipped);
+    for (int row = 0; row < size; ++row) {
+        auto *pixel = image.scanLine(row);
+        for (int col = 0; col < size; ++col, pixel += 4) {
+            const float value = values[std::size_t(row)*size+col];
+            if (value > 0) {
+                const auto &color = colors[std::clamp(int(std::lround(255.0*value/raster.maximum())), 0, 255)];
+                pixel[0] = color.red(); pixel[1] = color.green(); pixel[2] = color.blue(); pixel[3] = 255;
+            } else {
+                pixel[0] = pixel[1] = pixel[2] = pixel[3] = 0;
+            }
+        }
+    }
+    return image;
+}
+
 inline QString text(const char *source)
 {
     return QCoreApplication::translate("RainfallDepthOverlay", source);
@@ -49,7 +77,7 @@ inline QString text(const char *source)
 // legend, without exposing irrelevant node/link controls in Drainage.
 inline void legend(MapBgfxHudCanvas *canvas, MapBgfxHudTextCache *cache,
                    const Rainfall::DepthRaster &raster, const QSizeF &viewport,
-                   NetworkSymbologyPalette palette, bool flipped, std::size_t level)
+                   NetworkSymbologyPalette palette, bool flipped, std::size_t level, bool globe = false)
 {
     const double width = std::min(260.0, viewport.width()-24.0);
     if (width < 125 || viewport.height() < 100) return;
@@ -61,6 +89,7 @@ inline void legend(MapBgfxHudCanvas *canvas, MapBgfxHudTextCache *cache,
     const QString upper = MapBgfxHud::formatLegendValue(raster.maximum());
     const QString note = QFontMetricsF(font).elidedText(
         raster.maximum() == 0 ? text(QT_TRANSLATE_NOOP("RainfallDepthOverlay", "No standing water"))
+            : globe ? text(QT_TRANSLATE_NOOP("RainfallDepthOverlay", "Max depth per map texel"))
             : level > 0 ? text(QT_TRANSLATE_NOOP("RainfallDepthOverlay", "Block maxima at this zoom"))
                         : text(QT_TRANSLATE_NOOP("RainfallDepthOverlay", "Dry cells transparent")),
         Qt::ElideRight, width-16);

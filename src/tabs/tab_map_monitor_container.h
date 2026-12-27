@@ -204,6 +204,8 @@ private:
     QMetaObject::Connection rainfall_connection;
     QPointer<RainfallSimulationWidget> rainfall_depth_widget;
     QMetaObject::Connection rainfall_depth_connection;
+    quint64 rainfall_depth_revision = 0;
+    void refreshRainfallDepthVisualization();
     bool rainfall_pointer_captured = false;
     QPointF rainfall_press_position;
     bool handleRainfallMouse(QMouseEvent *event);

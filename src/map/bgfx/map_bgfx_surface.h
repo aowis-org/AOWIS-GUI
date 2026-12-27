@@ -221,6 +221,8 @@ public:
     // the two never run in the same frame), submitted untranslated.
     using GlobeOverlayBuilder = MapBgfxMapView::GlobeOverlayBuilder;
     void setGlobeOverlayBuilder(GlobeOverlayBuilder builder);
+    void setGlobeRasterOverlay(MapBgfxGlobeSurface::RasterTileProvider provider,
+                               quint64 revision, double opacity);
     // Desktop: keyboard focus stays on this widget instead of moving to the
     // embedded native window on a click (the editor canvas handles keys and
     // owns the editor's window shortcuts). nullptr: the native window takes

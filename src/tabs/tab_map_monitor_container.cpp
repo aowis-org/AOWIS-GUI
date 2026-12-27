@@ -1743,8 +1743,25 @@ void MapMonitorContainer::setRainfallDepthVisualization(RainfallSimulationWidget
     this->rainfall_depth_widget = widget;
     if (widget)
         this->rainfall_depth_connection = connect(widget, &RainfallSimulationWidget::depthVisualizationChanged,
-            this, [this] { if (this->bgfx_surface) this->bgfx_surface->requestRedraw(); });
-    if (this->bgfx_surface) this->bgfx_surface->requestRedraw();
+            this, &MapMonitorContainer::refreshRainfallDepthVisualization);
+    refreshRainfallDepthVisualization();
+}
+
+void MapMonitorContainer::refreshRainfallDepthVisualization()
+{
+    if (!this->bgfx_surface) return;
+    const QPointer<RainfallSimulationWidget> widget = this->rainfall_depth_widget;
+    MapBgfxGlobeSurface::RasterTileProvider provider;
+    double opacity = 0;
+    if (widget && widget->visibleDepthRaster()) {
+        opacity = widget->depthOpacity() / 100.0;
+        provider = [widget](int zoom, int x, int y) -> QImage {
+            const auto *raster = widget ? widget->visibleDepthRaster() : nullptr;
+            return raster ? RainfallDepthOverlay::tileImage(*raster, zoom, x, y,
+                widget->depthPalette(), widget->depthPaletteFlipped()) : QImage();
+        };
+    }
+    this->bgfx_surface->setGlobeRasterOverlay(std::move(provider), ++this->rainfall_depth_revision, opacity);
 }
 
 void MapMonitorContainer::cancelRainfallGesture()
@@ -2055,8 +2072,14 @@ void MapMonitorContainer::activateMonitorSurface()
                     [&projector](RainfallArea::Point point, QPointF *out) {
                         return projector(point.longitude, point.latitude, out, nullptr);
                     }, true);
+                const auto *widget = this->rainfall_depth_widget.data();
+                const auto *raster = widget ? widget->visibleDepthRaster() : nullptr;
+                if (raster && this->bgfx_surface && this->bgfx_surface->mapTilesVisible())
+                    RainfallDepthOverlay::legend(canvas, cache, *raster, viewport,
+                        widget->depthPalette(), widget->depthPaletteFlipped(), 0, true);
             }
         });
+    refreshRainfallDepthVisualization();
     // Suppress only the generic globe icons, not the 2D symbols or the
     // monitor's network colours, legend, simulation values and flow arrows.
     surface->setGlobeFlatEntityIconsEnabled(true);

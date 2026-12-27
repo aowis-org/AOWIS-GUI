@@ -11080,8 +11080,8 @@ Los ajustes de las válvulas usan unidades físicas diferentes. La ordenación a
       <translation>Profundidad del agua</translation>
     </message>
     <message>
-      <source>Show depth heatmap (2D)</source>
-      <translation>Mostrar mapa de profundidad (2D)</translation>
+      <source>Show depth heatmap</source>
+      <translation>Mostrar mapa de profundidad</translation>
     </message>
     <message>
       <source>Displays the last completed run, independent of the current rainfall selection.</source>
@@ -11164,6 +11164,10 @@ Los ajustes de las válvulas usan unidades físicas diferentes. La ordenación a
     <message>
       <source>Block maxima at this zoom</source>
       <translation>Máximos por bloque a este zoom</translation>
+    </message>
+    <message>
+      <source>Max depth per map texel</source>
+      <translation>Profundidad máx. por téxel</translation>
     </message>
     <message>
       <source>Dry cells transparent</source>
