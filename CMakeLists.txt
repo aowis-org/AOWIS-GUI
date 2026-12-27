@@ -1295,6 +1295,17 @@ if(BUILD_TESTING AND NOT EMSCRIPTEN)
     add_test(NAME aowis-rainfall-simulation COMMAND aowis-rainfall-simulation-tests)
     set_tests_properties(aowis-rainfall-simulation PROPERTIES LABELS "aowis" TIMEOUT 30)
 
+    # Exercise the actual remote MAP wrapper and REST client with a local
+    # HTTP fixture and isolated direct connection configuration.
+    add_executable(aowis-map-native-dem-transport-tests
+        tests/map_native_dem_transport_test.cpp
+        src/services/map_server_transport_factory.cpp)
+    target_include_directories(aowis-map-native-dem-transport-tests PRIVATE src)
+    target_link_libraries(aowis-map-native-dem-transport-tests PRIVATE
+        Qt6::Core Qt6::Network AOWIS::RenderMapRest)
+    add_test(NAME aowis-map-native-dem-transport COMMAND aowis-map-native-dem-transport-tests)
+    set_tests_properties(aowis-map-native-dem-transport PROPERTIES LABELS "aowis;integration" TIMEOUT 20)
+
     # Map-server connection in AOWIS-CONFIG; former INI section removed.
     add_executable(aowis-map-server-client-configuration-tests
         tests/map_server_client_configuration_test.cpp

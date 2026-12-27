@@ -224,6 +224,14 @@ public:
         this->dispatch([=](InterfaceServerMap *server) { server->requestTerrainTile(endpoint, key); },
                        [this, key](const QString &error) { emit this->signalTerrainTileFailed(key, error); });
     }
+    // The remote wrapper always uses the native-window capable REST
+    // implementation, even before a direct connection or tunnel is ready.
+    bool supportsNativeDemGrid() const override { return true; }
+    void requestNativeDemGrid(const QString &endpoint, const QString &request_id) override
+    {
+        this->dispatch([=](InterfaceServerMap *server) { server->requestNativeDemGrid(endpoint, request_id); },
+                       [this, request_id](const QString &error) { emit this->signalNativeDemGridFailed(request_id, error); });
+    }
     void requestTerrainDatasets() override
     {
         this->dispatch([](InterfaceServerMap *server) { server->requestTerrainDatasets(); },
@@ -333,6 +341,8 @@ private:
         connect(this->server, &InterfaceServerMap::signalTileFailed, this, &InterfaceServerMap::signalTileFailed);
         connect(this->server, &InterfaceServerMap::signalTerrainTileDataReceived, this, &InterfaceServerMap::signalTerrainTileDataReceived);
         connect(this->server, &InterfaceServerMap::signalTerrainTileFailed, this, &InterfaceServerMap::signalTerrainTileFailed);
+        connect(this->server, &InterfaceServerMap::signalNativeDemGridDataReceived, this, &InterfaceServerMap::signalNativeDemGridDataReceived);
+        connect(this->server, &InterfaceServerMap::signalNativeDemGridFailed, this, &InterfaceServerMap::signalNativeDemGridFailed);
         connect(this->server, &InterfaceServerMap::signalTerrainDatasetsReceived, this, &InterfaceServerMap::signalTerrainDatasetsReceived);
         connect(this->server, &InterfaceServerMap::signalTerrainDatasetsFailed, this, &InterfaceServerMap::signalTerrainDatasetsFailed);
         connect(this->server, &InterfaceServerMap::signalTerrainElevationDataReceived, this, &InterfaceServerMap::signalTerrainElevationDataReceived);
