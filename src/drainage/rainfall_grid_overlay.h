@@ -48,7 +48,10 @@ inline void drawGlobe(MapBgfxHudCanvas *canvas, const Rainfall::DepthGeometry &g
                       const MapBgfx2d::Camera &vicinity, const QSizeF &viewport,
                       const RainfallSelectionOverlay::Project &project)
 {
-    const auto grid=Rainfall::visibleGrid(g,view(vicinity));
+    // The vicinity camera deliberately covers a larger area than the
+    // actual viewport; use that area for candidates and the viewport for clipping.
+    const auto grid=Rainfall::visibleGrid(g,view(vicinity,
+        QSizeF(vicinity.viewport_width,vicinity.viewport_height)));
     if (!canvas || !grid.valid() || grid.dx<3.0) return;
     const int x0=int(std::floor(grid.x0)), x1=int(std::ceil(grid.x1));
     const int y0=int(std::floor(grid.y0)), y1=int(std::ceil(grid.y1));
