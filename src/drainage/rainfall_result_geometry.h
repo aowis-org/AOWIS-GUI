@@ -13,7 +13,8 @@ inline int manifestDimension(const QJsonObject &object, const QString &name)
         std::floor(n) == n ? int(n) : 0;
 }
 
-// Hydrology publishes the OUTER cell edges (not the DEM sample centres).
+// Hydrology publishes outer control-volume edges. Native sample-centred
+// jobs place the original DEM vertices at those control-volume centres.
 // A native job may have no geometry yet while it is queued/fetching terrain.
 inline std::optional<DepthGeometry> nativeResultGeometry(const QJsonObject &terrain)
 {
@@ -24,9 +25,13 @@ inline std::optional<DepthGeometry> nativeResultGeometry(const QJsonObject &terr
     const auto number = [&](const char *key) {
         return terrain.value(QLatin1String(key)).toDouble(std::numeric_limits<double>::quiet_NaN());
     };
+    const auto topology=terrain.value(QStringLiteral("grid_topology")).toString();
+    if (!topology.isEmpty() && topology!=QStringLiteral("dem-sample-centres")
+        && topology!=QStringLiteral("dem-vertex-quads")) return {};
+    const bool samples=topology!=QStringLiteral("dem-vertex-quads");
     const DepthGeometry g{manifestDimension(terrain, QStringLiteral("columns")),
         manifestDimension(terrain, QStringLiteral("rows")), number("west"), number("north"),
-        number("step_lon_deg"), number("step_lat_deg")};
+        number("step_lon_deg"), number("step_lat_deg"), samples};
     return g.valid() ? std::optional<DepthGeometry>(g) : std::nullopt;
 }
 }

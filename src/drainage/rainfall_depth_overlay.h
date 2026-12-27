@@ -88,7 +88,9 @@ inline void legend(MapBgfxHudCanvas *canvas, MapBgfxHudTextCache *cache,
     const QPalette theme = QApplication::palette();
     using Metric = Rainfall::RasterMetric;
     const QString quantity = metric == Metric::GeneratedRunoff
-        ? text(QT_TRANSLATE_NOOP("RainfallDepthOverlay", "Generated runoff [m³/cell]"))
+        ? (raster.cornerMaximumDisplay()
+            ? text(QT_TRANSLATE_NOOP("RainfallDepthOverlay", "Generated runoff [m³/node]"))
+            : text(QT_TRANSLATE_NOOP("RainfallDepthOverlay", "Generated runoff [m³/cell]")))
         : metric == Metric::ContributingArea
             ? text(QT_TRANSLATE_NOOP("RainfallDepthOverlay", "Contributing area [m²]"))
             : text(QT_TRANSLATE_NOOP("RainfallDepthOverlay", "Standing-water depth [m]"));
@@ -100,6 +102,10 @@ inline void legend(MapBgfxHudCanvas *canvas, MapBgfxHudTextCache *cache,
         raster.maximum() == 0 ? (metric == Metric::StandingDepth
             ? text(QT_TRANSLATE_NOOP("RainfallDepthOverlay", "No standing water"))
             : text(QT_TRANSLATE_NOOP("RainfallDepthOverlay", "No positive values")))
+            : raster.cornerMaximumDisplay()
+                ? (metric == Metric::ContributingArea
+                    ? text(QT_TRANSLATE_NOOP("RainfallDepthOverlay", "Max corner value; log scale"))
+                    : text(QT_TRANSLATE_NOOP("RainfallDepthOverlay", "Max corner value per quad")))
             : metric == Metric::ContributingArea
                 ? text(QT_TRANSLATE_NOOP("RainfallDepthOverlay", "Log scale; maxima at this zoom"))
             : globe ? text(QT_TRANSLATE_NOOP("RainfallDepthOverlay", "Max value per map texel"))

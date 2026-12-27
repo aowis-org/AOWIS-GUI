@@ -33,6 +33,20 @@ int main()
                raster.levels()[1].at(0,0)==1 && raster.levels()[1].at(1,0)==3 &&
                raster.levels()[1].at(0,1)==4 && raster.levels()[1].at(1,1)==5, "odd-sized exact block maxima") ||
         !check(!raster.write({0,0,3,1}, b.data(), b.size()), "immutable after seal")) return 1;
+    const DepthGeometry nodes{4,3,8,51,.01,.01,true};
+    const auto quads=nodes.displayQuads();
+    if (!check(quads.columns==3 && quads.rows==2 && !quads.sample_centres &&
+        quads.west==nodes.west+.005 && quads.north==nodes.north-.005,
+        "quad boundaries at original source positions")) return 1;
+    DepthRaster nodal(nodes);
+    const auto source=bytes({0,0,0,2, 0,5,0,0, 0,0,0,0});
+    if (!check(nodal.write({0,0,4,3},source.data(),source.size()) && nodal.seal(),
+        "complete original node raster") ||
+        !check(nodal.cornerMaximumDisplay() && nodal.geometry().columns==3 &&
+        nodal.geometry().rows==2 && nodal.maximum()==5,
+        "node result display uses actual native quads") ||
+        !check(nodal.levels().front().depths==std::vector<float>{5,5,2,5,5,0},
+        "local pond survives display, dry quad remains zero")) return 1;
     DepthRaster invalid(g);
     const auto nan = bytes({std::numeric_limits<float>::quiet_NaN()});
     const auto negative = bytes({-1});

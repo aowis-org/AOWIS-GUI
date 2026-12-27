@@ -91,17 +91,22 @@ solver work.
 After a completed available depth result, the GUI uses the same Hydrology
 connection to retrieve the float32 little-endian depth raster in sequential
 512×512 (or smaller edge) windows. This is asynchronous HTTP delivery; the
-full raster and its max-depth overview are held in memory for this first
-implementation. The exact terrain-job WGS84 cell-edge geometry determines
-placement; no map-tile data or circular node stamps are used. Invalid
+full raster and its max-depth overview are held in memory. New native terrain
+jobs keep original sample elevations and report sample-centred control-volume
+raster geometry. The engineering display constructs native terrain quads
+between the sample positions and uses the maximum of each quad's four corner
+results. This is a conservative visualization, not the wet area or physical
+volume of the quad; inspection and D8 links use the actual sample locations
+and original server values. Older quad-based results are drawn unchanged. Invalid
 geometry, nonfinite/negative samples, incomplete transfers and incorrect
 byte counts fail the download rather than being displayed as dry cells.
 A failed or canceled download can be retried without resubmitting simulation.
 A new run clears the old display, and leaving Drainage Editor hides it.
 
-The engineering layer draws the actual cell footprints in the shared bgfx
-2D map overlay. At overview zoom it draws the maximum of each coarse block,
-never an averaged or interpolated depth; the map legend labels block maxima.
+The engineering layer draws original DEM mesh quads in the shared bgfx
+2D map overlay and globe raster overlay. At overview zoom it draws the
+maximum of each coarse block. The map legend identifies the corner maximum
+display. The engineering grid uses the same quad geometry.
 The visible draw list is bounded independently of solver resource limits.
 The downloaded result determines a fixed 0-to-global-maximum scale in metres,
 so panning/zooming never changes its color meaning. Dry cells are transparent.
@@ -110,8 +115,7 @@ control are reused; the map overlay has a matching continuous ramp legend.
 A zero-depth result is explicitly labeled as no standing water.
 
 The controls apply to the last run, independent of the currently drawn
-selection. 3D terrain-draped rendering is intentionally not part of this
-patch: a screen-space polygon overlay would incorrectly show depths over
-occluding relief. Flow velocity and time-dependent playback likewise remain
+selection. Globe heatmaps reuse the terrain-draped tile overlay so they
+follow the retained terrain. Flow velocity and time-dependent playback remain
 unavailable with this static solver. Large results need RAM for the source
 grid and maximum-depth overview; viewport-driven streaming is future work.

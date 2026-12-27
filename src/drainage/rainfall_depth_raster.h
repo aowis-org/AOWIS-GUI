@@ -17,11 +17,19 @@ struct DepthGeometry
 {
     int columns = 0, rows = 0;
     double west = 0, north = 0, step_lon = 0, step_lat = 0;
+    bool sample_centres = false; // original DEM samples at cell centres
+    // Actual mesh quads between adjacent source vertices. This is display
+    // geometry only; never use it for server raster windows or inspection.
+    DepthGeometry displayQuads() const {
+        if (!sample_centres) return *this;
+        return {columns-1,rows-1,west+step_lon*.5,north-step_lat*.5,step_lon,step_lat,false};
+    }
     double east() const { return west + columns * step_lon; }
     double south() const { return north - rows * step_lat; }
     bool valid() const {
         constexpr double tolerance = 1e-8;
-        return columns > 0 && rows > 0 && std::isfinite(west) && std::isfinite(north)
+        return columns > 0 && rows > 0 && (!sample_centres || (columns>=2 && rows>=2))
+            && std::isfinite(west) && std::isfinite(north)
             && std::isfinite(step_lon) && step_lon > 0 && std::isfinite(step_lat) && step_lat > 0
             && west >= -180.0 - tolerance && east() <= 180.0 + tolerance
             && north <= 85.0 + tolerance && south() >= -85.0 - tolerance
@@ -61,6 +69,7 @@ public:
     const DepthGeometry &geometry() const { return geometry_; }
     const std::vector<DepthLevel> &levels() const { return levels_; }
     bool sealed() const { return sealed_; }
+    bool cornerMaximumDisplay() const { return corner_maximum_display_; }
     float maximum() const { return sealed_ ? levels_.back().depths.front() : 0.0f; }
 
     bool write(DepthWindow w, const char *bytes, std::size_t size,
@@ -99,6 +108,28 @@ public:
         if (sealed_) return true;
         for (float value : levels_.front().depths)
             if (!std::isfinite(value) || value < 0) return false;
+        if (geometry_.sample_centres) {
+            // Preserve the actual nodal values on the server. For engineering
+            // visualization only, colour each native terrain quad by the
+            // maximum of its four corner results (like the overview maxima).
+            // In-place compaction: target index never exceeds the NW source
+            // index and cannot overwrite a sample needed by a later quad.
+            auto &base=levels_.front();
+            const auto quad=geometry_.displayQuads();
+            const int stride=base.columns;
+            for (int y=0;y<quad.rows;++y)
+                for (int x=0;x<quad.columns;++x) {
+                    const auto i=std::size_t(y)*stride+x;
+                    base.depths[std::size_t(y)*quad.columns+x]=std::max({
+                        base.depths[i],base.depths[i+1],
+                        base.depths[i+stride],base.depths[i+stride+1]});
+                }
+            base.depths.resize(std::size_t(quad.columns)*quad.rows);
+            base.columns=quad.columns;
+            base.rows=quad.rows;
+            geometry_=quad;
+            corner_maximum_display_=true;
+        }
         while (levels_.back().columns > 1 || levels_.back().rows > 1) {
             const auto &source = levels_.back();
             if (source.stride > std::numeric_limits<int>::max() / 2)
@@ -124,5 +155,6 @@ private:
     DepthGeometry geometry_;
     std::vector<DepthLevel> levels_;
     bool sealed_ = false;
+    bool corner_maximum_display_ = false;
 };
 } // namespace Rainfall

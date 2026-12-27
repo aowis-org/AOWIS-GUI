@@ -257,7 +257,7 @@ void RainfallSimulationWidget::refresh()
             const auto datum=simulation.result().terrain.value(QStringLiteral("vertical_datum")).toString();
             const std::optional<double> change=tools.original_elevation && tools.conditioned_elevation
                 ? std::optional<double>(*tools.conditioned_elevation-*tools.original_elevation) : std::nullopt;
-            details=tr("Cell %1, %2").arg(cell.x).arg(cell.y)
+            details=(g.sample_centres ? tr("DEM node %1, %2") : tr("Cell %1, %2")).arg(cell.x).arg(cell.y)
                 + QStringLiteral("\n") + tr("Center (lat, lon): %1, %2")
                     .arg(locale().toString(lat,'f',7),locale().toString(lon,'f',7))
                 + QStringLiteral("\n") + tr("Original elevation [m]: %1").arg(value(tools.original_elevation))
@@ -265,7 +265,7 @@ void RainfallSimulationWidget::refresh()
                 + QStringLiteral("\n") + tr("Elevation change [m]: %1").arg(value(change))
                 + QStringLiteral("\n") + tr("Vertical datum: %1").arg(datum)
                 + QStringLiteral("\n") + tr("Water depth [m]: %1").arg(value(tools.depth))
-                + QStringLiteral("\n") + tr("Generated runoff [m³/cell]: %1").arg(value(tools.runoff))
+                + QStringLiteral("\n") + (g.sample_centres ? tr("Generated runoff [m³/node]: %1") : tr("Generated runoff [m³/cell]: %1")).arg(value(tools.runoff))
                 + QStringLiteral("\n") + tr("Contributing area [m²]: %1").arg(value(tools.area))
                 + QStringLiteral("\n") + tr("D8 direction: %1").arg(tools.downstream ? names.at(*tools.downstream) : tr("Unavailable"));
         }
@@ -278,7 +278,7 @@ void RainfallSimulationWidget::refresh()
     {
         const QSignalBlocker blocker(metric_combo);
         metric_combo->setItemText(0, tr("Standing-water depth [m]"));
-        metric_combo->setItemText(1, tr("Generated runoff [m³/cell]"));
+        metric_combo->setItemText(1, tools.geometry().sample_centres ? tr("Generated runoff [m³/node]") : tr("Generated runoff [m³/cell]"));
         metric_combo->setItemText(2, tr("Contributing area [m²]"));
         if (auto *model = qobject_cast<QStandardItemModel *>(metric_combo->model()))
             if (auto *item = model->item(0))
@@ -348,9 +348,14 @@ void RainfallSimulationWidget::refresh()
         text += QStringLiteral("\n") + tr("Downloading %1: %2%").arg(metricName()).arg(depth.progressPercent());
     else if (depth.state() == RainfallDepthLayer::State::Failed)
         text += QStringLiteral("\n") + tr("Raster display failed: %1").arg(depth.error());
-    else if (const auto *raster = depth.raster())
+    else if (const auto *raster = depth.raster()) {
         text += QStringLiteral("\n") + tr("Maximum — %1: %2").arg(metricName(),
             locale().toString(double(raster->maximum()), 'g', 6));
+        if (raster->cornerMaximumDisplay())
+            text += QStringLiteral("\n") + tr("Native mesh heatmap: maximum of four corner results per quad. Inspect a DEM node for its exact value.");
+        if (rasterMetric()==Rainfall::RasterMetric::StandingDepth && raster->maximum()==0)
+            text += QStringLiteral("\n") + tr("No retained standing water in this simulation.");
+    }
     status->setText(text);
     QString job_text=simulation.result().job_id.isEmpty()
         ? QString() : tr("Terrain job: %1").arg(simulation.result().job_id);
@@ -359,7 +364,7 @@ void RainfallSimulationWidget::refresh()
         constexpr double metres_per_degree=111195.08;
         const double width=g->step_lon*metres_per_degree*std::cos(latitude*std::numbers::pi/180.0);
         const double height=g->step_lat*metres_per_degree;
-        job_text+=QStringLiteral("\n")+tr("Native grid: %1 × %2 cells").arg(g->columns).arg(g->rows)
+        job_text+=QStringLiteral("\n")+(g->sample_centres ? tr("Native grid: %1 × %2 DEM nodes") : tr("Native grid: %1 × %2 cells")).arg(g->columns).arg(g->rows)
             +QStringLiteral("\n")+tr("Approx. cell size: %1 × %2 m")
                 .arg(locale().toString(width,'f',1),locale().toString(height,'f',1));
     }

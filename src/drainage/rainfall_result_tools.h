@@ -92,7 +92,8 @@ private:
         // Never index it using the geometry of another result.
         if (job!=r.job_id || scenario!=r.scenario_id || endpoint!=r.endpoint ||
             grid.columns!=g.columns || grid.rows!=g.rows || grid.west!=g.west ||
-            grid.north!=g.north || grid.step_lon!=g.step_lon || grid.step_lat!=g.step_lat) {
+            grid.north!=g.north || grid.step_lon!=g.step_lon || grid.step_lat!=g.step_lat ||
+            grid.sample_centres!=g.sample_centres) {
             std::vector<std::uint8_t>().swap(links); complete=false; selected.reset();
             inspected=false; area.reset(); runoff.reset(); depth.reset(); original_elevation.reset(); conditioned_elevation.reset(); downstream.reset();
         }

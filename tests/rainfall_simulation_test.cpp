@@ -105,6 +105,7 @@ QJsonObject terrainState(const QString &state)
 {
     return {{QStringLiteral("id"), job_id}, {QStringLiteral("state"), state},
             {QStringLiteral("grid_mode"), QStringLiteral("native")},
+            {QStringLiteral("grid_topology"), QStringLiteral("dem-vertex-quads")},
             {QStringLiteral("grid_ready"), state == QStringLiteral("completed")},
             {QStringLiteral("columns"), state == QStringLiteral("completed") ? 10 : 0},
             {QStringLiteral("rows"), state == QStringLiteral("completed") ? 10 : 0},
@@ -253,6 +254,19 @@ int main(int argc, char **argv)
         !check(layer.raster() && layer.raster()->maximum() == 2.5f &&
                layer.raster()->geometry().north == 51.1 && layer.progressPercent() == 100,
                "binary depth transport and geometry")) return 1;
+    auto nodal_result=simulation.result();
+    nodal_result.terrain.insert(QStringLiteral("grid_topology"),QStringLiteral("dem-sample-centres"));
+    const auto node_geometry=Rainfall::nativeResultGeometry(nodal_result.terrain);
+    if (!check(node_geometry && node_geometry->sample_centres &&
+        node_geometry->columns==10 && node_geometry->displayQuads().columns==9,
+        "native sample-centred job geometry")) return 1;
+    layer.load(nodal_result);
+    if (!check(waitFor([&] { return layer.state() != RainfallDepthLayer::State::Loading; }), "native nodal depth download") ||
+        !check(layer.raster() && layer.raster()->cornerMaximumDisplay() &&
+               layer.raster()->geometry().columns==9 && layer.raster()->geometry().rows==9 &&
+               std::abs(layer.raster()->geometry().north-51.05)<1e-10 &&
+               layer.raster()->maximum()==2.5f && layer.progressPercent()==100,
+               "unchanged server node window, aligned display quads")) return 1;
     corrupt = true;
     layer.load(simulation.result());
     if (!check(waitFor([&] { return layer.state() != RainfallDepthLayer::State::Loading; }), "corrupt download") ||

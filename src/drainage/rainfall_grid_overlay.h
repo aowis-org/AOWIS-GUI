@@ -16,9 +16,10 @@ inline Rainfall::DepthView view(const MapBgfx2d::Camera &c, const QSizeF &viewpo
     return {c.center.x,c.center.y,c.world_pixels,viewport.width(),viewport.height()};
 }
 
-inline void draw2d(MapBgfxHudCanvas *canvas, const Rainfall::DepthGeometry &g,
+inline void draw2d(MapBgfxHudCanvas *canvas, const Rainfall::DepthGeometry &source,
                    const MapBgfx2d::Camera &camera, const QSizeF &viewport)
 {
+    const auto g=source.displayQuads();
     const auto v=view(camera,viewport);
     const auto grid=Rainfall::visibleGrid(g,v);
     if (!canvas || !grid.valid() || grid.dx<minimumSpacing) return;
@@ -44,10 +45,11 @@ inline void draw2d(MapBgfxHudCanvas *canvas, const Rainfall::DepthGeometry &g,
 // At engineering zoom project original cell corners onto the live globe
 // terrain. Only the neighbourhood near the camera is considered, exactly as
 // for the existing flow chevrons. Do not invent a coarser simulation grid.
-inline void drawGlobe(MapBgfxHudCanvas *canvas, const Rainfall::DepthGeometry &g,
+inline void drawGlobe(MapBgfxHudCanvas *canvas, const Rainfall::DepthGeometry &source,
                       const MapBgfx2d::Camera &vicinity, const QSizeF &viewport,
                       const RainfallSelectionOverlay::Project &project)
 {
+    const auto g=source.displayQuads();
     // The vicinity camera deliberately covers a larger area than the
     // actual viewport; use that area for candidates and the viewport for clipping.
     const auto grid=Rainfall::visibleGrid(g,view(vicinity,

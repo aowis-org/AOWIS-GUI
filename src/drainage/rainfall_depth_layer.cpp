@@ -77,6 +77,7 @@ void RainfallDepthLayer::fail(const QString &message)
 int RainfallDepthLayer::progressPercent() const
 {
     if (!data) return 0;
+    if (current_state == State::Ready) return 100;
     const auto &g = data->geometry();
     return int(100.0 * double(received_cells) / (double(g.columns) * g.rows));
 }
