@@ -152,7 +152,7 @@ void HydrologyServerClient::invalidateRequests()
 {
     ++generation;
     api_endpoint = QUrl();
-    depth_request = false;
+    raster_request = false;
     if (api_reply) {
         auto *old = api_reply.data();
         api_reply.clear();
@@ -216,19 +216,30 @@ bool HydrologyServerClient::requestJson(Method method, const QString &path,
     return true;
 }
 
-bool HydrologyServerClient::requestDepthWindow(const QString &job, const QString &scenario,
-    int x, int y, int width, int height, DepthCallback callback)
+bool HydrologyServerClient::requestRasterWindow(Rainfall::RasterMetric metric,
+    const QString &job, const QString &scenario,
+    int x, int y, int width, int height, RasterCallback callback)
 {
     const QUuid job_uuid(job), scenario_uuid(scenario);
     if (!active || api_endpoint.isEmpty() || api_reply || job_uuid.isNull() ||
-        scenario_uuid.isNull() || x < 0 || y < 0 || width <= 0 || height <= 0 ||
-        width > 4096 || height > 4096 || qint64(width) * height > 1000000)
+        (metric != Rainfall::RasterMetric::ContributingArea && scenario_uuid.isNull()) ||
+        x < 0 || y < 0 || width <= 0 || height <= 0 || width > 512 || height > 512)
         return false;
 
     QUrl url = api_endpoint;
-    url.setPath(url.path() + QStringLiteral("/v1/jobs/") + job_uuid.toString(QUuid::WithoutBraces)
-        + QStringLiteral("/rainfall-scenarios/") + scenario_uuid.toString(QUuid::WithoutBraces)
-        + QStringLiteral("/inundation/depth"));
+    QString path = url.path() + QStringLiteral("/v1/jobs/") + job_uuid.toString(QUuid::WithoutBraces);
+    using Metric = Rainfall::RasterMetric;
+    if (metric == Metric::ContributingArea) {
+        path += QStringLiteral("/raster/upstream-area");
+    } else {
+        path += QStringLiteral("/rainfall-scenarios/") + scenario_uuid.toString(QUuid::WithoutBraces)
+            + (metric == Metric::StandingDepth ? QStringLiteral("/inundation/depth")
+                                               : QStringLiteral("/runoff"));
+    }
+    const QByteArray mime = metric == Metric::StandingDepth
+        ? QByteArrayLiteral("application/vnd.aowis.raster-f32le")
+        : QByteArrayLiteral("application/vnd.aowis.raster-f64le");
+    url.setPath(path);
     QUrlQuery query;
     query.addQueryItem(QStringLiteral("x"), QString::number(x));
     query.addQueryItem(QStringLiteral("y"), QString::number(y));
@@ -236,14 +247,14 @@ bool HydrologyServerClient::requestDepthWindow(const QString &job, const QString
     query.addQueryItem(QStringLiteral("height"), QString::number(height));
     url.setQuery(query);
     QNetworkRequest request(url);
-    request.setRawHeader("Accept", "application/vnd.aowis.raster-f32le");
+    request.setRawHeader("Accept", mime);
     request.setAttribute(QNetworkRequest::RedirectPolicyAttribute, QNetworkRequest::ManualRedirectPolicy);
     request.setTransferTimeout(60000);
     auto *reply = manager.get(request);
     api_reply = reply;
-    depth_request = true;
+    raster_request = true;
     const auto attempt = generation;
-    const qint64 expected = qint64(width) * height * 4;
+    const qint64 expected = qint64(width) * height * Rainfall::sampleBytes(metric);
     // Allow a small JSON error body too. Do not accumulate an unbounded reply.
     const qint64 buffer_limit = std::max<qint64>(expected, 65536) + 1;
     reply->setReadBufferSize(buffer_limit);
@@ -255,24 +266,24 @@ bool HydrologyServerClient::requestDepthWindow(const QString &job, const QString
         if (guarded && !guarded->isFinished()) guarded->abort();
     });
     connect(reply, &QNetworkReply::finished, this,
-            [this, reply, attempt, expected, callback = std::move(callback)] {
+            [this, reply, attempt, expected, mime, callback = std::move(callback)] {
         if (api_reply != reply || attempt != generation) {
             reply->deleteLater();
             return;
         }
         api_reply.clear();
-        depth_request = false;
+        raster_request = false;
         const int status = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
         const auto type = reply->rawHeader("Content-Type").split(';').first().trimmed().toLower();
-        DepthReply result;
+        RasterReply result;
         const QByteArray bytes = reply->readAll();
         if (reply->error() != QNetworkReply::NoError || status != 200) {
             result.error = QJsonDocument::fromJson(bytes).object().value(QStringLiteral("error")).toString();
             if (result.error.isEmpty()) result.error = reply->errorString();
             if (status > 0) result.error = tr("HTTP %1: %2").arg(status).arg(result.error);
             if (result.error.isEmpty()) result.error = tr("Hydrology request failed.");
-        } else if (type != "application/vnd.aowis.raster-f32le" || bytes.size() != expected) {
-            result.error = tr("Invalid water-depth raster response.");
+        } else if (type != mime || bytes.size() != expected) {
+            result.error = tr("Invalid Hydrology raster response.");
         } else {
             result.bytes = bytes;
         }
@@ -282,11 +293,11 @@ bool HydrologyServerClient::requestDepthWindow(const QString &job, const QString
     return true;
 }
 
-void HydrologyServerClient::cancelDepthWindow()
+void HydrologyServerClient::cancelRasterWindow()
 {
-    if (!depth_request || !api_reply) return;
+    if (!raster_request || !api_reply) return;
     auto *reply = api_reply.data();
     api_reply.clear();
-    depth_request = false;
+    raster_request = false;
     reply->abort();
 }

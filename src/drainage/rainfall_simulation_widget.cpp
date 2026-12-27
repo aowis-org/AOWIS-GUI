@@ -6,6 +6,8 @@
 #include <QCheckBox>
 #include <QComboBox>
 #include <QSpinBox>
+#include <QSignalBlocker>
+#include <QStandardItemModel>
 #include <QLabel>
 #include <QProgressBar>
 #include <QPushButton>
@@ -39,6 +41,15 @@ RainfallSimulationWidget::RainfallSimulationWidget(RainfallSelectionPanel *panel
 
     depth_controls = new QGroupBox(this);
     auto *depth_layout = new QVBoxLayout(depth_controls);
+    metric_label = new QLabel(depth_controls);
+    metric_combo = new QComboBox(depth_controls);
+    metric_combo->setObjectName(QStringLiteral("rainfallRasterMetric"));
+    for (auto metric : {Rainfall::RasterMetric::StandingDepth, Rainfall::RasterMetric::GeneratedRunoff,
+                        Rainfall::RasterMetric::ContributingArea})
+        metric_combo->addItem(QString(), int(metric));
+    metric_label->setBuddy(metric_combo);
+    depth_layout->addWidget(metric_label);
+    depth_layout->addWidget(metric_combo);
     show_depth = new QCheckBox(depth_controls);
     show_depth->setObjectName(QStringLiteral("rainfallShowDepth"));
     show_depth->setChecked(true);
@@ -73,7 +84,8 @@ RainfallSimulationWidget::RainfallSimulationWidget(RainfallSelectionPanel *panel
     connect(depth_palette, &QComboBox::currentIndexChanged, this, &RainfallSimulationWidget::depthVisualizationChanged);
     connect(flip_palette, &QCheckBox::toggled, this, &RainfallSimulationWidget::depthVisualizationChanged);
     connect(depth_opacity, &QSpinBox::valueChanged, this, &RainfallSimulationWidget::depthVisualizationChanged);
-    connect(retry_depth, &QPushButton::clicked, this, [this] { depth.load(simulation.result()); });
+    connect(metric_combo, &QComboBox::currentIndexChanged, this, [this] { loadSelectedMetric(); });
+    connect(retry_depth, &QPushButton::clicked, this, &RainfallSimulationWidget::loadSelectedMetric);
     connect(&depth, &RainfallDepthLayer::changed, this, [this] {
         refresh();
         emit depthVisualizationChanged();
@@ -94,9 +106,8 @@ RainfallSimulationWidget::RainfallSimulationWidget(RainfallSelectionPanel *panel
     connect(&simulation, &RainfallSimulation::changed, this, [this] {
         if (simulation.running()) depth.clear();
         else if (simulation.phase() == RainfallSimulation::Phase::Completed &&
-                 simulation.result().depthAvailable() &&
                  depth.scenarioId() != simulation.result().scenario_id)
-            depth.load(simulation.result());
+            loadSelectedMetric();
         refresh();
     });
     refresh();
@@ -148,6 +159,28 @@ QString RainfallSimulationWidget::stateText() const
     return tr("Running");
 }
 
+Rainfall::RasterMetric RainfallSimulationWidget::rasterMetric() const
+{
+    return static_cast<Rainfall::RasterMetric>(metric_combo->currentData().toInt());
+}
+
+QString RainfallSimulationWidget::metricName() const
+{
+    return metric_combo->currentText();
+}
+
+void RainfallSimulationWidget::loadSelectedMetric()
+{
+    if (simulation.phase() != RainfallSimulation::Phase::Completed) return;
+    if (rasterMetric() == Rainfall::RasterMetric::StandingDepth && !simulation.result().depthAvailable()) {
+        const QSignalBlocker blocker(metric_combo);
+        metric_combo->setCurrentIndex(metric_combo->findData(int(Rainfall::RasterMetric::GeneratedRunoff)));
+    }
+    // Only the selected layer occupies memory. Changing metric cancels any
+    // pending raster request and starts a fresh, generation-guarded download.
+    depth.load(simulation.result(), rasterMetric());
+}
+
 void RainfallSimulationWidget::refresh()
 {
     using Phase = RainfallSimulation::Phase;
@@ -155,14 +188,25 @@ void RainfallSimulationWidget::refresh()
     setTitle(tr("Rainfall simulation"));
     run_button->setText(tr("Run Simulation"));
     const bool downloading = depth.state() == RainfallDepthLayer::State::Loading;
-    cancel_button->setText(downloading ? tr("Cancel depth download") : tr("Cancel Simulation"));
-    depth_controls->setTitle(tr("Water depth"));
-    show_depth->setText(tr("Show depth heatmap"));
+    cancel_button->setText(downloading ? tr("Cancel raster download") : tr("Cancel Simulation"));
+    depth_controls->setTitle(tr("Result visualization"));
+    metric_label->setText(tr("Quantity"));
+    {
+        const QSignalBlocker blocker(metric_combo);
+        metric_combo->setItemText(0, tr("Standing-water depth [m]"));
+        metric_combo->setItemText(1, tr("Generated runoff [m³/cell]"));
+        metric_combo->setItemText(2, tr("Contributing area [m²]"));
+        if (auto *model = qobject_cast<QStandardItemModel *>(metric_combo->model()))
+            if (auto *item = model->item(0))
+                item->setEnabled(simulation.phase() == Phase::Completed && simulation.result().depthAvailable());
+    }
+    metric_combo->setToolTip(tr("Generated runoff is local event-total volume, not discharge. Contributing area is terrain-derived, independent of rainfall."));
+    show_depth->setText(tr("Show heatmap"));
     show_depth->setToolTip(tr("Displays the last completed run, independent of the current rainfall selection."));
     palette_label->setText(tr("Color palette"));
     flip_palette->setText(tr("Flip palette"));
     opacity_label->setText(tr("Opacity"));
-    retry_depth->setText(tr("Retry depth download"));
+    retry_depth->setText(tr("Retry raster download"));
     // The static solver uses an open analysis envelope, not an entire watershed.
     run_button->setToolTip(tr("Static standing-water simulation. The terrain domain extends around the rainfall area; runoff may leave the domain."));
     const bool running = simulation.running();
@@ -183,9 +227,9 @@ void RainfallSimulationWidget::refresh()
         progress->setTextVisible(false);
     }
     panel->setSimulationRunning(running || downloading);
-    depth_controls->setVisible(depth.state() == RainfallDepthLayer::State::Ready);
+    depth_controls->setVisible(simulation.phase() == Phase::Completed);
     retry_depth->setVisible(depth.state() == RainfallDepthLayer::State::Failed &&
-        simulation.phase() == Phase::Completed && simulation.result().depthAvailable());
+        simulation.phase() == Phase::Completed);
     retry_depth->setEnabled(ready && simulation.result().endpoint == client.endpoint());
     QString text;
     if (running) {
@@ -217,11 +261,12 @@ void RainfallSimulationWidget::refresh()
         }
     }
     if (downloading)
-        text += QStringLiteral("\n") + tr("Downloading water depth: %1%").arg(depth.progressPercent());
+        text += QStringLiteral("\n") + tr("Downloading %1: %2%").arg(metricName()).arg(depth.progressPercent());
     else if (depth.state() == RainfallDepthLayer::State::Failed)
-        text += QStringLiteral("\n") + tr("Depth display failed: %1").arg(depth.error());
+        text += QStringLiteral("\n") + tr("Raster display failed: %1").arg(depth.error());
     else if (const auto *raster = depth.raster())
-        text += QStringLiteral("\n") + tr("Maximum water depth: %1 m").arg(locale().toString(double(raster->maximum()), 'g', 6));
+        text += QStringLiteral("\n") + tr("Maximum — %1: %2").arg(metricName(),
+            locale().toString(double(raster->maximum()), 'g', 6));
     status->setText(text);
     job->setText(simulation.result().job_id.isEmpty()
         ? QString() : tr("Terrain job: %1").arg(simulation.result().job_id));
@@ -230,7 +275,8 @@ void RainfallSimulationWidget::refresh()
 
 const Rainfall::DepthRaster *RainfallSimulationWidget::visibleDepthRaster() const
 {
-    return show_depth->isChecked() && depth_opacity->value() > 0 ? depth.raster() : nullptr;
+    return show_depth->isChecked() && depth_opacity->value() > 0 && depth.metric() == rasterMetric()
+        ? depth.raster() : nullptr;
 }
 
 NetworkSymbologyPalette RainfallSimulationWidget::depthPalette() const

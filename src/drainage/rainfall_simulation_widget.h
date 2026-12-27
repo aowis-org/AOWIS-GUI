@@ -25,6 +25,7 @@ public:
     NetworkSymbologyPalette depthPalette() const;
     bool depthPaletteFlipped() const;
     int depthOpacity() const;
+    Rainfall::RasterMetric rasterMetric() const;
 
 signals:
     void depthVisualizationChanged();
@@ -35,6 +36,8 @@ protected:
 
 private:
     void refresh();
+    void loadSelectedMetric();
+    QString metricName() const;
     QString stageText() const;
     QString stateText() const;
     RainfallSelectionPanel *panel;
@@ -48,6 +51,8 @@ private:
     QProgressBar *progress = nullptr;
     QGroupBox *depth_controls = nullptr;
     QCheckBox *show_depth = nullptr;
+    QComboBox *metric_combo = nullptr;
+    QLabel *metric_label = nullptr;
     QComboBox *depth_palette = nullptr;
     QCheckBox *flip_palette = nullptr;
     QSpinBox *depth_opacity = nullptr;

@@ -10786,6 +10786,10 @@ Les réglages des vannes utilisent des unités physiques différentes. Le tri re
       <source>Invalid water-depth raster response.</source>
       <translation>Réponse de raster de profondeur d’eau non valide.</translation>
     </message>
+    <message>
+      <source>Invalid Hydrology raster response.</source>
+      <translation>Réponse raster Hydrologie invalide.</translation>
+    </message>
   </context>
   <context>
     <name>RainfallSelectionPanel</name>
@@ -11115,6 +11119,54 @@ Les réglages des vannes utilisent des unités physiques différentes. Le tri re
       <source>Maximum water depth: %1 m</source>
       <translation>Profondeur d’eau maximale : %1 m</translation>
     </message>
+    <message>
+      <source>Cancel raster download</source>
+      <translation>Annuler le téléchargement du raster</translation>
+    </message>
+    <message>
+      <source>Contributing area [m²]</source>
+      <translation>Surface contributive [m²]</translation>
+    </message>
+    <message>
+      <source>Downloading %1: %2%</source>
+      <translation>Téléchargement de %1 : %2 %</translation>
+    </message>
+    <message>
+      <source>Generated runoff [m³/cell]</source>
+      <translation>Ruissellement généré [m³/cellule]</translation>
+    </message>
+    <message>
+      <source>Generated runoff is local event-total volume, not discharge. Contributing area is terrain-derived, independent of rainfall.</source>
+      <translation>Le ruissellement généré est le volume local total de l’événement, pas un débit. La surface contributive dépend du terrain, indépendamment de la pluie.</translation>
+    </message>
+    <message>
+      <source>Maximum — %1: %2</source>
+      <translation>Maximum — %1 : %2</translation>
+    </message>
+    <message>
+      <source>Quantity</source>
+      <translation>Grandeur</translation>
+    </message>
+    <message>
+      <source>Raster display failed: %1</source>
+      <translation>Échec de l’affichage du raster : %1</translation>
+    </message>
+    <message>
+      <source>Result visualization</source>
+      <translation>Visualisation des résultats</translation>
+    </message>
+    <message>
+      <source>Retry raster download</source>
+      <translation>Réessayer le téléchargement du raster</translation>
+    </message>
+    <message>
+      <source>Show heatmap</source>
+      <translation>Afficher la carte thermique</translation>
+    </message>
+    <message>
+      <source>Standing-water depth [m]</source>
+      <translation>Profondeur d’eau stagnante [m]</translation>
+    </message>
   </context>
   <context>
     <name>RainfallDepthLayer</name>
@@ -11150,6 +11202,38 @@ Les réglages des vannes utilisent des unités physiques différentes. Le tri re
       <source>Could not request the water-depth raster.</source>
       <translation>Impossible de demander le raster de profondeur d’eau.</translation>
     </message>
+    <message>
+      <source>Could not request the raster.</source>
+      <translation>Impossible de demander le raster.</translation>
+    </message>
+    <message>
+      <source>Hydrology connection changed during raster download.</source>
+      <translation>Connexion Hydrologie modifiée pendant le téléchargement du raster.</translation>
+    </message>
+    <message>
+      <source>Incomplete raster.</source>
+      <translation>Raster incomplet.</translation>
+    </message>
+    <message>
+      <source>Invalid or inconsistent raster geometry.</source>
+      <translation>Géométrie du raster invalide ou incohérente.</translation>
+    </message>
+    <message>
+      <source>Invalid raster samples.</source>
+      <translation>Valeurs du raster invalides.</translation>
+    </message>
+    <message>
+      <source>Not enough memory to display the raster.</source>
+      <translation>Mémoire insuffisante pour afficher le raster.</translation>
+    </message>
+    <message>
+      <source>Raster download canceled.</source>
+      <translation>Téléchargement du raster annulé.</translation>
+    </message>
+    <message>
+      <source>Raster result is unavailable on the active Hydrology connection.</source>
+      <translation>Résultat raster indisponible sur la connexion Hydrologie active.</translation>
+    </message>
   </context>
   <context>
     <name>RainfallDepthOverlay</name>
@@ -11172,6 +11256,30 @@ Les réglages des vannes utilisent des unités physiques différentes. Le tri re
     <message>
       <source>Dry cells transparent</source>
       <translation>Cellules sèches transparentes</translation>
+    </message>
+    <message>
+      <source>Contributing area [m²]</source>
+      <translation>Surface contributive [m²]</translation>
+    </message>
+    <message>
+      <source>Generated runoff [m³/cell]</source>
+      <translation>Ruissellement généré [m³/cellule]</translation>
+    </message>
+    <message>
+      <source>Log scale; maxima at this zoom</source>
+      <translation>Échelle log ; maxima à ce zoom</translation>
+    </message>
+    <message>
+      <source>Max value per map texel</source>
+      <translation>Valeur max. par texel</translation>
+    </message>
+    <message>
+      <source>No positive values</source>
+      <translation>Aucune valeur positive</translation>
+    </message>
+    <message>
+      <source>Zero cells transparent</source>
+      <translation>Cellules nulles transparentes</translation>
     </message>
   </context>
 </TS>

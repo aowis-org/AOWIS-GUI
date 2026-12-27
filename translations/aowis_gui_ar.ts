@@ -10874,6 +10874,10 @@ Valve settings have different physical units. Sorting groups compatible quantiti
       <source>Invalid water-depth raster response.</source>
       <translation>استجابة شبكة عمق المياه غير صالحة.</translation>
     </message>
+    <message>
+      <source>Invalid Hydrology raster response.</source>
+      <translation>استجابة شبكة هيدرولوجيا غير صالحة.</translation>
+    </message>
   </context>
   <context>
     <name>RainfallSelectionPanel</name>
@@ -11203,6 +11207,54 @@ Valve settings have different physical units. Sorting groups compatible quantiti
       <source>Maximum water depth: %1 m</source>
       <translation>أقصى عمق للمياه: %1 م</translation>
     </message>
+    <message>
+      <source>Cancel raster download</source>
+      <translation>إلغاء تنزيل الشبكة</translation>
+    </message>
+    <message>
+      <source>Contributing area [m²]</source>
+      <translation>مساحة التصريف المساهمة [م²]</translation>
+    </message>
+    <message>
+      <source>Downloading %1: %2%</source>
+      <translation>جارٍ تنزيل %1: %2٪</translation>
+    </message>
+    <message>
+      <source>Generated runoff [m³/cell]</source>
+      <translation>الجريان السطحي المتولد [م³/خلية]</translation>
+    </message>
+    <message>
+      <source>Generated runoff is local event-total volume, not discharge. Contributing area is terrain-derived, independent of rainfall.</source>
+      <translation>الجريان السطحي المتولد هو الحجم المحلي الكلي للحدث، وليس معدل التصريف. وتُحسب المساحة المساهمة من التضاريس بشكل مستقل عن المطر.</translation>
+    </message>
+    <message>
+      <source>Maximum — %1: %2</source>
+      <translation>القيمة القصوى — %1: %2</translation>
+    </message>
+    <message>
+      <source>Quantity</source>
+      <translation>الكمية</translation>
+    </message>
+    <message>
+      <source>Raster display failed: %1</source>
+      <translation>تعذر عرض الشبكة: %1</translation>
+    </message>
+    <message>
+      <source>Result visualization</source>
+      <translation>تصور النتائج</translation>
+    </message>
+    <message>
+      <source>Retry raster download</source>
+      <translation>إعادة محاولة تنزيل الشبكة</translation>
+    </message>
+    <message>
+      <source>Show heatmap</source>
+      <translation>إظهار الخريطة الحرارية</translation>
+    </message>
+    <message>
+      <source>Standing-water depth [m]</source>
+      <translation>عمق المياه الراكدة [م]</translation>
+    </message>
   </context>
   <context>
     <name>RainfallDepthLayer</name>
@@ -11238,6 +11290,38 @@ Valve settings have different physical units. Sorting groups compatible quantiti
       <source>Could not request the water-depth raster.</source>
       <translation>تعذر طلب شبكة عمق المياه.</translation>
     </message>
+    <message>
+      <source>Could not request the raster.</source>
+      <translation>تعذر طلب الشبكة.</translation>
+    </message>
+    <message>
+      <source>Hydrology connection changed during raster download.</source>
+      <translation>تغير اتصال الهيدرولوجيا أثناء تنزيل الشبكة.</translation>
+    </message>
+    <message>
+      <source>Incomplete raster.</source>
+      <translation>شبكة غير مكتملة.</translation>
+    </message>
+    <message>
+      <source>Invalid or inconsistent raster geometry.</source>
+      <translation>هندسة الشبكة غير صالحة أو غير متسقة.</translation>
+    </message>
+    <message>
+      <source>Invalid raster samples.</source>
+      <translation>قيم الشبكة غير صالحة.</translation>
+    </message>
+    <message>
+      <source>Not enough memory to display the raster.</source>
+      <translation>ذاكرة غير كافية لعرض الشبكة.</translation>
+    </message>
+    <message>
+      <source>Raster download canceled.</source>
+      <translation>أُلغي تنزيل الشبكة.</translation>
+    </message>
+    <message>
+      <source>Raster result is unavailable on the active Hydrology connection.</source>
+      <translation>نتيجة الشبكة غير متاحة عبر اتصال الهيدرولوجيا النشط.</translation>
+    </message>
   </context>
   <context>
     <name>RainfallDepthOverlay</name>
@@ -11260,6 +11344,30 @@ Valve settings have different physical units. Sorting groups compatible quantiti
     <message>
       <source>Dry cells transparent</source>
       <translation>الخلايا الجافة شفافة</translation>
+    </message>
+    <message>
+      <source>Contributing area [m²]</source>
+      <translation>مساحة التصريف المساهمة [م²]</translation>
+    </message>
+    <message>
+      <source>Generated runoff [m³/cell]</source>
+      <translation>الجريان السطحي المتولد [م³/خلية]</translation>
+    </message>
+    <message>
+      <source>Log scale; maxima at this zoom</source>
+      <translation>مقياس لوغاريتمي؛ القيم القصوى</translation>
+    </message>
+    <message>
+      <source>Max value per map texel</source>
+      <translation>أقصى قيمة لكل بكسل خريطة</translation>
+    </message>
+    <message>
+      <source>No positive values</source>
+      <translation>لا توجد قيم موجبة</translation>
+    </message>
+    <message>
+      <source>Zero cells transparent</source>
+      <translation>الخلايا الصفرية شفافة</translation>
     </message>
   </context>
 </TS>

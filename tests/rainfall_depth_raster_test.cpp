@@ -65,5 +65,40 @@ int main()
     if (!check(near.x1 == 2 && near.level==0, "nearest world copy across dateline") ||
         !check(cellRect(east_edge, dateline, near, 1, 1, 0).right < 300,
                "180 degree edge remains continuous")) return 1;
-    std::puts("Rainfall depth raster and view passed.");
+    // The scenario runoff and terrain contributing-area products use f64le.
+    const auto doubleBytes = [](std::initializer_list<double> values) {
+        std::vector<char> result;
+        for (double value : values) {
+            const auto bits = std::bit_cast<std::uint64_t>(value);
+            for (int i=0; i<8; ++i) result.push_back(char((bits >> (8*i)) & 255));
+        }
+        return result;
+    };
+    const auto volumes = doubleBytes({0, 123.25, 2.5, 4000000});
+    for (auto metric : {RasterMetric::GeneratedRunoff, RasterMetric::ContributingArea}) {
+        DepthRaster scalar({2,2,8,51,.01,.01});
+        if (!check(!scalar.write({0,0,2,2},volumes.data(),volumes.size()-1,metric), "reject truncated f64") ||
+            !check(scalar.write({0,0,2,2},volumes.data(),volumes.size(),metric) && scalar.seal(),
+                   "decode f64le using same overview pyramid") ||
+            !check(scalar.maximum()==4000000 && scalar.levels().front().at(1,0)==123.25f,
+                   "physical scalar values preserved")) return 1;
+    }
+    DepthRaster invalid64({1,1,8,51,.01,.01});
+    for (double value : {-1.0, std::numeric_limits<double>::infinity(),
+                         std::numeric_limits<double>::quiet_NaN(), std::numeric_limits<double>::max(),
+                         std::numeric_limits<double>::denorm_min()}) {
+        const auto payload = doubleBytes({value});
+        if (!check(!invalid64.write({0,0,1,1},payload.data(),payload.size(),RasterMetric::GeneratedRunoff),
+                   "reject invalid/unrepresentable f64")) return 1;
+    }
+    for (auto metric : {RasterMetric::StandingDepth,RasterMetric::GeneratedRunoff,RasterMetric::ContributingArea}) {
+        const double maximum=1000000;
+        if (!check(normalizedRasterValue(metric,0,maximum)==0 &&
+                   normalizedRasterValue(metric,maximum,maximum)==1 &&
+                   std::abs(normalizedRasterValue(metric,rasterMidpoint(metric,maximum),maximum)-.5)<1e-12,
+                   "legend and ramp agree at midpoint and endpoints")) return 1;
+    }
+    if (!check(normalizedRasterValue(RasterMetric::ContributingArea,1000,1000000)>.49,
+               "log scale reveals smaller tributaries")) return 1;
+    std::puts("Rainfall scalar raster and view passed.");
 }

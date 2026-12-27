@@ -22,7 +22,7 @@ RainfallDepthLayer::RainfallDepthLayer(HydrologyServerClient *client, QObject *p
 {
     connect(client, &HydrologyServerClient::connectionReset, this, [this] {
         if (current_state == State::Loading)
-            fail(tr("Hydrology connection changed during depth download."));
+            fail(tr("Hydrology connection changed during raster download."));
     });
 }
 
@@ -30,7 +30,7 @@ void RainfallDepthLayer::clear()
 {
     if (current_state == State::Empty) return;
     ++generation;
-    if (current_state == State::Loading) client->cancelDepthWindow();
+    if (current_state == State::Loading) client->cancelRasterWindow();
     current_state = State::Empty;
     data.reset();
     job.clear();
@@ -40,14 +40,17 @@ void RainfallDepthLayer::clear()
     emit changed();
 }
 
-void RainfallDepthLayer::load(const RainfallSimulation::Result &result)
+void RainfallDepthLayer::load(const RainfallSimulation::Result &result, Rainfall::RasterMetric metric)
 {
     clear();
+    current_metric = metric;
     job = result.job_id;
     scenario = result.scenario_id;
     endpoint = result.endpoint;
-    if (!result.depthAvailable() || endpoint.isEmpty() || endpoint != client->endpoint()) {
-        fail(tr("Water-depth result is unavailable on the active Hydrology connection."));
+    if (job.isEmpty() || scenario.isEmpty() ||
+        (metric == Rainfall::RasterMetric::StandingDepth && !result.depthAvailable()) ||
+        endpoint.isEmpty() || endpoint != client->endpoint()) {
+        fail(tr("Raster result is unavailable on the active Hydrology connection."));
         return;
     }
     const auto &terrain = result.terrain;
@@ -56,15 +59,16 @@ void RainfallDepthLayer::load(const RainfallSimulation::Result &result)
         number(terrain, QStringLiteral("west")), number(terrain, QStringLiteral("north")),
         number(terrain, QStringLiteral("step_lon_deg")), number(terrain, QStringLiteral("step_lat_deg"))};
     if (!geometry.valid() || terrain.value(QStringLiteral("horizontal_crs")).toString() != QStringLiteral("EPSG:4326") ||
-        dimension(result.inundation, QStringLiteral("columns")) != geometry.columns ||
-        dimension(result.inundation, QStringLiteral("rows")) != geometry.rows) {
-        fail(tr("Invalid or inconsistent depth raster geometry."));
+        (metric == Rainfall::RasterMetric::StandingDepth &&
+         (dimension(result.inundation, QStringLiteral("columns")) != geometry.columns ||
+          dimension(result.inundation, QStringLiteral("rows")) != geometry.rows))) {
+        fail(tr("Invalid or inconsistent raster geometry."));
         return;
     }
     try {
         data = std::make_unique<Rainfall::DepthRaster>(geometry);
     } catch (const std::exception &) {
-        fail(tr("Not enough memory to display the depth raster."));
+        fail(tr("Not enough memory to display the raster."));
         return;
     }
     x = y = 0;
@@ -76,13 +80,13 @@ void RainfallDepthLayer::load(const RainfallSimulation::Result &result)
 
 void RainfallDepthLayer::cancel()
 {
-    if (current_state == State::Loading) fail(tr("Water-depth download canceled."));
+    if (current_state == State::Loading) fail(tr("Raster download canceled."));
 }
 
 void RainfallDepthLayer::fail(const QString &message)
 {
     ++generation;
-    if (current_state == State::Loading) client->cancelDepthWindow();
+    if (current_state == State::Loading) client->cancelRasterWindow();
     data.reset();
     current_state = State::Failed;
     failure = message;
@@ -100,22 +104,22 @@ void RainfallDepthLayer::requestNext()
 {
     if (current_state != State::Loading || !data) return;
     if (client->endpoint() != endpoint) {
-        fail(tr("Hydrology connection changed during depth download."));
+        fail(tr("Hydrology connection changed during raster download."));
         return;
     }
     const auto w = Rainfall::nextWindow(data->geometry(), x, y);
     const auto attempt = generation;
     const QPointer<RainfallDepthLayer> self(this);
-    if (!client->requestDepthWindow(job, scenario, w.x, w.y, w.width, w.height,
-            [self, attempt, w](HydrologyServerClient::DepthReply reply) {
+    if (!client->requestRasterWindow(current_metric, job, scenario, w.x, w.y, w.width, w.height,
+            [self, attempt, w](HydrologyServerClient::RasterReply reply) {
         if (!self || self->generation != attempt || self->current_state != State::Loading) return;
         if (!reply.ok()) {
             self->fail(reply.error);
             return;
         }
         auto &raster = *self->data;
-        if (!raster.write(w, reply.bytes.constData(), std::size_t(reply.bytes.size()))) {
-            self->fail(tr("Invalid water-depth raster samples."));
+        if (!raster.write(w, reply.bytes.constData(), std::size_t(reply.bytes.size()), self->current_metric)) {
+            self->fail(tr("Invalid raster samples."));
             return;
         }
         self->received_cells += quint64(w.width) * w.height;
@@ -127,11 +131,11 @@ void RainfallDepthLayer::requestNext()
         if (self->y == raster.geometry().rows) {
             try {
                 if (!raster.seal()) {
-                    self->fail(tr("Incomplete water-depth raster."));
+                    self->fail(tr("Incomplete raster."));
                     return;
                 }
             } catch (const std::exception &) {
-                self->fail(tr("Not enough memory to display the depth raster."));
+                self->fail(tr("Not enough memory to display the raster."));
                 return;
             }
             self->current_state = State::Ready;
@@ -142,5 +146,5 @@ void RainfallDepthLayer::requestNext()
                 if (self && self->generation == attempt) self->requestNext();
             });
         }
-    })) fail(tr("Could not request the water-depth raster."));
+    })) fail(tr("Could not request the raster."));
 }

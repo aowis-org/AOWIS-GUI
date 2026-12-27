@@ -18,7 +18,8 @@ namespace RainfallDepthOverlay
 {
 inline std::size_t draw(MapBgfxHudCanvas *canvas, MapBgfxHudTextCache *cache,
                         const Rainfall::DepthRaster &raster, const MapBgfx2d::Camera &camera,
-                        const QSizeF &viewport, NetworkSymbologyPalette palette, bool flipped, int opacity)
+                        const QSizeF &viewport, NetworkSymbologyPalette palette, bool flipped, int opacity,
+                        Rainfall::RasterMetric metric = Rainfall::RasterMetric::StandingDepth)
 {
     const Rainfall::DepthView view{camera.center.x, camera.center.y, camera.world_pixels,
                                    viewport.width(), viewport.height()};
@@ -35,7 +36,7 @@ inline std::size_t draw(MapBgfxHudCanvas *canvas, MapBgfxHudTextCache *cache,
             const float depth = level.at(x,y);
             if (!(depth > 0)) continue; // dry source cells are transparent
             const auto rect = Rainfall::cellRect(raster.geometry(), view, visible, level.stride, x, y);
-            const int bucket = std::clamp(int(std::lround(255.0 * depth / raster.maximum())), 0, 255);
+            const int bucket = std::clamp(int(std::lround(255.0 * Rainfall::normalizedRasterValue(metric, depth, raster.maximum()))), 0, 255);
             canvas->fillRect({rect.left, rect.top, rect.right-rect.left, rect.bottom-rect.top}, colors[bucket]);
         }
     }
@@ -43,7 +44,8 @@ inline std::size_t draw(MapBgfxHudCanvas *canvas, MapBgfxHudTextCache *cache,
 }
 
 inline QImage tileImage(const Rainfall::DepthRaster &raster, int zoom, int x, int y,
-                        NetworkSymbologyPalette palette, bool flipped)
+                        NetworkSymbologyPalette palette, bool flipped,
+                        Rainfall::RasterMetric metric = Rainfall::RasterMetric::StandingDepth)
 {
     const auto values = Rainfall::depthTile(raster, zoom, x, y);
     if (values.empty()) return {};
@@ -58,7 +60,7 @@ inline QImage tileImage(const Rainfall::DepthRaster &raster, int zoom, int x, in
         for (int col = 0; col < size; ++col, pixel += 4) {
             const float value = values[std::size_t(row)*size+col];
             if (value > 0) {
-                const auto &color = colors[std::clamp(int(std::lround(255.0*value/raster.maximum())), 0, 255)];
+                const auto &color = colors[std::clamp(int(std::lround(255.0*Rainfall::normalizedRasterValue(metric, value, raster.maximum()))), 0, 255)];
                 pixel[0] = color.red(); pixel[1] = color.green(); pixel[2] = color.blue(); pixel[3] = 255;
             } else {
                 pixel[0] = pixel[1] = pixel[2] = pixel[3] = 0;
@@ -77,27 +79,39 @@ inline QString text(const char *source)
 // legend, without exposing irrelevant node/link controls in Drainage.
 inline void legend(MapBgfxHudCanvas *canvas, MapBgfxHudTextCache *cache,
                    const Rainfall::DepthRaster &raster, const QSizeF &viewport,
-                   NetworkSymbologyPalette palette, bool flipped, std::size_t level, bool globe = false)
+                   NetworkSymbologyPalette palette, bool flipped, std::size_t level, bool globe = false,
+                   Rainfall::RasterMetric metric = Rainfall::RasterMetric::StandingDepth)
 {
     const double width = std::min(260.0, viewport.width()-24.0);
     if (width < 125 || viewport.height() < 100) return;
     const QFont font = QApplication::font();
     const QPalette theme = QApplication::palette();
-    const QString title = QFontMetricsF(font).elidedText(
-        text(QT_TRANSLATE_NOOP("RainfallDepthOverlay", "Standing-water depth [m]")), Qt::ElideRight, width-16);
+    using Metric = Rainfall::RasterMetric;
+    const QString quantity = metric == Metric::GeneratedRunoff
+        ? text(QT_TRANSLATE_NOOP("RainfallDepthOverlay", "Generated runoff [m³/cell]"))
+        : metric == Metric::ContributingArea
+            ? text(QT_TRANSLATE_NOOP("RainfallDepthOverlay", "Contributing area [m²]"))
+            : text(QT_TRANSLATE_NOOP("RainfallDepthOverlay", "Standing-water depth [m]"));
+    const QString title = QFontMetricsF(font).elidedText(quantity, Qt::ElideRight, width-16);
     const QString lower = QStringLiteral("0");
     const QString upper = MapBgfxHud::formatLegendValue(raster.maximum());
+    const QString midpoint = MapBgfxHud::formatLegendValue(Rainfall::rasterMidpoint(metric, raster.maximum()));
     const QString note = QFontMetricsF(font).elidedText(
-        raster.maximum() == 0 ? text(QT_TRANSLATE_NOOP("RainfallDepthOverlay", "No standing water"))
-            : globe ? text(QT_TRANSLATE_NOOP("RainfallDepthOverlay", "Max depth per map texel"))
+        raster.maximum() == 0 ? (metric == Metric::StandingDepth
+            ? text(QT_TRANSLATE_NOOP("RainfallDepthOverlay", "No standing water"))
+            : text(QT_TRANSLATE_NOOP("RainfallDepthOverlay", "No positive values")))
+            : metric == Metric::ContributingArea
+                ? text(QT_TRANSLATE_NOOP("RainfallDepthOverlay", "Log scale; maxima at this zoom"))
+            : globe ? text(QT_TRANSLATE_NOOP("RainfallDepthOverlay", "Max value per map texel"))
             : level > 0 ? text(QT_TRANSLATE_NOOP("RainfallDepthOverlay", "Block maxima at this zoom"))
-                        : text(QT_TRANSLATE_NOOP("RainfallDepthOverlay", "Dry cells transparent")),
+                        : text(QT_TRANSLATE_NOOP("RainfallDepthOverlay", "Zero cells transparent")),
         Qt::ElideRight, width-16);
     cache->beginFrame();
     auto title_sprite = cache->text(title, font);
     auto lower_sprite = cache->text(lower, font);
     auto upper_sprite = cache->text(upper, font);
     auto note_sprite = cache->text(note, font);
+    auto mid_sprite = cache->text(midpoint, font);
     if (cache->evictedSinceFrameStart()) {
         // A reset may invalidate sprites acquired before it.
         cache->beginFrame();
@@ -105,6 +119,7 @@ inline void legend(MapBgfxHudCanvas *canvas, MapBgfxHudTextCache *cache,
         lower_sprite = cache->text(lower, font);
         upper_sprite = cache->text(upper, font);
         note_sprite = cache->text(note, font);
+        mid_sprite = cache->text(midpoint, font);
         if (cache->evictedSinceFrameStart()) return;
     }
     const double h = std::max({title_sprite.height, lower_sprite.height, upper_sprite.height,
@@ -125,6 +140,9 @@ inline void legend(MapBgfxHudCanvas *canvas, MapBgfxHudTextCache *cache,
         canvas->fillHorizontalGradient({x+8,y+h+8,width-16,12}, 2, colors);
         canvas->sprite(x+8, y+h+22, lower_sprite, foreground);
         canvas->sprite(x+width-8-upper_sprite.width, y+h+22, upper_sprite, foreground);
+        if (metric == Metric::ContributingArea &&
+            mid_sprite.width/2 + std::max(lower_sprite.width, upper_sprite.width) + 12 < width/2)
+            canvas->sprite(x+width/2-mid_sprite.width/2, y+h+22, mid_sprite, foreground);
     }
     canvas->sprite(x+8, y+2*h+25, note_sprite, foreground);
 }

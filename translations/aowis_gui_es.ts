@@ -10786,6 +10786,10 @@ Los ajustes de las válvulas usan unidades físicas diferentes. La ordenación a
       <source>Invalid water-depth raster response.</source>
       <translation>Respuesta de ráster de profundidad de agua no válida.</translation>
     </message>
+    <message>
+      <source>Invalid Hydrology raster response.</source>
+      <translation>Respuesta ráster de Hidrología no válida.</translation>
+    </message>
   </context>
   <context>
     <name>RainfallSelectionPanel</name>
@@ -11115,6 +11119,54 @@ Los ajustes de las válvulas usan unidades físicas diferentes. La ordenación a
       <source>Maximum water depth: %1 m</source>
       <translation>Profundidad máxima del agua: %1 m</translation>
     </message>
+    <message>
+      <source>Cancel raster download</source>
+      <translation>Cancelar descarga del ráster</translation>
+    </message>
+    <message>
+      <source>Contributing area [m²]</source>
+      <translation>Área contribuyente [m²]</translation>
+    </message>
+    <message>
+      <source>Downloading %1: %2%</source>
+      <translation>Descargando %1: %2 %</translation>
+    </message>
+    <message>
+      <source>Generated runoff [m³/cell]</source>
+      <translation>Escorrentía generada [m³/celda]</translation>
+    </message>
+    <message>
+      <source>Generated runoff is local event-total volume, not discharge. Contributing area is terrain-derived, independent of rainfall.</source>
+      <translation>La escorrentía generada es el volumen local total del evento, no el caudal. El área contribuyente se deriva del terreno, independientemente de la lluvia.</translation>
+    </message>
+    <message>
+      <source>Maximum — %1: %2</source>
+      <translation>Máximo — %1: %2</translation>
+    </message>
+    <message>
+      <source>Quantity</source>
+      <translation>Magnitud</translation>
+    </message>
+    <message>
+      <source>Raster display failed: %1</source>
+      <translation>Error al mostrar el ráster: %1</translation>
+    </message>
+    <message>
+      <source>Result visualization</source>
+      <translation>Visualización de resultados</translation>
+    </message>
+    <message>
+      <source>Retry raster download</source>
+      <translation>Reintentar descarga del ráster</translation>
+    </message>
+    <message>
+      <source>Show heatmap</source>
+      <translation>Mostrar mapa de calor</translation>
+    </message>
+    <message>
+      <source>Standing-water depth [m]</source>
+      <translation>Profundidad de agua estancada [m]</translation>
+    </message>
   </context>
   <context>
     <name>RainfallDepthLayer</name>
@@ -11150,6 +11202,38 @@ Los ajustes de las válvulas usan unidades físicas diferentes. La ordenación a
       <source>Could not request the water-depth raster.</source>
       <translation>No se pudo solicitar el ráster de profundidad de agua.</translation>
     </message>
+    <message>
+      <source>Could not request the raster.</source>
+      <translation>No se pudo solicitar el ráster.</translation>
+    </message>
+    <message>
+      <source>Hydrology connection changed during raster download.</source>
+      <translation>La conexión de Hidrología cambió durante la descarga del ráster.</translation>
+    </message>
+    <message>
+      <source>Incomplete raster.</source>
+      <translation>Ráster incompleto.</translation>
+    </message>
+    <message>
+      <source>Invalid or inconsistent raster geometry.</source>
+      <translation>Geometría del ráster no válida o incoherente.</translation>
+    </message>
+    <message>
+      <source>Invalid raster samples.</source>
+      <translation>Valores del ráster no válidos.</translation>
+    </message>
+    <message>
+      <source>Not enough memory to display the raster.</source>
+      <translation>Memoria insuficiente para mostrar el ráster.</translation>
+    </message>
+    <message>
+      <source>Raster download canceled.</source>
+      <translation>Descarga del ráster cancelada.</translation>
+    </message>
+    <message>
+      <source>Raster result is unavailable on the active Hydrology connection.</source>
+      <translation>Resultado ráster no disponible en la conexión de Hidrología activa.</translation>
+    </message>
   </context>
   <context>
     <name>RainfallDepthOverlay</name>
@@ -11172,6 +11256,30 @@ Los ajustes de las válvulas usan unidades físicas diferentes. La ordenación a
     <message>
       <source>Dry cells transparent</source>
       <translation>Celdas secas transparentes</translation>
+    </message>
+    <message>
+      <source>Contributing area [m²]</source>
+      <translation>Área contribuyente [m²]</translation>
+    </message>
+    <message>
+      <source>Generated runoff [m³/cell]</source>
+      <translation>Escorrentía generada [m³/celda]</translation>
+    </message>
+    <message>
+      <source>Log scale; maxima at this zoom</source>
+      <translation>Escala log.; máximos en este zoom</translation>
+    </message>
+    <message>
+      <source>Max value per map texel</source>
+      <translation>Valor máx. por téxel</translation>
+    </message>
+    <message>
+      <source>No positive values</source>
+      <translation>Sin valores positivos</translation>
+    </message>
+    <message>
+      <source>Zero cells transparent</source>
+      <translation>Celdas de valor cero transparentes</translation>
     </message>
   </context>
 </TS>

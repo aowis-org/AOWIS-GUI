@@ -1,5 +1,6 @@
 #pragma once
 
+#include "drainage/rainfall_raster_metric.h"
 #include <algorithm>
 #include <bit>
 #include <cmath>
@@ -62,24 +63,33 @@ public:
     bool sealed() const { return sealed_; }
     float maximum() const { return sealed_ ? levels_.back().depths.front() : 0.0f; }
 
-    bool write(DepthWindow w, const char *bytes, std::size_t size) {
+    bool write(DepthWindow w, const char *bytes, std::size_t size,
+               RasterMetric metric = RasterMetric::StandingDepth) {
+        const auto sample_size = std::size_t(sampleBytes(metric));
         static_assert(sizeof(float) == 4 && std::numeric_limits<float>::is_iec559);
+        static_assert(sizeof(double) == 8 && std::numeric_limits<double>::is_iec559);
         if (sealed_ || !bytes || w.x < 0 || w.y < 0 || w.width <= 0 || w.height <= 0
             || w.x >= geometry_.columns || w.y >= geometry_.rows
             || w.width > geometry_.columns - w.x || w.height > geometry_.rows - w.y
-            || std::size_t(w.width) > std::numeric_limits<std::size_t>::max() / 4 / std::size_t(w.height)
-            || size != std::size_t(w.width) * w.height * 4) return false;
+            || std::size_t(w.width) > std::numeric_limits<std::size_t>::max() / sample_size / std::size_t(w.height)
+            || size != std::size_t(w.width) * w.height * sample_size) return false;
         auto &level = levels_.front();
         for (int row = 0; row < w.height; ++row) {
             for (int col = 0; col < w.width; ++col) {
-                const auto offset = (std::size_t(row) * w.width + col) * 4;
+                const auto offset = (std::size_t(row) * w.width + col) * sample_size;
                 const auto *p = reinterpret_cast<const unsigned char *>(bytes + offset);
-                const std::uint32_t bits = std::uint32_t(p[0]) | (std::uint32_t(p[1]) << 8)
-                    | (std::uint32_t(p[2]) << 16) | (std::uint32_t(p[3]) << 24);
-                const float depth = std::bit_cast<float>(bits);
-                // Invalid samples are not dry cells. Reject the entire transfer.
-                if (!std::isfinite(depth) || depth < 0) return false;
-                level.depths[std::size_t(w.y + row) * level.columns + w.x + col] = depth;
+                std::uint64_t bits = 0;
+                for (std::size_t i = 0; i < sample_size; ++i)
+                    bits |= std::uint64_t(p[i]) << (8*i);
+                const double value = sample_size == 4
+                    ? double(std::bit_cast<float>(std::uint32_t(bits))) : std::bit_cast<double>(bits);
+                // Float32 is the visualization cache only. Reject invalid or
+                // out-of-range values before conversion, rather than silently painting zero.
+                if (!std::isfinite(value) || value < 0 ||
+                    value > std::numeric_limits<float>::max()) return false;
+                const float display = float(value);
+                if (value > 0 && display == 0) return false;
+                level.depths[std::size_t(w.y + row) * level.columns + w.x + col] = display;
             }
         }
         return true;

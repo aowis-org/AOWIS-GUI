@@ -149,6 +149,8 @@ int main(int argc, char **argv)
 
     bool depth = true;
     bool corrupt = false;
+    bool wrong_mime = false;
+    int runoff_delay = 0;
     mock.handle = [&](const Call &c) -> Answer {
         if (c.method == QStringLiteral("POST") && c.path == jobs)
             return {202, terrainState(QStringLiteral("queued"))};
@@ -171,6 +173,17 @@ int main(int argc, char **argv)
             raster[3] = char(0x40); // first cell: f32 little-endian 2.5 m
             if (corrupt) raster.chop(1);
             return {200, {}, 0, raster, "application/vnd.aowis.raster-f32le"};
+        }
+        if (c.method == QStringLiteral("GET") &&
+            (c.path == scenario + QStringLiteral("/runoff?x=0&y=0&width=10&height=10") ||
+             c.path == terrain + QStringLiteral("/raster/upstream-area?x=0&y=0&width=10&height=10"))) {
+            const bool area = c.path.contains(QStringLiteral("upstream-area"));
+            QByteArray raster(800, char(0));
+            const auto bits = std::bit_cast<std::uint64_t>(area ? 9000000.0 : 125.25);
+            for (int i=0;i<8;++i) raster[i] = char((bits >> (8*i)) & 255);
+            if (corrupt) raster.chop(1);
+            return {200, {}, area ? 0 : runoff_delay, raster,
+                wrong_mime ? "application/vnd.aowis.raster-f32le" : "application/vnd.aowis.raster-f64le"};
         }
         return unexpected();
     };
@@ -212,6 +225,31 @@ int main(int argc, char **argv)
         !check(layer.state() == RainfallDepthLayer::State::Failed && !layer.raster(),
                "truncated raster never published")) return 1;
     corrupt = false;
+    using Metric = Rainfall::RasterMetric;
+    layer.load(simulation.result(), Metric::GeneratedRunoff);
+    if (!check(waitFor([&] { return layer.state() != RainfallDepthLayer::State::Loading; }), "runoff download") ||
+        !check(layer.metric() == Metric::GeneratedRunoff && layer.raster() &&
+               layer.raster()->maximum() == 125.25f, "correct event-total runoff f64le")) return 1;
+    layer.load(simulation.result(), Metric::ContributingArea);
+    if (!check(waitFor([&] { return layer.state() != RainfallDepthLayer::State::Loading; }), "area download") ||
+        !check(layer.metric() == Metric::ContributingArea && layer.raster() &&
+               layer.raster()->maximum() == 9000000.0f, "correct upstream area f64le")) return 1;
+    wrong_mime = true;
+    layer.load(simulation.result(), Metric::GeneratedRunoff);
+    if (!check(waitFor([&] { return layer.state() != RainfallDepthLayer::State::Loading; }), "wrong MIME download") ||
+        !check(layer.state() == RainfallDepthLayer::State::Failed && !layer.raster(), "reject f32 response for f64 metric")) return 1;
+    wrong_mime = false;
+
+    // Switching quantity in flight cannot publish old data under the new legend.
+    runoff_delay = 250;
+    const auto prior_calls = mock.calls.size();
+    layer.load(simulation.result(), Metric::GeneratedRunoff);
+    if (!check(waitFor([&] { return mock.calls.size() > prior_calls; }), "runoff request in flight")) return 1;
+    layer.load(simulation.result(), Metric::ContributingArea);
+    if (!check(waitFor([&] { return layer.state() != RainfallDepthLayer::State::Loading; }), "metric switched") ||
+        !check(layer.raster() && layer.metric() == Metric::ContributingArea &&
+               layer.raster()->maximum() == 9000000.0f, "old download invalidated")) return 1;
+    runoff_delay = 0;
     layer.clear();
 
     // Unresolved partial merge must never be shown as an available zero raster.
@@ -221,6 +259,13 @@ int main(int argc, char **argv)
                "second chain") ||
         !check(simulation.phase() == Phase::Completed && !simulation.result().depthAvailable(),
                "unavailable model outcome")) return 1;
+    layer.load(simulation.result());
+    if (!check(layer.state() == RainfallDepthLayer::State::Failed && !layer.raster(),
+               "unavailable depth never requested")) return 1;
+    layer.load(simulation.result(), Metric::GeneratedRunoff);
+    if (!check(waitFor([&] { return layer.state() != RainfallDepthLayer::State::Loading; }), "runoff despite unavailable depth") ||
+        !check(layer.raster() && layer.raster()->maximum()==125.25f, "runoff independent of depth availability")) return 1;
+    layer.clear();
 
     // Cancel while the first POST is in flight: wait for its UUID, then DELETE;
     // a completed/canceled previous phase must not launch another POST.

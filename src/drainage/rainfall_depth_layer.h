@@ -12,7 +12,9 @@ class RainfallDepthLayer final : public QObject
 public:
     enum class State { Empty, Loading, Ready, Failed };
     explicit RainfallDepthLayer(HydrologyServerClient *client, QObject *parent = nullptr);
-    void load(const RainfallSimulation::Result &result);
+    void load(const RainfallSimulation::Result &result,
+              Rainfall::RasterMetric metric = Rainfall::RasterMetric::StandingDepth);
+    Rainfall::RasterMetric metric() const { return current_metric; }
     void clear();
     void cancel();
     State state() const { return current_state; }
@@ -29,6 +31,7 @@ private:
     void fail(const QString &message);
     HydrologyServerClient *client;
     State current_state = State::Empty;
+    Rainfall::RasterMetric current_metric = Rainfall::RasterMetric::StandingDepth;
     QUrl endpoint;
     QString job, scenario, failure;
     std::unique_ptr<Rainfall::DepthRaster> data;

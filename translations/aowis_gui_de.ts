@@ -10786,6 +10786,10 @@ Ventileinstellungen haben unterschiedliche physikalische Einheiten. Beim Sortier
       <source>Invalid water-depth raster response.</source>
       <translation>Ungültige Wassertiefenraster-Antwort.</translation>
     </message>
+    <message>
+      <source>Invalid Hydrology raster response.</source>
+      <translation>Ungültige Hydrologie-Rasterantwort.</translation>
+    </message>
   </context>
   <context>
     <name>RainfallSelectionPanel</name>
@@ -11115,6 +11119,54 @@ Ventileinstellungen haben unterschiedliche physikalische Einheiten. Beim Sortier
       <source>Maximum water depth: %1 m</source>
       <translation>Maximale Wassertiefe: %1 m</translation>
     </message>
+    <message>
+      <source>Cancel raster download</source>
+      <translation>Rasterdownload abbrechen</translation>
+    </message>
+    <message>
+      <source>Contributing area [m²]</source>
+      <translation>Zuflussfläche [m²]</translation>
+    </message>
+    <message>
+      <source>Downloading %1: %2%</source>
+      <translation>%1 wird geladen: %2 %</translation>
+    </message>
+    <message>
+      <source>Generated runoff [m³/cell]</source>
+      <translation>Erzeugter Abfluss [m³/Zelle]</translation>
+    </message>
+    <message>
+      <source>Generated runoff is local event-total volume, not discharge. Contributing area is terrain-derived, independent of rainfall.</source>
+      <translation>Erzeugter Abfluss ist das lokale Ereignisvolumen, kein Durchfluss. Die Zuflussfläche wird unabhängig vom Niederschlag aus dem Gelände ermittelt.</translation>
+    </message>
+    <message>
+      <source>Maximum — %1: %2</source>
+      <translation>Maximum — %1: %2</translation>
+    </message>
+    <message>
+      <source>Quantity</source>
+      <translation>Größe</translation>
+    </message>
+    <message>
+      <source>Raster display failed: %1</source>
+      <translation>Rasterdarstellung fehlgeschlagen: %1</translation>
+    </message>
+    <message>
+      <source>Result visualization</source>
+      <translation>Ergebnisvisualisierung</translation>
+    </message>
+    <message>
+      <source>Retry raster download</source>
+      <translation>Rasterdownload wiederholen</translation>
+    </message>
+    <message>
+      <source>Show heatmap</source>
+      <translation>Heatmap anzeigen</translation>
+    </message>
+    <message>
+      <source>Standing-water depth [m]</source>
+      <translation>Tiefe stehenden Wassers [m]</translation>
+    </message>
   </context>
   <context>
     <name>RainfallDepthLayer</name>
@@ -11150,6 +11202,38 @@ Ventileinstellungen haben unterschiedliche physikalische Einheiten. Beim Sortier
       <source>Could not request the water-depth raster.</source>
       <translation>Wassertiefenraster konnte nicht angefordert werden.</translation>
     </message>
+    <message>
+      <source>Could not request the raster.</source>
+      <translation>Raster konnte nicht angefordert werden.</translation>
+    </message>
+    <message>
+      <source>Hydrology connection changed during raster download.</source>
+      <translation>Hydrologie-Verbindung während des Rasterdownloads geändert.</translation>
+    </message>
+    <message>
+      <source>Incomplete raster.</source>
+      <translation>Unvollständiges Raster.</translation>
+    </message>
+    <message>
+      <source>Invalid or inconsistent raster geometry.</source>
+      <translation>Ungültige oder inkonsistente Rastergeometrie.</translation>
+    </message>
+    <message>
+      <source>Invalid raster samples.</source>
+      <translation>Ungültige Rasterwerte.</translation>
+    </message>
+    <message>
+      <source>Not enough memory to display the raster.</source>
+      <translation>Nicht genügend Speicher zur Rasterdarstellung.</translation>
+    </message>
+    <message>
+      <source>Raster download canceled.</source>
+      <translation>Rasterdownload abgebrochen.</translation>
+    </message>
+    <message>
+      <source>Raster result is unavailable on the active Hydrology connection.</source>
+      <translation>Rasterergebnis über die aktive Hydrologie-Verbindung nicht verfügbar.</translation>
+    </message>
   </context>
   <context>
     <name>RainfallDepthOverlay</name>
@@ -11172,6 +11256,30 @@ Ventileinstellungen haben unterschiedliche physikalische Einheiten. Beim Sortier
     <message>
       <source>Dry cells transparent</source>
       <translation>Trockene Zellen transparent</translation>
+    </message>
+    <message>
+      <source>Contributing area [m²]</source>
+      <translation>Zuflussfläche [m²]</translation>
+    </message>
+    <message>
+      <source>Generated runoff [m³/cell]</source>
+      <translation>Erzeugter Abfluss [m³/Zelle]</translation>
+    </message>
+    <message>
+      <source>Log scale; maxima at this zoom</source>
+      <translation>Log. Skala; Maxima bei diesem Zoom</translation>
+    </message>
+    <message>
+      <source>Max value per map texel</source>
+      <translation>Max. Wert pro Kartentexel</translation>
+    </message>
+    <message>
+      <source>No positive values</source>
+      <translation>Keine positiven Werte</translation>
+    </message>
+    <message>
+      <source>Zero cells transparent</source>
+      <translation>Nullwerte transparent</translation>
     </message>
   </context>
 </TS>

@@ -1,6 +1,7 @@
 #pragma once
 
 #include "services/http_health_monitor.h"
+#include "drainage/rainfall_raster_metric.h"
 #include <QJsonObject>
 #include <QNetworkAccessManager>
 #ifdef AOWIS_GUI_WIREGUARD_PROBE
@@ -30,15 +31,15 @@ public:
     // Never follows redirects or retries a POST. Reset invalidates callbacks.
     bool requestJson(Method method, const QString &path, const QJsonObject &body,
                      JsonCallback callback);
-    struct DepthReply {
+    struct RasterReply {
         QByteArray bytes;
         QString error;
         bool ok() const { return error.isEmpty(); }
     };
-    using DepthCallback = std::function<void(DepthReply)>;
-    bool requestDepthWindow(const QString &job, const QString &scenario,
-                            int x, int y, int width, int height, DepthCallback callback);
-    void cancelDepthWindow();
+    using RasterCallback = std::function<void(RasterReply)>;
+    bool requestRasterWindow(Rainfall::RasterMetric metric, const QString &job, const QString &scenario,
+                            int x, int y, int width, int height, RasterCallback callback);
+    void cancelRasterWindow();
     QUrl endpoint() const { return api_endpoint; }
     void start();
     void stop();
@@ -61,7 +62,7 @@ private:
     WireGuardTunnelLease lease;
 #endif
     QPointer<QNetworkReply> api_reply;
-    bool depth_request = false;
+    bool raster_request = false;
     QUrl api_endpoint;
     QJsonObject current_capabilities;
     State current_state = State::Checking;
