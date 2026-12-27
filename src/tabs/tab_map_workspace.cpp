@@ -8,6 +8,7 @@
 #include "tabs/map_workspace_viewport_page.h"
 #include "tabs/tab_map_monitor_container.h"
 #include "drainage/rainfall_selection_panel.h"
+#include "drainage/rainfall_simulation_widget.h"
 
 #include <QDebug>
 #include <QEvent>
@@ -54,6 +55,9 @@ MapWorkspaceWidget::MapWorkspaceWidget(MapEditorContainer *editor,
     this->mode_tool_stack->addWidget(this->editor_tools);
     this->mode_tool_stack->addWidget(createEmptyModeTools(DrainageMonitor));
     this->rainfall_panel = new RainfallSelectionPanel();
+    this->rainfall_simulation_widget = new RainfallSimulationWidget(this->rainfall_panel);
+    auto *rainfall_layout = static_cast<QVBoxLayout *>(this->rainfall_panel->layout());
+    rainfall_layout->insertWidget(rainfall_layout->count() - 1, this->rainfall_simulation_widget);
     this->drainage_tools = new MapModeToolPanel(
         this->rainfall_panel, Sizes::SidebarMapEditLeftWidth,
         MapModeToolPanel::ScrollbarWidthPolicy::Fixed, true, this->mode_tool_stack);

@@ -49,7 +49,7 @@ void HydrologyServerClient::start()
 void HydrologyServerClient::stop()
 {
     active = false;
-    ++generation;
+    invalidateRequests();
     health.stop();
     manager.clearAccessCache();
 #ifdef AOWIS_GUI_WIREGUARD_PROBE
@@ -68,9 +68,9 @@ void HydrologyServerClient::report(State state, const QString &error)
 
 void HydrologyServerClient::reconnect()
 {
+    invalidateRequests();
     health.stop();
     manager.clearAccessCache();
-    ++generation;
 #ifdef AOWIS_GUI_WIREGUARD_PROBE
     // Drop the previous route before acquiring the selected profile.
     lease = {};
@@ -121,6 +121,10 @@ void HydrologyServerClient::reconnect()
 
 void HydrologyServerClient::beginProbe(const QUrl &url)
 {
+    api_endpoint = url;
+    QString path = url.path();
+    path.chop(QStringLiteral("/status").size());
+    api_endpoint.setPath(path);
     health.start(url, [this](const QByteArray &body) {
         QJsonParseError error;
         const QJsonObject object = QJsonDocument::fromJson(body, &error).object();
@@ -139,4 +143,71 @@ void HydrologyServerClient::beginProbe(const QUrl &url)
 #endif
         report(state, error);
     });
+}
+
+void HydrologyServerClient::invalidateRequests()
+{
+    ++generation;
+    api_endpoint = QUrl();
+    if (api_reply) {
+        auto *old = api_reply.data();
+        api_reply.clear();
+        old->abort();
+    }
+    emit connectionReset();
+}
+
+bool HydrologyServerClient::requestJson(Method method, const QString &path,
+                                       const QJsonObject &body, JsonCallback callback)
+{
+    if (!active || api_endpoint.isEmpty() || api_reply ||
+        !path.startsWith(QStringLiteral("/v1/")) || path.contains(QLatin1Char('?')) ||
+        path.contains(QLatin1Char('#')) || path.contains(QStringLiteral("..")))
+        return false;
+    QUrl url = api_endpoint;
+    url.setPath(url.path() + path);
+    QNetworkRequest request(url);
+    request.setRawHeader("Accept", "application/json");
+    request.setAttribute(QNetworkRequest::RedirectPolicyAttribute,
+                         QNetworkRequest::ManualRedirectPolicy);
+    request.setTransferTimeout(60000);
+    QNetworkReply *reply = nullptr;
+    switch (method) {
+    case Method::Get: reply = manager.get(request); break;
+    case Method::Post:
+        request.setHeader(QNetworkRequest::ContentTypeHeader, QStringLiteral("application/json"));
+        reply = manager.post(request, QJsonDocument(body).toJson(QJsonDocument::Compact));
+        break;
+    case Method::Delete: reply = manager.deleteResource(request); break;
+    }
+    api_reply = reply;
+    const auto attempt = generation;
+    const QPointer<QNetworkReply> guarded(reply);
+    QTimer::singleShot(90000, this, [guarded] {
+        if (guarded && !guarded->isFinished()) guarded->abort();
+    });
+    connect(reply, &QNetworkReply::finished, this,
+            [this, reply, attempt, callback = std::move(callback)] {
+        if (api_reply != reply || attempt != generation) {
+            reply->deleteLater();
+            return;
+        }
+        api_reply.clear();
+        JsonReply result;
+        result.status = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
+        QJsonParseError parse_error;
+        const auto document = QJsonDocument::fromJson(reply->readAll(), &parse_error);
+        if (document.isObject()) result.object = document.object();
+        if (reply->error() != QNetworkReply::NoError || result.status < 200 || result.status >= 300) {
+            result.error = result.object.value(QStringLiteral("error")).toString();
+            if (result.error.isEmpty()) result.error = reply->errorString();
+            if (result.status > 0) result.error = tr("HTTP %1: %2").arg(result.status).arg(result.error);
+            if (result.error.isEmpty()) result.error = tr("Hydrology request failed.");
+        } else if (parse_error.error != QJsonParseError::NoError || !document.isObject()) {
+            result.error = tr("Invalid Hydrology JSON response.");
+        }
+        reply->deleteLater();
+        if (callback) callback(std::move(result));
+    });
+    return true;
 }

@@ -45,6 +45,43 @@ signal separate from geographic selection changes. The pure C++ parameter
 validation checks numerical inputs and current scalar API bounds. It does
 not estimate grid cell counts or enforce resource quotas.
 
-Job execution, persistent scenarios and result heatmaps remain unimplemented.
-The next stage can serialize the selection's `closedRing()` as a WGS84 GeoJSON
-Polygon and use the panel's parameter snapshot for terrain and rainfall jobs.
+## Running a simulation
+
+Configure Hydrology under Settings. Run Simulation is enabled when the verified
+server is reachable, the area is complete and inputs are valid. This GUI does
+not send credentials. The existing direct/WireGuard route and URL prefix are
+used for every request. The server fetches DEM elevations from its Map service;
+the GUI never sends renderer terrain tiles.
+
+The submitted event is a snapshot. Controls are locked while the workflow is
+running; switching map modes does not stop it. A run creates a terrain envelope
+around the rainfall bounding box (10% of each span per side, at least two
+nominal cells, clipped to supported WGS84 bounds). Rain falls only in the exact
+closed polygon. This is not a watershed delineation: water can flow out of the
+limited terrain domain and upstream/downstream context can be missing.
+
+The GUI submits and polls four existing asynchronous API stages:
+
+1. POST /v1/jobs, poll the returned job UUID.
+2. POST /v1/jobs/{job}/rainfall-scenario-tasks, poll the task UUID and capture
+   the completed scenario UUID.
+3. POST /v1/jobs/{job}/rainfall-scenarios/{scenario}/redistribution,
+   poll /status until its cache is ready.
+4. POST /v1/jobs/{job}/rainfall-scenarios/{scenario}/inundation,
+   poll /status until its cache is ready.
+
+Cancel Simulation stops advancement and requests cooperative cancellation of the
+current task. A pending submission is allowed to return its ID first. A
+completed phase is never deleted. The client does not retry POST automatically;
+if a connection changes or a submission response is lost, the workflow reports
+failure and server work may still continue. Known terrain IDs remain visible.
+The GUI does not yet persist or restore job handles across application restarts.
+The server retains completed terrain/scenario artifacts.
+
+The final result retains the server endpoint, terrain metadata, rainfall
+scenario and inundation status in memory for the upcoming visualization layer.
+A completed model can report no available depth raster (unresolved partial
+merge). This must never be treated as zero depth. Conditional pond allocation
+is reported. This is a static terrain screening model, not a flood forecast or
+time-dependent flow simulation; velocity and playback will require additional
+solver work. No raster is downloaded or rendered in this patch.

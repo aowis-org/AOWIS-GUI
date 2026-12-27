@@ -466,6 +466,11 @@ qt_add_executable(aowis-server-gui
     src/tabs/project_graph_placement.h
     src/drainage/rainfall_area_selection.h
     src/drainage/rainfall_parameters.h
+    src/drainage/rainfall_simulation_request.h
+    src/drainage/rainfall_simulation.h
+    src/drainage/rainfall_simulation.cpp
+    src/drainage/rainfall_simulation_widget.h
+    src/drainage/rainfall_simulation_widget.cpp
     src/drainage/rainfall_selection_panel.h
     src/drainage/rainfall_selection_panel.cpp
     src/drainage/rainfall_selection_overlay.h
@@ -797,6 +802,11 @@ if(BUILD_TESTING AND NOT EMSCRIPTEN)
     add_test(NAME aowis-rainfall-selection-panel COMMAND aowis-rainfall-selection-panel-tests)
     set_tests_properties(aowis-rainfall-selection-panel PROPERTIES
         LABELS "aowis" ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+
+    add_executable(aowis-rainfall-simulation-request-tests tests/rainfall_simulation_request_test.cpp)
+    target_include_directories(aowis-rainfall-simulation-request-tests PRIVATE src)
+    add_test(NAME aowis-rainfall-simulation-request COMMAND aowis-rainfall-simulation-request-tests)
+    set_tests_properties(aowis-rainfall-simulation-request PROPERTIES LABELS "aowis")
 
     # The five-mode contract is independent of Qt and the graphics backend.
     add_executable(aowis-map-workspace-contract-tests
@@ -1247,6 +1257,19 @@ if(BUILD_TESTING AND NOT EMSCRIPTEN)
         Qt6::Core Qt6::Network aowis::config)
     add_test(NAME aowis-hydrology-server-client COMMAND aowis-hydrology-server-client-tests)
     set_tests_properties(aowis-hydrology-server-client PROPERTIES LABELS "aowis" TIMEOUT 20)
+
+    add_executable(aowis-rainfall-simulation-tests
+        tests/rainfall_simulation_test.cpp
+        src/drainage/rainfall_simulation.cpp
+        src/drainage/rainfall_simulation.h
+        src/services/hydrology_server_client.cpp
+        src/services/hydrology_server_client.h
+        src/config/hydrology_server_client_configuration.cpp
+        src/config/gui_config_store.cpp)
+    target_include_directories(aowis-rainfall-simulation-tests PRIVATE src)
+    target_link_libraries(aowis-rainfall-simulation-tests PRIVATE Qt6::Core Qt6::Network aowis::config)
+    add_test(NAME aowis-rainfall-simulation COMMAND aowis-rainfall-simulation-tests)
+    set_tests_properties(aowis-rainfall-simulation PROPERTIES LABELS "aowis" TIMEOUT 30)
 
     # Map-server connection in AOWIS-CONFIG; former INI section removed.
     add_executable(aowis-map-server-client-configuration-tests

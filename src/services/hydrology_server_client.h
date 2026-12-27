@@ -7,9 +7,8 @@
 #include "network/wireguard_tunnel_pool.h"
 #endif
 
-// GUI-thread client for the independent Hydrology service. For now it exposes
-// reachability and server capabilities; simulation endpoints will use the same
-// connection and transport in the next stage.
+// GUI-thread client for the independent Hydrology service. Job requests use
+// the same configured endpoint and direct/WireGuard transport as the probe.
 class HydrologyServerClient final : public QObject
 {
     Q_OBJECT
@@ -19,6 +18,19 @@ public:
     ~HydrologyServerClient() override;
 
     static QUrl statusUrl(const QString &base_url);
+    struct JsonReply {
+        int status = 0;
+        QJsonObject object;
+        QString error;
+        bool ok() const { return error.isEmpty() && status >= 200 && status < 300; }
+    };
+    using JsonCallback = std::function<void(JsonReply)>;
+    enum class Method { Get, Post, Delete };
+    // Single outstanding JSON request. Relative API paths begin with /v1/.
+    // Never follows redirects or retries a POST. Reset invalidates callbacks.
+    bool requestJson(Method method, const QString &path, const QJsonObject &body,
+                     JsonCallback callback);
+    QUrl endpoint() const { return api_endpoint; }
     void start();
     void stop();
     State state() const { return current_state; }
@@ -27,9 +39,11 @@ public:
 
 signals:
     void statusChanged();
+    void connectionReset();
 
 private:
     void reconnect();
+    void invalidateRequests();
     void beginProbe(const QUrl &url);
     void report(State state, const QString &error);
     QNetworkAccessManager manager;
@@ -37,6 +51,8 @@ private:
 #ifdef AOWIS_GUI_WIREGUARD_PROBE
     WireGuardTunnelLease lease;
 #endif
+    QPointer<QNetworkReply> api_reply;
+    QUrl api_endpoint;
     QJsonObject current_capabilities;
     State current_state = State::Checking;
     QString current_error;

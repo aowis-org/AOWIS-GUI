@@ -12,6 +12,7 @@ class MapMonitorContainer;
 class MapWidget;
 class MapModel;
 class RainfallSelectionPanel;
+class RainfallSimulationWidget;
 class QStackedWidget;
 class QTabBar;
 
@@ -55,6 +56,7 @@ public:
     // Drainage Editor owns its own geographic rainfall tools.
     MapModeToolPanel *activeToolPanel() const;
     RainfallSelectionPanel *rainfallSelectionPanel() const { return rainfall_panel; }
+    RainfallSimulationWidget *rainfallSimulationWidget() const { return rainfall_simulation_widget; }
 
 
 public slots:
@@ -83,5 +85,6 @@ private:
     MapModeToolPanel *management_tools = nullptr;
     MapModeToolPanel *drainage_tools = nullptr;
     RainfallSelectionPanel *rainfall_panel = nullptr;
+    RainfallSimulationWidget *rainfall_simulation_widget = nullptr;
     QList<QTabBar *> mode_tabs;
 };

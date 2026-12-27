@@ -10770,6 +10770,18 @@ Los ajustes de las válvulas usan unidades físicas diferentes. La ordenación a
       <source>WireGuard is unavailable in this build.</source>
       <translation>WireGuard no está disponible en esta compilación.</translation>
     </message>
+    <message>
+      <source>HTTP %1: %2</source>
+      <translation>HTTP %1: %2</translation>
+    </message>
+    <message>
+      <source>Hydrology request failed.</source>
+      <translation>La solicitud a Hydrology falló.</translation>
+    </message>
+    <message>
+      <source>Invalid Hydrology JSON response.</source>
+      <translation>Respuesta JSON de Hydrology no válida.</translation>
+    </message>
   </context>
   <context>
     <name>RainfallSelectionPanel</name>
@@ -10884,6 +10896,176 @@ Los ajustes de las válvulas usan unidades físicas diferentes. La ordenación a
     <message>
       <source>Invalid rainfall parameters.</source>
       <translation>Parámetros de lluvia no válidos.</translation>
+    </message>
+  </context>
+  <context>
+    <name>RainfallSimulation</name>
+    <message>
+      <source>Hydrology connection changed. Server work may still be running.</source>
+      <translation>Cambió la conexión a Hydrology. El cálculo del servidor podría seguir en curso.</translation>
+    </message>
+    <message>
+      <source>Could not send Hydrology request. Server work may still be running.</source>
+      <translation>No se pudo enviar la solicitud a Hydrology. El cálculo del servidor podría seguir en curso.</translation>
+    </message>
+    <message>
+      <source>%1. Submission outcome is unknown; server work may still be running.</source>
+      <translation>%1. Se desconoce el resultado del envío; el cálculo del servidor podría seguir en curso.</translation>
+    </message>
+    <message>
+      <source>%1. Server work may still be running.</source>
+      <translation>%1. El cálculo del servidor podría seguir en curso.</translation>
+    </message>
+    <message>
+      <source>Invalid terrain job response; server work may still be running.</source>
+      <translation>Respuesta de tarea de terreno no válida; el cálculo del servidor podría seguir en curso.</translation>
+    </message>
+    <message>
+      <source>Hydrology response refers to a different job.</source>
+      <translation>La respuesta de Hydrology se refiere a otra tarea.</translation>
+    </message>
+    <message>
+      <source>Invalid rainfall task response; server work may still be running.</source>
+      <translation>Respuesta de tarea de lluvia no válida; el cálculo del servidor podría seguir en curso.</translation>
+    </message>
+    <message>
+      <source>Hydrology response refers to a different rainfall scenario.</source>
+      <translation>La respuesta de Hydrology se refiere a otro escenario de lluvia.</translation>
+    </message>
+    <message>
+      <source>Hydrology computation failed.</source>
+      <translation>El cálculo hidrológico falló.</translation>
+    </message>
+    <message>
+      <source>Completed rainfall task has no valid scenario.</source>
+      <translation>La tarea de lluvia terminada no tiene un escenario válido.</translation>
+    </message>
+    <message>
+      <source>Hydrology completed without a ready result cache.</source>
+      <translation>Cálculo hidrológico terminado sin caché de resultados disponible.</translation>
+    </message>
+    <message>
+      <source>Unexpected Hydrology task state: %1. Server work may still be running.</source>
+      <translation>Estado inesperado de tarea de Hydrology: %1. El cálculo del servidor podría seguir en curso.</translation>
+    </message>
+  </context>
+  <context>
+    <name>RainfallSimulationWidget</name>
+    <message>
+      <source>1/4: Terrain analysis</source>
+      <translation>1/4: Análisis del terreno</translation>
+    </message>
+    <message>
+      <source>2/4: Rainfall runoff</source>
+      <translation>2/4: Escorrentía de lluvia</translation>
+    </message>
+    <message>
+      <source>3/4: Runoff redistribution</source>
+      <translation>3/4: Redistribución de escorrentía</translation>
+    </message>
+    <message>
+      <source>4/4: Standing-water reconstruction</source>
+      <translation>4/4: Reconstrucción de agua estancada</translation>
+    </message>
+    <message>
+      <source>Cancellation requested</source>
+      <translation>Cancelación solicitada</translation>
+    </message>
+    <message>
+      <source>Submitting</source>
+      <translation>Enviando</translation>
+    </message>
+    <message>
+      <source>Queued</source>
+      <translation>En cola</translation>
+    </message>
+    <message>
+      <source>Fetching terrain</source>
+      <translation>Cargando terreno</translation>
+    </message>
+    <message>
+      <source>Analyzing terrain</source>
+      <translation>Analizando terreno</translation>
+    </message>
+    <message>
+      <source>Analyzing basins</source>
+      <translation>Analizando depresiones</translation>
+    </message>
+    <message>
+      <source>Saving</source>
+      <translation>Guardando</translation>
+    </message>
+    <message>
+      <source>Retrying status request</source>
+      <translation>Reintentando consulta de estado</translation>
+    </message>
+    <message>
+      <source>Verifying result</source>
+      <translation>Verificando resultado</translation>
+    </message>
+    <message>
+      <source>Running</source>
+      <translation>En ejecución</translation>
+    </message>
+    <message>
+      <source>Rainfall simulation</source>
+      <translation>Simulación de lluvia</translation>
+    </message>
+    <message>
+      <source>Run Simulation</source>
+      <translation>Ejecutar simulación</translation>
+    </message>
+    <message>
+      <source>Cancel Simulation</source>
+      <translation>Cancelar simulación</translation>
+    </message>
+    <message>
+      <source>Static standing-water simulation. The terrain domain extends around the rainfall area; runoff may leave the domain.</source>
+      <translation>Simulación estática de agua estancada. El dominio del terreno rodea el área de lluvia; la escorrentía puede salir del dominio.</translation>
+    </message>
+    <message>
+      <source>Completed. Static water depth is ready.</source>
+      <translation>Completada. Profundidad estática del agua disponible.</translation>
+    </message>
+    <message>
+      <source>Completed. No water-depth raster is available for this model outcome.</source>
+      <translation>Completada. No hay un ráster de profundidad de agua disponible para este resultado del modelo.</translation>
+    </message>
+    <message>
+      <source>Pond allocation is conditional on the static model.</source>
+      <translation>La asignación a depresiones depende de las hipótesis del modelo estático.</translation>
+    </message>
+    <message>
+      <source>Simulation stopped. Completed server artifacts are retained.</source>
+      <translation>Simulación detenida. Se conservan los resultados terminados en el servidor.</translation>
+    </message>
+    <message>
+      <source>Simulation failed: %1</source>
+      <translation>Simulación fallida: %1</translation>
+    </message>
+    <message>
+      <source>The server requires authentication; this GUI does not support it yet.</source>
+      <translation>El servidor requiere autenticación; esta interfaz aún no la admite.</translation>
+    </message>
+    <message>
+      <source>Checking Hydrology connection.</source>
+      <translation>Comprobando conexión a Hydrology.</translation>
+    </message>
+    <message>
+      <source>Hydrology server unavailable: %1</source>
+      <translation>Servidor Hydrology no disponible: %1</translation>
+    </message>
+    <message>
+      <source>Complete a rainfall area to run.</source>
+      <translation>Completa un área de lluvia para iniciar.</translation>
+    </message>
+    <message>
+      <source>Correct the rainfall parameters to run.</source>
+      <translation>Corrige los parámetros de lluvia para iniciar.</translation>
+    </message>
+    <message>
+      <source>Terrain job: %1</source>
+      <translation>Tarea de terreno: %1</translation>
     </message>
   </context>
 </TS>

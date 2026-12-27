@@ -20,6 +20,7 @@ public:
     const RainfallArea::Selection &selection() const { return area; }
     bool handleKey(QKeyEvent *event);
     Rainfall::Parameters parameters() const;
+    void setSimulationRunning(bool running);
 
 signals:
     void areaChanged();

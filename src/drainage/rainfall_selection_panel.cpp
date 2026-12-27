@@ -192,6 +192,12 @@ Rainfall::Parameters RainfallSelectionPanel::parameters() const
             runoff->value() / 100.0};
 }
 
+void RainfallSelectionPanel::setSimulationRunning(bool running)
+{
+    group->setEnabled(!running);
+    parameter_group->setEnabled(!running);
+}
+
 void RainfallSelectionPanel::refreshParameterTexts()
 {
     parameter_group->setTitle(tr("Rainfall parameters"));
