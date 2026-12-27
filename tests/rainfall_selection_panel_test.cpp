@@ -16,11 +16,11 @@ int main(int argc, char **argv)
     auto *intensity = panel.findChild<QDoubleSpinBox *>(QStringLiteral("rainfallIntensity"));
     auto *duration = panel.findChild<QSpinBox *>(QStringLiteral("rainfallDuration"));
     auto *simulation = panel.findChild<QSpinBox *>(QStringLiteral("rainfallSimulationDuration"));
-    auto *resolution = panel.findChild<QSpinBox *>(QStringLiteral("rainfallResolution"));
+    auto *terrain = panel.findChild<QLabel *>(QStringLiteral("rainfallNativeGrid"));
     auto *runoff = panel.findChild<QDoubleSpinBox *>(QStringLiteral("rainfallRunoffFraction"));
     auto *depth = panel.findChild<QLabel *>(QStringLiteral("rainfallTotalDepth"));
     auto *status = panel.findChild<QLabel *>(QStringLiteral("rainfallParameterStatus"));
-    if (!intensity || !duration || !simulation || !resolution || !runoff || !depth || !status)
+    if (!intensity || !duration || !simulation || !terrain || !runoff || !depth || !status)
         return 1;
     int notifications = 0;
     int area_notifications = 0;
@@ -34,12 +34,11 @@ int main(int argc, char **argv)
     intensity->setValue(50);
     duration->setValue(30);
     simulation->setValue(90);
-    resolution->setValue(60);
     runoff->setValue(65);
     const auto p = panel.parameters();
     if (p.depthMm() != 25 || p.rainfall_duration_seconds != 1800 ||
-        p.simulation_duration_seconds != 5400 || p.resolution_m != 60 ||
-        p.effective_runoff_fraction != 0.65 || notifications != 5 ||
+        p.simulation_duration_seconds != 5400 || !terrain->text().contains(QStringLiteral("Native DEM")) ||
+        p.effective_runoff_fraction != 0.65 || notifications != 4 ||
         area_notifications != initial_area_notifications || panel.selection().completed() != ring ||
         !depth->text().contains(QStringLiteral("25")) || !status->isHidden())
         return 2;

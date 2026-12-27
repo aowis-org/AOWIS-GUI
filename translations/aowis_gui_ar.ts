@@ -10970,14 +10970,6 @@ Valve settings have different physical units. Sorting groups compatible quantiti
       <translation>الوقت الإجمالي منذ بدء هطول الأمطار، بما في ذلك الوقت بعد انتهائها. يستخدم حساب الغمر الساكن إجمالي هطول الأمطار فقط.</translation>
     </message>
     <message>
-      <source>Terrain resolution</source>
-      <translation>الدقة المكانية للتضاريس</translation>
-    </message>
-    <message>
-      <source>Requested terrain grid spacing. The terrain source determines the actual available detail.</source>
-      <translation>التباعد المطلوب لشبكة التضاريس. يحدد مصدر التضاريس مستوى التفاصيل المتاح فعليًا.</translation>
-    </message>
-    <message>
       <source>Total rainfall depth: %1 mm</source>
       <translation>إجمالي عمق هطول الأمطار: %1 مم</translation>
     </message>
@@ -10992,6 +10984,14 @@ Valve settings have different physical units. Sorting groups compatible quantiti
     <message>
       <source>Invalid rainfall parameters.</source>
       <translation>معلمات هطول الأمطار غير صالحة.</translation>
+    </message>
+    <message>
+      <source>Terrain grid: Native DEM</source>
+      <translation>شبكة التضاريس: نموذج الارتفاع الأصلي</translation>
+    </message>
+    <message>
+      <source>Uses the original DEM sample positions and spacing supplied by the Map server.</source>
+      <translation>يستخدم مواقع عينات نموذج الارتفاع الأصلي وتباعدها كما يوفرها خادم الخرائط.</translation>
     </message>
   </context>
   <context>
@@ -11043,6 +11043,10 @@ Valve settings have different physical units. Sorting groups compatible quantiti
     <message>
       <source>Unexpected Hydrology task state: %1. Server work may still be running.</source>
       <translation>حالة مهمة هيدرولوجيا غير متوقعة: %1. قد يستمر الحساب على الخادم.</translation>
+    </message>
+    <message>
+      <source>Hydrology did not return a ready native DEM grid. Update the Hydrology server.</source>
+      <translation>لم يُرجع خادم Hydrology شبكة ارتفاع أصلية جاهزة. حدّث خادم Hydrology.</translation>
     </message>
   </context>
   <context>
@@ -11350,6 +11354,42 @@ Valve settings have different physical units. Sorting groups compatible quantiti
     <message>
       <source>NW</source>
       <translation>شمال غرب</translation>
+    </message>
+    <message>
+      <source>Show simulation grid</source>
+      <translation>إظهار شبكة المحاكاة</translation>
+    </message>
+    <message>
+      <source>Native DEM cell boundaries, independent of the renderer's terrain wireframe. Zoom in to see individual cells.</source>
+      <translation>حدود خلايا نموذج الارتفاع الأصلي مستقلة عن شبكة عرض التضاريس. كبّر الخريطة لرؤية الخلايا الفردية.</translation>
+    </message>
+    <message>
+      <source>Center (lat, lon): %1, %2</source>
+      <translation>المركز (خط العرض، خط الطول): %1، %2</translation>
+    </message>
+    <message>
+      <source>Original elevation [m]: %1</source>
+      <translation>الارتفاع الأصلي [م]: %1</translation>
+    </message>
+    <message>
+      <source>Conditioned elevation [m]: %1</source>
+      <translation>الارتفاع بعد المعالجة الهيدرولوجية [م]: %1</translation>
+    </message>
+    <message>
+      <source>Elevation change [m]: %1</source>
+      <translation>تغير الارتفاع [م]: %1</translation>
+    </message>
+    <message>
+      <source>Vertical datum: %1</source>
+      <translation>المرجع الرأسي: %1</translation>
+    </message>
+    <message>
+      <source>Native grid: %1 × %2 cells</source>
+      <translation>الشبكة الأصلية: %1 × %2 خلية</translation>
+    </message>
+    <message>
+      <source>Approx. cell size: %1 × %2 m</source>
+      <translation>حجم الخلية التقريبي: %1 × %2 م</translation>
     </message>
   </context>
   <context>

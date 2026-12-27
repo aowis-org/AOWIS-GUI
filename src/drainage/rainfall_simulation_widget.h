@@ -29,6 +29,7 @@ public:
     Rainfall::RasterMetric rasterMetric() const;
     const RainfallResultTools &resultTools() const { return tools; }
     bool showDirections() const;
+    bool showGrid() const;
     bool inspectMode() const;
     bool inspectAt(double lon, double lat);
     void stopInspect();
@@ -68,6 +69,7 @@ private:
     QLabel *opacity_label = nullptr;
     QPushButton *retry_depth = nullptr;
     QCheckBox *show_directions = nullptr;
+    QCheckBox *show_grid = nullptr;
     QCheckBox *inspect_mode = nullptr;
     QLabel *inspection = nullptr;
     bool started = false;

@@ -473,6 +473,8 @@ qt_add_executable(aowis-server-gui
     src/drainage/rainfall_simulation_widget.cpp
     src/drainage/rainfall_depth_raster.h
     src/drainage/rainfall_depth_view.h
+    src/drainage/rainfall_grid_overlay.h
+    src/drainage/rainfall_result_geometry.h
     src/drainage/rainfall_depth_overlay.h
     src/drainage/rainfall_depth_layer.h
     src/drainage/rainfall_depth_layer.cpp

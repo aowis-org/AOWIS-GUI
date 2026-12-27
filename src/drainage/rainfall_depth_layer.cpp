@@ -1,21 +1,7 @@
 #include "drainage/rainfall_depth_layer.h"
+#include "drainage/rainfall_result_geometry.h"
 #include <QTimer>
 #include <limits>
-
-namespace
-{
-int dimension(const QJsonObject &object, const QString &name)
-{
-    const double n = object.value(name).toDouble(-1);
-    if (!std::isfinite(n) || n < 1 || n > std::numeric_limits<int>::max() || std::floor(n) != n)
-        return 0;
-    return int(n);
-}
-double number(const QJsonObject &object, const QString &name)
-{
-    return object.value(name).toDouble(std::numeric_limits<double>::quiet_NaN());
-}
-}
 
 RainfallDepthLayer::RainfallDepthLayer(HydrologyServerClient *client, QObject *parent)
     : QObject(parent), client(client)
@@ -47,26 +33,21 @@ void RainfallDepthLayer::load(const RainfallSimulation::Result &result, Rainfall
     job = result.job_id;
     scenario = result.scenario_id;
     endpoint = result.endpoint;
-    if (metric == Rainfall::RasterMetric::Downstream || job.isEmpty() || scenario.isEmpty() ||
+    if (metric == Rainfall::RasterMetric::Downstream || Rainfall::isElevationMetric(metric) || job.isEmpty() || scenario.isEmpty() ||
         (metric == Rainfall::RasterMetric::StandingDepth && !result.depthAvailable()) ||
         endpoint.isEmpty() || endpoint != client->endpoint()) {
         fail(tr("Raster result is unavailable on the active Hydrology connection."));
         return;
     }
-    const auto &terrain = result.terrain;
-    const Rainfall::DepthGeometry geometry{
-        dimension(terrain, QStringLiteral("columns")), dimension(terrain, QStringLiteral("rows")),
-        number(terrain, QStringLiteral("west")), number(terrain, QStringLiteral("north")),
-        number(terrain, QStringLiteral("step_lon_deg")), number(terrain, QStringLiteral("step_lat_deg"))};
-    if (!geometry.valid() || terrain.value(QStringLiteral("horizontal_crs")).toString() != QStringLiteral("EPSG:4326") ||
-        (metric == Rainfall::RasterMetric::StandingDepth &&
-         (dimension(result.inundation, QStringLiteral("columns")) != geometry.columns ||
-          dimension(result.inundation, QStringLiteral("rows")) != geometry.rows))) {
+    const auto geometry = Rainfall::nativeResultGeometry(result.terrain);
+    if (!geometry || (metric == Rainfall::RasterMetric::StandingDepth &&
+        (Rainfall::manifestDimension(result.inundation, QStringLiteral("columns")) != geometry->columns ||
+         Rainfall::manifestDimension(result.inundation, QStringLiteral("rows")) != geometry->rows))) {
         fail(tr("Invalid or inconsistent raster geometry."));
         return;
     }
     try {
-        data = std::make_unique<Rainfall::DepthRaster>(geometry);
+        data = std::make_unique<Rainfall::DepthRaster>(*geometry);
     } catch (const std::exception &) {
         fail(tr("Not enough memory to display the raster."));
         return;

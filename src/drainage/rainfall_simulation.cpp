@@ -1,17 +1,18 @@
 #include "drainage/rainfall_simulation.h"
+#include "drainage/rainfall_result_geometry.h"
 #include <QJsonArray>
 #include <QUuid>
 
 namespace
 {
-QJsonObject terrainRequest(const RainfallArea::Ring &ring, const Rainfall::Parameters &p)
+QJsonObject terrainRequest(const RainfallArea::Ring &ring)
 {
-    const auto b = Rainfall::terrainBounds(ring, p);
+    const auto b = Rainfall::terrainBounds(ring);
     // The server selects its configured DEM dataset. Map rendering tiles are
     // deliberately not used for hydrology.
     return {{QStringLiteral("west"), b.west}, {QStringLiteral("south"), b.south},
             {QStringLiteral("east"), b.east}, {QStringLiteral("north"), b.north},
-            {QStringLiteral("resolution_m"), p.resolution_m},
+            {QStringLiteral("grid_mode"), QStringLiteral("native")},
             {QStringLiteral("fill_depressions"), true}};
 }
 
@@ -62,7 +63,7 @@ bool RainfallSimulation::start(const RainfallArea::Ring &ring, const Rainfall::P
     cancel_requested = false;
     cancel_sent = false;
     poll_failures = 0;
-    submit(Phase::Terrain, terrainRequest(ring, p));
+    submit(Phase::Terrain, terrainRequest(ring));
     return true;
 }
 
@@ -237,6 +238,11 @@ void RainfallSimulation::handleStatus(const QJsonObject &object)
             object.value(QStringLiteral("artifact_verification")).toString() == QStringLiteral("pending")) {
             timer.start();
             emit changed();
+            return;
+        }
+        if (current_phase == Phase::Terrain && !cancel_requested &&
+            !Rainfall::nativeResultGeometry(object)) {
+            fail(tr("Hydrology did not return a ready native DEM grid. Update the Hydrology server."));
             return;
         }
         if (current_phase == Phase::Rainfall) {

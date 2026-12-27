@@ -4,11 +4,17 @@
 namespace Rainfall
 {
 // These are distinct server products. None is a velocity or discharge field.
-enum class RasterMetric { StandingDepth, GeneratedRunoff, ContributingArea, Downstream };
+enum class RasterMetric { StandingDepth, GeneratedRunoff, ContributingArea, Downstream,
+                          OriginalElevation, ConditionedElevation };
+
+inline constexpr bool isElevationMetric(RasterMetric metric)
+{
+    return metric == RasterMetric::OriginalElevation || metric == RasterMetric::ConditionedElevation;
+}
 
 inline constexpr int sampleBytes(RasterMetric metric)
 {
-    return metric == RasterMetric::StandingDepth ? 4 : 8;
+    return metric == RasterMetric::StandingDepth || isElevationMetric(metric) ? 4 : 8;
 }
 
 // Contributing area spans many orders of magnitude. Use log(1 + A/m²)

@@ -10882,14 +10882,6 @@ Los ajustes de las válvulas usan unidades físicas diferentes. La ordenación a
       <translation>Tiempo total desde el inicio de la lluvia, incluido el tiempo posterior a su fin. La inundación estática solo utiliza la precipitación acumulada del evento.</translation>
     </message>
     <message>
-      <source>Terrain resolution</source>
-      <translation>Resolución del terreno</translation>
-    </message>
-    <message>
-      <source>Requested terrain grid spacing. The terrain source determines the actual available detail.</source>
-      <translation>Espaciado de malla del terreno solicitado. La fuente del terreno determina el detalle disponible.</translation>
-    </message>
-    <message>
       <source>Total rainfall depth: %1 mm</source>
       <translation>Precipitación acumulada: %1 mm</translation>
     </message>
@@ -10904,6 +10896,14 @@ Los ajustes de las válvulas usan unidades físicas diferentes. La ordenación a
     <message>
       <source>Invalid rainfall parameters.</source>
       <translation>Parámetros de lluvia no válidos.</translation>
+    </message>
+    <message>
+      <source>Terrain grid: Native DEM</source>
+      <translation>Cuadrícula del terreno: MDE nativo</translation>
+    </message>
+    <message>
+      <source>Uses the original DEM sample positions and spacing supplied by the Map server.</source>
+      <translation>Utiliza las posiciones y el espaciado de las muestras del MDE original proporcionado por el servidor de mapas.</translation>
     </message>
   </context>
   <context>
@@ -10955,6 +10955,10 @@ Los ajustes de las válvulas usan unidades físicas diferentes. La ordenación a
     <message>
       <source>Unexpected Hydrology task state: %1. Server work may still be running.</source>
       <translation>Estado inesperado de tarea de Hydrology: %1. El cálculo del servidor podría seguir en curso.</translation>
+    </message>
+    <message>
+      <source>Hydrology did not return a ready native DEM grid. Update the Hydrology server.</source>
+      <translation>Hydrology no devolvió una cuadrícula MDE nativa lista. Actualice el servidor Hydrology.</translation>
     </message>
   </context>
   <context>
@@ -11262,6 +11266,42 @@ Los ajustes de las válvulas usan unidades físicas diferentes. La ordenación a
     <message>
       <source>NW</source>
       <translation>NO</translation>
+    </message>
+    <message>
+      <source>Show simulation grid</source>
+      <translation>Mostrar cuadrícula de simulación</translation>
+    </message>
+    <message>
+      <source>Native DEM cell boundaries, independent of the renderer's terrain wireframe. Zoom in to see individual cells.</source>
+      <translation>Límites de las celdas del MDE nativo, independientes de la malla de terreno del renderizador. Acerque la vista para ver celdas individuales.</translation>
+    </message>
+    <message>
+      <source>Center (lat, lon): %1, %2</source>
+      <translation>Centro (lat., lon.): %1, %2</translation>
+    </message>
+    <message>
+      <source>Original elevation [m]: %1</source>
+      <translation>Elevación original [m]: %1</translation>
+    </message>
+    <message>
+      <source>Conditioned elevation [m]: %1</source>
+      <translation>Elevación acondicionada [m]: %1</translation>
+    </message>
+    <message>
+      <source>Elevation change [m]: %1</source>
+      <translation>Cambio de elevación [m]: %1</translation>
+    </message>
+    <message>
+      <source>Vertical datum: %1</source>
+      <translation>Datum vertical: %1</translation>
+    </message>
+    <message>
+      <source>Native grid: %1 × %2 cells</source>
+      <translation>Cuadrícula nativa: %1 × %2 celdas</translation>
+    </message>
+    <message>
+      <source>Approx. cell size: %1 × %2 m</source>
+      <translation>Tamaño aprox. de celda: %1 × %2 m</translation>
     </message>
   </context>
   <context>

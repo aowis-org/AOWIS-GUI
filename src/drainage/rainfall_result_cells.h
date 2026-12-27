@@ -33,11 +33,11 @@ inline std::optional<std::uint8_t> direction(const DepthGeometry &g, Cell from, 
         if (to.x-from.x==D8Offsets[n].x && to.y-from.y==D8Offsets[n].y) return std::uint8_t(n+1);
     return {};
 }
-inline std::optional<double> scalarSample(const char *bytes, int size)
+inline std::optional<double> scalarSample(const char *bytes, int size, bool allow_negative = false)
 {
     if (size != 4 && size != 8) return {};
     const auto bits = readLittleEndian(bytes,size);
     const double value = size==4 ? double(std::bit_cast<float>(std::uint32_t(bits))) : std::bit_cast<double>(bits);
-    return std::isfinite(value) && value>=0 ? std::optional<double>(value) : std::nullopt;
+    return std::isfinite(value) && (allow_negative || value>=0) ? std::optional<double>(value) : std::nullopt;
 }
 }

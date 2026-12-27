@@ -222,7 +222,8 @@ bool HydrologyServerClient::requestRasterWindow(Rainfall::RasterMetric metric,
 {
     const QUuid job_uuid(job), scenario_uuid(scenario);
     if (!active || api_endpoint.isEmpty() || api_reply || job_uuid.isNull() ||
-        (metric != Rainfall::RasterMetric::ContributingArea && metric != Rainfall::RasterMetric::Downstream && scenario_uuid.isNull()) ||
+        (metric != Rainfall::RasterMetric::ContributingArea && metric != Rainfall::RasterMetric::Downstream &&
+         !Rainfall::isElevationMetric(metric) && scenario_uuid.isNull()) ||
         x < 0 || y < 0 || width <= 0 || height <= 0 || width > 512 || height > 512)
         return false;
 
@@ -233,12 +234,15 @@ bool HydrologyServerClient::requestRasterWindow(Rainfall::RasterMetric metric,
         path += QStringLiteral("/raster/upstream-area");
     } else if (metric == Metric::Downstream) {
         path += QStringLiteral("/raster/downstream");
+    } else if (Rainfall::isElevationMetric(metric)) {
+        path += metric == Metric::OriginalElevation
+            ? QStringLiteral("/raster/elevation") : QStringLiteral("/raster/conditioned");
     } else {
         path += QStringLiteral("/rainfall-scenarios/") + scenario_uuid.toString(QUuid::WithoutBraces)
             + (metric == Metric::StandingDepth ? QStringLiteral("/inundation/depth")
                                                : QStringLiteral("/runoff"));
     }
-    const QByteArray mime = metric == Metric::StandingDepth
+    const QByteArray mime = metric == Metric::StandingDepth || Rainfall::isElevationMetric(metric)
         ? QByteArrayLiteral("application/vnd.aowis.raster-f32le")
         : metric == Metric::Downstream ? QByteArrayLiteral("application/vnd.aowis.raster-i64le")
                                        : QByteArrayLiteral("application/vnd.aowis.raster-f64le");

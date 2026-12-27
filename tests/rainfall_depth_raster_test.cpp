@@ -52,10 +52,19 @@ int main()
                "native cells at close zoom") ||
         !check(north.top < north.bottom && north.bottom == south.top &&
                std::abs(north.right-north.left-100.0)<1e-6, "north-up cell footprints")) return 1;
+    const auto grid=visibleGrid(g,view);
+    if (!check(grid.valid() && grid.x0==0 && grid.x1==3 && grid.y0==0 && grid.y1==3 &&
+               std::abs(grid.left-north.left)<1e-8 &&
+               std::abs(grid.left+grid.dx-north.right)<1e-8,
+               "engineering grid follows native heatmap edges")) return 1;
+    const DepthView close{view.center_x,view.center_y,view.world_pixels,150,150};
+    const auto clipped=visibleGrid(g,close);
+    if (!check(clipped.valid() && clipped.x0>0 && clipped.x1<g.columns &&
+               clipped.y0>0 && clipped.y1<g.rows, "engineering grid clips visible cell range")) return 1;
     const DepthView overview{view.center_x, view.center_y, 256, 600, 600};
     if (!check(visibleDepth(raster, overview).level==2, "subpixel max overview")) return 1;
     const DepthView away{0.1, 0.1, 3600000, 600, 600};
-    if (!check(visibleDepth(raster, away).x1==0, "offscreen grid culled")) return 1;
+    if (!check(visibleDepth(raster, away).x1==0 && !visibleGrid(g,away).valid(), "offscreen grid culled")) return 1;
     const DepthGeometry east_edge{2, 1, 179.98, 1, .01, .01};
     DepthRaster wrapped(east_edge);
     const auto pair = bytes({1, 2});

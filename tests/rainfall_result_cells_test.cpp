@@ -33,5 +33,11 @@ int main() {
     if (scalarSample(encode(bits).data(),8)!=sample ||
         scalarSample(encode(std::bit_cast<std::int64_t>(-1.0)).data(),8) ||
         scalarSample(encode(bits).data(),3)) return 6;
+    const auto negative_float=encode(std::bit_cast<std::uint32_t>(-12.5f));
+    if (scalarSample(negative_float.data(),4) ||
+        scalarSample(negative_float.data(),4,true)!=-12.5 ||
+        scalarSample(encode(std::bit_cast<std::int64_t>(-1.0)).data(),8,true)!=-1.0 ||
+        sampleBytes(RasterMetric::OriginalElevation)!=4 ||
+        sampleBytes(RasterMetric::ConditionedElevation)!=4) return 7;
     std::puts("Rainfall cell picking, signed D8 links and scalar inspection passed.");
 }

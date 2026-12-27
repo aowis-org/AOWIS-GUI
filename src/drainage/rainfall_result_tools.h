@@ -1,5 +1,6 @@
 #pragma once
 #include "drainage/rainfall_result_cells.h"
+#include "drainage/rainfall_result_geometry.h"
 #include "drainage/rainfall_simulation.h"
 #include <QPointer>
 #include <QCoreApplication>
@@ -23,7 +24,7 @@ public:
     const Rainfall::DepthGeometry &geometry() const { return grid; }
     const std::vector<std::uint8_t> &directions() const { return links; }
     std::optional<Rainfall::Cell> selected;
-    std::optional<double> area, runoff, depth;
+    std::optional<double> area, runoff, depth, original_elevation, conditioned_elevation;
     std::optional<std::uint8_t> downstream;
     QString error;
     bool inspected = false;
@@ -32,15 +33,20 @@ public:
     }
     void clear() {
         cancel(); std::vector<std::uint8_t>().swap(links); complete=false; selected.reset(); inspected=false;
-        area.reset(); runoff.reset(); depth.reset(); downstream.reset(); error.clear();
+        area.reset(); runoff.reset(); depth.reset(); original_elevation.reset(); conditioned_elevation.reset(); downstream.reset(); error.clear();
         grid={}; job.clear(); scenario.clear(); endpoint=QUrl(); received=0; notify();
     }
     void cancel() {
         if (!busy()) return;
         ++generation; client->cancelRasterWindow();
         if (active == Work::Directions) { std::vector<std::uint8_t>().swap(links); complete=false; }
-        else { selected.reset(); area.reset(); runoff.reset(); depth.reset(); downstream.reset(); inspected=false; }
+        else { selected.reset(); area.reset(); runoff.reset(); depth.reset(); original_elevation.reset(); conditioned_elevation.reset(); downstream.reset(); inspected=false; }
         active=Work::Idle; notify();
+    }
+    // A grid overlay needs no raster request. Bind the completed result even
+    // when the user has not enabled arrows or inspection.
+    void setResult(const RainfallSimulation::Result &result) {
+        if (!busy() && configure(result)) notify();
     }
     void loadDirections(const RainfallSimulation::Result &result) {
         if (busy() || !configure(result) || complete) return;
@@ -54,7 +60,7 @@ public:
     bool inspect(const RainfallSimulation::Result &result, double lon, double lat) {
         if (busy() || !configure(result)) return false;
         selected=Rainfall::cellAt(grid,lon,lat);
-        area.reset(); runoff.reset(); depth.reset(); downstream.reset(); inspected=false; error.clear();
+        area.reset(); runoff.reset(); depth.reset(); original_elevation.reset(); conditioned_elevation.reset(); downstream.reset(); inspected=false; error.clear();
         if (!selected) { error=QCoreApplication::translate("RainfallResultTools","Outside the result grid"); notify(); return false; }
         active=Work::Inspect; stage=0; notify(); nextInspection(); return true;
     }
@@ -77,23 +83,18 @@ private:
         if (r.endpoint.isEmpty() || r.endpoint!=client->endpoint() || r.job_id.isEmpty() || r.scenario_id.isEmpty()) {
             fail(QCoreApplication::translate("RainfallResultTools","Result is unavailable on the active Hydrology server")); return false;
         }
-        const auto &t=r.terrain;
-        const auto dim=[&](const char *key) {
-            const double n=t.value(QLatin1String(key)).toDouble(-1);
-            return n>=1 && n<=std::numeric_limits<int>::max() && std::floor(n)==n ? int(n) : 0;
-        };
-        const auto val=[&](const char *key) { return t.value(QLatin1String(key)).toDouble(std::numeric_limits<double>::quiet_NaN()); };
-        Rainfall::DepthGeometry g{dim("columns"),dim("rows"),val("west"),val("north"),val("step_lon_deg"),val("step_lat_deg")};
-        if (!g.valid() || t.value(QStringLiteral("horizontal_crs")).toString()!=QStringLiteral("EPSG:4326")) {
+        const auto geometry=Rainfall::nativeResultGeometry(r.terrain);
+        if (!geometry) {
             fail(QCoreApplication::translate("RainfallResultTools","Invalid result grid")); return false;
         }
+        const auto &g=*geometry;
         // The compact direction cache is tied to an immutable terrain job.
         // Never index it using the geometry of another result.
         if (job!=r.job_id || scenario!=r.scenario_id || endpoint!=r.endpoint ||
             grid.columns!=g.columns || grid.rows!=g.rows || grid.west!=g.west ||
             grid.north!=g.north || grid.step_lon!=g.step_lon || grid.step_lat!=g.step_lat) {
             std::vector<std::uint8_t>().swap(links); complete=false; selected.reset();
-            inspected=false; area.reset(); runoff.reset(); depth.reset(); downstream.reset();
+            inspected=false; area.reset(); runoff.reset(); depth.reset(); original_elevation.reset(); conditioned_elevation.reset(); downstream.reset();
         }
         grid=g; job=r.job_id; scenario=r.scenario_id; endpoint=r.endpoint;
         depth_available=r.depthAvailable();
@@ -125,10 +126,11 @@ private:
         if (stage==3 && complete) {
             downstream=links[std::size_t(selected->y)*grid.columns+selected->x]; ++stage;
         }
-        if (stage==4 || (stage==1 && area && *area==0)) {
+        if (stage==6 || (stage==1 && area && *area==0)) {
             inspected=true; active=Work::Idle; notify(); return;
         }
-        constexpr Metric metrics[]{Metric::ContributingArea,Metric::GeneratedRunoff,Metric::StandingDepth,Metric::Downstream};
+        constexpr Metric metrics[]{Metric::ContributingArea,Metric::GeneratedRunoff,Metric::StandingDepth,
+            Metric::Downstream,Metric::OriginalElevation,Metric::ConditionedElevation};
         const Metric metric=metrics[stage]; const auto cell=*selected;
         const auto gen=generation; QPointer<RainfallResultTools> self(this);
         if (!client->requestRasterWindow(metric,job,scenario,cell.x,cell.y,1,1,
@@ -139,10 +141,12 @@ private:
                 self->downstream=Rainfall::direction(self->grid,cell,r.bytes.constData());
                 if (!self->downstream) { self->fail(QCoreApplication::translate("RainfallResultTools","Invalid downstream link")); return; }
             } else {
-                const auto v=Rainfall::scalarSample(r.bytes.constData(),int(r.bytes.size()));
+                const auto v=Rainfall::scalarSample(r.bytes.constData(),int(r.bytes.size()),Rainfall::isElevationMetric(metric));
                 if (!v) { self->fail(QCoreApplication::translate("RainfallResultTools","Invalid result sample")); return; }
                 if (metric==Metric::ContributingArea) self->area=v;
                 else if (metric==Metric::GeneratedRunoff) self->runoff=v;
+                else if (metric==Metric::OriginalElevation) self->original_elevation=v;
+                else if (metric==Metric::ConditionedElevation) self->conditioned_elevation=v;
                 else self->depth=v;
             }
             ++self->stage; self->nextInspection();

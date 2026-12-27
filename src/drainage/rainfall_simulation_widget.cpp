@@ -14,6 +14,7 @@
 #include <QPushButton>
 #include <QShowEvent>
 #include <QVBoxLayout>
+#include <numbers>
 
 RainfallSimulationWidget::RainfallSimulationWidget(RainfallSelectionPanel *panel)
     : QGroupBox(panel), panel(panel), simulation(&client), depth(&client), tools(&client)
@@ -77,6 +78,8 @@ RainfallSimulationWidget::RainfallSimulationWidget(RainfallSelectionPanel *panel
                              static_cast<QWidget *>(depth_palette), static_cast<QWidget *>(flip_palette),
                              static_cast<QWidget *>(opacity_label), static_cast<QWidget *>(depth_opacity)})
         depth_layout->addWidget(control);
+    show_grid = new QCheckBox(depth_controls);
+    show_grid->setObjectName(QStringLiteral("rainfallShowGrid"));
     show_directions = new QCheckBox(depth_controls);
     show_directions->setObjectName(QStringLiteral("rainfallShowDirections"));
     inspect_mode = new QCheckBox(depth_controls);
@@ -85,10 +88,12 @@ RainfallSimulationWidget::RainfallSimulationWidget(RainfallSelectionPanel *panel
     inspection->setWordWrap(true);
     inspection->setTextFormat(Qt::PlainText);
     inspection->setTextInteractionFlags(Qt::TextSelectableByMouse);
+    depth_layout->addWidget(show_grid);
     depth_layout->addWidget(show_directions);
     depth_layout->addWidget(inspect_mode);
     depth_layout->addWidget(inspection);
     tools.changed = [this] { refresh(); emit resultToolsChanged(); };
+    connect(show_grid, &QCheckBox::toggled, this, &RainfallSimulationWidget::resultToolsChanged);
     connect(show_directions, &QCheckBox::toggled, this, [this](bool on) {
         if (on && simulation.phase()==RainfallSimulation::Phase::Completed && !tools.busy())
             tools.loadDirections(simulation.result());
@@ -132,11 +137,13 @@ RainfallSimulationWidget::RainfallSimulationWidget(RainfallSelectionPanel *panel
             depth.clear();
             if (show_directions->isChecked()) show_directions->setChecked(false);
             if (inspect_mode->isChecked()) inspect_mode->setChecked(false);
-            if (tools.directionsReady() || tools.selected || tools.busy() || !tools.error.isEmpty()) tools.clear();
+            if (tools.geometry().valid() || tools.directionsReady() || tools.selected || tools.busy() || !tools.error.isEmpty()) tools.clear();
         }
         else if (simulation.phase() == RainfallSimulation::Phase::Completed &&
-                 depth.scenarioId() != simulation.result().scenario_id)
+                 depth.scenarioId() != simulation.result().scenario_id) {
+            tools.setResult(simulation.result());
             loadSelectedMetric();
+        }
         refresh();
     });
     refresh();
@@ -218,6 +225,9 @@ void RainfallSimulationWidget::refresh()
     run_button->setText(tr("Run Simulation"));
     const bool downloading = depth.state() == RainfallDepthLayer::State::Loading;
     const bool tool_busy = tools.busy();
+    show_grid->setText(tr("Show simulation grid"));
+    show_grid->setToolTip(tr("Native DEM cell boundaries, independent of the renderer's terrain wireframe. Zoom in to see individual cells."));
+    show_grid->setEnabled(tools.geometry().valid());
     show_directions->setText(tr("Show D8 flow directions"));
     show_directions->setToolTip(tr("Terrain-derived downstream links, not flow velocity. Arrows are sampled for readability."));
     inspect_mode->setText(tr("Inspect cell (right-click map)"));
@@ -241,7 +251,19 @@ void RainfallSimulationWidget::refresh()
         if (tools.area && *tools.area==0) details=tr("No terrain data at this cell.");
         else {
             const QStringList names{tr("No downstream link"),tr("N"),tr("NE"),tr("E"),tr("SE"),tr("S"),tr("SW"),tr("W"),tr("NW")};
-            details=tr("Cell %1, %2").arg(tools.selected->x).arg(tools.selected->y)
+            const auto &g=tools.geometry();
+            const auto cell=*tools.selected;
+            const double lon=g.west+(cell.x+.5)*g.step_lon, lat=g.north-(cell.y+.5)*g.step_lat;
+            const auto datum=simulation.result().terrain.value(QStringLiteral("vertical_datum")).toString();
+            const std::optional<double> change=tools.original_elevation && tools.conditioned_elevation
+                ? std::optional<double>(*tools.conditioned_elevation-*tools.original_elevation) : std::nullopt;
+            details=tr("Cell %1, %2").arg(cell.x).arg(cell.y)
+                + QStringLiteral("\n") + tr("Center (lat, lon): %1, %2")
+                    .arg(locale().toString(lat,'f',7),locale().toString(lon,'f',7))
+                + QStringLiteral("\n") + tr("Original elevation [m]: %1").arg(value(tools.original_elevation))
+                + QStringLiteral("\n") + tr("Conditioned elevation [m]: %1").arg(value(tools.conditioned_elevation))
+                + QStringLiteral("\n") + tr("Elevation change [m]: %1").arg(value(change))
+                + QStringLiteral("\n") + tr("Vertical datum: %1").arg(datum)
                 + QStringLiteral("\n") + tr("Water depth [m]: %1").arg(value(tools.depth))
                 + QStringLiteral("\n") + tr("Generated runoff [m³/cell]: %1").arg(value(tools.runoff))
                 + QStringLiteral("\n") + tr("Contributing area [m²]: %1").arg(value(tools.area))
@@ -330,8 +352,18 @@ void RainfallSimulationWidget::refresh()
         text += QStringLiteral("\n") + tr("Maximum — %1: %2").arg(metricName(),
             locale().toString(double(raster->maximum()), 'g', 6));
     status->setText(text);
-    job->setText(simulation.result().job_id.isEmpty()
-        ? QString() : tr("Terrain job: %1").arg(simulation.result().job_id));
+    QString job_text=simulation.result().job_id.isEmpty()
+        ? QString() : tr("Terrain job: %1").arg(simulation.result().job_id);
+    if (const auto g=Rainfall::nativeResultGeometry(simulation.result().terrain)) {
+        const double latitude=(g->north+g->south())*.5;
+        constexpr double metres_per_degree=111195.08;
+        const double width=g->step_lon*metres_per_degree*std::cos(latitude*std::numbers::pi/180.0);
+        const double height=g->step_lat*metres_per_degree;
+        job_text+=QStringLiteral("\n")+tr("Native grid: %1 × %2 cells").arg(g->columns).arg(g->rows)
+            +QStringLiteral("\n")+tr("Approx. cell size: %1 × %2 m")
+                .arg(locale().toString(width,'f',1),locale().toString(height,'f',1));
+    }
+    job->setText(job_text);
     job->setVisible(!simulation.result().job_id.isEmpty());
 }
 
@@ -349,6 +381,10 @@ NetworkSymbologyPalette RainfallSimulationWidget::depthPalette() const
 bool RainfallSimulationWidget::depthPaletteFlipped() const { return flip_palette->isChecked(); }
 int RainfallSimulationWidget::depthOpacity() const { return depth_opacity->value(); }
 
+bool RainfallSimulationWidget::showGrid() const {
+    return simulation.phase()==RainfallSimulation::Phase::Completed && show_grid->isChecked()
+        && tools.geometry().valid();
+}
 bool RainfallSimulationWidget::showDirections() const { return show_directions->isChecked() && tools.directionsReady(); }
 bool RainfallSimulationWidget::inspectMode() const {
     return simulation.phase()==RainfallSimulation::Phase::Completed && inspect_mode->isChecked()

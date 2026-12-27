@@ -1,6 +1,7 @@
 #pragma once
 
 #include "drainage/rainfall_simulation_request.h"
+#include "drainage/rainfall_parameters.h"
 #include "services/hydrology_server_client.h"
 #include <QTimer>
 

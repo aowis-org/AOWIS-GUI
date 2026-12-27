@@ -36,28 +36,46 @@ inline double screenY(const DepthView &v, double latitude)
     return v.height * 0.5 + (mercatorY(latitude) - v.center_y) * v.world_pixels;
 }
 
+// Shared continuous cell extents used by the heatmap and engineering grid.
+// x/y are fractional cell-edge indices, clipped to the domain.
+struct VisibleGrid
+{
+    double left=0, dx=0, x0=0, x1=0, y0=0, y1=0;
+    bool valid() const { return dx>0 && x1>x0 && y1>y0; }
+};
+
+inline VisibleGrid visibleGrid(const DepthGeometry &g, const DepthView &v)
+{
+    VisibleGrid visible;
+    if (!g.valid() || !(v.width>0) || !(v.height>0) ||
+        !(v.world_pixels>0) || !std::isfinite(v.world_pixels)) return visible;
+    const double west_x=(g.west+180.0)/360.0;
+    const double east_x=(g.east()+180.0)/360.0;
+    const double shift=std::round(v.center_x-(west_x+east_x)*.5);
+    visible.left=v.width*.5+(west_x+shift-v.center_x)*v.world_pixels;
+    visible.dx=g.step_lon/360.0*v.world_pixels;
+    if (!(visible.dx>0) || visible.left>=v.width ||
+        visible.left+visible.dx*g.columns<=0 || screenY(v,g.north)>=v.height ||
+        screenY(v,g.south())<=0) return visible;
+    const double top_lat=latitudeAtY(v.center_y-v.height*.5/v.world_pixels);
+    const double bottom_lat=latitudeAtY(v.center_y+v.height*.5/v.world_pixels);
+    visible.x0=std::clamp(-visible.left/visible.dx,0.0,double(g.columns));
+    visible.x1=std::clamp((v.width-visible.left)/visible.dx,0.0,double(g.columns));
+    visible.y0=std::clamp((g.north-top_lat)/g.step_lat,0.0,double(g.rows));
+    visible.y1=std::clamp((g.north-bottom_lat)/g.step_lat,0.0,double(g.rows));
+    return visible;
+}
+
 inline VisibleDepth visibleDepth(const DepthRaster &raster, const DepthView &v)
 {
     VisibleDepth visible;
-    if (!raster.sealed() || !(v.width > 0) || !(v.height > 0) ||
-        !(v.world_pixels > 0) || !std::isfinite(v.world_pixels)) return visible;
-    const auto &g = raster.geometry();
-    const double west_x = (g.west + 180.0) / 360.0;
-    const double east_x = (g.east() + 180.0) / 360.0;
-    // Keep a single continuous world copy, including cells ending at 180°.
-    const double shift = std::round(v.center_x - (west_x + east_x) * 0.5);
-    visible.left = v.width * 0.5 + (west_x + shift - v.center_x) * v.world_pixels;
-    visible.dx = g.step_lon / 360.0 * v.world_pixels;
-    if (!(visible.dx > 0)) return visible;
-    if (visible.left >= v.width || visible.left + visible.dx*g.columns <= 0 ||
-        screenY(v, g.north) >= v.height || screenY(v, g.south()) <= 0) return visible;
-    const double top_lat = latitudeAtY(v.center_y - v.height * 0.5 / v.world_pixels);
-    const double bottom_lat = latitudeAtY(v.center_y + v.height * 0.5 / v.world_pixels);
-    const double x0 = std::clamp(-visible.left / visible.dx, 0.0, double(g.columns));
-    const double x1 = std::clamp((v.width-visible.left) / visible.dx, 0.0, double(g.columns));
-    const double y0 = std::clamp((g.north-top_lat) / g.step_lat, 0.0, double(g.rows));
-    const double y1 = std::clamp((g.north-bottom_lat) / g.step_lat, 0.0, double(g.rows));
-    if (x1 <= x0 || y1 <= y0) return visible;
+    if (!raster.sealed()) return visible;
+    const auto &g=raster.geometry();
+    const auto grid=visibleGrid(g,v);
+    if (!grid.valid()) return visible;
+    visible.left=grid.left;
+    visible.dx=grid.dx;
+    const double x0=grid.x0,x1=grid.x1,y0=grid.y0,y1=grid.y1;
     // Bound the *draw list*, not the analysis size. Larger views select a
     // maximum-depth overview level instead of dropping or randomly sampling cells.
     constexpr std::int64_t draw_budget = 16000;

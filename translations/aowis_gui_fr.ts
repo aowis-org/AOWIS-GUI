@@ -10882,14 +10882,6 @@ Les réglages des vannes utilisent des unités physiques différentes. Le tri re
       <translation>Temps total depuis le début de la pluie, y compris après sa fin. Le calcul statique d’inondation utilise uniquement le cumul de pluie.</translation>
     </message>
     <message>
-      <source>Terrain resolution</source>
-      <translation>Résolution du terrain</translation>
-    </message>
-    <message>
-      <source>Requested terrain grid spacing. The terrain source determines the actual available detail.</source>
-      <translation>Pas de grille du terrain demandé. La source de terrain détermine le niveau de détail disponible.</translation>
-    </message>
-    <message>
       <source>Total rainfall depth: %1 mm</source>
       <translation>Cumul de pluie : %1 mm</translation>
     </message>
@@ -10904,6 +10896,14 @@ Les réglages des vannes utilisent des unités physiques différentes. Le tri re
     <message>
       <source>Invalid rainfall parameters.</source>
       <translation>Paramètres de précipitation non valides.</translation>
+    </message>
+    <message>
+      <source>Terrain grid: Native DEM</source>
+      <translation>Grille du terrain : MNT natif</translation>
+    </message>
+    <message>
+      <source>Uses the original DEM sample positions and spacing supplied by the Map server.</source>
+      <translation>Utilise les positions et espacements des échantillons du MNT original fournis par le serveur cartographique.</translation>
     </message>
   </context>
   <context>
@@ -10955,6 +10955,10 @@ Les réglages des vannes utilisent des unités physiques différentes. Le tri re
     <message>
       <source>Unexpected Hydrology task state: %1. Server work may still be running.</source>
       <translation>État inattendu de tâche Hydrology : %1. Le calcul serveur peut continuer.</translation>
+    </message>
+    <message>
+      <source>Hydrology did not return a ready native DEM grid. Update the Hydrology server.</source>
+      <translation>Hydrology n’a pas renvoyé de grille MNT native prête. Mettez à jour le serveur Hydrology.</translation>
     </message>
   </context>
   <context>
@@ -11262,6 +11266,42 @@ Les réglages des vannes utilisent des unités physiques différentes. Le tri re
     <message>
       <source>NW</source>
       <translation>NO</translation>
+    </message>
+    <message>
+      <source>Show simulation grid</source>
+      <translation>Afficher la grille de simulation</translation>
+    </message>
+    <message>
+      <source>Native DEM cell boundaries, independent of the renderer's terrain wireframe. Zoom in to see individual cells.</source>
+      <translation>Limites des cellules du MNT natif, indépendantes du maillage du terrain affiché. Zoomez pour voir les cellules individuelles.</translation>
+    </message>
+    <message>
+      <source>Center (lat, lon): %1, %2</source>
+      <translation>Centre (lat., lon.) : %1, %2</translation>
+    </message>
+    <message>
+      <source>Original elevation [m]: %1</source>
+      <translation>Altitude originale [m] : %1</translation>
+    </message>
+    <message>
+      <source>Conditioned elevation [m]: %1</source>
+      <translation>Altitude conditionnée [m] : %1</translation>
+    </message>
+    <message>
+      <source>Elevation change [m]: %1</source>
+      <translation>Variation d’altitude [m] : %1</translation>
+    </message>
+    <message>
+      <source>Vertical datum: %1</source>
+      <translation>Référentiel vertical : %1</translation>
+    </message>
+    <message>
+      <source>Native grid: %1 × %2 cells</source>
+      <translation>Grille native : %1 × %2 cellules</translation>
+    </message>
+    <message>
+      <source>Approx. cell size: %1 × %2 m</source>
+      <translation>Taille approx. des cellules : %1 × %2 m</translation>
     </message>
   </context>
   <context>

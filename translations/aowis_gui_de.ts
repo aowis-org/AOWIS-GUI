@@ -10882,14 +10882,6 @@ Ventileinstellungen haben unterschiedliche physikalische Einheiten. Beim Sortier
       <translation>Gesamtzeit ab Niederschlagsbeginn, einschließlich der Zeit nach Niederschlagsende. Die statische Überflutungsberechnung nutzt nur die gesamte Niederschlagsmenge.</translation>
     </message>
     <message>
-      <source>Terrain resolution</source>
-      <translation>Geländeauflösung</translation>
-    </message>
-    <message>
-      <source>Requested terrain grid spacing. The terrain source determines the actual available detail.</source>
-      <translation>Angeforderte Rasterweite des Geländes. Die Geländequelle bestimmt den tatsächlich verfügbaren Detailgrad.</translation>
-    </message>
-    <message>
       <source>Total rainfall depth: %1 mm</source>
       <translation>Niederschlagssumme: %1 mm</translation>
     </message>
@@ -10904,6 +10896,14 @@ Ventileinstellungen haben unterschiedliche physikalische Einheiten. Beim Sortier
     <message>
       <source>Invalid rainfall parameters.</source>
       <translation>Ungültige Niederschlagsparameter.</translation>
+    </message>
+    <message>
+      <source>Terrain grid: Native DEM</source>
+      <translation>Geländeraster: natives DEM</translation>
+    </message>
+    <message>
+      <source>Uses the original DEM sample positions and spacing supplied by the Map server.</source>
+      <translation>Verwendet die ursprünglichen DEM-Stützpunkte und deren Abstände vom Kartenserver.</translation>
     </message>
   </context>
   <context>
@@ -10955,6 +10955,10 @@ Ventileinstellungen haben unterschiedliche physikalische Einheiten. Beim Sortier
     <message>
       <source>Unexpected Hydrology task state: %1. Server work may still be running.</source>
       <translation>Unerwarteter Hydrologie-Aufgabenstatus: %1. Die Serverberechnung läuft möglicherweise weiter.</translation>
+    </message>
+    <message>
+      <source>Hydrology did not return a ready native DEM grid. Update the Hydrology server.</source>
+      <translation>Hydrology hat kein fertiges natives DEM-Raster geliefert. Aktualisieren Sie den Hydrology-Server.</translation>
     </message>
   </context>
   <context>
@@ -11262,6 +11266,42 @@ Ventileinstellungen haben unterschiedliche physikalische Einheiten. Beim Sortier
     <message>
       <source>NW</source>
       <translation>NW</translation>
+    </message>
+    <message>
+      <source>Show simulation grid</source>
+      <translation>Simulationsraster anzeigen</translation>
+    </message>
+    <message>
+      <source>Native DEM cell boundaries, independent of the renderer's terrain wireframe. Zoom in to see individual cells.</source>
+      <translation>Zellgrenzen des nativen DEM, unabhängig vom Gelände-Drahtgitter des Renderers. Zum Anzeigen einzelner Zellen hineinzoomen.</translation>
+    </message>
+    <message>
+      <source>Center (lat, lon): %1, %2</source>
+      <translation>Mitte (Breite, Länge): %1, %2</translation>
+    </message>
+    <message>
+      <source>Original elevation [m]: %1</source>
+      <translation>Ursprüngliche Höhe [m]: %1</translation>
+    </message>
+    <message>
+      <source>Conditioned elevation [m]: %1</source>
+      <translation>Konditionierte Höhe [m]: %1</translation>
+    </message>
+    <message>
+      <source>Elevation change [m]: %1</source>
+      <translation>Höhenänderung [m]: %1</translation>
+    </message>
+    <message>
+      <source>Vertical datum: %1</source>
+      <translation>Höhenbezug: %1</translation>
+    </message>
+    <message>
+      <source>Native grid: %1 × %2 cells</source>
+      <translation>Natives Raster: %1 × %2 Zellen</translation>
+    </message>
+    <message>
+      <source>Approx. cell size: %1 × %2 m</source>
+      <translation>Ungefähre Zellgröße: %1 × %2 m</translation>
     </message>
   </context>
   <context>

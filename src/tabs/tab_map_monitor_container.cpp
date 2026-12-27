@@ -9,6 +9,7 @@
 #include "drainage/rainfall_selection_overlay.h"
 #include "drainage/rainfall_simulation_widget.h"
 #include "drainage/rainfall_depth_overlay.h"
+#include "drainage/rainfall_grid_overlay.h"
 #include "drainage/rainfall_direction_overlay.h"
 
 #include "network/hydraulic_data.h"
@@ -2035,6 +2036,7 @@ void MapMonitorContainer::activateMonitorSurface()
                         widget->depthPalette(), widget->depthPaletteFlipped(), widget->depthOpacity(), widget->rasterMetric());
                 if (widget) {
                     const auto &g=widget->resultTools().geometry();
+                    if (widget->showGrid()) RainfallGridOverlay::draw2d(canvas,g,camera,viewport);
                     const double anchor=(g.west+180+g.columns*g.step_lon*.5)/360;
                     const double reference=MapBgfx2d::wrapNearest(anchor,camera.center.x);
                     RainfallDirectionOverlay::draw(canvas, widget->resultTools(), widget->showDirections(), viewport,
@@ -2117,10 +2119,13 @@ void MapMonitorContainer::activateMonitorSurface()
                     const auto vicinity=MapBgfx2d::cameraFor(this->map_model->centerLon(),
                         this->map_model->centerLat(), this->map_model->viewGlobeZoomLevel(viewport.toSize()),
                         viewport.width()*4,viewport.height()*4);
+                    const RainfallSelectionOverlay::Project project = [&projector](RainfallArea::Point point,QPointF *out) {
+                        return projector(point.longitude,point.latitude,out,nullptr);
+                    };
+                    if (widget->showGrid())
+                        RainfallGridOverlay::drawGlobe(canvas,widget->resultTools().geometry(),vicinity,viewport,project);
                     RainfallDirectionOverlay::draw(canvas, widget->resultTools(), widget->showDirections(), viewport,
-                        [&projector](RainfallArea::Point point,QPointF *out) {
-                            return projector(point.longitude,point.latitude,out,nullptr);
-                        }, &vicinity, true);
+                        project, &vicinity, true);
                 }
                 if (raster && this->bgfx_surface && this->bgfx_surface->mapTilesVisible())
                     RainfallDepthOverlay::legend(canvas, cache, *raster, viewport,

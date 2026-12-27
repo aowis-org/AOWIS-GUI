@@ -104,7 +104,10 @@ public:
 QJsonObject terrainState(const QString &state)
 {
     return {{QStringLiteral("id"), job_id}, {QStringLiteral("state"), state},
-            {QStringLiteral("columns"), 10}, {QStringLiteral("rows"), 10},
+            {QStringLiteral("grid_mode"), QStringLiteral("native")},
+            {QStringLiteral("grid_ready"), state == QStringLiteral("completed")},
+            {QStringLiteral("columns"), state == QStringLiteral("completed") ? 10 : 0},
+            {QStringLiteral("rows"), state == QStringLiteral("completed") ? 10 : 0},
             {QStringLiteral("west"), 7.9}, {QStringLiteral("north"), 51.1},
             {QStringLiteral("step_lon_deg"), .1}, {QStringLiteral("step_lat_deg"), .1},
             {QStringLiteral("horizontal_crs"), QStringLiteral("EPSG:4326")}};
@@ -195,6 +198,14 @@ int main(int argc, char **argv)
                 for (int i=0;i<8;++i) bytes[i]=char(i==0 ? 1 : 0); // first -> east
                 return {200,{},0,bytes,"application/vnd.aowis.raster-i64le"};
             }
+            if (c.path==terrain+QStringLiteral("/raster/elevation")+single ||
+                c.path==terrain+QStringLiteral("/raster/conditioned")+single) {
+                const auto bits=std::bit_cast<std::uint32_t>(
+                    c.path.contains(QStringLiteral("conditioned")) ? -10.0f : -12.5f);
+                QByteArray bytes(4,char(0));
+                for (int i=0;i<4;++i) bytes[i]=char(bits>>(8*i));
+                return {200,{},0,bytes,"application/vnd.aowis.raster-f32le"};
+            }
             if (c.path==scenario+QStringLiteral("/inundation/depth")+single) {
                 QByteArray bytes(4,char(0)); bytes[2]=char(0x20); bytes[3]=char(0x40);
                 return {200,{},0,bytes,"application/vnd.aowis.raster-f32le"};
@@ -226,8 +237,9 @@ int main(int argc, char **argv)
     const auto vertices = coordinates.isEmpty() ? QJsonArray() : coordinates.first().toArray();
     if (!check(terrain_request.value(QStringLiteral("west")).toDouble() < 8 &&
                terrain_request.value(QStringLiteral("north")).toDouble() > 51 &&
-               terrain_request.value(QStringLiteral("resolution_m")).toDouble() == 30,
-               "terrain envelope and resolution") ||
+               terrain_request.value(QStringLiteral("grid_mode")).toString() == QStringLiteral("native") &&
+               !terrain_request.contains(QStringLiteral("resolution_m")),
+               "terrain envelope and native grid request") ||
         !check(rainfall_request.value(QStringLiteral("depth_mm")).toDouble() == 25 &&
                rainfall_request.value(QStringLiteral("duration_seconds")).toDouble() == 1800 &&
                rainfall_request.value(QStringLiteral("effective_runoff_fraction")).toDouble() == .65 &&
@@ -275,10 +287,15 @@ int main(int argc, char **argv)
     layer.clear();
 
     RainfallResultTools tools(&client);
+    const auto beforeGrid=mock.calls.size();
+    tools.setResult(simulation.result());
+    if (!check(tools.geometry().valid() && !tools.directionsReady() && mock.calls.size()==beforeGrid,
+               "native grid available without raster reads")) return 1;
     if (!check(tools.inspect(simulation.result(),7.95,51.05) &&
-               waitFor([&] { return !tools.busy(); }), "inspect four cell rasters") ||
+               waitFor([&] { return !tools.busy(); }), "inspect six cell rasters") ||
         !check(tools.inspected && tools.depth==2.5 && tools.runoff==125.25 &&
-               tools.area==9000000 && tools.downstream==3, "native quantities and east D8 link")) return 1;
+               tools.area==9000000 && tools.downstream==3 && tools.original_elevation==-12.5 &&
+               tools.conditioned_elevation==-10.0, "native quantities, signed elevations and east D8 link")) return 1;
     tools.loadDirections(simulation.result());
     if (!check(waitFor([&] { return !tools.busy(); }) && tools.directionsReady() &&
                tools.directions().size()==100 && tools.directions().front()==3 &&
@@ -286,7 +303,7 @@ int main(int argc, char **argv)
     const auto callsBefore=mock.calls.size();
     if (!check(tools.inspect(simulation.result(),7.95,51.05) &&
                waitFor([&] { return !tools.busy(); }) && tools.downstream==3 &&
-               mock.calls.size()==callsBefore+3, "cached direction avoids duplicate read")) return 1;
+               mock.calls.size()==callsBefore+5, "cached direction avoids duplicate read")) return 1;
     tools.clear();
     if (!check(!tools.inspect(simulation.result(),0,0) && !tools.selected,
                "outside grid does not query raster")) return 1;
@@ -312,6 +329,21 @@ int main(int argc, char **argv)
                tools.inspected && !tools.depth && tools.downstream==3,
                "inspect without unavailable depth")) return 1;
     tools.clear();
+
+    // A legacy or non-ready result must not advance into rainfall work.
+    mock.calls.clear();
+    mock.handle = [](const Call &c) -> Answer {
+        if (c.method==QStringLiteral("POST") && c.path==jobs) {
+            auto legacy=terrainState(QStringLiteral("completed"));
+            legacy.remove(QStringLiteral("grid_mode"));
+            legacy.remove(QStringLiteral("grid_ready"));
+            return {202,legacy};
+        }
+        return unexpected();
+    };
+    if (!check(simulation.start(ring,p) && waitFor([&] { return !simulation.running(); }) &&
+               simulation.phase()==Phase::Failed && mock.calls.size()==1,
+               "non-native terrain result rejected without starting scenario")) return 1;
 
     // Cancel while the first POST is in flight: wait for its UUID, then DELETE;
     // a completed/canceled previous phase must not launch another POST.

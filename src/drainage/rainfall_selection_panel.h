@@ -46,13 +46,12 @@ private:
     QLabel *intensity_label;
     QLabel *rain_duration_label;
     QLabel *simulation_duration_label;
-    QLabel *resolution_label;
+    QLabel *terrain_label;
     QLabel *runoff_label;
     QLabel *depth_label;
     QLabel *parameter_status = nullptr;
     QDoubleSpinBox *intensity;
     QSpinBox *rain_duration;
     QSpinBox *simulation_duration;
-    QSpinBox *resolution;
     QDoubleSpinBox *runoff;
 };

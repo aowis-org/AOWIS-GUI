@@ -85,12 +85,10 @@ RainfallSelectionPanel::RainfallSelectionPanel(QWidget *parent)
     simulation_duration->setSuffix(QStringLiteral(" min"));
     addField(simulation_duration_label, simulation_duration);
 
-    resolution = new QSpinBox(parameter_group);
-    resolution->setObjectName(QStringLiteral("rainfallResolution"));
-    resolution->setRange(int(Rainfall::minimum_resolution_m), int(Rainfall::maximum_resolution_m));
-    resolution->setValue(int(defaults.resolution_m));
-    resolution->setSuffix(QStringLiteral(" m"));
-    addField(resolution_label, resolution);
+    terrain_label = new QLabel(parameter_group);
+    terrain_label->setObjectName(QStringLiteral("rainfallNativeGrid"));
+    terrain_label->setWordWrap(true);
+    parameters_layout->addWidget(terrain_label);
 
     parameter_status = new QLabel(parameter_group);
     parameter_status->setObjectName(QStringLiteral("rainfallParameterStatus"));
@@ -107,7 +105,7 @@ RainfallSelectionPanel::RainfallSelectionPanel(QWidget *parent)
         spin->setKeyboardTracking(false);
         connect(spin, &QDoubleSpinBox::valueChanged, this, parameterChanged);
     }
-    for (auto *spin : {rain_duration, simulation_duration, resolution}) {
+    for (auto *spin : {rain_duration, simulation_duration}) {
         spin->setKeyboardTracking(false);
         connect(spin, &QSpinBox::valueChanged, this, parameterChanged);
     }
@@ -188,7 +186,6 @@ Rainfall::Parameters RainfallSelectionPanel::parameters() const
     return {intensity->value(),
             rain_duration->value() * 60.0,
             simulation_duration->value() * 60.0,
-            double(resolution->value()),
             runoff->value() / 100.0};
 }
 
@@ -207,8 +204,8 @@ void RainfallSelectionPanel::refreshParameterTexts()
     runoff->setToolTip(tr("Percentage of rainfall that becomes surface runoff. This is an assumption, not a soil infiltration model."));
     simulation_duration_label->setText(tr("Simulation duration (time-dependent)"));
     simulation_duration->setToolTip(tr("Total time from rainfall start, including any time after rainfall ends. Static inundation uses only event-total rainfall."));
-    resolution_label->setText(tr("Terrain resolution"));
-    resolution->setToolTip(tr("Requested terrain grid spacing. The terrain source determines the actual available detail."));
+    terrain_label->setText(tr("Terrain grid: Native DEM"));
+    terrain_label->setToolTip(tr("Uses the original DEM sample positions and spacing supplied by the Map server."));
 }
 
 void RainfallSelectionPanel::refreshParameterStatus()

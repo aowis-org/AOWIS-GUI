@@ -38,10 +38,6 @@ int main()
     p.intensity_mm_per_hour = 200000;
     if (!check(validate(p) == ParameterError::None, "maximum total depth inclusive")) return 1;
     p.intensity_mm_per_hour = 50;
-    p.resolution_m = 29;
-    if (!check(validate(p) == ParameterError::InvalidResolution, "unsupported DEM resolution")) return 1;
-    p.resolution_m = 5000;
-    if (!check(validate(p) == ParameterError::None, "coarse solver grid allowed")) return 1;
     p.effective_runoff_fraction = 1.01;
     if (!check(validate(p) == ParameterError::InvalidRunoffFraction, "runoff fraction bounds")) return 1;
     p.effective_runoff_fraction = 1;
