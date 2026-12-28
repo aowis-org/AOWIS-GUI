@@ -2,6 +2,7 @@
 """Build original SHERP-inspired vehicle geometry with Blender 4.3+.
 Run: blender -b --python tools/vehicle-models/generate_sherp.py -- --output assets/vehicles/sherp.glb
 Optional: --blend editable.blend --fit-blend ergonomic-reference.blend --preview preview-directory
+          --entry-blend open-entry.blend --entry-preview preview-directory
 No downloaded geometry, logos, textures or dependencies beyond Blender.
 """
 import argparse
@@ -12,13 +13,15 @@ from pathlib import Path
 import bpy
 import bmesh
 import numpy as np
-from mathutils import Vector
+from mathutils import Vector, Matrix
 
 P = argparse.ArgumentParser()
 P.add_argument("--output", type=Path, required=True)
 P.add_argument("--blend", type=Path)
 P.add_argument("--fit-blend", type=Path, help="Save a separate editable scene with a seated ergonomic reference; never exported to GLB.")
 P.add_argument("--preview", type=Path)
+P.add_argument("--entry-blend", type=Path, help="Save a separate editable open-door inspection scene.")
+P.add_argument("--entry-preview", type=Path, help="Render closed and fully deployed entrance inspection views.")
 args = P.parse_args(sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else [])
 bpy.ops.object.select_all(action="SELECT")
 bpy.ops.object.delete(use_global=False)
@@ -379,65 +382,192 @@ def fy(z):return -1.64+.31*(z-1.0)
 front_normal=Vector((0,-1,.31)).normalized()
 def frontplate(name,xz,mat,offset=0,thick=.025,edge=.006):
     return plate(name,[(x,fy(z)-offset,z) for x,z in xz],front_normal,thick,mat,edge)
+# Front entrance rig: fixed lamp cheeks; a drop-down hatch below a
+# top-hinged full-width windshield. Positive Blender local X rotation
+# lowers the hatch, negative X lifts the windshield. glTF uses the same
+# local X hinge axis (right), so these signed angles carry across.
+ENTRY_LEFT, ENTRY_RIGHT = -.305, .405
+ENTRY_X = (ENTRY_LEFT+ENTRY_RIGHT)*.5
+ENTRY_Z0, ENTRY_Z1 = 1.105, 1.555
+LOWER_PIVOT = (0,fy(1.10)-.065,1.10)
+UPPER_PIVOT = (0,fy(2.104)-.042,2.104)
+LOWER_OPEN_DEG = 145.0
+UPPER_OPEN_DEG = -88.0
+LADDER_OPEN_DEG = 215.0  # unfold over the open hatch, never through it
+EXTENSION_OPEN_DEG = 180.0
+LADDER_PIVOT = (ENTRY_X,fy(1.505)+.083,1.505)
+LADDER_DIRECTION = Vector((0,-.31,-1)).normalized()
+LADDER_LENGTH = .305
+EXTENSION_LENGTH = .295
+# Nest the two sections in depth and width when stowed.
+LADDER_INNER_NORMAL = Vector((0,1,-.31)).normalized()
+EXTENSION_PIVOT = Vector(LADDER_PIVOT)+LADDER_DIRECTION*LADDER_LENGTH+LADDER_INNER_NORMAL*.058
+STRUT_MOUNTS = {}
 for side in [-1,1]:
     x0=side*.64;x1=side*.75
     frontplate("Front outer pillar",[(x0,.99),(x1,.99),(side*.69,2.09),(x0,2.09)],black)
     plate("Rear corner pillar",[(side*.64,1.57,1.04),(side*.75,1.57,1.04),(side*.75,1.57,2.24),(side*.64,1.57,2.36)],(0,1,0),.04,black,.008)
 frontplate("Upper front door frame",[(-.69,2.104),(.69,2.104),(.65,2.132),(-.65,2.132)],paint_dark)
-frontplate("Lower front sill",[(-.66,.96),(.66,.96),(.66,1.065),(-.66,1.065)],black)
+frontplate("Lower front sill",[(-.66,.96),(.66,.96),(.66,1.105),(-.66,1.105)],black)
+# The outer door seam is a real aperture. Headlights, lamp housings and
+# fixed hinge barrels remain on the stationary front bulkhead.
+for a,b in [(-.64,ENTRY_LEFT),(ENTRY_RIGHT,.64)]:
+    frontplate("Fixed front lamp cheek",[(a,1.075),(b,1.075),(b,ENTRY_Z1),(a,ENTRY_Z1)],paint_dark,.028,.045,.009)
+for side in [-1,1]:
+    x=side*.51;z=1.44
+    cube("Fixed headlamp housing",(x,fy(z)-.055,z),(.181,.075,.125),black,.015,(-math.atan(.31),0,0))
+    cube("Fixed headlamp clear lens",(x,fy(z)-.101,z),(.148,.025,.089),white,.009,(-math.atan(.31),0,0))
+    for off in [-.042,0,.042]:
+        cube("Headlamp lens divider",(x+off,fy(z)-.117,z),(.005,.008,.077),steel,.001,(-math.atan(.31),0,0))
+# Fixed vertical seal lands and latch receivers. No opaque panel in the
+# doorway beyond the structural sill; the driver switch console is left
+# of this slightly right-offset entrance.
+for x in [ENTRY_LEFT-.009,ENTRY_RIGHT+.009]:
+    frontplate("Hatch seal land",[(x-.013,ENTRY_Z0),(x+.013,ENTRY_Z0),(x+.013,ENTRY_Z1),(x-.013,ENTRY_Z1)],trim,-.011,.020,.002)
+    cube("Hatch latch receiver",(x,fy(1.505)+.029,1.505),(.035,.035,.038),steel,.005)
+# Fixed lower hinge barrels and upper hinge pins are coaxial with moving leaves.
+for x in [ENTRY_X-.225,ENTRY_X+.225]:
+    cube("Fixed lower hinge leaf",(x,LOWER_PIVOT[1]+.027,LOWER_PIVOT[2]-.028),(.105,.058,.06),steel,.005)
+    for dx in [-.043,.043]:
+        cylinder("Fixed lower hinge knuckle",(x+dx,LOWER_PIVOT[1],LOWER_PIVOT[2]),.019,.032,steel,(1,0,0),16,.003)
+    cylinder("Lower hinge pin",(x,LOWER_PIVOT[1],LOWER_PIVOT[2]),.011,.126,black,(1,0,0),16,.002)
+for x in [-.43,.43]:
+    cube("Fixed upper hinge leaf",(x,UPPER_PIVOT[1]+.023,UPPER_PIVOT[2]+.023),(.11,.055,.039),steel,.004)
+    for dx in [-.041,.041]:
+        cylinder("Fixed upper hinge knuckle",(x+dx,UPPER_PIVOT[1],UPPER_PIVOT[2]),.014,.028,steel,(1,0,0),16,.002)
+    cylinder("Upper hinge pin",(x,UPPER_PIVOT[1],UPPER_PIVOT[2]),.009,.12,black,(1,0,0),16,.002)
+# Two fixed boarding grips on the outer posts, accessible as the player
+# climbs. Keep the existing cabin controls and side glass unobstructed.
+for x in [-.687,.687]:
+    polyline("Front boarding grab handle",[(x,fy(1.63)-.006,1.63),(x,fy(1.63)-.068,1.63),
+      (x,fy(1.89)-.068,1.89),(x,fy(1.89)-.006,1.89)],.012,gripmat)
 cube("Rear threshold",(0,1.60,1.065),(1.34,.09,.13),black)
 cube("Rear header",(0,1.57,2.30),(1.35,.075,.14),paint)
 assembly("cabin_shell",before)
 
-# Front lower door (incl. lamps) and separately pivoted glazed upper hatch.
+# Lower door: pressed metal panel, structural edge flanges, a plain
+# brushed-metal foot platform, latch hardware and folding ladder mounts.
 before=snapshot()
-frontplate("Lower access hatch",[(-.625,1.075),(.625,1.075),(.625,1.555),(-.625,1.555)],paint_dark,.028,.045,.009)
-frontplate("Inset hatch panel",[(-.41,1.12),(.41,1.12),(.41,1.50),(-.41,1.50)],paint,.055,.022,.005)
+x0,x1=ENTRY_LEFT+.010,ENTRY_RIGHT-.010
+z0,z1=ENTRY_Z0+.006,ENTRY_Z1-.006
+frontplate("Lower access hatch outer skin",[(x0,z0),(x1,z0),(x1,z1),(x0,z1)],paint_dark,.028,.035,.007)
+frontplate("Inset hatch panel",[(x0+.055,z0+.055),(x1-.055,z0+.055),(x1-.055,z1-.055),(x0+.055,z1-.055)],paint,.050,.016,.006)
+frontplate("Inner hatch standing surface",[(x0+.018,z0+.020),(x1-.018,z0+.020),(x1-.018,z1-.020),(x0+.018,z1-.020)],steel,-.016,.028,.004)
+# Four metal edge channels, with a continuous rubber seal on their
+# rear face. Keep the standing surface flat rather than a row of blocks.
+for a,b in [(x0,x0+.027),(x1-.027,x1)]:
+    frontplate("Hatch edge reinforcement",[(a,z0),(b,z0),(b,z1),(a,z1)],black,-.029,.026,.004)
+for a,b in [(z0,z0+.025),(z1-.025,z1)]:
+    frontplate("Hatch edge reinforcement",[(x0,a),(x1,a),(x1,b),(x0,b)],black,-.029,.026,.004)
+for a,b in [(x0,x0+.013),(x1-.013,x1)]:
+    frontplate("Hatch rubber gasket",[(a,z0),(b,z0),(b,z1),(a,z1)],trim,-.050,.013,.002)
+frontplate("Hatch lower rubber gasket",[(x0,z0),(x1,z0),(x1,z0+.015),(x0,z0+.015)],trim,-.050,.013,.002)
+frontplate("Hatch upper rubber gasket",[(x0,z1-.015),(x1,z1-.015),(x1,z1),(x0,z1)],trim,-.050,.013,.002)
+# Flush external pull handle and interior latch release tied to the door.
+cube("Recessed exterior handle bezel",(ENTRY_X,fy(1.43)-.062,1.43),(.155,.020,.055),black,.009)
+tube("External hatch pull grip",(ENTRY_X-.061,fy(1.43)-.078,1.43),(ENTRY_X+.061,fy(1.43)-.078,1.43),.010,gripmat,16)
+polyline("Inner hatch release grip",[(ENTRY_X-.064,fy(1.47)+.043,1.47),(ENTRY_X-.064,fy(1.47)+.078,1.47),
+          (ENTRY_X+.064,fy(1.47)+.078,1.47),(ENTRY_X+.064,fy(1.47)+.043,1.47)],.010,gripmat)
+for x in [x0+.025,x1-.025]:
+    cube("Moving hatch latch tongue",(x,fy(1.505)+.044,1.505),(.042,.035,.025),steel,.004)
+    for z in [z0+.050,z1-.05]:
+        cylinder("Hatch panel rivet",(x,fy(z)+.039,z),.006,.005,steel,(0,1,-.31),12,.001)
+for x in [ENTRY_X-.225,ENTRY_X+.225]:
+    cylinder("Moving lower hinge knuckle",(x,LOWER_PIVOT[1],LOWER_PIVOT[2]),.019,.052,steel,(1,0,0),16,.003)
+    # Leaf bridge: hinge outside, attached rigidly to panel bottom.
+    polyline("Lower door hinge leaf",[(x,LOWER_PIVOT[1],LOWER_PIVOT[2]),(x,fy(z0)-.025,z0+.017),
+        (x,fy(z0+.053)-.030,z0+.053)],.014,steel)
 for side in [-1,1]:
-    x=side*.50;z=1.44
-    cube("Headlamp housing",(x,fy(z)-.055,z),(.211,.075,.125),black,.015,(-math.atan(.31),0,0))
-    cube("Headlamp clear lens",(x,fy(z)-.101,z),(.175,.025,.089),white,.009,(-math.atan(.31),0,0))
-    for off in [-.051,0,.051]:
-        cube("Headlamp lens divider",(x+off,fy(z)-.117,z),(.005,.008,.077),steel,.001,(-math.atan(.31),0,0))
-    cube("Door hinge",(side*.29,fy(1.09)-.075,1.09),(.15,.06,.05),steel,.009)
-    tube("Hinge pin",(side*.29-.085,fy(1.09)-.108,1.09),(side*.29+.085,fy(1.09)-.108,1.09),.015,black)
-polyline("Hatch handle",[(.0,fy(1.43)-.08,1.50),(.0,fy(1.43)-.14,1.50),(.0,fy(1.35)-.14,1.34),(.0,fy(1.35)-.08,1.34)],.017,black)
-# Factory drop-front entry door: a simple inner steel panel and two
-# shallow horizontal step/grab channels. They move with the door.
-# Keep the existing exterior hatch outline, lamps and hinge.
-frontplate("Inner hatch metal liner",[(-.58,1.10),(.58,1.10),(.58,1.53),(-.58,1.53)],steel,-.023,.024,.004)
-# Close the hatch-to-pillar seam with a compressed inner gasket, instead
-# of leaving visible daylight through the closed-door edges.
-for side in [-1,1]:
-    x0,x1=sorted((side*.607,side*.655))
-    frontplate("Inner hatch side seal",[(x0,1.075),(x1,1.075),(x1,1.555),(x0,1.555)],trim,-.016,.025,.002)
-frontplate("Inner hatch lower seal",[(-.64,1.055),(.64,1.055),(.64,1.095),(-.64,1.095)],trim,-.012,.025,.002)
-for z in [1.24,1.43]:
-    # Continuous formed channels, no ladder-like rows of raised blocks.
-    cube("Folded hatch channel",(0,fy(z)+.050,z),(.47,.055,.025),black,.005,
-         (math.radians(-17),0,0))
-for x in [-.52,.52]:
-    cube("Interior door latch",(x,fy(1.49)+.047,1.49),(.07,.06,.045),black,.006)
-for x in [-.55,.55]:
-    for z in [1.15,1.49]:
-        cylinder("Door liner fastener",(x,fy(z)+.041,z),.008,.005,black,(0,1,-.31),12,.001)
-assembly("door_front_lower",before,(0,fy(1.09)-.065,1.09))
+    x=ENTRY_X+side*.238
+    cube("Ladder anchor bracket",(x,LADDER_PIVOT[1]-.018,LADDER_PIVOT[2]),(.072,.050,.066),black,.006)
+    cylinder("Ladder anchor pin",(x,LADDER_PIVOT[1],LADDER_PIVOT[2]),.015,.065,steel,(1,0,0),16,.002)
+lower=assembly("door_front_lower",before,LOWER_PIVOT)
+lower["open_angle_deg"]=LOWER_OPEN_DEG
 
+# Foldable two-section ladder. The nested sections stow flat on the
+# inner hatch; a rung near each section's tip becomes a usable steel
+# step when deployed. Each section is its own rigid hinge-centred mesh.
+def oriented_bar(name,a,b,width,depth,mat):
+    a,b=Vector(a),Vector(b)
+    d=b-a
+    o=cube(name,(a+b)*.5,(width,depth,d.length),mat,.004)
+    o.rotation_euler=d.to_track_quat("Z","Y").to_euler()
+    return o
+def ladder_point(origin,distance,dx=0,direction=LADDER_DIRECTION):
+    return Vector(origin)+direction*distance+Vector((dx,0,0))
+before=snapshot()
+for side in [-1,1]:
+    dx=side*.238
+    oriented_bar("Upper ladder rail",ladder_point(LADDER_PIVOT,.012,dx),ladder_point(LADDER_PIVOT,LADDER_LENGTH,dx),.033,.030,steel)
+    oriented_bar("Extension offset hinge cheek",ladder_point(LADDER_PIVOT,LADDER_LENGTH,dx),
+                 ladder_point(EXTENSION_PIVOT,0,dx),.033,.028,steel)
+    cylinder("Main ladder hinge knuckle",(ENTRY_X+dx,LADDER_PIVOT[1],LADDER_PIVOT[2]),.016,.036,steel,(1,0,0),16,.002)
+    cylinder("Extension hinge pin",(ENTRY_X+dx,EXTENSION_PIVOT.y,EXTENSION_PIVOT.z),.014,.061,steel,(1,0,0),16,.002)
+step=ladder_point(LADDER_PIVOT,.262)
+cube("Upper ladder continuous step",step,(.474,.062,.032),black,.005)
+cube("Upper ladder brushed tread",step+Vector((0,0,.018)),(.437,.051,.009),steel,.002)
+ladder=assembly("door_front_ladder",before,LADDER_PIVOT)
+ladder["open_angle_deg"]=LADDER_OPEN_DEG
+before=snapshot()
+folded_direction=-LADDER_DIRECTION
+for side in [-1,1]:
+    dx=side*.194
+    a=ladder_point(EXTENSION_PIVOT,.010,dx,folded_direction)
+    b=ladder_point(EXTENSION_PIVOT,EXTENSION_LENGTH,dx,folded_direction)
+    oriented_bar("Nested lower ladder rail",a,b,.030,.025,steel)
+    cylinder("Extension ladder hinge knuckle",(ENTRY_X+dx,EXTENSION_PIVOT.y,EXTENSION_PIVOT.z),.015,.036,steel,(1,0,0),16,.002)
+step=ladder_point(EXTENSION_PIVOT,.252,0,folded_direction)
+cube("Lower ladder continuous step",step,(.390,.060,.030),black,.005)
+# This side faces upward after the extension turns 180 degrees.
+cube("Lower ladder brushed tread",step-Vector((0,0,.018)),(.355,.048,.009),steel,.002)
+extension=assembly("door_front_ladder_extension",before,EXTENSION_PIVOT)
+extension["open_angle_deg"]=EXTENSION_OPEN_DEG
+
+# Top windshield: slim full perimeter frame, clear pane, wipers,
+# co-axial hinge leaves, lower seal and a pull strap/release grip.
 before=snapshot()
 zl,zh=1.56,2.104
-frontplate("Outer window bottom",[(-.64,zl),(.64,zl),(.64,zl+.026),(-.64,zl+.026)],black,.027)
-frontplate("Outer window top",[(-.64,zh-.022),(.64,zh-.022),(.64,zh),(-.64,zh)],black,.027)
+frontplate("Outer window bottom",[(-.64,zl),(.64,zl),(.64,zl+.029),(-.64,zl+.029)],black,.027)
+frontplate("Outer window top",[(-.64,zh-.026),(.64,zh-.026),(.64,zh),(-.64,zh)],black,.027)
 for side in [-1,1]:
-    x0,x1=sorted((side*.64,side*.615))
-    frontplate("Glazing side seal",[(x0,zl),(x1,zl),(x1,zh),(x0,zh)],black,.027)
-frontplate("Clear full-width windshield",[(-.615,zl+.026),(.615,zl+.026),(.615,zh-.022),(-.615,zh-.022)],glass,.035,.005,.001)
-# Park wipers near the bottom seal in the default view.
+    a,b=sorted((side*.64,side*.610))
+    frontplate("Glazing side seal",[(a,zl),(b,zl),(b,zh),(a,zh)],black,.027)
+frontplate("Clear full-width windshield",[(-.610,zl+.029),(.610,zl+.029),(.610,zh-.026),(-.610,zh-.026)],glass,.035,.005,.001)
+frontplate("Window inner lower seal",[(-.635,zl),(.635,zl),(.635,zl+.015),(-.635,zl+.015)],trim,-.005,.014,.002)
 for x in [-.31,.31]:
     tube("Wiper arm",(x-.13,fy(1.59)-.065,1.59),(x+.10,fy(1.64)-.065,1.64),.006,black)
     tube("Wiper blade",(x-.07,fy(1.635)-.070,1.635),(x+.18,fy(1.66)-.070,1.66),.007,black)
-for x in [-.37,.37]:
-    cube("Window hinge",(x,fy(zh)-.05,zh),(.09,.046,.026),steel,.004)
-assembly("door_front_upper",before,(0,fy(zh)-.03,zh))
+for x in [-.43,.43]:
+    cylinder("Moving upper hinge knuckle",(x,UPPER_PIVOT[1],UPPER_PIVOT[2]),.014,.052,steel,(1,0,0),16,.002)
+    polyline("Upper window hinge leaf",[(x,UPPER_PIVOT[1],UPPER_PIVOT[2]),(x,fy(zh-.032)-.030,zh-.032)],.010,steel)
+polyline("Window lower interior pull grip",[(ENTRY_X-.055,fy(1.58)+.018,1.58),(ENTRY_X-.055,fy(1.58)+.067,1.58),
+    (ENTRY_X+.055,fy(1.58)+.067,1.58),(ENTRY_X+.055,fy(1.58)+.018,1.58)],.009,gripmat)
+for side in [-1,1]:
+    x=side*.626
+    b=(x,fy(1.915)+.012,1.915)
+    cube("Window strut mounting bracket",b,(.031,.03,.044),black,.004)
+    joint("Window strut ball stud",b,.013,steel)
+    a=(x,fy(1.575)+.040,1.575)
+    STRUT_MOUNTS["left" if side<0 else "right"]=(Vector(a),Vector(b))
+upper=assembly("door_front_upper",before,UPPER_PIVOT)
+upper["open_angle_deg"]=UPPER_OPEN_DEG
+
+# Telescoping windscreen struts: the cylinder base and rod tip are
+# separate pivoted meshes. A later renderer can orient each toward
+# the opposite anchor without scaling the solid metal parts.
+for side,(a,b) in STRUT_MOUNTS.items():
+    direction=(b-a).normalized()
+    before=snapshot()
+    joint("Fixed gas strut ball stud",a,.014,steel)
+    tube("Gas strut barrel",a,a+direction*.265,.015,black,20)
+    barrel=assembly("door_front_strut_"+side+"_body",before,a)
+    before=snapshot()
+    tube("Gas strut polished piston",b-direction*.305,b,.008,steel,16)
+    joint("Gas strut rod socket",b,.012,black)
+    rod=assembly("door_front_strut_"+side+"_rod",before,b)
+    # Lengths and mounts are defined by the pivots, not bounding boxes.
+    barrel["barrel_length_m"]=.265
+    rod["rod_length_m"]=.305
 
 # Rear access door, rear window, latch and lamp assemblies.
 before=snapshot()
@@ -724,6 +854,56 @@ root.empty_display_type="PLAIN_AXES"
 root["units"]="metres";root["forward_blender"]="-Y";root["ground_origin"]=True
 for o in scene.objects:
     if o!=root:o.parent=root
+# Assign ladder parents using local translation rather than a compensating
+# parent-inverse matrix; exported glTF nodes have true hinge-relative origins.
+def attach_preserving_world(obj,parent):
+    bpy.context.view_layer.update()
+    world=obj.matrix_world.copy()
+    obj.parent=parent
+    obj.matrix_parent_inverse=Matrix.Identity(4)
+    obj.matrix_world=world
+    bpy.context.view_layer.update()
+attach_preserving_world(ladder,lower)
+attach_preserving_world(extension,ladder)
+# Record rest pivots and validate both poses before exporting the closed
+# runtime asset. Poses are preview-only; the current renderer stays static.
+def set_entry_pose(opened):
+    lower.rotation_euler.x=math.radians(LOWER_OPEN_DEG if opened else 0)
+    upper.rotation_euler.x=math.radians(UPPER_OPEN_DEG if opened else 0)
+    ladder.rotation_euler.x=math.radians(LADDER_OPEN_DEG if opened else 0)
+    extension.rotation_euler.x=math.radians(EXTENSION_OPEN_DEG if opened else 0)
+    bpy.context.view_layer.update()
+    for side,(a,b) in STRUT_MOUNTS.items():
+        end=upper.matrix_world @ (b-Vector(UPPER_PIVOT))
+        old=(b-a).normalized()
+        new=(end-a).normalized()
+        rotation=old.rotation_difference(new).to_euler()
+        barrel=bpy.data.objects["door_front_strut_"+side+"_body"]
+        rod=bpy.data.objects["door_front_strut_"+side+"_rod"]
+        barrel.rotation_euler=rotation
+        rod.location=end
+        rod.rotation_euler=rotation
+        assert .33 < (end-a).length < .57, (side,(end-a).length)
+    bpy.context.view_layer.update()
+
+# Apply and check the open pose: hinge locations, two distinct ladder
+# rung levels and a passage reasonably sized for the future boarding pose.
+set_entry_pose(True)
+upper_step=ladder.matrix_world @ (ladder_point(LADDER_PIVOT,.262)-Vector(LADDER_PIVOT))
+lower_step=extension.matrix_world @ (ladder_point(EXTENSION_PIVOT,.252,0,-LADDER_DIRECTION)-EXTENSION_PIVOT)
+assert .22 < lower_step.z < .55 and .50 < upper_step.z < .85, (lower_step,upper_step)
+assert .20 < upper_step.z-lower_step.z < .40
+assert ENTRY_RIGHT-ENTRY_LEFT > .65
+# No opaque wall across the opening above the sill in the fully raised pose.
+for x in [ENTRY_X-.17,ENTRY_X,ENTRY_X+.17]:
+    for z in [1.22,1.46,1.70,1.94]:
+        for obj in (bpy.data.objects["cabin_shell"],lower,upper):
+            inv=obj.matrix_world.inverted()
+            origin=inv @ Vector((x,-2.45,z))
+            direction=inv.to_3x3() @ Vector((0,1,0))
+            assert not obj.ray_cast(origin,direction,distance=.97)[0], (obj.name,x,z)
+print("Entrance rig open pose checked: ladder rungs %.3f m / %.3f m; clear hatch aperture." % (lower_step.z,upper_step.z))
+set_entry_pose(False)
 bpy.ops.object.select_all(action="SELECT")
 bpy.context.view_layer.objects.active=root
 args.output.parent.mkdir(parents=True,exist_ok=True)
@@ -733,6 +913,47 @@ bpy.ops.export_scene.gltf(filepath=str(args.output.resolve()),export_format="GLB
 if args.blend:
     args.blend.parent.mkdir(parents=True,exist_ok=True)
     bpy.ops.wm.save_as_mainfile(filepath=str(args.blend.resolve()))
+# Optional entrance approval deliverables. The game asset above is
+# always closed and contains no preview camera, lighting or animation.
+if args.entry_blend or args.entry_preview:
+    if args.entry_preview:
+        args.entry_preview.mkdir(parents=True,exist_ok=True)
+        ground=material("Entry preview floor","69756F",0,.85)
+        cube("Entry preview ground",(0,0,-.063),(200,200,.10),ground,0)
+        scene.world.use_nodes=True
+        scene.world.node_tree.nodes["Background"].inputs["Color"].default_value=(.36,.40,.48,1)
+        scene.world.node_tree.nodes["Background"].inputs["Strength"].default_value=.85
+        def entry_look(obj,target):
+            obj.rotation_euler=(Vector(target)-obj.location).to_track_quat("-Z","Y").to_euler()
+        for name,pos,power,size in [("Key",(-4,-6,6),1800,5),("Fill",(4,-5,4),1300,4),("Rim",(0,4,5),1400,4)]:
+            bpy.ops.object.light_add(type="AREA",location=pos)
+            light=bpy.context.object;light.name=name
+            light.data.energy=power;light.data.shape="DISK";light.data.size=size
+            entry_look(light,(0,-.6,1.3))
+        bpy.ops.object.camera_add()
+        camera=bpy.context.object;scene.camera=camera
+        camera.data.type="ORTHO";camera.data.ortho_scale=4.25
+        scene.render.engine="CYCLES";scene.cycles.samples=24;scene.cycles.use_denoising=False
+        scene.render.resolution_x=1100;scene.render.resolution_y=900;scene.render.resolution_percentage=100
+        scene.render.image_settings.file_format="PNG"
+        scene.view_settings.view_transform="AgX"
+        def entry_render(name,pos,target,scale):
+            camera.location=pos;entry_look(camera,target);camera.data.ortho_scale=scale
+            scene.render.filepath=str((args.entry_preview/(name+".png")).resolve())
+            bpy.ops.render.render(write_still=True)
+        entry_render("entry-closed",(-4,-7,3.8),(0,-.25,1.25),4.6)
+    set_entry_pose(True)
+    if args.entry_blend:
+        args.entry_blend.parent.mkdir(parents=True,exist_ok=True)
+        bpy.ops.wm.save_as_mainfile(filepath=str(args.entry_blend.resolve()))
+    if args.entry_preview:
+        entry_render("entry-open",(-3.9,-6,3.0),(0,-.5,1.25),4.7)
+        entry_render("entry-front",(0,-7,2.6),(0,-.95,1.24),3.12)
+        entry_render("entry-side",(-7,-1.7,2.7),(0,-.9,1.23),4.45)
+        for obj in list(scene.objects):
+            if obj.name.startswith("Entry preview") or obj in [camera] or obj.type=="LIGHT":
+                bpy.data.objects.remove(obj,do_unlink=True)
+    set_entry_pose(False)
 # Deliberately called ONLY after the GLB and normal editable scene
 # have been written. The mannequin is a reusable approximate fit aid.
 def add_ergonomic_reference():

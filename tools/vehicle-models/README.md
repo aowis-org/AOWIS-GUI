@@ -26,20 +26,22 @@ artwork, photographs, logos or texture files are incorporated.
   nodes sharing one mesh, with axle-centred origins. Their local X axis
   is outward; transform or spin about this axis as appropriate for the side.
 - `door_front_lower`, `door_front_upper`, `door_rear` have independent
-  hinge-centred origins, but there are no animations. The lower front hatch has a plain metal liner, shallow
-  boarding channels, seals and latches on its inner face; upper glazing has a separate pivot.
-  Doors remain closed during driving; the asset has no door animation.
+  hinge-centred origins. The front entrance includes two separately
+  pivoted ladder sections and four windscreen strut parts (see below).
+  The exported GLB is in the closed, stowed driving pose; it contains
+  no animation tracks.
 - `chassis`, `cabin_shell`, `interior`, and `exterior_fittings` are static
   assemblies. Ground, cameras, lighting and the optional ergonomic reference are
   preview-only and are not present in the GLB.
-- 49,670 unique mesh triangles; 83,390 triangles when all wheel instances
+- 59,818 unique mesh triangles; 93,538 triangles when all wheel instances
   are counted. No required glTF extensions; embedded PNGs, metallic/roughness
   materials and alpha-blended glazing.
 
 ## Cabin and physics alignment
 
-The exterior silhouette, tyres, outer mudguards, door hinges and
-wheel pivots are unchanged. Each rear side wall now has two real
+The tyres, outer mudguards and
+wheel pivots are unchanged. The revised front fittings reduce the
+closed overall length by about 12 mm; width and height are unchanged. Each rear side wall now has two real
 glazed apertures with rubber frames and matching interior lining. The cabin was remodelled using the
 classic SHERP Pro operator's manual, pp. 20–21, and parts catalogue,
 pp. 17 (front door), 25 (seats and shelves), 38 (interior panels) and
@@ -56,8 +58,8 @@ pp. 17 (front door), 25 (seats and shelves), 38 (interior panels) and
   Shorter pedal reach, a shallower switch console and adjusted steering
   arms preserve knee clearance and hand access. The narrow centre
   panel carries the gearbox selector, parking brake and other controls.
-- Plain metal inner front hatch with two shallow channels and
-  perimeter seals; no ladder-like array of protruding blocks.
+- Flat brushed-metal inner front hatch with perimeter seals, a recessed
+  handle, latch hardware and a compact two-section folding ladder.
 - A lowered rear aisle, longer paired storage benches and a compact
   service cover behind the front seats. Two large rear passenger
   panes per side have actual apertures in both shell and lining,
@@ -77,6 +79,47 @@ ergonomic certification. The physics collision proxies and tyre and
 mudguard geometry are unchanged; the GLB does not contain physics
 objects or any part of the mannequin.
 
+## Front entrance rig
+
+The entrance is inspired by the classic SHERP entry sequence (operator's
+manual, p. 38): raise the windscreen, then lower the front hatch. A
+two-section folding ladder is an adaptation for this virtual vehicle.
+The headlights, grab handles, sill and hinge anchors stay on the
+stationary cabin. The closed hatch aperture is 0.71 m wide and both
+ladder treads are continuous metal surfaces, approximately 0.38 m and
+0.68 m above ground in the deployed pose.
+
+All hinge rotations are about the local glTF X axis, measured from
+the closed/stowed rest transform. The opening sequence is:
+
+| Node | Parent | Open rotation |
+| --- | --- | ---: |
+| `door_front_upper` | `sherp` | -88° |
+| `door_front_lower` | `sherp` | +145° |
+| `door_front_ladder` | `door_front_lower` | +215° |
+| `door_front_ladder_extension` | `door_front_ladder` | +180° |
+
+Interpolate the signed ladder angle through +215°, not the equivalent
+-145° shortest quaternion path, so the ladder unfolds along the
+outside of the lowered hatch. Reverse the sequence to close.
+
+For each side, `door_front_strut_left_body` /
+`door_front_strut_left_rod` and their right-side counterparts are
+root-relative nodes. The body origin is the fixed ball-stud anchor;
+the rod origin is the moving ball-stud anchor. Transform the rod's
+rest position by the upper window hinge rotation about its pivot,
+then orient both meshes with the rotation from the rest anchor-to-anchor
+direction to the current anchor-to-anchor direction (no scaling).
+The cylinder is 0.265 m long and the rod 0.305 m.
+
+The generator validates the deployed rung heights, opening width,
+strut extension and twelve front-entrance sightlines. These are
+geometry checks, not a full moving collision qualification. At this
+stage the asset is ready for inspection; the separate renderer must
+still support nested door transforms, door motion, character boarding
+and the associated collision updates before the entrance can be
+operated in the game.
+
 ## Regeneration
 
 From the GUI repository root, using Blender 4.3 or compatible:
@@ -91,6 +134,13 @@ cutaway ergonomic renders:
 
 ```bash
 blender -b --python tools/vehicle-models/generate_sherp.py -- --output assets/vehicles/sherp.glb --blend /tmp/sherp.blend --fit-blend /tmp/sherp-fit.blend --preview /tmp/sherp-preview
+```
+
+For a separate fully opened Blender scene and closed/open/front/side
+studio views of the entrance:
+
+```bash
+blender -b --python tools/vehicle-models/generate_sherp.py -- --output assets/vehicles/sherp.glb --entry-blend /tmp/sherp-entry-open.blend --entry-preview /tmp/sherp-entry-preview
 ```
 
 The Python source is the editable procedural master; inspection/editing
