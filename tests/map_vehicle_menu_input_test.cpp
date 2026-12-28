@@ -26,4 +26,11 @@ static_assert(action(true, false, true, Key::Tab, false, true, true) == Action::
 static_assert(action(true, false, true, Key::Escape, false, true, true) == Action::StopWalking);
 static_assert(action(true, false, true, Key::Other, false, true, true) == Action::Pass);
 
+static_assert(action(true, true, true, Key::Two, false, false, true, true) == Action::PreviewEntrance);
+static_assert(action(true, true, true, Key::Two, true, false, true, true) == Action::Consume);
+static_assert(action(true, true, true, Key::Two, false, false, true, false) == Action::Consume);
+static_assert(action(true, true, true, Key::Two, false, true, true, true) == Action::Consume);
+static_assert(action(true, false, true, Key::Two, false, false, true, true) == Action::Pass);
+static_assert(action(false, false, true, Key::Two, false, false, true, true) == Action::Pass);
+
 int main() { return 0; }

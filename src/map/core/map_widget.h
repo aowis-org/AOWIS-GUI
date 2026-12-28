@@ -91,10 +91,12 @@ public:
     {
         this->walking_physics_stepper = std::move(stepper);
     }
-    void setVehicleMenuHandlers(std::function<void(bool, bool)> menu, std::function<bool()> spawn)
+    void setVehicleMenuHandlers(std::function<void(bool, bool)> menu, std::function<bool()> spawn,
+        std::function<bool(const MapGlobeWalking &)> entrance = {})
     {
         this->vehicle_menu_handler = std::move(menu);
         this->vehicle_spawn_handler = std::move(spawn);
+        this->vehicle_entrance_handler = std::move(entrance);
     }
 
     void setVehicleAccessHandler(std::function<bool(MapGlobeWalking &)> toggle)
@@ -283,6 +285,7 @@ private:
     bool vehicle_menu_open = false;
     std::function<void(bool, bool)> vehicle_menu_handler;
     std::function<bool()> vehicle_spawn_handler;
+    std::function<bool(const MapGlobeWalking &)> vehicle_entrance_handler;
     std::function<bool(MapGlobeWalking &)> vehicle_access_handler;
     WalkingGroundResolver walking_ground_resolver;
     WalkingPhysicsStepper walking_physics_stepper;

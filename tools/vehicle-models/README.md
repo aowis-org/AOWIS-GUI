@@ -114,11 +114,13 @@ The cylinder is 0.265 m long and the rod 0.305 m.
 
 The generator validates the deployed rung heights, opening width,
 strut extension and twelve front-entrance sightlines. These are
-geometry checks, not a full moving collision qualification. At this
-stage the asset is ready for inspection; the separate renderer must
-still support nested door transforms, door motion, character boarding
-and the associated collision updates before the entrance can be
-operated in the game.
+geometry checks, not a full moving collision qualification. The accompanying
+Render entrance mechanism now supports previewing
+the complete moving rig: approach a stopped SHERP in walking mode,
+open the Tab vehicle menu, and press 2. Repeat to close or reverse.
+The preview does not animate the player or change collision proxies;
+automated boarding/exit and moving collision qualification remain
+separate work.
 
 ## Regeneration
 

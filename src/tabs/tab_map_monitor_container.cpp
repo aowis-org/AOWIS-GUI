@@ -390,7 +390,8 @@ MapMonitorContainer::MapMonitorContainer(MapModel *map_model, MapTileRepository 
         });
         this->map->setVehicleMenuHandlers(
             [surface](bool open, bool failed) { surface->setVehicleMenu(open, failed); },
-            [surface]() { return surface->spawnSherpAhead(); });
+            [surface]() { return surface->spawnSherpAhead(); },
+            [surface](const MapGlobeWalking &walking) { return surface->toggleSherpEntrancePreview(walking); });
         this->map->setVehicleAccessHandler(
             [surface](MapGlobeWalking &walking) { return surface->toggleSherpDriving(walking); });
         this->map->setWalkingPhysicsStepper(

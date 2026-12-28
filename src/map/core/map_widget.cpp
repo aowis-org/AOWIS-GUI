@@ -1020,6 +1020,7 @@ bool MapWidget::handleKeyPressEvent(QKeyEvent *event)
         switch (event->key())
         {
         case Qt::Key_Tab: key = Key::Tab; break;
+        case Qt::Key_2: key = Key::Two; break;
         case Qt::Key_Escape: key = Key::Escape; break;
         case Qt::Key_Return:
         case Qt::Key_Enter: key = Key::Enter; break;
@@ -1027,7 +1028,8 @@ bool MapWidget::handleKeyPressEvent(QKeyEvent *event)
         }
         switch (action(true, this->vehicle_menu_open,
                        bool(this->vehicle_menu_handler), key, event->isAutoRepeat(),
-                       this->walking->drivingVehicle(), bool(this->vehicle_access_handler)))
+                       this->walking->drivingVehicle(), bool(this->vehicle_access_handler),
+                       bool(this->vehicle_entrance_handler)))
         {
         case Action::Open: setVehicleMenuOpen(true); break;
         case Action::Close: setVehicleMenuOpen(false); break;
@@ -1037,6 +1039,10 @@ bool MapWidget::handleKeyPressEvent(QKeyEvent *event)
             setVehicleMenuOpen(!spawned, !spawned);
             break;
         }
+        case Action::PreviewEntrance:
+            if (this->vehicle_entrance_handler && this->vehicle_entrance_handler(*this->walking))
+                setVehicleMenuOpen(false);
+            break;
         case Action::ToggleVehicle:
         {
             // Clear held movement keys on either transition. A failed
