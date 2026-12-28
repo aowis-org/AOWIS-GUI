@@ -33,7 +33,7 @@ artwork, photographs, logos or texture files are incorporated.
 - `chassis`, `cabin_shell`, `interior`, and `exterior_fittings` are static
   assemblies. Ground, cameras, lighting and the optional ergonomic reference are
   preview-only and are not present in the GLB.
-- 59,818 unique mesh triangles; 93,538 triangles when all wheel instances
+- 59,686 unique mesh triangles; 93,406 triangles when all wheel instances
   are counted. No required glTF extensions; embedded PNGs, metallic/roughness
   materials and alpha-blended glazing.
 
@@ -53,10 +53,11 @@ pp. 17 (front door), 25 (seats and shelves), 38 (interior panels) and
 - Four overhead gauges and a small tyre pressure gauge by the left
   windscreen pillar. A low driver-only switch panel leaves the main
   glazing unobstructed.
-- Two padded front seats moved 0.25 m forward and 0.05 m upward, with
-  their pedestals, rails, belts and centre console translated together.
-  Shorter pedal reach, a shallower switch console and adjusted steering
-  arms preserve knee clearance and hand access. The narrow centre
+- Two low-mounted padded front seats, with their rails, belt fittings
+  and centre console moved 0.12 m forward and 0.10 m down from the
+  previous cabin. The revised short pedestals meet the floor without
+  penetrating it; steering grips are moved down and forward. The
+  footwell, pedals and switch console keep their existing positions. The narrow centre
   panel carries the gearbox selector, parking brake and other controls.
 - Flat brushed-metal inner front hatch with perimeter seals, a recessed
   handle, latch hardware and a compact two-section folding ladder.
@@ -66,14 +67,16 @@ pp. 17 (front door), 25 (seats and shelves), 38 (interior panels) and
   with solid headers, sills, pillars, gaskets and thin clear glazing.
   The rear grab rail and ventilation slots sit below the glass.
 
-The default cockpit eye is at glTF metres (-0.36, 2.03, 0.71), matched
-to `mapGlobeVehicleCockpitCamera` in AOWIS-GUI-Render. The seat cushion
-is approximately 0.45 m wide and 0.45 m deep, its top 1.34 m above the
-model ground and 0.285 m above the footwell. The eye is 0.69 m above
-the cushion. A simplified seated adult reference defines the eye, hip,
+The default cockpit eye is at glTF metres (-0.36, 1.87, 0.98), matched
+to the shared boarding and driving anchor in AOWIS-GUI-Render. Compared
+with the preceding cabin, the eye moves 0.27 m forward and 0.16 m down.
+The seat cushion is approximately 0.45 m wide and 0.45 m deep, its top
+1.24 m above the model ground and 0.185 m above the footwell. The eye
+is 0.63 m above the cushion. A simplified seated adult reference defines the eye, hip,
 knee, ankle, shoulder, hand and foot positions used during modeling.
 The generator checks reference segment lengths, knee and roof
-clearance and 24 actual rear-window sightlines. These are geometric
+clearance, 9 actual closed-windscreen sightlines from the driver's eye,
+and 24 rear-window sightlines. These are geometric
 fit estimates, not measured production specifications or formal
 ergonomic certification. The physics collision proxies and tyre and
 mudguard geometry are unchanged; the GLB does not contain physics

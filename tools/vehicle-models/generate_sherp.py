@@ -37,24 +37,24 @@ scene.unit_settings.length_unit = "METERS"
 # with a simplified adult ergonomic reference (not a measured factory cab).
 FRONT_FLOOR_Z = 1.055
 SEAT_X = .36
-SEAT_ADVANCE = .25
-SEAT_RISE = .05
+SEAT_ADVANCE = .37
+SEAT_RISE = -.05
 SEAT_Y = -.58 - SEAT_ADVANCE
 SEAT_CUSHION_TOP = 1.29 + SEAT_RISE
 # Seated adult hip, knee, ankle, shoulder, eye and foot contact in metres.
 # Hip is inside the cushion envelope, not at the rear edge of the pad.
-SEAT_HIP = (-SEAT_X, -.755, 1.43)
-DRIVER_KNEES = [(-.455,-1.137,1.503),(-.265,-1.137,1.503)]
-DRIVER_ANKLES = [(-.46,-1.127,1.105),(-.27,-1.127,1.105)]
+SEAT_HIP = (-SEAT_X, -.875, 1.315)
+DRIVER_KNEES = [(-.455,-1.143,1.555),(-.265,-1.143,1.555)]
+DRIVER_ANKLES = [(-.46,-1.127,1.115),(-.27,-1.127,1.115)]
 DRIVER_HEELS = [(-.46,-1.084,1.071),(-.27,-1.084,1.071)]
 DRIVER_TOES = [(-.46,-1.303,1.172),(-.27,-1.303,1.172)]
-DRIVER_SHOULDERS = [(-.535,-.676,1.825),(-.185,-.676,1.825)]
-DRIVER_LEFT_ELBOW = (-.570,-.600,1.552)
-DRIVER_GRIP = (-.588,-.967,1.64)
-DRIVER_RIGHT_ELBOW = (-.107,-.580,1.540)
-DRIVER_GEAR_HAND = (0,-.904,1.565)
-DRIVER_HEAD = (-SEAT_X,-.635,2.025)
-COCKPIT_EYE = (-SEAT_X,-.71,2.03)
+DRIVER_SHOULDERS = [(-.535,-.865,1.718),(-.185,-.865,1.718)]
+DRIVER_LEFT_ELBOW = (-.59,-.71,1.445)
+DRIVER_GRIP = (-.588,-1.03,1.56)
+DRIVER_RIGHT_ELBOW = (-.107,-.69,1.48)
+DRIVER_GEAR_HAND = (0,-.654-SEAT_ADVANCE,1.515+SEAT_RISE)
+DRIVER_HEAD = (-SEAT_X,-.905,1.865)
+COCKPIT_EYE = (-SEAT_X,-.98,1.87)
 # The Render cockpit camera uses the corresponding GLB +Z offset.
 def distance(a,b):
     return math.dist(a,b)
@@ -71,10 +71,14 @@ assert .32 < distance(DRIVER_LEFT_ELBOW,DRIVER_GRIP) < .43
 assert .26 < distance(DRIVER_SHOULDERS[1],DRIVER_RIGHT_ELBOW) < .36
 assert .30 < distance(DRIVER_RIGHT_ELBOW,DRIVER_GEAR_HAND) < .40
 assert .60 < COCKPIT_EYE[2] - SEAT_CUSHION_TOP < .80
-assert .25 < SEAT_CUSHION_TOP - FRONT_FLOOR_Z < .36
+# Short low-mounted cushion leaves the knees raised above the hips
+# while still keeping the feet on the unchanged pedal/footwell plane.
+assert .16 < SEAT_CUSHION_TOP - FRONT_FLOOR_Z < .22
 assert front_headliner_z(DRIVER_HEAD[1]-.10) - (DRIVER_HEAD[2]+.12) > .07
 # Knee front surface remains behind the compact low switch console.
 assert DRIVER_KNEES[0][1]-.072 > -1.23
+assert .04 < SEAT_HIP[1] - COCKPIT_EYE[1] < .14
+assert SEAT_Y-.225 < COCKPIT_EYE[1] < SEAT_Y+.225
 # The rear side shell and lining share aperture definitions. Openings
 # are physical holes, not black rectangles or glass over opaque walls.
 REAR_WINDOW_BOTTOM = 1.79
@@ -616,7 +620,6 @@ for side in [-1,1]:
     # The low seats sit on a continuous under-seat equipment plinth;
     # adjustable rails, a padded bucket seat and a slightly reclined
     # integral backrest match the catalogue's two separate front seats.
-    cube("Seat pedestal",(x,(SEAT_Y + SEAT_ADVANCE),1.116),(.43,.43,.122),black,.016)
     for dx in [-.135,.135]:
         cube("Seat slide rail",(x+dx,(SEAT_Y + SEAT_ADVANCE),1.195),(.035,.43,.028),steel,.004)
     cube("Seat cushion base",(x,(SEAT_Y + SEAT_ADVANCE),1.228),(.45,.46,.085),dashmat,.022)
@@ -639,12 +642,17 @@ for side in [-1,1]:
     cube("Buckle release",(x-side*.216,-.375,1.365),(.023,.026,.008),red,.002)
 
 # Move each complete seat, its rails, bolsters and belt fittings together.
-# Extend the pedestal down to the original floor as the cushion rises.
+# Keep the lowered rail mount above the original floor, not embedded
+# in it. The narrower low plinth also clears the steering housing.
 for obj in snapshot()-seat_before:
     obj.location.y -= SEAT_ADVANCE
     obj.location.z += SEAT_RISE
+rail_bottom = 1.195 + SEAT_RISE - .014
+pedestal_height = rail_bottom - FRONT_FLOOR_Z
+assert pedestal_height > .04
 for side in [-1,1]:
-    cube("Seat pedestal riser",(side*SEAT_X,SEAT_Y,1.081),(.36,.38,.052),black,.008)
+    cube("Low seat pedestal",(side*SEAT_X,SEAT_Y,FRONT_FLOOR_Z+pedestal_height*.5),
+         (.34,.41,pedestal_height),black,.009)
 
 # Four small round instruments on the overhead driver's pod (manual p.20).
 # Panel top follows the roof; the gauges stay above the main sightline.
@@ -697,7 +705,10 @@ for x,dy in [(-.628,0),(-.552,-.025)]:
 # Narrow centre panel between the seats: gear stick toward the front,
 # ignition/battery controls and handbrake behind it (manual p.21).
 centre_before=snapshot()
-cube("Centre equipment console",(0,-.512,1.185),(.225,.52,.25),dashmat,.014)
+console_top = 1.31+SEAT_RISE
+console_height = console_top-FRONT_FLOOR_Z
+cube("Centre equipment console",(0,-.512,FRONT_FLOOR_Z+console_height*.5-SEAT_RISE),
+     (.225,.52,console_height),dashmat,.014)
 cube("Centre upper control panel",(0,-.512,1.318),(.211,.49,.024),black,.006)
 # Rubber gearbox gaiter: stacked tapered rounded profiles, not a long stem.
 for i,(w,d) in enumerate([(.095,.105),(.081,.091),(.065,.073),(.045,.054),(.029,.033)]):
@@ -711,10 +722,10 @@ for x,y,mat in [(-.068,-.57,red),(.065,-.57,black),(.065,-.506,steel),(-.065,-.5
     cylinder("Centre panel control",(x,y,1.34),.013,.018,mat,(0,0,1),20,.003)
 # Small storage/vent face under the leading edge of the seats as depicted
 # in the manual; these are low, and do not fill the front entry landing.
-cube("Driver underseat access",(-SEAT_X,-.804,1.13),(.35,.027,.090),hullmat,.004)
-cube("Passenger underseat ventilation", (SEAT_X,-.804,1.13),(.30,.024,.087),gripmat,.004)
+cube("Driver underseat access",(-SEAT_X,-.804,1.158),(.35,.027,.090),hullmat,.004)
+cube("Passenger underseat ventilation", (SEAT_X,-.804,1.158),(.30,.024,.087),gripmat,.004)
 for i in range(6):
-    cube("Ventilation grille slat",(SEAT_X,-.819,1.096+i*.013),(.26,.008,.003),steel,.001)
+    cube("Ventilation grille slat",(SEAT_X,-.819,1.127+i*.013),(.26,.008,.003),steel,.001)
 for z in [1.14,1.22]:
     cylinder("Heater round outlet",(0,-.78,z),.031,.011,black,(0,-1,0),24,.003)
     for dx in [-.014,0,.014]:
@@ -723,8 +734,6 @@ for z in [1.14,1.22]:
 for obj in snapshot()-centre_before:
     obj.location.y -= SEAT_ADVANCE
     obj.location.z += SEAT_RISE
-# Fill the newly raised under-console support, retaining an open landing.
-cube("Centre lower console support",(0,-.512-SEAT_ADVANCE,1.085),(.205,.48,.06),black,.006)
 
 # Two pedals in the driver's footwell only, approx. shoe width.
 for x,label in [(-.46,"Clutch"),(-.27,"Accelerator")]:
@@ -904,6 +913,33 @@ for x in [ENTRY_X-.17,ENTRY_X,ENTRY_X+.17]:
             assert not obj.ray_cast(origin,direction,distance=.97)[0], (obj.name,x,z)
 print("Entrance rig open pose checked: ladder rungs %.3f m / %.3f m; clear hatch aperture." % (lower_step.z,upper_step.z))
 set_entry_pose(False)
+# In the CLOSED driving pose, check actual first-hit materials along
+# a small forward viewing cone from the same eye supplied to Render.
+# An opaque dashboard, roof pod, or door panel cannot silently
+# replace the clear windscreen in the driver's main field of view.
+eye = Vector(COCKPIT_EYE)
+for yaw_deg in (-20,0,20):
+    for pitch_deg in (-10,0,10):
+        yaw,pitch=math.radians(yaw_deg),math.radians(pitch_deg)
+        direction=Vector((math.sin(yaw)*math.cos(pitch),
+                          -math.cos(yaw)*math.cos(pitch),math.sin(pitch)))
+        nearest_distance=1.5
+        nearest_material=None
+        nearest_object=None
+        for obj in scene.objects:
+            if obj.type!="MESH":
+                continue
+            inv=obj.matrix_world.inverted()
+            hit,point,normal,face=obj.ray_cast(inv@eye,inv.to_3x3()@direction,distance=1.5)
+            if hit:
+                d=(obj.matrix_world@point-eye).length
+                if d<nearest_distance:
+                    nearest_distance=d
+                    nearest_object=obj.name
+                    nearest_material=obj.data.materials[obj.data.polygons[face].material_index]
+        assert nearest_object=="door_front_upper" and nearest_material==glass, (
+            yaw_deg,pitch_deg,nearest_object,nearest_material)
+print("Closed cockpit field of view checked (9 windshield sightlines).")
 bpy.ops.object.select_all(action="SELECT")
 bpy.context.view_layer.objects.active=root
 args.output.parent.mkdir(parents=True,exist_ok=True)
