@@ -1,5 +1,8 @@
 #pragma once
+#include <algorithm>
+#include <array>
 #include <cmath>
+#include <cstddef>
 
 namespace Rainfall
 {
@@ -49,4 +52,38 @@ inline double rasterMidpoint(RasterMetric metric, double maximum)
     return isLogarithmic(metric)
         ? std::expm1(0.5 * std::log1p(maximum)) : 0.5 * maximum;
 }
+
+// The color of a value among 256, the same as rounding 255 times its
+// normalizedRasterValue(). For drawing tens of thousands of cells: compares
+// with precalculated limits, because a logarithm per cell takes most of the
+// time of a frame.
+class RampIndex
+{
+public:
+    static constexpr std::size_t Count = 256;
+
+    RampIndex(RasterMetric metric, double maximum)
+    {
+        for (std::size_t i = 0; i < this->limits.size(); ++i)
+        {
+            const double fraction = (double(i) + 0.5) / double(Count - 1);
+            this->limits[i] = !(maximum > 0) ? HUGE_VAL : isLogarithmic(metric)
+                ? std::expm1(fraction * std::log1p(maximum)) : fraction * maximum;
+        }
+    }
+
+    std::size_t operator()(double value) const
+    {
+        // Halving 255 limits always takes eight steps, without a branch that
+        // the processor could guess wrong.
+        std::size_t index = 0;
+        for (std::size_t half = Count / 2; half > 0; half /= 2)
+            index += value >= this->limits[index + half - 1] ? half : 0;
+        return index;
+    }
+
+private:
+    // The smallest value of every color but the first.
+    std::array<double, Count - 1> limits;
+};
 } // namespace Rainfall

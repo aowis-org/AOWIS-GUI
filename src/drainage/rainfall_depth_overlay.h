@@ -124,18 +124,21 @@ inline Rainfall::CellRect screenRect(const Rainfall::DepthRaster &raster, const 
 }
 
 // Colours run up to maximum. Nothing is drawn in the hole, which is filled by
-// a finer raster: both are translucent.
+// a finer raster: both are translucent. The view may reach beyond the screen;
+// how fine the cells are only depends on what is on the screen.
 inline std::size_t drawRaster(MapBgfxHudCanvas *canvas, MapBgfxHudTextCache *cache,
                               const Rainfall::DepthRaster &raster, double maximum,
                               const Rainfall::CellRect &hole, const Rainfall::DepthView &view,
-                              const Rainfall::HeatmapStyle &style)
+                              const Rainfall::DepthView &screen, const Rainfall::HeatmapStyle &style)
 {
-    const auto visible = Rainfall::visibleDepth(raster, view);
+    const auto visible = Rainfall::visibleDepth(raster, view, screen);
+    const auto shown = Rainfall::visibleDepth(raster, screen);
+    const auto &on_screen = shown.cells() > 0 ? shown : visible;
     if (!raster.sealed() || !(maximum > 0) || style.opacity_percent <= 0) return visible.level;
     const auto &level = raster.levels()[visible.level];
     canvas->setWhiteTexel(cache->whiteU(), cache->whiteV());
     const quint32 alpha = quint32(std::clamp(style.opacity_percent, 0, 100)*255/100) << 24;
-    if (visible.level==0 && visible.cells()<=Rainfall::MaximumInterpolatedCells
+    if (visible.level==0 && on_screen.cells()<=Rainfall::MaximumInterpolatedCells
         && Rainfall::detailAtScale(raster,view.world_pixels)) {
         const auto &g=raster.geometry();
         int subdivisions=1;
@@ -143,14 +146,13 @@ inline std::size_t drawRaster(MapBgfxHudCanvas *canvas, MapBgfxHudTextCache *cac
             // Bound HUD mesh complexity, not analysis size. Use one uniform
             // subdivision count so neighbouring quads share edge samples.
             int wet=0;
-            for (int y=visible.y0;y<visible.y1;++y)
-                for (int x=visible.x0;x<visible.x1;++x)
+            for (int y=on_screen.y0;y<on_screen.y1;++y)
+                for (int x=on_screen.x0;x<on_screen.x1;++x)
                     wet+=level.at(x,y)>0;
-            if (wet==0) return visible.level;
-            const double dy=Rainfall::screenY(view,g.north-(visible.y0+1)*g.step_lat)-
-                            Rainfall::screenY(view,g.north-visible.y0*g.step_lat);
+            const double dy=Rainfall::screenY(view,g.north-(on_screen.y0+1)*g.step_lat)-
+                            Rainfall::screenY(view,g.north-on_screen.y0*g.step_lat);
             const int desired=int(std::clamp(std::ceil(std::max(visible.dx,dy)/5.0),2.0,double(MaxSmoothSubdivisions)));
-            const int budget=std::max(1,int(std::sqrt(32768.0/(2.0*wet))));
+            const int budget=std::max(1,int(std::sqrt(32768.0/(2.0*std::max(1,wet)))));
             subdivisions=std::min(desired,budget);
         }
         for (int y=visible.y0;y<visible.y1;++y) {
@@ -178,6 +180,7 @@ inline std::size_t drawRaster(MapBgfxHudCanvas *canvas, MapBgfxHudTextCache *cac
     std::array<quint32, 256> colors;
     for (std::size_t i = 0; i < colors.size(); ++i)
         colors[i] = alpha | (networkSymbologyInterpolatedRampColor(double(i)/255, style.palette, style.palette_flipped).rgb() & 0x00ffffffu);
+    const Rainfall::RampIndex ramp(style.metric, maximum);
     // Tens of thousands of cells per frame: unlike fillRect(), a sprite of the
     // white texel needs no temporary outline.
     MapBgfxHudSprite solid;
@@ -194,8 +197,7 @@ inline std::size_t drawRaster(MapBgfxHudCanvas *canvas, MapBgfxHudTextCache *cac
             const float depth = level.at(x,y);
             if (!(depth > 0)) continue; // dry source cells are transparent
             const auto [left, right] = Rainfall::cellColumn(raster.geometry(), view, visible, level.stride, x);
-            const int bucket = std::clamp(int(std::lround(255.0 * Rainfall::normalizedRasterValue(style.metric, depth, maximum))), 0, 255);
-            const quint32 color = colors[bucket];
+            const quint32 color = colors[ramp(depth)];
             if (left >= hole.right || right <= hole.left || row.top >= hole.bottom || row.bottom <= hole.top) {
                 fill(left, row.top, right, row.bottom, color);
                 continue;
@@ -213,18 +215,20 @@ inline std::size_t drawRaster(MapBgfxHudCanvas *canvas, MapBgfxHudTextCache *cac
 }
 
 // The whole result, and in its place the finer detail of a part of it, if any.
-// Returns the overview level of the whole.
+// Returns the overview level of the whole. The screen is in the middle of the
+// viewport, and smaller where the drawing is going to be moved with the map.
 inline std::size_t draw(MapBgfxHudCanvas *canvas, MapBgfxHudTextCache *cache,
                         const Rainfall::DepthRaster &raster, const MapBgfx2d::Camera &camera,
-                        const QSizeF &viewport, const Rainfall::HeatmapStyle &style,
+                        const QSizeF &viewport, const QSizeF &screen_size, const Rainfall::HeatmapStyle &style,
                         const Rainfall::DepthRaster *detail = nullptr)
 {
     const Rainfall::DepthView view = viewOf(camera, viewport);
+    const Rainfall::DepthView screen = viewOf(camera, screen_size);
     const Rainfall::CellRect part = detail != nullptr
         ? screenRect(*detail, view) : Rainfall::CellRect{0, 0, 0, 0};
-    const std::size_t level = drawRaster(canvas, cache, raster, raster.maximum(), part, view, style);
+    const std::size_t level = drawRaster(canvas, cache, raster, raster.maximum(), part, view, screen, style);
     if (detail != nullptr)
-        drawRaster(canvas, cache, *detail, raster.maximum(), {0, 0, 0, 0}, view, style);
+        drawRaster(canvas, cache, *detail, raster.maximum(), {0, 0, 0, 0}, view, screen, style);
     return level;
 }
 
@@ -243,12 +247,13 @@ inline QImage tileImage(const Rainfall::DepthRaster &raster, int zoom, int x, in
     std::array<QColor, 256> colors;
     for (std::size_t i = 0; i < colors.size(); ++i)
         colors[i] = networkSymbologyInterpolatedRampColor(double(i)/255, style.palette, style.palette_flipped);
+    const Rainfall::RampIndex ramp(style.metric, raster.maximum());
     for (int row = 0; row < size; ++row) {
         uchar *pixel = image.scanLine(row);
         for (int col = 0; col < size; ++col, pixel += 4) {
             const float value = values[std::size_t(row)*size+col];
             if (value > 0) {
-                const auto &color = colors[std::clamp(int(std::lround(255.0*Rainfall::normalizedRasterValue(style.metric, value, raster.maximum()))), 0, 255)];
+                const auto &color = colors[ramp(value)];
                 const int a=coverage.empty() ? 255 : int(std::lround(255*coverage[std::size_t(row)*size+col]));
                 // Premultiplied RGBA, matching the retained globe overlay.
                 pixel[0] = color.red()*a/255; pixel[1] = color.green()*a/255;

@@ -1686,6 +1686,7 @@ void MapMonitorContainer::setDrainageTools(RainfallSelectionPanel *area, StormRe
     this->rainfall_panel = area;
     this->storm_result = result;
     this->storms = storms;
+    this->drainage_overlay.invalidate();
     if (area)
     {
         this->map->stopWalkingMode(false);
@@ -1697,7 +1698,7 @@ void MapMonitorContainer::setDrainageTools(RainfallSelectionPanel *area, StormRe
     }
     if (storms)
     {
-        const auto redraw = [this] { if (this->bgfx_surface) this->bgfx_surface->requestRedraw(); };
+        const auto redraw = [this] { redrawDrainage(); };
         this->storm_outlines_connection = connect(storms, &StormStore::outlinesChanged, this, redraw);
         this->storms_connection = connect(storms, &StormStore::changed, this, redraw);
     }
@@ -1722,7 +1723,7 @@ void MapMonitorContainer::setDrainageTools(RainfallSelectionPanel *area, StormRe
         this->storm_detail_connection = connect(result, &StormResultView::detailChanged, this, new_tiles);
         this->storm_basin_connection = connect(result, &StormResultView::basinChanged, this, new_tiles);
         this->storm_tools_connection = connect(result, &StormResultView::toolsChanged,
-            this, [this] { if (this->bgfx_surface) this->bgfx_surface->requestRedraw(); });
+            this, &MapMonitorContainer::redrawDrainage);
         // The initial monitor profile may not yet have installed its overlay
         // builders. Reuse those callbacks, with the independent drainage layer.
         activateMonitorSurface();
@@ -1743,19 +1744,85 @@ const RainfallArea::Ring *MapMonitorContainer::simulatedAreaToDraw() const
             && this->rainfall_panel->selection().ring() == *simulated ? nullptr : simulated;
 }
 
-void MapMonitorContainer::drawWaterways(MapBgfxHudCanvas *canvas, const MapBgfx2d::Camera &camera,
-                                        const QSizeF &viewport, const RainfallAreaPicking::Project &project)
+void MapMonitorContainer::followWaterways(const MapBgfx2d::Camera &camera)
 {
     if (!this->storm_result->showWaterways())
         return;
     const Rainfall::DepthGeometry &grid = this->storm_result->resultTools().geometry();
     this->storm_result->followMap(
         RainfallWaterwayOverlay::viewOf(camera, grid.west + grid.columns * grid.step_lon * 0.5));
+}
+
+void MapMonitorContainer::drawWaterways(MapBgfxHudCanvas *canvas, const MapBgfx2d::Camera &camera,
+                                        const QSizeF &viewport, const RainfallAreaPicking::Project &project)
+{
+    if (!this->storm_result->showWaterways())
+        return;
     const StormWaterways &waterways = this->storm_result->waterways();
     const std::vector<RainfallWaterwayArrows::Arrow> &arrows = this->waterway_arrows.follow(
         waterways.lines(), waterways.revision(), camera.world_pixels);
     RainfallWaterwayOverlay::draw(canvas, waterways.lines(), arrows, waterways.minimumArea(),
                                   this->storm_result->waterwayWidth() / 100.0, viewport, project);
+}
+
+void MapMonitorContainer::followDrainageMap(const MapBgfx2d::Camera &camera, const QSizeF &viewport)
+{
+    if (this->storm_result->heatmapRaster() != nullptr)
+        this->storm_result->followHeatmap(RainfallDepthOverlay::viewOf(camera, viewport), Rainfall::MaximumDrawnCells);
+    followWaterways(camera);
+}
+
+void MapMonitorContainer::redrawDrainage()
+{
+    this->drainage_overlay.invalidate();
+    if (this->bgfx_surface)
+        this->bgfx_surface->requestRedraw();
+}
+
+void MapMonitorContainer::drawDrainageMap(MapBgfxHudCanvas *canvas, MapBgfxHudTextCache *cache,
+                                          const MapBgfx2d::Camera &camera, const QSizeF &viewport,
+                                          const QSizeF &screen)
+{
+    canvas->setWhiteTexel(cache->whiteU(), cache->whiteV());
+    const StormResultView *view = this->storm_result.data();
+    if (const Rainfall::DepthRaster *raster = view->heatmapRaster(); raster != nullptr)
+    {
+        RainfallDepthOverlay::draw(canvas, cache, *raster, camera, viewport, screen,
+                                   view->heatmapStyle(), view->heatmapDetail());
+    }
+    const std::vector<RainfallArea::Ring> &basin = view->drainageBasin().rings();
+    if (view->showBasin())
+        DrainageBasinFill::draw(canvas, basin, viewport,
+            RainfallSelectionOverlay::projector2d(basin.front(), camera),
+            DrainageStyle::basinFillColor(view->basinStrength()));
+    const auto &g=view->resultTools().geometry();
+    if (view->showGrid()) RainfallGridOverlay::draw2d(canvas,g,camera,viewport);
+    const double anchor=(g.west+180+g.columns*g.step_lon*.5)/360;
+    const double reference=MapBgfx2d::wrapNearest(anchor,camera.center.x);
+    const RainfallSelectionOverlay::Project project = [&camera,reference](RainfallArea::Point point,QPointF *out) {
+        auto world=MapBgfx2d::worldFromWgs84(point.longitude,point.latitude);
+        world.x=MapBgfx2d::wrapNearest(world.x,reference);
+        *out=QPointF(camera.viewport_width*.5+(world.x-camera.center.x)*camera.world_pixels,
+                     camera.viewport_height*.5+(world.y-camera.center.y)*camera.world_pixels);
+        return true;
+    };
+    drawWaterways(canvas, camera, viewport, project);
+    RainfallDirectionOverlay::draw(canvas, view->resultTools(), view->showDirections(), viewport,
+                                   project, &camera);
+    visitStormOutlines([&](const QString &id, const RainfallArea::Ring &ring)
+    {
+        RainfallSelectionOverlay::drawOutline(canvas, ring, viewport,
+            RainfallSelectionOverlay::projector2d(ring, camera), false, id == this->hovered_storm);
+    });
+    if (const RainfallArea::Ring *simulated = simulatedAreaToDraw())
+        RainfallSelectionOverlay::drawDashed(canvas, *simulated, viewport,
+            RainfallSelectionOverlay::projector2d(*simulated, camera), false);
+    if (view->showBasin())
+        RainfallSelectionOverlay::drawBasin(canvas, basin, viewport,
+            RainfallSelectionOverlay::projector2d(basin.front(), camera), false,
+            DrainageStyle::basinBorderWidth(view->basinStrength()));
+    if (this->rainfall_panel)
+        RainfallSelectionOverlay::draw2d(canvas, this->rainfall_panel->selection(), camera, viewport);
 }
 
 void MapMonitorContainer::refreshStormHeatmap()
@@ -1768,6 +1835,7 @@ void MapMonitorContainer::refreshStormHeatmap()
 
 void MapMonitorContainer::applyStormHeatmap()
 {
+    this->drainage_overlay.invalidate();
     if (!this->bgfx_surface) return;
     const QPointer<StormResultView> view = this->storm_result;
     MapBgfxGlobeSurface::RasterTileProvider provider;
@@ -1815,7 +1883,7 @@ void MapMonitorContainer::refreshRainfallSelection()
         this->rainfall_node_cursor = node;
         applyMapHoverCursor();
     }
-    if (this->bgfx_surface) this->bgfx_surface->requestRedraw();
+    redrawDrainage();
 }
 
 RainfallAreaPicking::Project MapMonitorContainer::rainfallProjector(const RainfallArea::Ring &ring) const
@@ -1939,8 +2007,7 @@ void MapMonitorContainer::setHoveredStorm(const QString &id)
         return;
     this->hovered_storm = id;
     applyMapHoverCursor();
-    if (this->bgfx_surface)
-        this->bgfx_surface->requestRedraw();
+    redrawDrainage();
 }
 
 void MapMonitorContainer::followDrainageClick(QMouseEvent *event)
@@ -2000,13 +2067,13 @@ void MapMonitorContainer::drainageClicked(const QPointF &position, Qt::MouseButt
 }
 
 void MapMonitorContainer::drawDrainageMarkerHint(MapBgfxHudCanvas *canvas, MapBgfxHudTextCache *cache,
-                                                 const QSizeF &viewport) const
+                                                 const QSizeF &viewport, const QPointF &offset) const
 {
     // Without the area panel it is the Monitor.
     if (this->drainage_marker_known || this->rainfall_panel || !this->storm_result->inspectable()
         || this->storm_result->inspecting())
         return;
-    DrainageMarkerHint::draw(canvas, cache, viewport, this->bgfx_surface->font(),
+    DrainageMarkerHint::draw(canvas, cache, viewport, offset, this->bgfx_surface->font(),
                              MapBgfxHud::Palette::fromQPalette(this->bgfx_surface->palette()));
 }
 
@@ -2247,48 +2314,18 @@ void MapMonitorContainer::activateMonitorSurface()
             // are geographic rectangles, not circular Distribution stamps.
             if (this->storm_result && this->basemap_only)
             {
-                canvas->setWhiteTexel(cache->whiteU(), cache->whiteV());
-                StormResultView *view = this->storm_result.data();
-                if (const Rainfall::DepthRaster *raster = view->heatmapRaster(); raster != nullptr)
-                {
-                    view->followHeatmap(RainfallDepthOverlay::viewOf(camera, viewport), Rainfall::MaximumDrawnCells);
-                    RainfallDepthOverlay::draw(canvas, cache, *raster, camera, viewport,
-                                               view->heatmapStyle(), view->heatmapDetail());
-                }
-                const std::vector<RainfallArea::Ring> &basin = view->drainageBasin().rings();
-                if (view->showBasin())
-                    DrainageBasinFill::draw(canvas, basin, viewport,
-                        RainfallSelectionOverlay::projector2d(basin.front(), camera),
-                        DrainageStyle::basinFillColor(view->basinStrength()));
-                const auto &g=view->resultTools().geometry();
-                if (view->showGrid()) RainfallGridOverlay::draw2d(canvas,g,camera,viewport);
-                const double anchor=(g.west+180+g.columns*g.step_lon*.5)/360;
-                const double reference=MapBgfx2d::wrapNearest(anchor,camera.center.x);
-                const RainfallSelectionOverlay::Project project = [&camera,reference](RainfallArea::Point point,QPointF *out) {
-                    auto world=MapBgfx2d::worldFromWgs84(point.longitude,point.latitude);
-                    world.x=MapBgfx2d::wrapNearest(world.x,reference);
-                    *out=QPointF(camera.viewport_width*.5+(world.x-camera.center.x)*camera.world_pixels,
-                                 camera.viewport_height*.5+(world.y-camera.center.y)*camera.world_pixels);
-                    return true;
-                };
-                drawWaterways(canvas, camera, viewport, project);
-                RainfallDirectionOverlay::draw(canvas, view->resultTools(), view->showDirections(), viewport,
-                                               project, &camera);
-                visitStormOutlines([&](const QString &id, const RainfallArea::Ring &ring)
-                {
-                    RainfallSelectionOverlay::drawOutline(canvas, ring, viewport,
-                        RainfallSelectionOverlay::projector2d(ring, camera), false, id == this->hovered_storm);
-                });
-                if (const RainfallArea::Ring *simulated = simulatedAreaToDraw())
-                    RainfallSelectionOverlay::drawDashed(canvas, *simulated, viewport,
-                        RainfallSelectionOverlay::projector2d(*simulated, camera), false);
-                if (view->showBasin())
-                    RainfallSelectionOverlay::drawBasin(canvas, basin, viewport,
-                        RainfallSelectionOverlay::projector2d(basin.front(), camera), false,
-                        DrainageStyle::basinBorderWidth(view->basinStrength()));
-                if (this->rainfall_panel)
-                    RainfallSelectionOverlay::draw2d(canvas, this->rainfall_panel->selection(), camera, viewport);
-                drawDrainageMarkerHint(canvas, cache, viewport);
+                // What is on the screen decides what is read, also while the
+                // drawing is only moved.
+                followDrainageMap(camera, viewport);
+                const QPointF offset = this->drainage_overlay.draw(canvas, camera, viewport,
+                    cache->devicePixelRatio(), cache->generation(),
+                    [&](MapBgfxHudCanvas *map_canvas, const MapBgfx2d::Camera &map_camera, const QSizeF &map_viewport)
+                    {
+                        drawDrainageMap(map_canvas, cache, map_camera, map_viewport, viewport);
+                    });
+                // Stays where it is on the screen.
+                drawDrainageMarkerHint(canvas, cache, viewport, offset);
+                return offset;
             }
             return QPointF();
         });
@@ -2371,6 +2408,7 @@ void MapMonitorContainer::activateMonitorSurface()
                     MapBgfx2d::Camera nearby = vicinity;
                     nearby.viewport_width = viewport.width() * 2.0;
                     nearby.viewport_height = viewport.height() * 2.0;
+                    followWaterways(nearby);
                     drawWaterways(canvas, nearby, viewport, project);
                     if (view->heatmapRaster() != nullptr)
                         this->storm_result->followHeatmap(
@@ -2378,7 +2416,7 @@ void MapMonitorContainer::activateMonitorSurface()
                     RainfallDirectionOverlay::draw(canvas, view->resultTools(), view->showDirections(), viewport,
                         project, &vicinity, true);
                 }
-                drawDrainageMarkerHint(canvas, cache, viewport);
+                drawDrainageMarkerHint(canvas, cache, viewport, QPointF());
             }
         });
     refreshStormHeatmap();

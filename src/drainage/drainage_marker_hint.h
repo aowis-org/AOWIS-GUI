@@ -7,6 +7,7 @@
 #include <QCoreApplication>
 #include <QFont>
 #include <QFontMetricsF>
+#include <QPointF>
 #include <QSizeF>
 #include <QString>
 
@@ -30,7 +31,8 @@ inline QString moveText()
 
 // Bottom centre, looks like the HUD's hint for a camera gesture and leaves
 // room for that below it. Only informs: it takes no clicks.
-inline void draw(MapBgfxHudCanvas *canvas, MapBgfxHudTextCache *cache, const QSizeF &viewport,
+// The canvas is drawn with the offset, which is one of whole device pixels.
+inline void draw(MapBgfxHudCanvas *canvas, MapBgfxHudTextCache *cache, const QSizeF &viewport, const QPointF &offset,
                  const QFont &font, const MapBgfxHud::Palette &palette)
 {
     constexpr double Margin = 12.0;
@@ -44,8 +46,8 @@ inline void draw(MapBgfxHudCanvas *canvas, MapBgfxHudTextCache *cache, const QSi
     const QSizeF size = cache->measure(text, font);
     const double width = std::ceil(size.width() + 2.0 * Padding);
     const double height = std::ceil(size.height() + 2.0 * Padding);
-    const MapBgfxHudRect box{std::floor((viewport.width() - width) * 0.5),
-                             std::floor(viewport.height() - Margin - Gap - 2.0 * height), width, height};
+    const MapBgfxHudRect box{std::floor((viewport.width() - width) * 0.5) - offset.x(),
+                             std::floor(viewport.height() - Margin - Gap - 2.0 * height) - offset.y(), width, height};
     canvas->fillRoundedRect(box, Radius, palette.panel);
     canvas->strokeRoundedRect(box, Radius, 1.0, palette.border);
     // On whole device pixels, otherwise the text is blurred.

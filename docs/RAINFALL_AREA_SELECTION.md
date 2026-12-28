@@ -124,6 +124,9 @@ time-dependent flow simulation.
   are first wanted (`flow`, needs `storm_flow` in `/status`).
 - `StormWaterways` and `RainfallWaterwayOverlay`: read the waterways for the visible part
   of the map (`waterways` in `/status`) and draw their arrows.
+- `DrainageOverlayCache`: the finished drawing of the 2D map. It is made 20 % of the map's
+  longer side larger on each side while panning and then only moved. Whatever changes what
+  `MapMonitorContainer::drawDrainageMap()` draws has to call `redrawDrainage()`.
 - `RainfallWaterwayArrows`: where these arrows are. Chosen on a grid fixed to the map, once
   per zoom step, so that they do not change while panning. The D8 directions likewise
   sample cells whose column and row are multiples of a power of two.

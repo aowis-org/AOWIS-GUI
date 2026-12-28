@@ -36,6 +36,7 @@
 #include <memory>
 #include <optional>
 
+#include "drainage/drainage_overlay_cache.h"
 #include "drainage/rainfall_area_picking.h"
 #include "drainage/rainfall_waterway_arrows.h"
 #include "common/_enums_structs.h"
@@ -247,11 +248,20 @@ private:
     // A marker was set once, so the map no longer explains how.
     bool drainage_marker_known = false;
     void drawDrainageMarkerHint(MapBgfxHudCanvas *canvas, MapBgfxHudTextCache *cache,
-                                const QSizeF &viewport) const;
+                                const QSizeF &viewport, const QPointF &offset) const;
     // The calculated area, where the editable one does not already show it.
     const RainfallArea::Ring *simulatedAreaToDraw() const;
     RainfallWaterwayArrows waterway_arrows;
-    // Also has the waterways of the visible part read.
+    // Has the heatmap and the waterways of the visible part read.
+    void followDrainageMap(const MapBgfx2d::Camera &camera, const QSizeF &viewport);
+    void followWaterways(const MapBgfx2d::Camera &camera);
+    DrainageOverlayCache drainage_overlay;
+    // For every change of what drawDrainageMap() shows.
+    void redrawDrainage();
+    // Everything of the drainage modes that is fixed to the 2D map. The
+    // viewport may be larger than the screen, around the same middle.
+    void drawDrainageMap(MapBgfxHudCanvas *canvas, MapBgfxHudTextCache *cache, const MapBgfx2d::Camera &camera,
+                         const QSizeF &viewport, const QSizeF &screen);
     void drawWaterways(MapBgfxHudCanvas *canvas, const MapBgfx2d::Camera &camera, const QSizeF &viewport,
                        const RainfallAreaPicking::Project &project);
     // HUD legend of the drainage modes: its content, and an entry of one of

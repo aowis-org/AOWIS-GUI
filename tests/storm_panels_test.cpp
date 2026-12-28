@@ -4,6 +4,7 @@
 #include "config/hydrology_server_client_configuration.h"
 #include "drainage/drainage_basin_fill.h"
 #include "drainage/drainage_marker_hint.h"
+#include "drainage/drainage_overlay_cache.h"
 #include "drainage/drainage_style.h"
 #include "drainage/rainfall_depth_overlay.h"
 #include "drainage/rainfall_direction_overlay.h"
@@ -401,8 +402,14 @@ int main(int argc, char **argv)
         for (const QSizeF &viewport : {QSizeF(800.0, 600.0), QSizeF(200.0, 600.0)})
         {
             hint.clear();
-            DrainageMarkerHint::draw(&hint, &texts, viewport, app.font(), MapBgfxHud::Palette());
+            DrainageMarkerHint::draw(&hint, &texts, viewport, QPointF(), app.font(), MapBgfxHud::Palette());
             check(!hint.vertices().isEmpty() && inside(viewport), "the map explains the right click");
+            // On a drawing that is moved with the map it stays in place.
+            MapBgfxHudCanvas moved;
+            DrainageMarkerHint::draw(&moved, &texts, viewport, QPointF(-160.0, 30.0), app.font(), MapBgfxHud::Palette());
+            check(moved.vertices().size() == hint.vertices().size()
+                      && std::abs(moved.vertices().first().x - 160.0 - hint.vertices().first().x) < 0.01
+                      && std::abs(moved.vertices().last().y + 30.0 - hint.vertices().last().y) < 0.01, "at the same place");
         }
         check(texts.containsText(DrainageMarkerHint::setText(), app.font()), "in full where there is room");
     }
@@ -869,6 +876,120 @@ int main(int argc, char **argv)
     client.start();
     check(waitFor(heatmapShown) && waterways->isEnabled(), "back again");
 
+    // --- Panning moves the drawing along ----------------------------------------------
+    {
+        using namespace Rainfall;
+        const DepthGeometry nodes{1500, 1500, 8.0, 51.0, 0.0003, 0.0003};
+        DepthRaster raster(nodes);
+        std::vector<float> values;
+        for (int row = 0; row < nodes.rows; ++row)
+            for (int column = 0; column < nodes.columns; ++column)
+                values.push_back((column / 40 + row / 40) % 3 == 0 ? 0.0f : float(1 + column / 40 * 7 % 11));
+        for (DepthWindow part = nextWindow(nodes, 0, 0); part.width > 0;)
+        {
+            std::vector<float> window;
+            for (int row = 0; row < part.height; ++row)
+                for (int column = 0; column < part.width; ++column)
+                    window.push_back(values[std::size_t(part.y + row) * nodes.columns + part.x + column]);
+            check(raster.write(part, reinterpret_cast<const char *>(window.data()), window.size() * sizeof(float)), "part written");
+            const bool row_ends = part.x + part.width >= nodes.columns;
+            part = nextWindow(nodes, row_ends ? 0 : part.x + part.width, row_ends ? part.y + part.height : part.y);
+        }
+        check(raster.seal(), "raster filled");
+        const QSizeF screen(800.0, 600.0);
+        MapBgfxHudTextCache texts;
+        int builds = 0;
+        const auto build = [&](MapBgfxHudCanvas *canvas, const MapBgfx2d::Camera &at, const QSizeF &viewport)
+        {
+            ++builds;
+            RainfallDepthOverlay::draw(canvas, &texts, raster, at, viewport, screen, HeatmapStyle());
+        };
+        // Of the last rectangle there; all are drawn as four corners.
+        const auto colorAt = [](const MapBgfxHudCanvas &canvas, const QPointF &offset, double x, double y)
+        {
+            const auto &corners = canvas.vertices();
+            for (qsizetype i = corners.size() - 4; i >= 0; i -= 4)
+                if (x >= corners[i].x + offset.x() && x < corners[i + 2].x + offset.x()
+                    && y >= corners[i].y + offset.y() && y < corners[i + 2].y + offset.y())
+                    return corners[i].abgr;
+            return 0u;
+        };
+        for (const double zoom : {9.7, 11.0, 12.4})
+        {
+            DrainageOverlayCache drawing;
+            const MapBgfx2d::Camera start = MapBgfx2d::cameraFor(8.2, 50.8, zoom, 800.0, 600.0);
+            builds = 0;
+            int points = 0, different = 0;
+            bool any = false;
+            for (int frame = 0; frame <= 60; ++frame)
+            {
+                MapBgfx2d::Camera at = start;
+                at.center.x += frame * 5.0 / at.world_pixels;
+                at.center.y -= frame * 2.0 / at.world_pixels;
+                MapBgfxHudCanvas moved, direct;
+                const QPointF offset = drawing.draw(&moved, at, screen, 1.0, 0, build);
+                if (frame % 12 != 5) continue;
+                RainfallDepthOverlay::draw(&direct, &texts, raster, at, screen, screen, HeatmapStyle());
+                for (double y = 3.3; y < screen.height(); y += 37.0)
+                    for (double x = 3.3; x < screen.width(); x += 41.0)
+                    {
+                        const quint32 wanted = colorAt(direct, QPointF(), x, y);
+                        any = any || wanted != 0;
+                        ++points;
+                        different += wanted != colorAt(moved, offset, x, y);
+                    }
+            }
+            // Only where a point is less than a pixel from an edge.
+            check(any && different * 25 < points, "the moved drawing is the same as a new one");
+            check(builds == 3, "made again only after a fifth of the screen");
+            MapBgfxHudCanvas canvas;
+            MapBgfx2d::Camera at = start;
+            at.center.x += 300.0 / at.world_pixels;
+            at.center.y -= 120.0 / at.world_pixels;
+            drawing.draw(&canvas, at, screen, 1.0, 0, build);
+            check(builds == 3, "nothing changed");
+            drawing.invalidate();
+            drawing.draw(&canvas, at, screen, 1.0, 0, build);
+            check(builds == 4, "another content");
+            drawing.draw(&canvas, at, screen, 1.0, 1, build);
+            check(builds == 5, "another atlas");
+            at.world_pixels *= 1.01;
+            check(drawing.draw(&canvas, at, screen, 1.0, 1, build).isNull() && builds == 6, "another zoom");
+        }
+        // Too much around the screen: only the screen is drawn, not nothing.
+        DrainageOverlayCache crowded;
+        int attempts = 0;
+        const auto fill = [&](MapBgfxHudCanvas *canvas, const MapBgfx2d::Camera &, const QSizeF &viewport)
+        {
+            ++attempts;
+            for (int i = 0; i < int(viewport.width() * viewport.height() / 4.0); ++i)
+                canvas->line(0.0, i, 1.0, i, 1.0, 0xffffffff);
+        };
+        MapBgfx2d::Camera at = camera(8.4, 12.0);
+        MapBgfxHudCanvas canvas;
+        for (int frame = 0; frame < 5; ++frame)
+        {
+            check(crowded.draw(&canvas, at, screen, 1.0, 0, fill).isNull() && !canvas.overflowed()
+                      && !canvas.vertices().isEmpty(), "never nothing");
+            at.center.x += 5.0 / at.world_pixels;
+        }
+        check(attempts == 6, "the larger one is tried once");
+    }
+
+    // --- Colours of the heatmap -------------------------------------------------------
+    for (const Metric metric : {Metric::ContributingArea, Metric::StandingDepth})
+        for (const double maximum : {0.3, 2.5, 1.0e4, 7.0e9})
+        {
+            const Rainfall::RampIndex ramp(metric, maximum);
+            bool same = ramp(0.0) == 0 && ramp(maximum) == 255 && ramp(2.0 * maximum) == 255;
+            for (int i = 1; i < 5000; ++i)
+            {
+                const double value = maximum * std::pow(i / 5000.0, 1 + i % 6);
+                same = same && long(ramp(value)) == std::lround(255.0 * Rainfall::normalizedRasterValue(metric, value, maximum));
+            }
+            check(same, "the colour of a value");
+        }
+
     // --- A finer part of a very large result ------------------------------------------
     {
         using namespace Rainfall;
@@ -897,7 +1018,7 @@ int main(int argc, char **argv)
         const auto area = [&](const DepthRaster *raster, const DepthRaster *detail, QSet<quint32> *colors)
         {
             MapBgfxHudCanvas canvas;
-            RainfallDepthOverlay::draw(&canvas, &cache, *raster, at, screen, style, detail);
+            RainfallDepthOverlay::draw(&canvas, &cache, *raster, at, screen, screen, style, detail);
             double sum = 0.0;
             const auto &points = canvas.vertices();
             for (qsizetype i = 0; i + 2 < canvas.indices().size(); i += 3)

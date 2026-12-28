@@ -102,7 +102,8 @@ inline constexpr std::int64_t MaximumInterpolatedCells = 16000;
 // The globe draws into textures, where only the size of a download counts.
 inline constexpr std::int64_t MaximumGlobeCells = 400000;
 
-inline VisibleDepth visibleDepth(const DepthRaster &raster, const DepthView &v)
+// The cells in a view v around the screen, on the level that suits the screen.
+inline VisibleDepth visibleDepth(const DepthRaster &raster, const DepthView &v, const DepthView &screen)
 {
     VisibleDepth visible;
     if (!raster.sealed()) return visible;
@@ -111,20 +112,31 @@ inline VisibleDepth visibleDepth(const DepthRaster &raster, const DepthView &v)
     if (!grid.valid()) return visible;
     visible.left=grid.left;
     visible.dx=grid.dx;
-    const double x0=grid.x0,x1=grid.x1,y0=grid.y0,y1=grid.y1;
+    // The raster may be beside the screen, but near enough to be drawn already.
+    const auto shown=visibleGrid(g,screen);
+    const auto &counted=shown.valid() ? shown : grid;
+    const auto cellsOf=[&](const VisibleGrid &part, const DepthLevel &l) {
+        visible.x0 = std::clamp(int(std::floor(part.x0/l.stride)), 0, l.columns);
+        visible.x1 = std::clamp(int(std::ceil(part.x1/l.stride)), 0, l.columns);
+        visible.y0 = std::clamp(int(std::floor(part.y0/l.stride)), 0, l.rows);
+        visible.y1 = std::clamp(int(std::ceil(part.y1/l.stride)), 0, l.rows);
+    };
     // Larger views select a maximum-depth overview level instead of dropping
     // or randomly sampling cells.
     const double dy = screenY(v, g.north-g.step_lat) - screenY(v, g.north);
     for (std::size_t n = 0; n < raster.levels().size(); ++n) {
         const auto &l = raster.levels()[n];
         visible.level = n;
-        visible.x0 = std::clamp(int(std::floor(x0/l.stride)), 0, l.columns);
-        visible.x1 = std::clamp(int(std::ceil(x1/l.stride)), 0, l.columns);
-        visible.y0 = std::clamp(int(std::floor(y0/l.stride)), 0, l.rows);
-        visible.y1 = std::clamp(int(std::ceil(y1/l.stride)), 0, l.rows);
+        cellsOf(counted, l);
         if (visible.cells() <= MaximumDrawnCells && std::max(visible.dx, dy)*l.stride >= 1.0) break;
     }
+    cellsOf(grid, raster.levels()[visible.level]);
     return visible;
+}
+
+inline VisibleDepth visibleDepth(const DepthRaster &raster, const DepthView &v)
+{
+    return visibleDepth(raster, v, v);
 }
 
 // Left and right edge of a column of blocks.
