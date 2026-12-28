@@ -500,6 +500,7 @@ qt_add_executable(aowis-server-gui
     src/drainage/rainfall_depth_overlay.h
     src/drainage/rainfall_heatmap.h
     src/drainage/rainfall_reliability.h
+    src/drainage/rainfall_waterway_lines.h
     src/drainage/rainfall_waterway_overlay.h
     src/drainage/rainfall_waterway_sight.h
     src/drainage/drainage_overlay_cache.h

@@ -865,29 +865,22 @@ int main(int argc, char **argv)
                          { return arrow.area >= 8.0 && arrow.centre.longitude >= 8.4 - 1.0e-6; }),
               "arrows only where the usual detail has the stream");
         check(RainfallWaterwayArrows::place({line}, at.world_pixels, 13.0).empty(), "none at all on a brook");
-        using RainfallWaterwayOverlay::thinness;
-        check(thinness(8.0, 8.0) == 1.0 && thinness(800.0, 8.0) == 1.0 && thinness(4.0, 8.0) < 1.0
-                  && thinness(0.5, 8.0) < 0.5 && thinness(0.0, 0.0) == 1.0, "small ones are thinner, large ones as usual");
+        check(RainfallWaterwayLines::thinness(8.0, 8.0) == 1.0 && RainfallWaterwayLines::thinness(800.0, 8.0) == 1.0
+                  && RainfallWaterwayLines::thinness(4.0, 8.0) < 1.0
+                  && RainfallWaterwayLines::thinness(0.5, 8.0) < 0.5 && RainfallWaterwayLines::thinness(0.0, 0.0) == 1.0, "small ones are thinner, large ones as usual");
+        // The graphics card gets them once, and the slider's width with every frame.
+        const MapBgfxTerrainLines lines = RainfallWaterwayLines::linesOf({line, line}, 8.0);
+        check(lines.ends() == std::vector<std::size_t>({3, 6}) && lines.points()[1].longitude == 8.4
+                  && !lines.points()[0].edge && lines.points()[1].edge
+                  && lines.points()[0].width < 0.6f * lines.points()[1].width
+                  && lines.points()[1].width < lines.points()[2].width, "thin without an edge, wider downstream");
+        RainfallWaterwayLines kept;
+        const std::shared_ptr<const MapBgfxTerrainLines> first = kept.follow({line}, 1, 8.0);
+        check(kept.follow({line}, 1, 8.0) == first && kept.follow({line}, 2, 8.0) != first, "new lines only after reading");
     }
-    // Total area of everything drawn.
-    const auto drawn = [&](double line_scale)
-    {
-        MapBgfxHudCanvas canvas;
-        RainfallWaterwayArrows arrows;
-        const MapBgfx2d::Camera at = camera(8.4, 10.0);
-        RainfallWaterwayOverlay::draw(&canvas, view.waterways().lines(),
-            arrows.follow(view.waterways().lines(), view.waterways().revision(), at.world_pixels), view.waterways().minimumArea(), line_scale,
-            QSizeF(800.0, 600.0), RainfallSelectionOverlay::projector2d({{8.4, 50.6}}, camera(8.4, 10.0)));
-        double sum = 0.0;
-        for (qsizetype i = 0; i + 2 < canvas.indices().size(); i += 3)
-        {
-            const auto &a = canvas.vertices()[canvas.indices()[i]], &b = canvas.vertices()[canvas.indices()[i + 1]],
-                       &c = canvas.vertices()[canvas.indices()[i + 2]];
-            sum += 0.5 * std::abs((b.x - a.x) * double(c.y - a.y) - (c.x - a.x) * double(b.y - a.y));
-        }
-        return sum;
-    };
-    check(drawn(0.25) > 0.0 && drawn(1.0) > 1.2 * drawn(0.25) && drawn(5.0) > 2.0 * drawn(1.0), "wider rivers");
+    check(RainfallWaterwayLines::style(5.0).width_scale == 5.0
+              && RainfallWaterwayLines::style(0.25).edge_width == RainfallWaterwayLines::style(5.0).edge_width,
+          "wider rivers, the same edge");
     {
         // A winding river and its tributaries, read for two parts of the map.
         const auto read = [](double west, double east)
@@ -920,9 +913,8 @@ int main(int argc, char **argv)
             const bool moved = at.center.x > camera(8.5, 11.0).center.x + 100.0 / at.world_pixels;
             const std::vector<StormWaterways::Line> &lines = moved ? east : west;
             const auto &placed = arrows.follow(lines, moved ? 2 : 1, at.world_pixels);
-            // Arrows only.
-            RainfallWaterwayOverlay::draw(canvas, {}, placed, 1.0, 1.0, QSizeF(800.0, 600.0),
-                                          RainfallSelectionOverlay::projector2d({{8.5, 50.6}}, at));
+            RainfallWaterwayOverlay::drawArrows(canvas, placed, 1.0, 1.0, QSizeF(800.0, 600.0),
+                                                RainfallSelectionOverlay::projector2d({{8.5, 50.6}}, at));
         };
         check(onlyMoves(draw, camera(8.5, 11.0), RainfallWaterwayOverlay::Blue), "panning and reading keep the arrows");
         const RainfallWaterwayArrows::Arrow *chosen = arrows.follow(west, 3, std::exp2(19.0)).data();
@@ -945,12 +937,12 @@ int main(int argc, char **argv)
                                  {0.0, 0.0, 0.0, 1.0}, {0.0, 0.0, 0.0, 1.0}}};
         const std::vector<RainfallWaterwayArrows::Arrow> &placed = arrows.follow(west, 7, at.world_pixels);
         RainfallWaterwaySight sight;
-        sight.look(west, 7, placed, arrows.arrowsRevision(), frustum);
+        sight.look(placed, arrows.arrowsRevision(), frustum);
         int all_points = 0, near_points = 0;
         const auto drawing = [&](const RainfallWaterwaySight *used, int *projected)
         {
             MapBgfxHudCanvas canvas;
-            RainfallWaterwayOverlay::draw(&canvas, west, placed, 1.0, 1.0, QSizeF(800.0, 600.0),
+            RainfallWaterwayOverlay::drawArrows(&canvas, placed, 1.0, 1.0, QSizeF(800.0, 600.0),
                 [&flat, projected](RainfallArea::Point point, QPointF *out) { ++*projected; return flat(point, out); }, used);
             QVector<float> positions;
             for (const auto &vertex : canvas.vertices()) positions << vertex.x << vertex.y;
@@ -958,7 +950,7 @@ int main(int argc, char **argv)
         };
         const QVector<float> whole = drawing(nullptr, &all_points), part = drawing(&sight, &near_points);
         check(!whole.isEmpty() && whole == part && near_points > 0 && near_points < all_points / 2,
-              "the globe skips waterways out of sight, the picture stays");
+              "the globe skips arrows out of sight, the picture stays");
         check(arrows.follow({}, 5, std::exp2(19.0)).empty(), "no waterways, no arrows");
         // Still those of a wide view: must not take forever.
         check(arrows.follow(west, 6, std::exp2(32.0)).size() < 30000, "zoomed in far before the server answers");

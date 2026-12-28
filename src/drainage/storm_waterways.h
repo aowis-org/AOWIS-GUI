@@ -32,12 +32,9 @@ public:
         std::vector<double> upstream_area;
     };
     // How many points of lines more detail can add to a view, those around the
-    // screen included. Everything on the 2D map shares one draw list
-    // (MapBgfxHudCanvas::MaximumVertices), of which a large heatmap needs
-    // nearly half. On the globe every point is projected onto the terrain
-    // again in each frame that moves.
-    static constexpr std::size_t AdditionalMapPoints = 80000;
-    static constexpr std::size_t AdditionalGlobePoints = 30000;
+    // screen included. The graphics card draws them; this limits its memory and
+    // the time until the globe knows the heights of new lines.
+    static constexpr std::size_t AdditionalPoints = 200000;
     struct View
     {
         double west = 0.0;
@@ -45,7 +42,7 @@ public:
         double east = 0.0;
         double north = 0.0;
         double metres_per_pixel = 0.0;
-        std::size_t additional_points = AdditionalMapPoints;
+        std::size_t additional_points = AdditionalPoints;
     };
 
     StormWaterways(HydrologyServerClient *client, StormStore *storms, QObject *parent = nullptr);

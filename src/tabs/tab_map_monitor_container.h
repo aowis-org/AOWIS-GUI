@@ -39,6 +39,7 @@
 #include "drainage/drainage_overlay_cache.h"
 #include "drainage/rainfall_area_picking.h"
 #include "drainage/rainfall_waterway_arrows.h"
+#include "drainage/rainfall_waterway_lines.h"
 #include "drainage/rainfall_waterway_sight.h"
 #include "common/_enums_structs.h"
 #include "network/network_symbology.h"
@@ -252,12 +253,12 @@ private:
                                 const QSizeF &viewport, const QPointF &offset) const;
     // The calculated area, where the editable one does not already show it.
     const RainfallArea::Ring *simulatedAreaToDraw() const;
+    RainfallWaterwayLines waterway_lines;
     RainfallWaterwayArrows waterway_arrows;
     RainfallWaterwaySight waterway_sight;
     // Has the heatmap and the waterways of the visible part read.
     void followDrainageMap(const MapBgfx2d::Camera &camera, const QSizeF &viewport);
-    void followWaterways(const MapBgfx2d::Camera &camera,
-                         std::size_t additional_points = StormWaterways::AdditionalMapPoints);
+    void followWaterways(const MapBgfx2d::Camera &camera);
     DrainageOverlayCache drainage_overlay;
     // For every change of what drawDrainageMap() shows.
     void redrawDrainage();
