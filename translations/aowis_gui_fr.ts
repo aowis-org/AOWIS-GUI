@@ -11261,10 +11261,6 @@ Les réglages des vannes utilisent des unités physiques différentes. Le tri re
       <translation>Centre (lat., lon.) : %1, %2</translation>
     </message>
     <message>
-      <source>Click a cell on the map to see its values.</source>
-      <translation>Cliquez sur une cellule de la carte pour voir ses valeurs.</translation>
-    </message>
-    <message>
       <source>Conditioned elevation [m]: %1</source>
       <translation>Altitude conditionnée [m] : %1</translation>
     </message>
@@ -11816,6 +11812,17 @@ Les réglages des vannes utilisent des unités physiques différentes. Le tri re
     <message>
       <source>The server stopped the calculation.</source>
       <translation>Le serveur a arrêté le calcul.</translation>
+    </message>
+  </context>
+  <context>
+    <name>DrainageMarkerHint</name>
+    <message>
+      <source>Right-click the map to see a point's values and its drainage basin.</source>
+      <translation>Faites un clic droit sur la carte pour voir les valeurs d’un point et son bassin versant.</translation>
+    </message>
+    <message>
+      <source>Right-click elsewhere to move the marker.</source>
+      <translation>Faites un clic droit ailleurs pour déplacer le repère.</translation>
     </message>
   </context>
 </TS>

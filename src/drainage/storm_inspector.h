@@ -66,6 +66,7 @@ private:
     QLabel *name_label = nullptr;
     QLineEdit *name = nullptr;
     QGroupBox *cell_group = nullptr;
+    QLabel *marker_hint = nullptr;
     QLabel *cell = nullptr;
     QPushButton *basin_button = nullptr;
     QProgressBar *basin_progress = nullptr;

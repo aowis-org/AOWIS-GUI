@@ -11261,10 +11261,6 @@ Ventileinstellungen haben unterschiedliche physikalische Einheiten. Beim Sortier
       <translation>Mitte (Breite, Länge): %1, %2</translation>
     </message>
     <message>
-      <source>Click a cell on the map to see its values.</source>
-      <translation>Klicken Sie auf eine Zelle in der Karte, um ihre Werte zu sehen.</translation>
-    </message>
-    <message>
       <source>Conditioned elevation [m]: %1</source>
       <translation>Konditionierte Höhe [m]: %1</translation>
     </message>
@@ -11816,6 +11812,17 @@ Ventileinstellungen haben unterschiedliche physikalische Einheiten. Beim Sortier
     <message>
       <source>The server stopped the calculation.</source>
       <translation>Der Server hat die Berechnung beendet.</translation>
+    </message>
+  </context>
+  <context>
+    <name>DrainageMarkerHint</name>
+    <message>
+      <source>Right-click the map to see a point's values and its drainage basin.</source>
+      <translation>Rechtsklick auf die Karte zeigt die Werte eines Punktes und sein Einzugsgebiet.</translation>
+    </message>
+    <message>
+      <source>Right-click elsewhere to move the marker.</source>
+      <translation>Rechtsklick an eine andere Stelle versetzt die Markierung.</translation>
     </message>
   </context>
 </TS>

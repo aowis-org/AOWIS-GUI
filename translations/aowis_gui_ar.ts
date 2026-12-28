@@ -11349,10 +11349,6 @@ Valve settings have different physical units. Sorting groups compatible quantiti
       <translation>المركز (خط العرض، خط الطول): %1، %2</translation>
     </message>
     <message>
-      <source>Click a cell on the map to see its values.</source>
-      <translation>انقر على خلية في الخريطة لعرض قيمها.</translation>
-    </message>
-    <message>
       <source>Conditioned elevation [m]: %1</source>
       <translation>الارتفاع بعد المعالجة الهيدرولوجية [م]: %1</translation>
     </message>
@@ -11904,6 +11900,17 @@ Valve settings have different physical units. Sorting groups compatible quantiti
     <message>
       <source>The server stopped the calculation.</source>
       <translation>أوقف الخادم الحساب.</translation>
+    </message>
+  </context>
+  <context>
+    <name>DrainageMarkerHint</name>
+    <message>
+      <source>Right-click the map to see a point's values and its drainage basin.</source>
+      <translation>انقر بزر الفأرة الأيمن على الخريطة لعرض قيم نقطة وحوض تصريفها.</translation>
+    </message>
+    <message>
+      <source>Right-click elsewhere to move the marker.</source>
+      <translation>انقر بزر الفأرة الأيمن في موضع آخر لنقل العلامة.</translation>
     </message>
   </context>
 </TS>

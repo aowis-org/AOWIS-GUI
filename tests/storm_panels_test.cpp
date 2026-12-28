@@ -3,6 +3,7 @@
 #include "config/gui_configuration.h"
 #include "config/hydrology_server_client_configuration.h"
 #include "drainage/drainage_basin_fill.h"
+#include "drainage/drainage_marker_hint.h"
 #include "drainage/drainage_style.h"
 #include "drainage/rainfall_depth_overlay.h"
 #include "drainage/rainfall_legend_content.h"
@@ -344,9 +345,29 @@ int main(int argc, char **argv)
     check(view.hasResult() && !view.heatmapRaster() && legend().visible, "0 hides the heatmap, not the legend");
     monitor_opacity->setValue(75);
     check(heatmapShown(), "and back");
-    check(view.showGrid() && view.inspectable() && cell->isVisible()
-              && cell->text().contains(QStringLiteral("Click")) && details->isVisible(), "monitor tools");
-    check(view.inspectAt(7.95, 51.05) && waitFor([&] { return cell->text().contains(QStringLiteral("125.25")); }), "a node is described");
+    QLabel *marker_hint = viewer.findChild<QLabel *>(QStringLiteral("stormMarkerHint"));
+    check(view.showGrid() && view.inspectable() && cell->isHidden() && marker_hint->isVisible()
+              && marker_hint->text() == DrainageMarkerHint::setText() && details->isVisible(), "monitor tools");
+    {
+        MapBgfxHudCanvas hint;
+        MapBgfxHudTextCache texts;
+        const auto inside = [&hint](const QSizeF &viewport)
+        {
+            return std::all_of(hint.vertices().cbegin(), hint.vertices().cend(), [&](const MapBgfxHudVertex &vertex)
+            {
+                return vertex.x >= 0.0 && vertex.y >= 0.0 && vertex.x <= viewport.width() && vertex.y <= viewport.height();
+            });
+        };
+        for (const QSizeF &viewport : {QSizeF(800.0, 600.0), QSizeF(200.0, 600.0)})
+        {
+            hint.clear();
+            DrainageMarkerHint::draw(&hint, &texts, viewport, app.font(), MapBgfxHud::Palette());
+            check(!hint.vertices().isEmpty() && inside(viewport), "the map explains the right click");
+        }
+        check(texts.containsText(DrainageMarkerHint::setText(), app.font()), "in full where there is room");
+    }
+    check(view.inspectAt(7.95, 51.05) && waitFor([&] { return cell->text().contains(QStringLiteral("125.25")); })
+              && cell->isVisible() && marker_hint->text() == DrainageMarkerHint::moveText(), "a node is described");
     QCheckBox *directions = monitor.findChild<QCheckBox *>(QStringLiteral("rainfallShowDirections"));
     view.clearInspection();
     directions->click();
@@ -503,7 +524,8 @@ int main(int argc, char **argv)
     basin_button->click();
     check(waitFor([&] { return basin.state() == Basin::Shown; }), "tried again");
 
-    check(!view.inspectAt(0.0, 0.0) && basin.state() == Basin::None && !view.inspecting() && cell->text().contains(QStringLiteral("Click")),
+    check(!view.inspectAt(0.0, 0.0) && basin.state() == Basin::None && !view.inspecting() && cell->isHidden()
+              && marker_hint->text() == DrainageMarkerHint::setText(),
           "a click beside the result ends the inspection");
     view.setDetail(Detail::Heatmap);
     check(!view.inspecting(), "the Editor marks no cell");

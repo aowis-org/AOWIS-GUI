@@ -11261,10 +11261,6 @@ Los ajustes de las válvulas usan unidades físicas diferentes. La ordenación a
       <translation>Centro (lat., lon.): %1, %2</translation>
     </message>
     <message>
-      <source>Click a cell on the map to see its values.</source>
-      <translation>Haga clic en una celda del mapa para ver sus valores.</translation>
-    </message>
-    <message>
       <source>Conditioned elevation [m]: %1</source>
       <translation>Elevación acondicionada [m]: %1</translation>
     </message>
@@ -11816,6 +11812,17 @@ Los ajustes de las válvulas usan unidades físicas diferentes. La ordenación a
     <message>
       <source>The server stopped the calculation.</source>
       <translation>El servidor detuvo el cálculo.</translation>
+    </message>
+  </context>
+  <context>
+    <name>DrainageMarkerHint</name>
+    <message>
+      <source>Right-click the map to see a point's values and its drainage basin.</source>
+      <translation>Haga clic derecho en el mapa para ver los valores de un punto y su cuenca de drenaje.</translation>
+    </message>
+    <message>
+      <source>Right-click elsewhere to move the marker.</source>
+      <translation>Haga clic derecho en otro lugar para mover el marcador.</translation>
     </message>
   </context>
 </TS>

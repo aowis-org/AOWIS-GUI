@@ -68,6 +68,7 @@ class RainfallSelectionPanel;
 class StormResultView;
 class StormStore;
 class MapBgfxHudCanvas;
+class MapBgfxHudTextCache;
 namespace MapBgfx2d { struct Camera; }
 class QKeyEvent;
 
@@ -240,7 +241,12 @@ private:
     Qt::MouseButton drainage_click_button = Qt::NoButton;
     QPointF drainage_click_position;
     void followDrainageClick(QMouseEvent *event);
+    // Editor: a left click picks a storm. Monitor: a right click sets the marker.
     void drainageClicked(const QPointF &position, Qt::MouseButton button);
+    // A marker was set once, so the map no longer explains how.
+    bool drainage_marker_known = false;
+    void drawDrainageMarkerHint(MapBgfxHudCanvas *canvas, MapBgfxHudTextCache *cache,
+                                const QSizeF &viewport) const;
     // The calculated area, where the editable one does not already show it.
     const RainfallArea::Ring *simulatedAreaToDraw() const;
     // Also has the waterways of the visible part read.

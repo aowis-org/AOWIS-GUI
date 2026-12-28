@@ -7,6 +7,7 @@
 #include "tabs/map_workspace_mode.h"
 #include "tabs/map_mode_tool_panel.h"
 #include "drainage/drainage_basin_fill.h"
+#include "drainage/drainage_marker_hint.h"
 #include "drainage/drainage_style.h"
 #include "drainage/rainfall_selection_panel.h"
 #include "drainage/rainfall_selection_overlay.h"
@@ -1970,7 +1971,8 @@ void MapMonitorContainer::drainageClicked(const QPointF &position, Qt::MouseButt
             emit stormClicked(id);
         return;
     }
-    if ((button != Qt::LeftButton && button != Qt::RightButton) || !this->storm_result->inspectable())
+    // Left clicks only pan and focus the map.
+    if (button != Qt::RightButton || !this->storm_result->inspectable())
         return;
     const std::optional<RainfallArea::Point> point = rainfallPointAt(position);
     if (!point)
@@ -1989,8 +1991,21 @@ void MapMonitorContainer::drainageClicked(const QPointF &position, Qt::MouseButt
         reach_lon = std::max(reach_lon, std::abs(beside->longitude - point->longitude));
         reach_lat = std::max(reach_lat, std::abs(beside->latitude - point->latitude));
     }
-    if (this->storm_result->inspectAt(point->longitude, point->latitude, reach_lon, reach_lat))
-        emit stormCellClicked();
+    if (!this->storm_result->inspectAt(point->longitude, point->latitude, reach_lon, reach_lat))
+        return;
+    this->drainage_marker_known = true;
+    emit stormCellClicked();
+}
+
+void MapMonitorContainer::drawDrainageMarkerHint(MapBgfxHudCanvas *canvas, MapBgfxHudTextCache *cache,
+                                                 const QSizeF &viewport) const
+{
+    // Without the area panel it is the Monitor.
+    if (this->drainage_marker_known || this->rainfall_panel || !this->storm_result->inspectable()
+        || this->storm_result->inspecting())
+        return;
+    DrainageMarkerHint::draw(canvas, cache, viewport, this->bgfx_surface->font(),
+                             MapBgfxHud::Palette::fromQPalette(this->bgfx_surface->palette()));
 }
 
 bool MapMonitorContainer::handleRainfallMouse(QMouseEvent *event)
@@ -2271,6 +2286,7 @@ void MapMonitorContainer::activateMonitorSurface()
                         DrainageStyle::basinBorderWidth(view->basinStrength()));
                 if (this->rainfall_panel)
                     RainfallSelectionOverlay::draw2d(canvas, this->rainfall_panel->selection(), camera, viewport);
+                drawDrainageMarkerHint(canvas, cache, viewport);
             }
             return QPointF();
         });
@@ -2360,6 +2376,7 @@ void MapMonitorContainer::activateMonitorSurface()
                     RainfallDirectionOverlay::draw(canvas, view->resultTools(), view->showDirections(), viewport,
                         project, &vicinity, true);
                 }
+                drawDrainageMarkerHint(canvas, cache, viewport);
             }
         });
     refreshStormHeatmap();

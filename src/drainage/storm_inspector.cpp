@@ -1,6 +1,7 @@
 #include "drainage/storm_inspector.h"
 
 #include "drainage/drainage_basin.h"
+#include "drainage/drainage_marker_hint.h"
 #include "drainage/drainage_style.h"
 #include "drainage/rainfall_heatmap.h"
 #include "drainage/rainfall_parameters_panel.h"
@@ -100,6 +101,7 @@ void StormInspector::buildUi()
 
     this->cell_group = new QGroupBox(this->content);
     QVBoxLayout *cell_layout = new QVBoxLayout(this->cell_group);
+    this->marker_hint = createTextLabel(QStringLiteral("stormMarkerHint"), this->cell_group);
     this->cell = createTextLabel(QStringLiteral("stormCell"), this->cell_group);
     this->basin_button = new QPushButton(this->cell_group);
     this->basin_button->setObjectName(QStringLiteral("stormBasin"));
@@ -114,6 +116,7 @@ void StormInspector::buildUi()
                                              this->cell_group);
     this->basin_strength->setObjectName(QStringLiteral("stormBasinStrength"));
     this->basin_strength_label->setBuddy(this->basin_strength);
+    cell_layout->addWidget(this->marker_hint);
     cell_layout->addWidget(this->cell);
     cell_layout->addWidget(this->basin_button);
     cell_layout->addWidget(this->basin_progress);
@@ -268,7 +271,9 @@ void StormInspector::refreshResult()
     this->cell_group->setVisible(!this->editable && this->view->inspectable());
     if (!this->cell_group->isHidden())
     {
-        this->cell->setText(cellText());
+        this->marker_hint->setText(this->view->inspecting() ? DrainageMarkerHint::moveText()
+                                                            : DrainageMarkerHint::setText());
+        setTextOrHide(this->cell, cellText());
         refreshBasin();
     }
     QStringList lines{heatmapText(), gridText()};
@@ -479,7 +484,7 @@ QString StormInspector::cellText() const
 {
     const RainfallResultTools &tools = this->view->resultTools();
     if (!this->view->inspecting())
-        return tr("Click a cell on the map to see its values.");
+        return QString();
     if (!tools.inspected || !tools.selected)
         return tools.error.isEmpty() ? tr("Reading result cell…")
                                      : tr("Result query failed: %1").arg(tools.error);

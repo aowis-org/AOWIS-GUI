@@ -68,9 +68,11 @@ is detected by its `/status` and named in the sidebar.
   outline picks that storm. A drag that starts there still moves the map, and
   corners of the picked storm come first.
 - Drainage Monitor offers the calculated storms and shows the result with
-  heatmap opacity, rivers with flow direction, grid and D8 directions. It changes nothing. A click on the map shows the
-  values of that cell in the inspector; Escape or a click beside the result ends that.
-- Zoomed out, nobody hits a river that is one cell wide. A click therefore takes the
+  heatmap opacity, rivers with flow direction, grid and D8 directions. It changes nothing. A right-click on the map
+  sets the marker and shows the values of that cell in the inspector; Escape or a right-click beside the
+  result ends that. Left clicks only pan and focus the map. The inspector says so, and until the first
+  marker is set also a hint on the map (`drainage_marker_hint.h`).
+- Zoomed out, nobody hits a river that is one cell wide. A right-click therefore takes the
   strongest stream within 8 pixels (at least 0.1 km² drains to it), and the inspector
   says how far away it is. Zoomed in until a cell is that large, and while standing water
   or generated runoff is shown, the clicked cell itself is taken.
