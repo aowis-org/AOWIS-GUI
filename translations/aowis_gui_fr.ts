@@ -11483,6 +11483,22 @@ Les réglages des vannes utilisent des unités physiques différentes. Le tri re
       <translation>Rivières et sens d’écoulement</translation>
     </message>
     <message>
+      <source>River detail</source>
+      <translation>Détail des rivières</translation>
+    </message>
+    <message>
+      <source>Higher values keep more small rivers visible when you zoom out, lower values show only the main rivers. The additional small ones are drawn thinner and get arrows when you zoom in.</source>
+      <translation>Des valeurs plus élevées gardent davantage de petites rivières visibles lorsque vous dézoomez ; des valeurs plus basses ne montrent que les rivières principales. Les petites rivières supplémentaires sont dessinées plus finement et reçoivent des flèches lorsque vous zoomez.</translation>
+    </message>
+    <message>
+      <source>Rivers draining at least %1 km²</source>
+      <translation>Rivières drainant au moins %1 km²</translation>
+    </message>
+    <message>
+      <source>The terrain data shows no smaller ones.</source>
+      <translation>Les données de terrain n’en montrent pas de plus petites.</translation>
+    </message>
+    <message>
       <source>Width of the river lines. Arrows show where the water flows. You see the waterways that matter at this zoom; zoom in to see smaller ones. They follow from the terrain data. Man-made changes such as culverts and canals are not known.</source>
       <translation>Largeur des lignes de rivière. Les flèches indiquent où l’eau s’écoule. Seuls les cours d’eau importants à ce zoom sont visibles ; zoomez pour voir les plus petits. Ils découlent des données de terrain. Les aménagements comme les buses et les canaux ne sont pas connus.</translation>
     </message>

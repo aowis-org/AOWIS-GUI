@@ -11571,6 +11571,22 @@ Valve settings have different physical units. Sorting groups compatible quantiti
       <translation>الأنهار واتجاه الجريان</translation>
     </message>
     <message>
+      <source>River detail</source>
+      <translation>تفاصيل الأنهار</translation>
+    </message>
+    <message>
+      <source>Higher values keep more small rivers visible when you zoom out, lower values show only the main rivers. The additional small ones are drawn thinner and get arrows when you zoom in.</source>
+      <translation>القيم الأعلى تُبقي المزيد من الأنهار الصغيرة ظاهرًا عند التصغير، والقيم الأدنى تُظهر الأنهار الرئيسية فقط. تُرسم الأنهار الصغيرة الإضافية بخطوط أرفع وتحصل على أسهم عند التكبير.</translation>
+    </message>
+    <message>
+      <source>Rivers draining at least %1 km²</source>
+      <translation>أنهار تصرّف ما لا يقل عن %1 كم²</translation>
+    </message>
+    <message>
+      <source>The terrain data shows no smaller ones.</source>
+      <translation>لا تُظهر بيانات التضاريس أنهارًا أصغر.</translation>
+    </message>
+    <message>
       <source>Width of the river lines. Arrows show where the water flows. You see the waterways that matter at this zoom; zoom in to see smaller ones. They follow from the terrain data. Man-made changes such as culverts and canals are not known.</source>
       <translation>عرض خطوط الأنهار. تُظهر الأسهم اتجاه جريان الماء. تظهر المجاري المائية المهمة عند هذا التكبير؛ كبّر لرؤية الأصغر. وهي مستمدة من بيانات التضاريس. المنشآت مثل العبّارات والقنوات غير معروفة.</translation>
     </message>

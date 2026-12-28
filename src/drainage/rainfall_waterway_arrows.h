@@ -70,9 +70,10 @@ public:
     static constexpr double ReachPixels = 7.0;
 
     // Those with the most upstream land first. The revision is a new one
-    // whenever the lines are.
+    // whenever the lines are. Where less land drains to a stream than the
+    // smallest area, it has no arrows.
     const std::vector<Arrow> &follow(const std::vector<StormWaterways::Line> &lines,
-                                     quint64 revision, double world_pixels)
+                                     quint64 revision, double world_pixels, double smallest_area = 0.0)
     {
         const double zoom = std::log2(world_pixels);
         if (!std::isfinite(zoom))
@@ -86,26 +87,32 @@ public:
             this->step = std::round(zoom);
         this->revision = revision;
         this->valid = true;
-        this->arrows = place(lines, std::exp2(this->step));
+        this->arrows = place(lines, std::exp2(this->step), smallest_area);
         ++this->arrows_revision;
         return this->arrows;
     }
     // Another one whenever follow() has chosen again.
     quint64 arrowsRevision() const { return this->arrows_revision; }
 
-    static std::vector<Arrow> place(const std::vector<StormWaterways::Line> &lines, double world_pixels)
+    static std::vector<Arrow> place(const std::vector<StormWaterways::Line> &lines, double world_pixels,
+                                    double smallest_area = 0.0)
     {
         struct Candidate
         {
             Arrow arrow;
             QPointF position;
         };
+        // Streams grow downstream: each from where it is large enough.
         std::vector<std::vector<QPointF>> paths;
+        std::vector<std::size_t> starts;
         paths.reserve(lines.size());
+        starts.reserve(lines.size());
         double total = 0.0;
         for (const StormWaterways::Line &line : lines)
         {
-            paths.push_back(path(line, world_pixels));
+            starts.push_back(std::size_t(std::lower_bound(line.upstream_area.cbegin(), line.upstream_area.cend(),
+                                                          smallest_area) - line.upstream_area.cbegin()));
+            paths.push_back(path(line, starts.back(), world_pixels));
             for (std::size_t i = 1; i < paths.back().size(); ++i)
                 total += RainfallAreaPicking::distance(paths.back()[i - 1], paths.back()[i]);
         }
@@ -125,7 +132,7 @@ public:
                 candidate.arrow.centre = onMap(position, world_pixels);
                 candidate.arrow.behind = onMap(along(paths[i], piece, position, -ReachPixels), world_pixels);
                 candidate.arrow.ahead = onMap(along(paths[i], piece, position, ReachPixels), world_pixels);
-                candidate.arrow.area = lines[i].upstream_area[piece];
+                candidate.arrow.area = lines[i].upstream_area[starts[i] + piece];
                 candidates.push_back(candidate);
             });
         // The position decides between equals, not the order of the lines,
@@ -146,13 +153,14 @@ public:
 
 private:
     // In pixels of the whole world, without a jump at the date line.
-    static std::vector<QPointF> path(const StormWaterways::Line &line, double world_pixels)
+    static std::vector<QPointF> path(const StormWaterways::Line &line, std::size_t start, double world_pixels)
     {
         std::vector<QPointF> points;
-        points.reserve(line.points.size());
+        points.reserve(line.points.size() - start);
         double previous = 0.0;
-        for (const RainfallArea::Point &point : line.points)
+        for (std::size_t i = start; i < line.points.size(); ++i)
         {
+            const RainfallArea::Point &point = line.points[i];
             const MapBgfx2d::WorldPoint world = MapBgfx2d::worldFromWgs84(point.longitude, point.latitude);
             const double x = points.empty() ? world.x : MapBgfx2d::wrapNearest(world.x, previous);
             previous = x;

@@ -22,11 +22,19 @@ inline constexpr quint32 White = 0xffffffff;
 // upstream land are left out there.
 inline constexpr double ArrowDistancePixels = 22.0;
 
-// Grows with every tenfold area, so that rivers stand out from brooks.
-inline double arrowLength(double area, double minimum_area)
+// Grows with every tenfold area, so that rivers stand out from brooks. The
+// usual area is that of the smallest streams shown with the usual detail.
+inline double arrowLength(double area, double usual_area)
 {
-    const double decades = area > 0.0 && minimum_area > 0.0 ? std::log10(area / minimum_area) : 0.0;
+    const double decades = area > 0.0 && usual_area > 0.0 ? std::log10(area / usual_area) : 0.0;
     return std::clamp(10.0 + 3.0 * decades, 10.0, 19.0);
+}
+
+// Of a line. Below 1 for streams that only more detail shows. They are many
+// and must not cover the map, so they also have no edge and fewer bends.
+inline double thinness(double area, double usual_area)
+{
+    return area > 0.0 && area < usual_area ? std::max(0.4, std::pow(area / usual_area, 0.3)) : 1.0;
 }
 
 inline void drawArrow(MapBgfxHudCanvas *canvas, const QPointF &centre, const QPointF &direction, double length)
@@ -68,7 +76,7 @@ inline double bendExtension(const QPointF &a, const QPointF &b)
 // stand out from a wide line. On the globe, what is out of sight is left out.
 inline void draw(MapBgfxHudCanvas *canvas, const std::vector<StormWaterways::Line> &waterways,
                  const std::vector<RainfallWaterwayArrows::Arrow> &arrows,
-                 double minimum_area, double line_scale, const QSizeF &viewport,
+                 double usual_area, double line_scale, const QSizeF &viewport,
                  const RainfallSelectionOverlay::Project &project,
                  const RainfallWaterwaySight *sight = nullptr)
 {
@@ -87,6 +95,7 @@ inline void draw(MapBgfxHudCanvas *canvas, const std::vector<StormWaterways::Lin
         double before = 0.0;
         double after = 0.0;
         double width = 0.0;
+        bool edge = true;
     };
     std::vector<Piece> pieces;
     const double arrow_scale = 1.0 + 0.1 * (line_scale - 1.0);
@@ -106,7 +115,8 @@ inline void draw(MapBgfxHudCanvas *canvas, const std::vector<StormWaterways::Lin
             {
                 const double length = RainfallAreaPicking::distance(previous, next);
                 // Shorter than a pixel says nothing about the direction.
-                if (length < 1.0 && i + 1 < waterway.points.size()) continue;
+                const double shortest = waterway.upstream_area[i] < usual_area ? 3.0 : 1.0;
+                if (length < shortest && i + 1 < waterway.points.size()) continue;
                 if (length > 0.0)
                     steps.push_back({previous, next, waterway.upstream_area[i]});
             }
@@ -122,13 +132,15 @@ inline void draw(MapBgfxHudCanvas *canvas, const std::vector<StormWaterways::Lin
             const QPointF along = step.to - step.from;
             if (i > 0) piece.before = bendExtension(steps[i - 1].to - steps[i - 1].from, along);
             if (i + 1 < steps.size()) piece.after = bendExtension(along, steps[i + 1].to - steps[i + 1].from);
-            piece.width = arrowLength(step.area, minimum_area) * 0.16 * line_scale;
+            piece.width = arrowLength(step.area, usual_area) * 0.16 * line_scale * thinness(step.area, usual_area);
+            piece.edge = !(step.area < usual_area);
             pieces.push_back(piece);
         }
     }
     // All edges first, so that none crosses the water where waterways meet.
     for (const Piece &piece : pieces)
-        drawPiece(canvas, piece.from, piece.to, piece.before, piece.after, piece.width + 1.4, 0x90ffffff);
+        if (piece.edge)
+            drawPiece(canvas, piece.from, piece.to, piece.before, piece.after, piece.width + 1.4, 0x90ffffff);
     for (const Piece &piece : pieces)
         drawPiece(canvas, piece.from, piece.to, piece.before, piece.after, piece.width, Blue);
     const QRectF screen(QPointF(), viewport);
@@ -147,7 +159,7 @@ inline void draw(MapBgfxHudCanvas *canvas, const std::vector<StormWaterways::Lin
         if (!std::isfinite(distance) || distance < 0.5) continue;
         // Also those just outside, so that nothing changes at the edge.
         if (!spaced.add(centre) || !screen.contains(centre)) continue;
-        drawArrow(canvas, centre, direction / distance, arrowLength(arrow.area, minimum_area) * arrow_scale);
+        drawArrow(canvas, centre, direction / distance, arrowLength(arrow.area, usual_area) * arrow_scale);
     }
 }
 

@@ -70,6 +70,8 @@ public:
     // Without it, an older server.
     bool storm_flow = true;
     bool waterways = true;
+    // Further streams, each half as large as the one before, with this many points.
+    int brook_points = 0;
     // Volume and speed stay in the works while false.
     bool finish_flow = true;
     // Not negative: nodes of this column have a contributing area of 5 km².
@@ -360,7 +362,7 @@ private:
 
     // A river from west to east through the middle of the terrain, and a brook
     // from the north that ends in it.
-    static Answer streams(const QString &path)
+    Answer streams(const QString &path) const
     {
         const QUrlQuery query(path.section(QLatin1Char('?'), 1));
         const double minimum = query.queryItemValue(QStringLiteral("min_upstream_area_km2")).toDouble();
@@ -371,10 +373,17 @@ private:
                 line.append(point);
             return line;
         };
-        return json({{QStringLiteral("min_upstream_area_km2"), minimum},
-            {QStringLiteral("lines"), QJsonArray{
-                line({{8.0, 50.6, minimum * 100.0}, {8.4, 50.6, minimum * 110.0}, {8.8, 50.6, minimum * 120.0}}),
-                line({{8.4, 51.0, minimum}, {8.4, 50.6, minimum * 2.0}})}}});
+        QJsonArray lines{
+            line({{8.0, 50.6, minimum * 100.0}, {8.4, 50.6, minimum * 110.0}, {8.8, 50.6, minimum * 120.0}}),
+            line({{8.4, 51.0, minimum}, {8.4, 50.6, minimum * 2.0}})};
+        for (double area = 32.0 * minimum; this->brook_points > 0 && area >= minimum; area /= 2.0)
+        {
+            std::vector<QJsonArray> points;
+            for (int i = 0; i < this->brook_points; ++i)
+                points.push_back({8.2 + 0.2 * i / this->brook_points, 50.7, area});
+            lines.append(line(points));
+        }
+        return json({{QStringLiteral("min_upstream_area_km2"), minimum}, {QStringLiteral("lines"), lines}});
     }
 
     // A square of 4 x 4 cells around the middle of the terrain.

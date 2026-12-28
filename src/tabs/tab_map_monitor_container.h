@@ -256,7 +256,8 @@ private:
     RainfallWaterwaySight waterway_sight;
     // Has the heatmap and the waterways of the visible part read.
     void followDrainageMap(const MapBgfx2d::Camera &camera, const QSizeF &viewport);
-    void followWaterways(const MapBgfx2d::Camera &camera);
+    void followWaterways(const MapBgfx2d::Camera &camera,
+                         std::size_t additional_points = StormWaterways::AdditionalMapPoints);
     DrainageOverlayCache drainage_overlay;
     // For every change of what drawDrainageMap() shows.
     void redrawDrainage();

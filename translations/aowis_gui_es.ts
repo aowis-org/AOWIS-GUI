@@ -11483,6 +11483,22 @@ Los ajustes de las válvulas usan unidades físicas diferentes. La ordenación a
       <translation>Ríos y dirección del flujo</translation>
     </message>
     <message>
+      <source>River detail</source>
+      <translation>Detalle de los ríos</translation>
+    </message>
+    <message>
+      <source>Higher values keep more small rivers visible when you zoom out, lower values show only the main rivers. The additional small ones are drawn thinner and get arrows when you zoom in.</source>
+      <translation>Con valores más altos siguen visibles más ríos pequeños al alejar el mapa; con valores más bajos, solo los ríos principales. Los pequeños adicionales se dibujan más finos y reciben flechas al acercar el mapa.</translation>
+    </message>
+    <message>
+      <source>Rivers draining at least %1 km²</source>
+      <translation>Ríos que drenan al menos %1 km²</translation>
+    </message>
+    <message>
+      <source>The terrain data shows no smaller ones.</source>
+      <translation>Los datos del terreno no muestran ríos menores.</translation>
+    </message>
+    <message>
       <source>Width of the river lines. Arrows show where the water flows. You see the waterways that matter at this zoom; zoom in to see smaller ones. They follow from the terrain data. Man-made changes such as culverts and canals are not known.</source>
       <translation>Anchura de las líneas de los ríos. Las flechas muestran hacia dónde fluye el agua. Se ven los cursos de agua relevantes con este zoom; acerque para ver los menores. Se derivan de los datos del terreno. No se conocen obras como alcantarillas y canales.</translation>
     </message>

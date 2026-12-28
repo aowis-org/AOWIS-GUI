@@ -789,6 +789,85 @@ int main(int argc, char **argv)
         };
         const double far = smallest(9.0), near = smallest(12.0), closest = smallest(17.0);
         check(far > 20.0 * near && near > closest && closest == 0.05, "the farther away, the larger the waterways");
+        check(fine.smallest(), "as small as the terrain data allows");
+        // More or less of them at the same scale, by two steps for half the land.
+        const int read_before = reads();
+        fine.setDetail(DrainageStyle::MaximumWaterwayDetail);
+        fine.follow(RainfallWaterwayOverlay::viewOf(camera(8.4, 17.0), 8.4));
+        waitFor([] { return false; }, 400);
+        check(reads() == read_before, "there are no smaller ones to read");
+        const double most = smallest(9.0), usual = fine.usualArea();
+        fine.setDetail(DrainageStyle::MinimumWaterwayDetail);
+        const double fewest = smallest(9.0);
+        check(std::abs(most * 16.0 / far - 1.0) < 0.001 && std::abs(fewest / 16.0 / far - 1.0) < 0.001 && !fine.smallest(),
+              "the detail decides how small they may be");
+        check(usual == fine.usualArea() && std::abs(usual / far - 1.0) < 0.001, "but not how large a river looks");
+        // More than the map can draw: six more streams of 1000 points, of which
+        // four are smaller than the usual ones.
+        server.brook_points = 1000;
+        const auto shown = [&](int detail, std::size_t additional)
+        {
+            StormWaterways::View full = RainfallWaterwayOverlay::viewOf(camera(8.4, 9.0), 8.4);
+            full.additional_points = additional;
+            fine.setDetail(detail);
+            fine.follow(full);
+            waitFor([] { return false; }, 500);
+            return std::round(fine.minimumArea() / far * 1000.0) / 1000.0;
+        };
+        const int limited_before = reads();
+        // Room for two of the four.
+        const double fitting = shown(DrainageStyle::MaximumWaterwayDetail, 2500);
+        check(fitting > 0.12 && fitting < 0.18 && fine.lines().size() == 5
+                  && std::all_of(fine.lines().cbegin(), fine.lines().cend(), [&](const StormWaterways::Line &line)
+                         { return line.upstream_area.front() >= fine.minimumArea(); }),
+              "leaves out the smallest, and says so");
+        check(shown(DrainageStyle::MaximumWaterwayDetail, 1500) == fitting && reads() == limited_before + 1,
+              "no need to read fewer");
+        check(shown(DrainageStyle::MaximumWaterwayDetail, 5000) == 0.063 && fine.lines().size() == 8,
+              "but more, where they can be drawn");
+        check(shown(DrainageStyle::MaximumWaterwayDetail - 2, 0) <= 1.0 && fine.lines().size() == 4, "never fewer than usual");
+        server.brook_points = 0;
+        fine.setDetail(2);
+        smallest(9.0);
+        fine.setDetail(DrainageStyle::DefaultWaterwayDetail);
+        check(smallest(9.0) == far, "the usual ones again");
+    }
+    {
+        QSlider *detail = monitor.findChild<QSlider *>(QStringLiteral("rainfallRiverDetail"));
+        QLabel *limit = monitor.findChild<QLabel *>(QStringLiteral("rainfallRiverLimit"));
+        look(camera(8.4, 8.0));
+        const int before = reads();
+        check(waitFor([&] { return limit->text().contains(QStringLiteral("\n")); }) && limit->isVisible(),
+              "names the smallest rivers");
+        detail->setValue(detail->minimum());
+        check(view.waterwayDetail() == DrainageStyle::MinimumWaterwayDetail, "the slider sets the detail");
+        look(camera(8.4, 8.0));
+        check(waitFor([&] { return !limit->text().contains(QStringLiteral("\n")); }) && reads() > before
+                  && limit->text() == QStringLiteral("Rivers draining at least %1 km²")
+                         .arg(QLocale().toString(view.waterways().minimumArea(), 'f', 0)),
+              "only larger rivers, and how large");
+        waterways->setValue(0);
+        check(limit->isHidden() && !detail->isEnabled(), "no rivers, no detail");
+        waterways->setActiveValue(100);
+        check(limit->isVisible() && detail->isEnabled(), "rivers again");
+        detail->setValue(DrainageStyle::DefaultWaterwayDetail);
+        look(camera(8.4, 12.0));
+        check(waitFor([&] { return limit->text().contains(QStringLiteral("\n")); }), "the usual detail again");
+    }
+    {
+        // A brook that only more detail shows, growing into a usual stream.
+        const StormWaterways::Line line{{{8.35, 50.6}, {8.4, 50.6}, {8.45, 50.6}}, {1.0, 8.0, 12.0}};
+        const MapBgfx2d::Camera at = camera(8.4, 12.0);
+        const std::vector<RainfallWaterwayArrows::Arrow> all = RainfallWaterwayArrows::place({line}, at.world_pixels);
+        const std::vector<RainfallWaterwayArrows::Arrow> usual = RainfallWaterwayArrows::place({line}, at.world_pixels, 8.0);
+        check(!usual.empty() && all.size() > usual.size()
+                  && std::all_of(usual.cbegin(), usual.cend(), [](const RainfallWaterwayArrows::Arrow &arrow)
+                         { return arrow.area >= 8.0 && arrow.centre.longitude >= 8.4 - 1.0e-6; }),
+              "arrows only where the usual detail has the stream");
+        check(RainfallWaterwayArrows::place({line}, at.world_pixels, 13.0).empty(), "none at all on a brook");
+        using RainfallWaterwayOverlay::thinness;
+        check(thinness(8.0, 8.0) == 1.0 && thinness(800.0, 8.0) == 1.0 && thinness(4.0, 8.0) < 1.0
+                  && thinness(0.5, 8.0) < 0.5 && thinness(0.0, 0.0) == 1.0, "small ones are thinner, large ones as usual");
     }
     // Total area of everything drawn.
     const auto drawn = [&](double line_scale)

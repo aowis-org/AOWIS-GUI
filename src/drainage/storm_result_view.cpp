@@ -388,6 +388,16 @@ void StormResultView::setWaterwayWidth(int percent)
     emit toolsChanged();
 }
 
+void StormResultView::setWaterwayDetail(int detail)
+{
+    if (this->waterway_detail == detail)
+        return;
+    this->waterway_detail = detail;
+    this->streams.setDetail(detail);
+    // The next frame has them read.
+    emit toolsChanged();
+}
+
 bool StormResultView::showWaterways() const
 {
     return hasResult() && this->detail == Detail::Full && this->waterway_width > 0 && this->streams.supported();

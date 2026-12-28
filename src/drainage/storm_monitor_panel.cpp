@@ -13,6 +13,7 @@
 #include <QCheckBox>
 #include <QEvent>
 #include <QLabel>
+#include <QLocale>
 #include <QPushButton>
 #include <QSignalBlocker>
 #include <QVBoxLayout>
@@ -75,6 +76,18 @@ StormMonitorPanel::StormMonitorPanel(StormStore *storms, StormResultView *view, 
     this->waterways->setObjectName(QStringLiteral("rainfallWaterways"));
     this->waterways->setActiveValue(view->waterwayWidth());
     this->waterways_label->setBuddy(this->waterways);
+    this->river_detail_label = new QLabel(this->result_section);
+    this->river_detail = new MapSymbologySlider(DrainageStyle::MinimumWaterwayDetail, DrainageStyle::MaximumWaterwayDetail,
+                                                DrainageStyle::DefaultWaterwayDetail, QString(), QString(),
+                                                this->result_section);
+    this->river_detail->setObjectName(QStringLiteral("rainfallRiverDetail"));
+    this->river_detail->setPageStep(2);
+    this->river_detail->setValue(view->waterwayDetail());
+    this->river_detail_label->setBuddy(this->river_detail);
+    this->river_limit = new QLabel(this->result_section);
+    this->river_limit->setWordWrap(true);
+    this->river_limit->setTextFormat(Qt::PlainText);
+    this->river_limit->setObjectName(QStringLiteral("rainfallRiverLimit"));
     this->show_directions = new QCheckBox(this->result_section);
     this->show_directions->setObjectName(QStringLiteral("rainfallShowDirections"));
     result_layout->addWidget(this->opacity_label);
@@ -82,6 +95,9 @@ StormMonitorPanel::StormMonitorPanel(StormStore *storms, StormResultView *view, 
     result_layout->addWidget(this->reliability);
     result_layout->addWidget(this->waterways_label);
     result_layout->addWidget(this->waterways);
+    result_layout->addWidget(this->river_detail_label);
+    result_layout->addWidget(this->river_detail);
+    result_layout->addWidget(this->river_limit);
     result_layout->addWidget(this->show_grid);
     result_layout->addWidget(this->show_directions);
     this->directions_status = new QLabel(this->result_section);
@@ -98,6 +114,7 @@ StormMonitorPanel::StormMonitorPanel(StormStore *storms, StormResultView *view, 
     connect(this->show_grid, &QCheckBox::toggled, view, &StormResultView::setShowGrid);
     connect(this->waterways, &QSlider::valueChanged, view,
             [this] { this->view->setWaterwayWidth(this->waterways->activeValue()); });
+    connect(this->river_detail, &QSlider::valueChanged, view, &StormResultView::setWaterwayDetail);
     connect(this->show_directions, &QCheckBox::toggled, view, &StormResultView::setShowDirections);
     connect(storms, &StormStore::changed, this, &StormMonitorPanel::refresh);
     connect(view, &StormResultView::heatmapChanged, this, &StormMonitorPanel::refresh);
@@ -124,6 +141,9 @@ void StormMonitorPanel::retranslate()
     this->show_grid->setToolTip(tr("Native DEM cell boundaries, independent of the renderer's terrain wireframe. Zoom in to see individual cells."));
     this->waterways_label->setText(tr("Rivers and flow direction"));
     this->waterways->setAccessibleName(tr("Rivers and flow direction"));
+    this->river_detail_label->setText(tr("River detail"));
+    this->river_detail->setAccessibleName(tr("River detail"));
+    this->river_detail->setDescription(tr("Higher values keep more small rivers visible when you zoom out, lower values show only the main rivers. The additional small ones are drawn thinner and get arrows when you zoom in."));
     this->show_directions->setText(tr("Show D8 flow directions"));
     this->show_directions->setToolTip(tr("Terrain-derived downstream links, not flow velocity. Arrows are sampled for readability."));
 }
@@ -149,6 +169,12 @@ void StormMonitorPanel::refresh()
     this->waterways->setDescription(waterways
         ? tr("Width of the river lines. Arrows show where the water flows. You see the waterways that matter at this zoom; zoom in to see smaller ones. They follow from the terrain data. Man-made changes such as culverts and canals are not known.")
         : tr("This Hydrology server is too old to find waterways. Please update AOWIS-SERVER-HYDROLOGY."));
+    const bool rivers = this->view->showWaterways();
+    this->river_detail_label->setEnabled(rivers);
+    this->river_detail->setEnabled(rivers);
+    const QString limit_text = riverLimitText();
+    this->river_limit->setText(limit_text);
+    this->river_limit->setVisible(!limit_text.isEmpty());
     this->show_grid->setEnabled(this->view->resultTools().geometry().valid());
     const QString directions_text = toolsText();
     this->directions_status->setText(directions_text);
@@ -163,6 +189,18 @@ QString StormMonitorPanel::reliabilityText() const
     return tr("%1: %2.").arg(Rainfall::quantityName(*quantity),
                              Rainfall::reliabilityName(Rainfall::reliability(*quantity)))
         + QLatin1Char('\n') + Rainfall::reliabilityNote(*quantity);
+}
+
+QString StormMonitorPanel::riverLimitText() const
+{
+    const StormWaterways &waterways = this->view->waterways();
+    const double area = waterways.minimumArea();
+    if (!this->view->showWaterways() || !(area > 0.0))
+        return QString();
+    const int decimals = area < 0.995 ? 2 : area < 9.95 ? 1 : 0;
+    const QString text = tr("Rivers draining at least %1 km²").arg(QLocale().toString(area, 'f', decimals));
+    return waterways.smallest()
+        ? text + QLatin1Char('\n') + tr("The terrain data shows no smaller ones.") : text;
 }
 
 QString StormMonitorPanel::toolsText() const

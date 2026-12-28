@@ -15,7 +15,7 @@ namespace
 constexpr int ReadDelayMilliseconds = 150;
 constexpr int FirstRetryMilliseconds = 3000;
 constexpr int SlowestRetryMilliseconds = 60000;
-// Streams about this far apart leave room for arrows.
+// Streams about this far apart leave room for arrows. That is the usual detail.
 constexpr double SpacingPixels = 60.0;
 // Below this the terrain data shows no real streams.
 constexpr double SmallestAreaKm2 = 0.05;
@@ -67,6 +67,8 @@ void StormWaterways::clear()
     this->job_id.clear();
     this->found.clear();
     ++this->found_revision;
+    this->minimum_area = 0.0;
+    this->usual_area = 0.0;
     this->loaded.reset();
     this->wanted.reset();
     this->failure.clear();
@@ -74,9 +76,25 @@ void StormWaterways::clear()
     emit changed();
 }
 
+double StormWaterways::smallestArea() const
+{
+    const double middle = (this->grid.north + this->grid.south()) * 0.5;
+    const double cell_km2 = this->grid.step_lon * std::cos(middle * std::numbers::pi / 180.0)
+        * this->grid.step_lat * std::pow(MetresPerDegree / 1000.0, 2);
+    return std::max(SmallestAreaKm2, SmallestAreaCells * cell_km2);
+}
+
+double StormWaterways::wantedArea(double metres_per_pixel, int detail) const
+{
+    return std::max(smallestArea(), std::pow(SpacingPixels * metres_per_pixel / 1000.0, 2)
+                                        * DrainageStyle::waterwayAreaFactor(detail));
+}
+
 bool StormWaterways::covers(const View &view) const
 {
-    return this->loaded && this->loaded->west <= view.west && this->loaded->east >= view.east
+    return this->loaded && this->asked_area == wantedArea(this->loaded->metres_per_pixel, this->detail)
+        && (!this->limited || this->loaded->additional_points >= view.additional_points)
+        && this->loaded->west <= view.west && this->loaded->east >= view.east
         && this->loaded->south <= view.south && this->loaded->north >= view.north
         && view.metres_per_pixel < this->loaded->metres_per_pixel * ScaleChange
         && view.metres_per_pixel * ScaleChange > this->loaded->metres_per_pixel;
@@ -104,11 +122,7 @@ void StormWaterways::read()
     area.north += along;
     area = onTerrain(area, this->grid).value_or(*this->wanted);
 
-    const double middle = (this->grid.north + this->grid.south()) * 0.5;
-    const double cell_km2 = this->grid.step_lon * std::cos(middle * std::numbers::pi / 180.0)
-        * this->grid.step_lat * std::pow(MetresPerDegree / 1000.0, 2);
-    const double minimum_km2 = std::max({SmallestAreaKm2, SmallestAreaCells * cell_km2,
-                                         std::pow(SpacingPixels * area.metres_per_pixel / 1000.0, 2)});
+    const double minimum_km2 = wantedArea(area.metres_per_pixel, this->detail);
     const auto number = [](double value) { return QString::number(value, 'g', 12); };
     const QString path = QStringLiteral("/v1/jobs/%1/waterways?west=%2&south=%3&east=%4&north=%5"
                                         "&min_upstream_area_km2=%6&tolerance_m=%7")
@@ -117,7 +131,7 @@ void StormWaterways::read()
     this->reading = true;
     const QPointer<StormWaterways> self(this);
     this->storms->send(StormStore::Method::Get, path, {},
-        [self, area, asked = this->generation](const StormStore::Reply &reply)
+        [self, area, minimum_km2, asked = this->generation](const StormStore::Reply &reply)
         {
             if (!self || self->generation != asked)
                 return;
@@ -125,6 +139,7 @@ void StormWaterways::read()
             if (reply.ok())
             {
                 self->pause = ReadDelayMilliseconds;
+                self->asked_area = minimum_km2;
                 self->receive(reply.object, area);
             }
             else
@@ -142,6 +157,7 @@ void StormWaterways::receive(const QJsonObject &answer, const View &asked)
     this->failure.clear();
     this->loaded = asked;
     this->minimum_area = answer.value(QStringLiteral("min_upstream_area_km2")).toDouble();
+    this->usual_area = wantedArea(asked.metres_per_pixel, DrainageStyle::DefaultWaterwayDetail);
     this->found.clear();
     ++this->found_revision;
     const QJsonArray lines = answer.value(QStringLiteral("lines")).toArray();
@@ -164,4 +180,39 @@ void StormWaterways::receive(const QJsonObject &answer, const View &asked)
         if (line.points.size() >= 2)
             this->found.push_back(std::move(line));
     }
+    limitPoints(asked.additional_points);
+}
+
+void StormWaterways::limitPoints(std::size_t additional)
+{
+    // Areas grow downstream: the first point of a line with at least this much.
+    const auto firstOf = [](const Line &line, double area)
+    {
+        return std::lower_bound(line.upstream_area.cbegin(), line.upstream_area.cend(), area)
+            - line.upstream_area.cbegin();
+    };
+    const auto tooMany = [this, &firstOf, additional]
+    {
+        std::size_t points = 0;
+        for (const Line &line : this->found)
+            points += std::size_t(std::max<std::ptrdiff_t>(
+                0, firstOf(line, this->usual_area) - firstOf(line, this->minimum_area) - 1));
+        return points > additional;
+    };
+    this->limited = false;
+    // In steps like those of the slider.
+    while (this->minimum_area > 0.0 && this->minimum_area < this->usual_area && tooMany())
+    {
+        this->minimum_area = std::min(std::numbers::sqrt2 * this->minimum_area, this->usual_area);
+        this->limited = true;
+    }
+    if (!this->limited)
+        return;
+    for (Line &line : this->found)
+    {
+        const auto first = firstOf(line, this->minimum_area);
+        line.points.erase(line.points.begin(), line.points.begin() + first);
+        line.upstream_area.erase(line.upstream_area.begin(), line.upstream_area.begin() + first);
+    }
+    std::erase_if(this->found, [](const Line &line) { return line.points.size() < 2; });
 }

@@ -11483,6 +11483,22 @@ Ventileinstellungen haben unterschiedliche physikalische Einheiten. Beim Sortier
       <translation>Flüsse und Fließrichtung</translation>
     </message>
     <message>
+      <source>River detail</source>
+      <translation>Flussdetails</translation>
+    </message>
+    <message>
+      <source>Higher values keep more small rivers visible when you zoom out, lower values show only the main rivers. The additional small ones are drawn thinner and get arrows when you zoom in.</source>
+      <translation>Höhere Werte lassen beim Herauszoomen mehr kleine Flüsse sichtbar, niedrigere zeigen nur die Hauptflüsse. Die zusätzlichen kleinen werden dünner gezeichnet und erhalten Pfeile, wenn Sie hineinzoomen.</translation>
+    </message>
+    <message>
+      <source>Rivers draining at least %1 km²</source>
+      <translation>Flüsse mit mindestens %1 km² Einzugsgebiet</translation>
+    </message>
+    <message>
+      <source>The terrain data shows no smaller ones.</source>
+      <translation>Kleinere zeigen die Geländedaten nicht.</translation>
+    </message>
+    <message>
       <source>Width of the river lines. Arrows show where the water flows. You see the waterways that matter at this zoom; zoom in to see smaller ones. They follow from the terrain data. Man-made changes such as culverts and canals are not known.</source>
       <translation>Breite der Flusslinien. Pfeile zeigen, wohin das Wasser fließt. Zu sehen sind die Gewässer, die bei diesem Zoom wichtig sind; hineinzoomen zeigt kleinere. Sie ergeben sich aus den Geländedaten. Bauliche Eingriffe wie Durchlässe und Kanäle sind nicht bekannt.</translation>
     </message>

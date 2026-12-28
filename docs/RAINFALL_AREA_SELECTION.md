@@ -143,7 +143,12 @@ Regression tests: `aowis-storms` and `aowis-storm-panels`.
 - Rivers and flow direction draws the waterways with arrows. The slider sets the width of the
   lines; far left it snaps to off, which also hides the arrows. The arrows hardly change their size. Zoomed out these are the large
   rivers, zoomed in also brooks; about one stream per 60 pixels. Larger arrows mean more
-  upstream land. The lines are drawn over every heatmap. The D8
+  upstream land. River detail shifts that limit by up to 16 times the upstream land to either
+  side (`StormWaterways::wantedArea()`). Rivers keep their width; streams below the usual
+  limit get thinner lines and no arrows. The sidebar names the limit that was really used:
+  the server raises it when too many cells are in view, `StormWaterways::limitPoints()` when
+  the additional lines were too many to draw (the globe takes fewer than the 2D map), and below 0.05 km² or 30 cells the terrain data shows no
+  real streams. The lines are drawn over every heatmap. The D8
   directions of single cells are independent of this.
 - Storm water volume is the runoff of the whole storm that passes a cell (m³). Flow speed is
   an estimate for streams (m/s). The server calculates both when one of them is chosen or

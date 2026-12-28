@@ -1745,13 +1745,15 @@ const RainfallArea::Ring *MapMonitorContainer::simulatedAreaToDraw() const
             && this->rainfall_panel->selection().ring() == *simulated ? nullptr : simulated;
 }
 
-void MapMonitorContainer::followWaterways(const MapBgfx2d::Camera &camera)
+void MapMonitorContainer::followWaterways(const MapBgfx2d::Camera &camera, std::size_t additional_points)
 {
     if (!this->storm_result->showWaterways())
         return;
     const Rainfall::DepthGeometry &grid = this->storm_result->resultTools().geometry();
-    this->storm_result->followMap(
-        RainfallWaterwayOverlay::viewOf(camera, grid.west + grid.columns * grid.step_lon * 0.5));
+    StormWaterways::View view =
+        RainfallWaterwayOverlay::viewOf(camera, grid.west + grid.columns * grid.step_lon * 0.5);
+    view.additional_points = additional_points;
+    this->storm_result->followMap(view);
 }
 
 void MapMonitorContainer::drawWaterways(MapBgfxHudCanvas *canvas, const MapBgfx2d::Camera &camera,
@@ -1762,11 +1764,11 @@ void MapMonitorContainer::drawWaterways(MapBgfxHudCanvas *canvas, const MapBgfx2
         return;
     const StormWaterways &waterways = this->storm_result->waterways();
     const std::vector<RainfallWaterwayArrows::Arrow> &arrows = this->waterway_arrows.follow(
-        waterways.lines(), waterways.revision(), camera.world_pixels);
+        waterways.lines(), waterways.revision(), camera.world_pixels, waterways.usualArea());
     if (frustum != nullptr)
         this->waterway_sight.look(waterways.lines(), waterways.revision(),
                                   arrows, this->waterway_arrows.arrowsRevision(), *frustum);
-    RainfallWaterwayOverlay::draw(canvas, waterways.lines(), arrows, waterways.minimumArea(),
+    RainfallWaterwayOverlay::draw(canvas, waterways.lines(), arrows, waterways.usualArea(),
                                   this->storm_result->waterwayWidth() / 100.0, viewport, project,
                                   frustum != nullptr ? &this->waterway_sight : nullptr);
 }
@@ -2409,7 +2411,7 @@ void MapMonitorContainer::activateMonitorSurface()
                     MapBgfx2d::Camera nearby = vicinity;
                     nearby.viewport_width = viewport.width() * 2.0;
                     nearby.viewport_height = viewport.height() * 2.0;
-                    followWaterways(nearby);
+                    followWaterways(nearby, StormWaterways::AdditionalGlobePoints);
                     drawWaterways(canvas, nearby, viewport, project, &frustum);
                     if (view->heatmapRaster() != nullptr)
                         this->storm_result->followHeatmap(

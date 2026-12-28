@@ -39,6 +39,7 @@ private:
     QString statusText() const;
     // How far the values on the map can be trusted.
     QString reliabilityText() const;
+    QString riverLimitText() const;
     QString toolsText() const;
 
     StormStore *storms;
@@ -55,6 +56,10 @@ private:
     QCheckBox *show_grid = nullptr;
     QLabel *waterways_label = nullptr;
     MapSnapSlider *waterways = nullptr;
+    QLabel *river_detail_label = nullptr;
+    MapSymbologySlider *river_detail = nullptr;
+    // The smallest streams on the map.
+    QLabel *river_limit = nullptr;
     QCheckBox *show_directions = nullptr;
     QLabel *directions_status = nullptr;
 };

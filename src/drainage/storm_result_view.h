@@ -91,6 +91,9 @@ public:
     // Width of the lines in percent; 0 hides lines and arrows.
     void setWaterwayWidth(int percent);
     int waterwayWidth() const { return this->waterway_width; }
+    // How many streams are shown, one of DrainageStyle's steps.
+    void setWaterwayDetail(int detail);
+    int waterwayDetail() const { return this->waterway_detail; }
     bool showWaterways() const;
     const StormWaterways &waterways() const { return this->streams; }
     // The visible part of the map, told with every frame while they are shown.
@@ -170,6 +173,7 @@ private:
     bool grid_wanted = false;
     bool directions_wanted = false;
     int waterway_width = DrainageStyle::DefaultWaterwayWidth;
+    int waterway_detail = DrainageStyle::DefaultWaterwayDetail;
     int basin_strength = DrainageStyle::DefaultBasinStrength;
     bool basin_shown = false;
     struct Click
