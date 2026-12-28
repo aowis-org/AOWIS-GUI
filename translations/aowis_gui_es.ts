@@ -4427,10 +4427,6 @@ Clic derecho: volver a 1,0×</translation>
       <translation>Potencia</translation>
     </message>
     <message>
-      <source>Press %1 to show or hide the right sidebar.</source>
-      <translation>Pulse %1 para mostrar u ocultar el panel derecho.</translation>
-    </message>
-    <message>
       <source>Pressure Drop</source>
       <translation>Caída de presión</translation>
     </message>
@@ -11507,10 +11503,6 @@ Los ajustes de las válvulas usan unidades físicas diferentes. La ordenación a
       <translation>Este servidor Hydrology es demasiado antiguo para encontrar cursos de agua. Actualice AOWIS-SERVER-HYDROLOGY.</translation>
     </message>
     <message>
-      <source>%1: %2.</source>
-      <translation>%1: %2.</translation>
-    </message>
-    <message>
       <source>Waterways are not available: %1</source>
       <translation>Cursos de agua no disponibles: %1</translation>
     </message>
@@ -11561,6 +11553,26 @@ Los ajustes de las válvulas usan unidades físicas diferentes. La ordenación a
     <message>
       <source>Try again</source>
       <translation>Reintentar</translation>
+    </message>
+    <message>
+      <source>Receiving rivers: %1%</source>
+      <translation>Recibiendo ríos: %1 %</translation>
+    </message>
+    <message>
+      <source>Receiving rivers…</source>
+      <translation>Recibiendo ríos…</translation>
+    </message>
+    <message>
+      <source>Rivers are up to date.</source>
+      <translation>Los ríos están actualizados.</translation>
+    </message>
+    <message>
+      <source>Server is finding rivers…</source>
+      <translation>El servidor busca los ríos…</translation>
+    </message>
+    <message>
+      <source>Trying again automatically.</source>
+      <translation>Se reintentará automáticamente.</translation>
     </message>
   </context>
   <context>

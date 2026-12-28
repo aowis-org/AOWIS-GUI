@@ -129,6 +129,8 @@ void StormWaterways::read()
         .arg(this->job_id, number(area.west), number(area.south), number(area.east), number(area.north),
              number(minimum_km2), number(TolerancePixels * area.metres_per_pixel));
     this->reading = true;
+    this->answering = false;
+    this->loaded_percent.reset();
     const QPointer<StormWaterways> self(this);
     this->storms->send(StormStore::Method::Get, path, {},
         [self, area, minimum_km2, asked = this->generation](const StormStore::Reply &reply)
@@ -149,7 +151,28 @@ void StormWaterways::read()
             }
             // The next frame asks again if that is needed.
             emit self->changed();
+        },
+        [self, asked = this->generation](qint64 received, qint64 total)
+        {
+            if (self && self->generation == asked)
+                self->progress(received, total);
         });
+    // Sending can have failed at once.
+    if (this->reading)
+        emit progressChanged();
+}
+
+void StormWaterways::progress(qint64 received, qint64 total)
+{
+    if (received <= 0)
+        return;
+    const std::optional<int> percent = total > 0
+        ? std::optional<int>(int(std::clamp<qint64>(received * 100 / total, 0, 100))) : std::nullopt;
+    if (this->answering && this->loaded_percent == percent)
+        return;
+    this->answering = true;
+    this->loaded_percent = percent;
+    emit progressChanged();
 }
 
 void StormWaterways::receive(const QJsonObject &answer, const View &asked)

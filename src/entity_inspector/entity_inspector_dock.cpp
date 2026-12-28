@@ -12,7 +12,6 @@ EntityInspectorDock::EntityInspectorDock(HydraulicData *hydraulic_data, QWidget 
     const std::function<void()> refresh = [this] {
         const QString shortcut = guiShortcutPresentation(GuiShortcutId::SidebarToggle);
         setWindowTitle(LiveUiText::translate(QT_TRANSLATE_NOOP("LiveUiText", "Entity Inspector  |  [%1] Toggle sidebar")).arg(shortcut));
-        setToolTip(LiveUiText::translate(QT_TRANSLATE_NOOP("LiveUiText", "Press %1 to show or hide the right sidebar.")).arg(shortcut));
     };
     LiveUiText::bind(this, refresh);
     connect(&guiShortcutRegistry(), &GuiShortcutRegistry::shortcutChanged, this, [refresh](GuiShortcutId id) {

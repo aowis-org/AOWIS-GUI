@@ -161,7 +161,8 @@ void HydrologyServerClient::invalidateRequests()
 }
 
 bool HydrologyServerClient::requestJson(Method method, const QString &path,
-                                       const QJsonObject &body, JsonCallback callback)
+                                       const QJsonObject &body, JsonCallback callback,
+                                       ProgressCallback progress)
 {
     const QString resource = path.section(QLatin1Char('?'), 0, 0);
     if (!active || api_endpoint.isEmpty() || json_reply ||
@@ -197,6 +198,12 @@ bool HydrologyServerClient::requestJson(Method method, const QString &path,
     QTimer::singleShot(90000, this, [guarded] {
         if (guarded && !guarded->isFinished()) guarded->abort();
     });
+    if (progress)
+        connect(reply, &QNetworkReply::downloadProgress, this,
+                [this, reply, attempt, progress = std::move(progress)](qint64 received, qint64 total) {
+            if (json_reply == reply && attempt == generation && !reply->isFinished())
+                progress(received, total);
+        });
     connect(reply, &QNetworkReply::finished, this,
             [this, reply, attempt, callback = std::move(callback)] {
         if (json_reply != reply || attempt != generation) {

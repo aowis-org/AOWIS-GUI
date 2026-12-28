@@ -18,7 +18,6 @@ StormInspectorDock::StormInspectorDock(StormInspector *inspector, StormStore *st
     {
         const QString shortcut = guiShortcutPresentation(GuiShortcutId::SidebarToggle);
         setWindowTitle(LiveUiText::translate(QT_TRANSLATE_NOOP("LiveUiText", "Storm Inspector  |  [%1] Toggle sidebar")).arg(shortcut));
-        setToolTip(LiveUiText::translate(QT_TRANSLATE_NOOP("LiveUiText", "Press %1 to show or hide the right sidebar.")).arg(shortcut));
     };
     LiveUiText::bind(this, refresh);
     connect(&guiShortcutRegistry(), &GuiShortcutRegistry::shortcutChanged, this, [refresh](GuiShortcutId id)

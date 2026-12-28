@@ -4427,10 +4427,6 @@ Clic droit : revenir à 1,0×</translation>
       <translation>Puissance</translation>
     </message>
     <message>
-      <source>Press %1 to show or hide the right sidebar.</source>
-      <translation>Appuyez sur %1 pour afficher ou masquer le panneau droit.</translation>
-    </message>
-    <message>
       <source>Pressure Drop</source>
       <translation>Chute de pression</translation>
     </message>
@@ -11507,10 +11503,6 @@ Les réglages des vannes utilisent des unités physiques différentes. Le tri re
       <translation>Ce serveur Hydrology est trop ancien pour trouver les cours d’eau. Veuillez mettre à jour AOWIS-SERVER-HYDROLOGY.</translation>
     </message>
     <message>
-      <source>%1: %2.</source>
-      <translation>%1 : %2.</translation>
-    </message>
-    <message>
       <source>Waterways are not available: %1</source>
       <translation>Cours d’eau indisponibles : %1</translation>
     </message>
@@ -11561,6 +11553,26 @@ Les réglages des vannes utilisent des unités physiques différentes. Le tri re
     <message>
       <source>Try again</source>
       <translation>Réessayer</translation>
+    </message>
+    <message>
+      <source>Receiving rivers: %1%</source>
+      <translation>Réception des rivières : %1 %</translation>
+    </message>
+    <message>
+      <source>Receiving rivers…</source>
+      <translation>Réception des rivières…</translation>
+    </message>
+    <message>
+      <source>Rivers are up to date.</source>
+      <translation>Les rivières sont à jour.</translation>
+    </message>
+    <message>
+      <source>Server is finding rivers…</source>
+      <translation>Le serveur cherche les rivières…</translation>
+    </message>
+    <message>
+      <source>Trying again automatically.</source>
+      <translation>Nouvel essai automatique.</translation>
     </message>
   </context>
   <context>

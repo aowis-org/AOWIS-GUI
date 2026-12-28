@@ -47,6 +47,8 @@ private:
     QString editorStatusText(const Storm &storm) const;
     QString monitorStatusText(const Storm &storm) const;
     QString heatmapText() const;
+    // How far the values on the map can be trusted.
+    QString reliabilityText() const;
     QString gridText() const;
     QString cellText() const;
     // In place of a volume or speed that is not there.
@@ -73,6 +75,8 @@ private:
     QLabel *basin = nullptr;
     QLabel *basin_strength_label = nullptr;
     MapSnapSlider *basin_strength = nullptr;
+    QGroupBox *reliability_group = nullptr;
+    QLabel *reliability = nullptr;
     RainfallParametersPanel *rain = nullptr;
     QGroupBox *calculation_group = nullptr;
     QLabel *grid_label = nullptr;

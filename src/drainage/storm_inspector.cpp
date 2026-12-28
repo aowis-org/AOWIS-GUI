@@ -125,6 +125,13 @@ void StormInspector::buildUi()
     cell_layout->addWidget(this->basin_strength);
     layout->addWidget(this->cell_group);
 
+    this->reliability_group = new QGroupBox(this->content);
+    this->reliability_group->setObjectName(QStringLiteral("stormReliabilityGroup"));
+    QVBoxLayout *reliability_layout = new QVBoxLayout(this->reliability_group);
+    this->reliability = createTextLabel(QStringLiteral("stormReliability"), this->reliability_group);
+    reliability_layout->addWidget(this->reliability);
+    layout->addWidget(this->reliability_group);
+
     this->rain = new RainfallParametersPanel(this->content);
     layout->addWidget(this->rain);
 
@@ -227,6 +234,7 @@ void StormInspector::retranslate()
 {
     this->name_label->setText(tr("Name"));
     this->cell_group->setTitle(tr("Cell"));
+    this->reliability_group->setTitle(tr("How reliable is this?"));
     this->calculation_group->setTitle(tr("Calculation"));
     this->calculate_button->setText(tr("Calculate"));
     // The static solver uses an open analysis envelope, not an entire watershed.
@@ -276,6 +284,10 @@ void StormInspector::refreshResult()
         setTextOrHide(this->cell, cellText());
         refreshBasin();
     }
+    const QString reliability_text = reliabilityText();
+    this->reliability->setText(reliability_text);
+    this->reliability_group->setVisible(!this->editable && this->view->hasResult()
+                                        && !reliability_text.isEmpty());
     QStringList lines{heatmapText(), gridText()};
     lines.removeAll(QString());
     this->details->setText(lines.join(QLatin1Char('\n')));
@@ -453,13 +465,21 @@ QString StormInspector::heatmapText() const
                      .arg(this->view->overviewStride());
     if (*state.quantity == Rainfall::RasterMetric::StandingDepth && !(state.raster->maximum() > 0))
         lines << tr("No retained standing water in this simulation.");
-    lines << QString() << tr("How reliable is this?")
-          << Rainfall::reliabilityTitle(Rainfall::reliability(*state.quantity)) + QLatin1Char('.')
-          << Rainfall::reliabilityNote(*state.quantity) << Rainfall::reliabilityDetails(*state.quantity);
+    lines << QString();
+    return lines.join(QLatin1Char('\n'));
+}
+
+QString StormInspector::reliabilityText() const
+{
+    const std::optional<Rainfall::RasterMetric> quantity = this->view->heatmapQuantity();
+    if (!quantity)
+        return QString();
+    QStringList lines{Rainfall::quantityName(*quantity),
+                      Rainfall::reliabilityTitle(Rainfall::reliability(*quantity)) + QLatin1Char('.'),
+                      Rainfall::reliabilityNote(*quantity), Rainfall::reliabilityDetails(*quantity)};
     const Storm *storm = this->storms->selected();
     if (storm != nullptr && storm->result && storm->result->grid_coarsening > 1)
         lines << tr("This storm uses enlarged cells, so narrow valleys and dams are averaged away.");
-    lines << QString();
     return lines.join(QLatin1Char('\n'));
 }
 

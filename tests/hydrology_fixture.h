@@ -83,6 +83,9 @@ public:
     bool truncate_rasters = false;
     bool wrong_raster_type = false;
     int raster_delay_ms = 0;
+    // Before the waterways, and between the two halves of their answer.
+    int waterways_delay_ms = 0;
+    int waterways_pause_ms = 0;
     // A calculation ends when it is asked for again; otherwise it goes on.
     bool finish_calculations = true;
     // Not empty: calculations fail with this.
@@ -131,6 +134,8 @@ private:
         QByteArray body;
         QByteArray type = "application/json";
         int delay_ms = 0;
+        // After half of the body.
+        int pause_ms = 0;
     };
 
     QTcpServer tcp;
@@ -171,9 +176,11 @@ private:
         const QByteArray response = "HTTP/1.1 " + QByteArray::number(answer.status)
             + " Response\r\nContent-Type: " + answer.type + "\r\nConnection: close\r\nContent-Length: "
             + QByteArray::number(answer.body.size()) + "\r\n\r\n" + answer.body;
-        QTimer::singleShot(answer.delay_ms, socket, [socket, response]
+        const qsizetype half = answer.pause_ms > 0 ? response.size() - answer.body.size() / 2 : response.size();
+        QTimer::singleShot(answer.delay_ms, socket, [socket, first = response.left(half)] { socket->write(first); });
+        QTimer::singleShot(answer.delay_ms + answer.pause_ms, socket, [socket, rest = response.mid(half)]
         {
-            socket->write(response);
+            socket->write(rest);
             socket->disconnectFromHost();
         });
     }
@@ -383,7 +390,10 @@ private:
                 points.push_back({8.2 + 0.2 * i / this->brook_points, 50.7, area});
             lines.append(line(points));
         }
-        return json({{QStringLiteral("min_upstream_area_km2"), minimum}, {QStringLiteral("lines"), lines}});
+        Answer answer = json({{QStringLiteral("min_upstream_area_km2"), minimum}, {QStringLiteral("lines"), lines}});
+        answer.delay_ms = this->waterways_delay_ms;
+        answer.pause_ms = this->waterways_pause_ms;
+        return answer;
     }
 
     // A square of 4 x 4 cells around the middle of the terrain.

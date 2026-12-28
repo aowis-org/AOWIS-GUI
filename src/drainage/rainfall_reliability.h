@@ -6,8 +6,8 @@
 #include <QString>
 
 // How far the shown quantities can be trusted, in words for people who have not
-// read how they are calculated. Legend, drop-down, sidebar and inspector all take
-// them from here.
+// read how they are calculated. Legend, drop-down and inspector all take them
+// from here.
 namespace Rainfall
 {
 enum class Reliability

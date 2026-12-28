@@ -122,9 +122,10 @@ QString StormStore::unavailableText() const
 // --- Requests -------------------------------------------------------------------
 
 void StormStore::send(Method method, const QString &path, const QJsonObject &body,
-                      HydrologyServerClient::JsonCallback callback)
+                      HydrologyServerClient::JsonCallback callback,
+                      HydrologyServerClient::ProgressCallback progress)
 {
-    this->requests.enqueue({method, path, body, std::move(callback)});
+    this->requests.enqueue({method, path, body, std::move(callback), std::move(progress)});
     sendNext();
 }
 
@@ -144,7 +145,7 @@ void StormStore::sendNext()
             callback(std::move(reply));
             if (self)
                 self->sendNext();
-        });
+        }, request.progress);
     if (sent)
         return;
     this->request_running = false;

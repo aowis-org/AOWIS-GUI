@@ -4427,10 +4427,6 @@ Rechtsklick: zu 1,0× zurückkehren</translation>
       <translation>Leistung</translation>
     </message>
     <message>
-      <source>Press %1 to show or hide the right sidebar.</source>
-      <translation>Mit %1 die rechte Seitenleiste ein- oder ausblenden.</translation>
-    </message>
-    <message>
       <source>Pressure Drop</source>
       <translation>Druckabfall</translation>
     </message>
@@ -11507,10 +11503,6 @@ Ventileinstellungen haben unterschiedliche physikalische Einheiten. Beim Sortier
       <translation>Dieser Hydrology-Server ist zu alt, um Gewässer zu finden. Bitte aktualisieren Sie AOWIS-SERVER-HYDROLOGY.</translation>
     </message>
     <message>
-      <source>%1: %2.</source>
-      <translation>%1: %2.</translation>
-    </message>
-    <message>
       <source>Waterways are not available: %1</source>
       <translation>Gewässer sind nicht verfügbar: %1</translation>
     </message>
@@ -11561,6 +11553,26 @@ Ventileinstellungen haben unterschiedliche physikalische Einheiten. Beim Sortier
     <message>
       <source>Try again</source>
       <translation>Erneut versuchen</translation>
+    </message>
+    <message>
+      <source>Receiving rivers: %1%</source>
+      <translation>Flüsse werden empfangen: %1 %</translation>
+    </message>
+    <message>
+      <source>Receiving rivers…</source>
+      <translation>Flüsse werden empfangen …</translation>
+    </message>
+    <message>
+      <source>Rivers are up to date.</source>
+      <translation>Flüsse sind aktuell.</translation>
+    </message>
+    <message>
+      <source>Server is finding rivers…</source>
+      <translation>Server sucht Flüsse …</translation>
+    </message>
+    <message>
+      <source>Trying again automatically.</source>
+      <translation>Wird automatisch erneut versucht.</translation>
     </message>
   </context>
   <context>

@@ -2,7 +2,6 @@
 
 #include "drainage/drainage_style.h"
 #include "drainage/rainfall_heatmap.h"
-#include "drainage/rainfall_reliability.h"
 #include "drainage/storm_result_view.h"
 #include "drainage/storm_selector.h"
 #include "drainage/storm_store.h"
@@ -14,11 +13,20 @@
 #include <QEvent>
 #include <QLabel>
 #include <QLocale>
+#include <QProgressBar>
 #include <QPushButton>
 #include <QSignalBlocker>
+#include <QSizePolicy>
 #include <QVBoxLayout>
 
 #include <algorithm>
+
+namespace
+{
+constexpr int RiverProgressDelayMilliseconds = 400;
+constexpr int RiverProgressHoldMilliseconds = 600;
+constexpr int RiverProgressHeight = 8;
+}
 
 StormMonitorPanel::StormMonitorPanel(StormStore *storms, StormResultView *view, QWidget *parent)
     : QWidget(parent), storms(storms), view(view)
@@ -63,10 +71,6 @@ StormMonitorPanel::StormMonitorPanel(StormStore *storms, StormResultView *view, 
                                            QString(), QStringLiteral(" %"), this->result_section);
     this->opacity->setObjectName(QStringLiteral("stormResultOpacity"));
     this->opacity_label->setBuddy(this->opacity);
-    this->reliability = new QLabel(this->result_section);
-    this->reliability->setWordWrap(true);
-    this->reliability->setTextFormat(Qt::PlainText);
-    this->reliability->setObjectName(QStringLiteral("rainfallReliability"));
     this->show_grid = new QCheckBox(this->result_section);
     this->show_grid->setObjectName(QStringLiteral("rainfallShowGrid"));
     this->waterways_label = new QLabel(this->result_section);
@@ -88,16 +92,30 @@ StormMonitorPanel::StormMonitorPanel(StormStore *storms, StormResultView *view, 
     this->river_limit->setWordWrap(true);
     this->river_limit->setTextFormat(Qt::PlainText);
     this->river_limit->setObjectName(QStringLiteral("rainfallRiverLimit"));
+    this->river_status = new QLabel(this->result_section);
+    this->river_status->setWordWrap(true);
+    this->river_status->setTextFormat(Qt::PlainText);
+    this->river_status->setObjectName(QStringLiteral("rainfallRiverStatus"));
+    this->river_progress = new QProgressBar(this->result_section);
+    this->river_progress->setObjectName(QStringLiteral("rainfallRiverProgress"));
+    this->river_progress->setTextVisible(false);
+    this->river_progress->setFixedHeight(RiverProgressHeight);
+    this->river_progress->hide();
+    this->river_progress_delay.setSingleShot(true);
+    this->river_progress_delay.setInterval(RiverProgressDelayMilliseconds);
+    this->river_progress_hold.setSingleShot(true);
+    this->river_progress_hold.setInterval(RiverProgressHoldMilliseconds);
     this->show_directions = new QCheckBox(this->result_section);
     this->show_directions->setObjectName(QStringLiteral("rainfallShowDirections"));
     result_layout->addWidget(this->opacity_label);
     result_layout->addWidget(this->opacity);
-    result_layout->addWidget(this->reliability);
     result_layout->addWidget(this->waterways_label);
     result_layout->addWidget(this->waterways);
     result_layout->addWidget(this->river_detail_label);
     result_layout->addWidget(this->river_detail);
     result_layout->addWidget(this->river_limit);
+    result_layout->addWidget(this->river_status);
+    result_layout->addWidget(this->river_progress);
     result_layout->addWidget(this->show_grid);
     result_layout->addWidget(this->show_directions);
     this->directions_status = new QLabel(this->result_section);
@@ -120,6 +138,17 @@ StormMonitorPanel::StormMonitorPanel(StormStore *storms, StormResultView *view, 
     connect(view, &StormResultView::heatmapChanged, this, &StormMonitorPanel::refresh);
     connect(view, &StormResultView::toolsChanged, this, &StormMonitorPanel::refresh);
     connect(view, &StormResultView::detailChanged, this, &StormMonitorPanel::refresh);
+    connect(&view->waterways(), &StormWaterways::progressChanged, this, &StormMonitorPanel::refreshRiverProgress);
+    connect(&this->river_progress_delay, &QTimer::timeout, this, [this]
+    {
+        this->river_progress_shown = true;
+        refreshRiverProgress();
+    });
+    connect(&this->river_progress_hold, &QTimer::timeout, this, [this]
+    {
+        this->river_progress_shown = false;
+        refreshRiverProgress();
+    });
     retranslate();
     refresh();
 }
@@ -161,9 +190,6 @@ void StormMonitorPanel::refresh()
         const QSignalBlocker blocker(this->show_directions);
         this->show_directions->setChecked(this->view->directionsWanted());
     }
-    const QString reliability_text = reliabilityText();
-    this->reliability->setText(reliability_text);
-    this->reliability->setVisible(!reliability_text.isEmpty());
     const bool waterways = this->view->waterways().supported();
     this->waterways->setEnabled(waterways);
     this->waterways->setDescription(waterways
@@ -175,20 +201,11 @@ void StormMonitorPanel::refresh()
     const QString limit_text = riverLimitText();
     this->river_limit->setText(limit_text);
     this->river_limit->setVisible(!limit_text.isEmpty());
+    refreshRiverProgress();
     this->show_grid->setEnabled(this->view->resultTools().geometry().valid());
     const QString directions_text = toolsText();
     this->directions_status->setText(directions_text);
     this->directions_status->setVisible(!directions_text.isEmpty());
-}
-
-QString StormMonitorPanel::reliabilityText() const
-{
-    const std::optional<Rainfall::RasterMetric> quantity = this->view->heatmapQuantity();
-    if (!quantity)
-        return QString();
-    return tr("%1: %2.").arg(Rainfall::quantityName(*quantity),
-                             Rainfall::reliabilityName(Rainfall::reliability(*quantity)))
-        + QLatin1Char('\n') + Rainfall::reliabilityNote(*quantity);
 }
 
 QString StormMonitorPanel::riverLimitText() const
@@ -203,6 +220,67 @@ QString StormMonitorPanel::riverLimitText() const
         ? text + QLatin1Char('\n') + tr("The terrain data shows no smaller ones.") : text;
 }
 
+void StormMonitorPanel::refreshRiverProgress()
+{
+    const StormWaterways &waterways = this->view->waterways();
+    const bool rivers = this->view->showWaterways();
+    const bool failed = !waterways.error().isEmpty();
+    this->river_status->setVisible(rivers);
+    // Keeps its place while hidden, so that the controls below do not jump.
+    QSizePolicy policy = this->river_progress->sizePolicy();
+    if (policy.retainSizeWhenHidden() != rivers)
+    {
+        policy.setRetainSizeWhenHidden(rivers);
+        this->river_progress->setSizePolicy(policy);
+    }
+    if (!rivers || failed)
+    {
+        // A failure is not a wait, although it is tried again.
+        this->river_progress_delay.stop();
+        this->river_progress_hold.stop();
+        this->river_progress_shown = false;
+        this->river_progress->hide();
+        this->river_status->setText(failed
+            ? tr("Waterways are not available: %1").arg(waterways.error()) + QLatin1Char('\n')
+                + tr("Trying again automatically.")
+            : QString());
+        return;
+    }
+    if (waterways.loading())
+    {
+        this->river_progress_hold.stop();
+        if (this->river_progress_shown)
+            showRiverProgress();
+        else if (!this->river_progress_delay.isActive())
+            this->river_progress_delay.start();
+        return;
+    }
+    this->river_progress_delay.stop();
+    if (this->river_progress_shown)
+    {
+        if (!this->river_progress_hold.isActive())
+            this->river_progress_hold.start();
+        return;
+    }
+    this->river_progress->hide();
+    // Otherwise the next request follows at once.
+    if (waterways.upToDate())
+        this->river_status->setText(tr("Rivers are up to date."));
+}
+
+void StormMonitorPanel::showRiverProgress()
+{
+    const StormWaterways &waterways = this->view->waterways();
+    const std::optional<int> percent = waterways.loadedPercent();
+    this->river_status->setText(!waterways.receiving() ? tr("Server is finding rivers…")
+        : percent ? tr("Receiving rivers: %1%").arg(*percent) : tr("Receiving rivers…"));
+    // Without a percentage the bar only shows that something is going on.
+    this->river_progress->setRange(0, percent ? 100 : 0);
+    if (percent)
+        this->river_progress->setValue(*percent);
+    this->river_progress->show();
+}
+
 QString StormMonitorPanel::toolsText() const
 {
     const RainfallResultTools &tools = this->view->resultTools();
@@ -211,8 +289,6 @@ QString StormMonitorPanel::toolsText() const
     // The inspector names what went wrong with a cell.
     if (!tools.error.isEmpty() && !tools.selected)
         return tr("Result query failed: %1").arg(tools.error);
-    if (this->view->showWaterways() && !this->view->waterways().error().isEmpty())
-        return tr("Waterways are not available: %1").arg(this->view->waterways().error());
     if (!this->view->detailError().isEmpty())
         return tr("Full resolution is not available: %1").arg(this->view->detailError());
     return QString();

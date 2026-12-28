@@ -4475,10 +4475,6 @@ Right-click: animate back to 1.0×</source>
       <translation>القدرة</translation>
     </message>
     <message>
-      <source>Press %1 to show or hide the right sidebar.</source>
-      <translation>اضغط %1 لإظهار الشريط الجانبي الأيمن أو إخفائه.</translation>
-    </message>
-    <message>
       <source>Pressure Drop</source>
       <translation>هبوط الضغط</translation>
     </message>
@@ -11595,10 +11591,6 @@ Valve settings have different physical units. Sorting groups compatible quantiti
       <translation>خادم Hydrology هذا قديم جدًا ولا يمكنه العثور على المجاري المائية. يُرجى تحديث AOWIS-SERVER-HYDROLOGY.</translation>
     </message>
     <message>
-      <source>%1: %2.</source>
-      <translation>%1: %2.</translation>
-    </message>
-    <message>
       <source>Waterways are not available: %1</source>
       <translation>المجاري المائية غير متاحة: %1</translation>
     </message>
@@ -11649,6 +11641,26 @@ Valve settings have different physical units. Sorting groups compatible quantiti
     <message>
       <source>Try again</source>
       <translation>إعادة المحاولة</translation>
+    </message>
+    <message>
+      <source>Receiving rivers: %1%</source>
+      <translation>جارٍ استلام الأنهار: %1%</translation>
+    </message>
+    <message>
+      <source>Receiving rivers…</source>
+      <translation>جارٍ استلام الأنهار…</translation>
+    </message>
+    <message>
+      <source>Rivers are up to date.</source>
+      <translation>الأنهار محدّثة.</translation>
+    </message>
+    <message>
+      <source>Server is finding rivers…</source>
+      <translation>الخادم يبحث عن الأنهار…</translation>
+    </message>
+    <message>
+      <source>Trying again automatically.</source>
+      <translation>ستُعاد المحاولة تلقائيًا.</translation>
     </message>
   </context>
   <context>

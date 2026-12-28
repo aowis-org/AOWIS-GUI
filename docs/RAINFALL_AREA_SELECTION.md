@@ -150,6 +150,9 @@ Regression tests: `aowis-storms` and `aowis-storm-panels`.
   the additional lines were too many to draw (the globe takes fewer than the 2D map), and below 0.05 km² or 30 cells the terrain data shows no
   real streams. The lines are drawn over every heatmap. The D8
   directions of single cells are independent of this.
+- Below the river sliders the sidebar says whether the rivers for the shown part of the map are
+  up to date, awaited from the server, arriving (with a percentage and a bar), or failed. Waits
+  below 0.4 s show nothing, so that short pans do not flash (`StormMonitorPanel::refreshRiverProgress()`).
 - Storm water volume is the runoff of the whole storm that passes a cell (m³). Flow speed is
   an estimate for streams (m/s). The server calculates both when one of them is chosen or
   a cell is clicked; the drop-down shows "Calculating…" meanwhile. How they are calculated is
@@ -158,7 +161,7 @@ Regression tests: `aowis-storms` and `aowis-storm-panels`.
 
 ### How reliable the values are
 
-The drop-down, the tooltip of the colour ramp, the sidebar and the inspector name one of three levels:
+The drop-down, the tooltip of the colour ramp and the inspector ("How reliable is this?") name one of three levels:
 
 | Level | Quantities | What to expect |
 | --- | --- | --- |

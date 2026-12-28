@@ -9,6 +9,7 @@
 #include "drainage/rainfall_depth_overlay.h"
 #include "drainage/rainfall_direction_overlay.h"
 #include "drainage/rainfall_legend_content.h"
+#include "drainage/rainfall_reliability.h"
 #include "drainage/rainfall_selection_overlay.h"
 #include "drainage/rainfall_selection_panel.h"
 #include "drainage/rainfall_waterway_overlay.h"
@@ -685,13 +686,13 @@ int main(int argc, char **argv)
           "switching back on needs no download");
 
     // --- Water volume and flow speed ------------------------------------------------
-    QLabel *reliability = monitor.findChild<QLabel *>(QStringLiteral("rainfallReliability"));
+    QLabel *reliability = viewer.findChild<QLabel *>(QStringLiteral("stormReliability"));
     const auto count = [&server](const char *method, const char *part)
     { return server.count(QLatin1String(method), QLatin1String(part)); };
     check(quantityGroup(legend()).items.at(1).endsWith(QStringLiteral("from terrain data"))
               && quantityGroup(legend()).items.at(3).endsWith(QStringLiteral("rough estimate"))
               && quantityGroup(legend()).items.at(4).endsWith(QStringLiteral("simplified model"))
-              && reliability->text().contains(QStringLiteral("from terrain data")),
+              && reliability->isVisible() && reliability->text().contains(QStringLiteral("From terrain data")),
           "every quantity says how reliable it is");
     // The cells inspected above have already made the server calculate them.
     client.start();
@@ -711,8 +712,24 @@ int main(int argc, char **argv)
               && quantityGroup(legend()).ramp.maximum == double(1.23f) && !quantityGroup(legend()).ramp.logarithmic
               && quantityGroup(legend()).ramp.unit == QStringLiteral("m/s")
               && quantityGroup(legend()).ramp.note.contains(QStringLiteral("twice as fast")), "speed is shown");
-    check(reliability->text().contains(QStringLiteral("rough estimate"))
-              && details->text().contains(QStringLiteral("not for design")), "and what it is worth");
+    check(reliability->text().contains(QStringLiteral("Rough estimate"))
+              && reliability->text().contains(QStringLiteral("not for design")), "and what it is worth");
+    for (const Metric metric : Rainfall::HeatmapQuantities)
+    {
+        // At once, not only when its download has finished.
+        view.setHeatmapQuantity(metric);
+        check(reliability->isVisible() && reliability->text().startsWith(Rainfall::quantityName(metric))
+                  && reliability->text().contains(Rainfall::reliabilityTitle(Rainfall::reliability(metric)))
+                  && reliability->text().contains(Rainfall::reliabilityNote(metric))
+                  && reliability->text().contains(Rainfall::reliabilityDetails(metric)),
+              "the inspector explains every quantity");
+        check(waitFor(heatmapShown) && quantityGroup(legend()).ramp.note.contains(Rainfall::reliabilityNote(metric)),
+              "and so does the legend");
+    }
+    view.setHeatmapQuantity(std::nullopt);
+    check(!reliability->isVisible(), "nothing shown, nothing to explain");
+    view.setHeatmapQuantity(Metric::FlowSpeed);
+    check(waitFor(heatmapShown), "speed again");
     const int prepared = count("POST", "/flow");
     view.setHeatmapQuantity(Metric::StormVolume);
     check(waitFor(heatmapShown) && quantityGroup(legend()).ramp.logarithmic
@@ -961,13 +978,52 @@ int main(int argc, char **argv)
     check(waterways->value() == 0 && !view.showWaterways(), "snaps to no waterways");
     waterways->setActiveValue(100);
     check(view.showWaterways() && view.waterwayWidth() == 100, "and back");
+    // --- What the rivers are waiting for ----------------------------------------------
+    QLabel *river_status = monitor.findChild<QLabel *>(QStringLiteral("rainfallRiverStatus"));
+    QProgressBar *river_progress = monitor.findChild<QProgressBar *>(QStringLiteral("rainfallRiverProgress"));
+    QCheckBox *below = monitor.findChild<QCheckBox *>(QStringLiteral("rainfallShowGrid"));
+    const auto upToDate = [&]
+    { return river_progress->isHidden() && river_status->text() == QStringLiteral("Rivers are up to date."); };
+    look(camera(8.4, 10.0));
+    check(waitFor([&] { return view.waterways().upToDate() && upToDate(); }) && river_status->isVisible(),
+          "the rivers are complete");
+    bool flashed = false;
+    look(camera(8.4, 12.0));
+    waitFor([&] { flashed = flashed || !river_progress->isHidden(); return false; }, 700);
+    check(!flashed && upToDate() && view.waterways().upToDate(), "a short wait shows nothing");
+    QCoreApplication::processEvents();
+    const int place = below->y();
+    server.waterways_delay_ms = 1000;
+    server.waterways_pause_ms = 500;
+    look(camera(8.4, 10.0));
+    check(waitFor([&] { return !river_progress->isHidden(); }) && river_progress->maximum() == 0
+              && river_status->text() == QStringLiteral("Server is finding rivers…"), "the server is looking for them");
+    check(waitFor([&] { return river_progress->maximum() == 100; }) && river_progress->value() > 30
+              && river_progress->value() < 90
+              && river_status->text() == QStringLiteral("Receiving rivers: %1%").arg(river_progress->value()),
+          "and how much has arrived");
+    QCoreApplication::processEvents();
+    check(below->y() == place, "nothing below moves");
+    check(waitFor([&] { return !view.waterways().loading(); }) && !river_progress->isHidden()
+              && waitFor(upToDate), "shown a moment longer, then complete");
+    look(camera(8.4, 12.0));
+    check(waitFor([&] { return !river_progress->isHidden(); }), "another wait");
+    waterways->setValue(0);
+    check(river_progress->isHidden() && river_status->isHidden(), "no rivers, no wait");
+    waterways->setActiveValue(100);
+    server.waterways_delay_ms = 0;
+    server.waterways_pause_ms = 0;
+    check(waitFor(upToDate) && river_status->isVisible(), "rivers again, complete");
     server.refuse_method = QStringLiteral("GET");
     server.refuse_status = 429;
     look(camera(8.4, 10.0));
     check(waitFor([&] { return !view.waterways().error().isEmpty(); }) && !view.waterways().lines().empty(),
           "a busy server keeps the old ones");
+    check(river_progress->isHidden() && river_status->text().contains(QStringLiteral("refused by the fixture"))
+              && river_status->text().contains(QStringLiteral("Trying again")), "a failure is no endless wait");
     look(camera(8.4, 10.0));
     check(waitFor([&] { return view.waterways().error().isEmpty(); }), "and is asked again");
+    check(waitFor(upToDate), "complete after the failure");
     server.waterways = false;
     client.start();
     check(waitFor(heatmapShown) && !waterways->isEnabled() && !view.showWaterways(), "an older server has none");

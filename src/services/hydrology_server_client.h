@@ -26,12 +26,14 @@ public:
         bool ok() const { return error.isEmpty() && status >= 200 && status < 300; }
     };
     using JsonCallback = std::function<void(JsonReply)>;
+    // How much of the answer has arrived. The total is negative while unknown.
+    using ProgressCallback = std::function<void(qint64 received, qint64 total)>;
     enum class Method { Get, Post, Patch, Delete };
     // One JSON request and, independently, one raster window at a time.
     // Relative API paths begin with /v1/ and can have a query. Never follows redirects or retries.
     // Reset invalidates callbacks.
     bool requestJson(Method method, const QString &path, const QJsonObject &body,
-                     JsonCallback callback);
+                     JsonCallback callback, ProgressCallback progress = {});
     struct RasterReply {
         QByteArray bytes;
         QString error;

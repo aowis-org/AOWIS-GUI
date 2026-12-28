@@ -73,9 +73,20 @@ public:
     bool smallest() const { return this->minimum_area > 0.0 && this->minimum_area < 1.001 * smallestArea(); }
     // The last attempt failed; it is repeated.
     const QString &error() const { return this->failure; }
+    // An answer of the server is awaited or arriving.
+    bool loading() const { return this->reading; }
+    // How much of it has arrived. Empty while the server is still looking for
+    // the streams, and when it does not say how much there will be.
+    std::optional<int> loadedPercent() const { return this->loaded_percent; }
+    // Some of the answer has arrived.
+    bool receiving() const { return this->reading && this->answering; }
+    // The lines are those for the map as it was last told to follow().
+    bool upToDate() const { return this->loaded && (!this->wanted || covers(*this->wanted)); }
 
 signals:
     void changed();
+    // Only loading() and what is known about it, not the lines.
+    void progressChanged();
 
 private:
     // What the terrain data can show, in km².
@@ -84,6 +95,7 @@ private:
     double wantedArea(double metres_per_pixel, int detail) const;
     bool covers(const View &view) const;
     void read();
+    void progress(qint64 received, qint64 total);
     void receive(const QJsonObject &answer, const View &asked);
     // Leaves out the smallest streams until those that the usual detail does
     // not show have no more points than this.
@@ -107,6 +119,8 @@ private:
     std::optional<View> wanted;
     QString failure;
     bool reading = false;
+    bool answering = false;
+    std::optional<int> loaded_percent;
     QTimer delay;
     // Before the next request, in milliseconds. Grows after failures.
     int pause = 0;

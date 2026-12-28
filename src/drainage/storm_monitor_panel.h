@@ -1,5 +1,6 @@
 #pragma once
 
+#include <QTimer>
 #include <QWidget>
 
 class GroupBoxCollapsible;
@@ -7,6 +8,7 @@ class MapSnapSlider;
 class MapSymbologySlider;
 class QCheckBox;
 class QLabel;
+class QProgressBar;
 class QPushButton;
 class StormResultView;
 class StormSelector;
@@ -37,9 +39,11 @@ private:
     void retranslate();
     void refresh();
     QString statusText() const;
-    // How far the values on the map can be trusted.
-    QString reliabilityText() const;
     QString riverLimitText() const;
+    // What the rivers are waiting for. Short waits show nothing, and what is
+    // shown stays for a moment, so that nothing flashes while panning.
+    void refreshRiverProgress();
+    void showRiverProgress();
     QString toolsText() const;
 
     StormStore *storms;
@@ -52,7 +56,6 @@ private:
     QLabel *result_title = nullptr;
     QLabel *opacity_label = nullptr;
     MapSymbologySlider *opacity = nullptr;
-    QLabel *reliability = nullptr;
     QCheckBox *show_grid = nullptr;
     QLabel *waterways_label = nullptr;
     MapSnapSlider *waterways = nullptr;
@@ -60,6 +63,11 @@ private:
     MapSymbologySlider *river_detail = nullptr;
     // The smallest streams on the map.
     QLabel *river_limit = nullptr;
+    QLabel *river_status = nullptr;
+    QProgressBar *river_progress = nullptr;
+    QTimer river_progress_delay;
+    QTimer river_progress_hold;
+    bool river_progress_shown = false;
     QCheckBox *show_directions = nullptr;
     QLabel *directions_status = nullptr;
 };

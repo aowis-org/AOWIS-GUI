@@ -68,7 +68,8 @@ public:
     // Any other request, in turn with those of the storms. The callback is
     // dropped when the connection is reset.
     void send(Method method, const QString &path, const QJsonObject &body,
-              HydrologyServerClient::JsonCallback callback);
+              HydrologyServerClient::JsonCallback callback,
+              HydrologyServerClient::ProgressCallback progress = {});
     // Reads a terrain job for the result view.
     void requestTerrain(const QString &job_id, HydrologyServerClient::JsonCallback callback);
 
@@ -85,6 +86,7 @@ private:
         QString path;
         QJsonObject body;
         HydrologyServerClient::JsonCallback callback;
+        HydrologyServerClient::ProgressCallback progress;
     };
 
     struct Outline
