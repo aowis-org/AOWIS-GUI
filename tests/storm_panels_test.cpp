@@ -2,6 +2,8 @@
 
 #include "config/gui_configuration.h"
 #include "config/hydrology_server_client_configuration.h"
+#include "drainage/drainage_basin_fill.h"
+#include "drainage/drainage_style.h"
 #include "drainage/rainfall_depth_overlay.h"
 #include "drainage/rainfall_legend_content.h"
 #include "drainage/rainfall_selection_overlay.h"
@@ -14,6 +16,7 @@
 #include "drainage/storm_result_view.h"
 #include "drainage/storm_store.h"
 #include "map/bgfx/map_bgfx_hud.h"
+#include "map/core/map_snap_slider.h"
 #include "widgets/group_box_collapsible.h"
 
 #include <QApplication>
@@ -359,9 +362,15 @@ int main(int argc, char **argv)
     QPushButton *basin_button = viewer.findChild<QPushButton *>(QStringLiteral("stormBasin"));
     QProgressBar *basin_progress = viewer.findChild<QProgressBar *>(QStringLiteral("stormBasinProgress"));
     QLabel *basin_text = viewer.findChild<QLabel *>(QStringLiteral("stormBasinText"));
+    // Found by its base class: it has no Q_OBJECT of its own.
+    MapSnapSlider *basin_strength = static_cast<MapSnapSlider *>(
+        viewer.findChild<QSlider *>(QStringLiteral("stormBasinStrength")));
+    int basin_changes = 0;
+    QObject::connect(&view, &StormResultView::basinChanged, &view, [&basin_changes] { ++basin_changes; });
     const auto deletions = [&] { return server.count(QStringLiteral("DELETE"), QStringLiteral("/catchment-tasks/")); };
     check(basin_button->isVisible() && basin_button->isEnabled() && basin_progress->isHidden()
-              && basin_text->isHidden(), "a cell with terrain offers its basin");
+              && basin_text->isHidden() && basin_strength->isHidden() && !view.showBasin() && basin_changes == 0,
+          "a cell with terrain offers its basin");
     basin_button->click();
     check(basin.state() == Basin::Running && !basin_progress->isHidden()
               && basin_button->text() == QStringLiteral("Abort"), "outlining a basin");
@@ -381,7 +390,7 @@ int main(int argc, char **argv)
     MapBgfxHudCanvas map;
     RainfallSelectionOverlay::drawBasin(&map, basin.rings(), QSizeF(800.0, 600.0),
         RainfallSelectionOverlay::projector2d(basin.rings().front(), MapBgfx2d::cameraFor(8.4, 50.6, 9.0, 800.0, 600.0)),
-        false);
+        false, DrainageStyle::basinBorderWidth(view.basinStrength()));
     check(!map.vertices().isEmpty(), "the basin is drawn");
 
     const int served = deletions();
@@ -391,11 +400,73 @@ int main(int argc, char **argv)
               && basin_button->text() == QStringLiteral("Show drainage basin") && basin_text->isHidden(),
           "another cell keeps the outline");
     check(view.inspectAt(7.95, 51.05) && waitFor([&] { return view.resultTools().inspected; })
-              && basin_button->text() == QStringLiteral("Hide drainage basin") && !basin_text->isHidden(),
-          "back on the outlet");
+              && basin_button->isHidden() && !basin_text->isHidden(), "back on the outlet");
+
+    // The slider hides the basin, but keeps it.
+    check(!basin_strength->isHidden() && view.showBasin() && basin_changes == 1
+              && basin_strength->activeValue() == DrainageStyle::DefaultBasinStrength, "shown at the default strength");
+    basin_strength->setActiveValue(80);
+    check(view.basinStrength() == 80 && basin_changes == 2, "stronger");
+    basin_strength->setValue(2);
+    check(basin_strength->value() == 0 && view.basinStrength() == 0 && !view.showBasin() && basin_changes == 3
+              && basin.state() == Basin::Shown && !basin_strength->isHidden(), "snaps to hidden");
+    basin_strength->setValue(1);
+    check(basin_strength->activeValue() == 1 && view.showBasin(), "a small step leaves Off");
+    basin_strength->setActiveValue(0);
+    check(view.inspectAt(8.45, 50.55) && waitFor([&] { return view.resultTools().inspected; })
+              && !basin_strength->isHidden() && !basin_button->isHidden(), "another cell while hidden");
     basin_button->click();
-    check(basin.state() == Basin::None && basin.rings().empty() && basin_text->isHidden()
-              && basin_button->text() == QStringLiteral("Show drainage basin"), "basin hidden");
+    check(view.basinStrength() == DrainageStyle::DefaultBasinStrength
+              && waitFor([&] { return basin.state() == Basin::Shown; }) && view.showBasin()
+              && basin_strength->activeValue() == DrainageStyle::DefaultBasinStrength, "asking for a basin shows it");
+    view.clearBasin();
+    check(basin.rings().empty() && basin_strength->isHidden() && basin_text->isHidden(), "basin gone");
+    check(view.inspectAt(7.95, 51.05) && waitFor([&] { return view.resultTools().inspected; })
+              && !basin_button->isHidden(), "the outlet offers it again");
+
+    // --- The tint of a basin -------------------------------------------------------------
+    {
+        const auto filled = [](const std::vector<RainfallArea::Ring> &rings, const MapBgfx2d::Camera &at)
+        {
+            MapBgfxHudCanvas canvas;
+            DrainageBasinFill::draw(&canvas, rings, QSizeF(800.0, 600.0),
+                                    RainfallSelectionOverlay::projector2d(rings.front(), at), 0x40ff5fd2);
+            double sum = 0.0;
+            for (qsizetype i = 0; i + 3 < canvas.vertices().size(); i += 4)
+                sum += std::abs(double(canvas.vertices()[i + 1].x - canvas.vertices()[i].x)
+                                * double(canvas.vertices()[i + 2].y - canvas.vertices()[i + 1].y));
+            return sum;
+        };
+        const MapBgfx2d::Camera at = MapBgfx2d::cameraFor(8.4, 50.6, 9.0, 800.0, 600.0);
+        const auto square = [](double half) -> RainfallArea::Ring
+        {
+            return {{8.4 - half, 50.6 - half}, {8.4 + half, 50.6 - half}, {8.4 + half, 50.6 + half}, {8.4 - half, 50.6 + half}};
+        };
+        const auto expected = [&at](double half)
+        {
+            const auto a = MapBgfx2d::worldFromWgs84(8.4 - half, 50.6 - half), b = MapBgfx2d::worldFromWgs84(8.4 + half, 50.6 + half);
+            return std::abs((b.x - a.x) * (b.y - a.y)) * at.world_pixels * at.world_pixels;
+        };
+        const double whole = filled({square(0.2)}, at), holed = filled({square(0.2), square(0.1)}, at);
+        check(std::abs(whole / expected(0.2) - 1.0) < 0.02
+                  && std::abs(holed / (expected(0.2) - expected(0.1)) - 1.0) < 0.02, "filled, but not in holes");
+        check(std::abs(filled({square(5.0)}, at) - 800.0 * 600.0) < 1.0
+                  && filled({square(0.2)}, MapBgfx2d::cameraFor(20.0, 50.6, 9.0, 800.0, 600.0)) == 0.0,
+              "limited to the view");
+        const DrainageBasinFill::Rings world = DrainageBasinFill::worldRings({square(0.2)});
+        const MapBgfx2d::WorldPoint middle = MapBgfx2d::worldFromWgs84(8.4, 50.6);
+        const int x = int(middle.x * 1024.0), y = int(middle.y * 1024.0);
+        const QPoint pixel(int((middle.x * 1024.0 - x) * 256.0), int((middle.y * 1024.0 - y) * 256.0));
+        const QImage tint = DrainageBasinFill::tile(QImage(), 0.75, world, 10, x, y, 0x80ff5fd2);
+        check(tint.pixelColor(pixel).alpha() == 128 && std::abs(tint.pixelColor(pixel).red() - 255) <= 2
+                  && DrainageBasinFill::tile(QImage(), 0.75, world, 10, x + 5, y, 0x80ff5fd2).isNull(), "tinted tile");
+        QImage heat(256, 256, QImage::Format_RGBA8888_Premultiplied);
+        heat.fill(QColor(0, 0, 255));
+        const QImage beside = DrainageBasinFill::tile(heat, 0.6, world, 10, x + 5, y, 0x80ff5fd2);
+        const QImage both = DrainageBasinFill::tile(heat, 0.6, world, 10, x, y, 0x80ff5fd2);
+        check(beside.pixelColor(0, 0).alpha() == 153 && both.pixelColor(pixel).alpha() == 204
+                  && both.pixelColor(pixel).red() > 100, "the heatmap keeps its opacity below the tint");
+    }
 
     server.basin_cut_off = true;
     basin_button->click();
@@ -587,12 +658,13 @@ int main(int argc, char **argv)
     check(waitFor(heatmapShown), "area again");
 
     // --- Waterways ------------------------------------------------------------------
-    QCheckBox *show_waterways = monitor.findChild<QCheckBox *>(QStringLiteral("rainfallShowWaterways"));
+    MapSnapSlider *waterways = static_cast<MapSnapSlider *>(
+        monitor.findChild<QSlider *>(QStringLiteral("rainfallWaterways")));
     const auto camera = [](double longitude, double zoom) { return MapBgfx2d::cameraFor(longitude, 50.6, zoom, 800.0, 600.0); };
     const auto look = [&](const MapBgfx2d::Camera &at) { view.followMap(RainfallWaterwayOverlay::viewOf(at, 8.4)); };
     const auto reads = [&] { return count("GET", "/waterways?"); };
-    check(show_waterways->isChecked() && show_waterways->isEnabled() && view.showWaterways() && reads() == 0
-              && !view.drawWaterwayLines(), "waterways are on");
+    check(waterways->activeValue() == 100 && waterways->isEnabled() && view.showWaterways() && reads() == 0,
+          "waterways are on");
     look(camera(8.4, 10.0));
     look(camera(8.4, 10.0));
     check(waitFor([&] { return !view.waterways().lines().empty(); }) && reads() == 1, "read once");
@@ -617,17 +689,28 @@ int main(int argc, char **argv)
         const double far = smallest(9.0), near = smallest(12.0), closest = smallest(17.0);
         check(far > 20.0 * near && near > closest && closest == 0.05, "the farther away, the larger the waterways");
     }
-    const auto arrows = [&](bool lines)
+    // Total area of everything drawn.
+    const auto drawn = [&](double line_scale)
     {
         MapBgfxHudCanvas canvas;
-        RainfallWaterwayOverlay::draw(&canvas, view.waterways().lines(), view.waterways().minimumArea(), lines,
+        RainfallWaterwayOverlay::draw(&canvas, view.waterways().lines(), view.waterways().minimumArea(), line_scale,
             QSizeF(800.0, 600.0), RainfallSelectionOverlay::projector2d({{8.4, 50.6}}, camera(8.4, 10.0)));
-        return canvas.vertices().size();
+        double sum = 0.0;
+        for (qsizetype i = 0; i + 2 < canvas.indices().size(); i += 3)
+        {
+            const auto &a = canvas.vertices()[canvas.indices()[i]], &b = canvas.vertices()[canvas.indices()[i + 1]],
+                       &c = canvas.vertices()[canvas.indices()[i + 2]];
+            sum += 0.5 * std::abs((b.x - a.x) * double(c.y - a.y) - (c.x - a.x) * double(b.y - a.y));
+        }
+        return sum;
     };
-    check(arrows(false) > 0 && arrows(true) > arrows(false), "arrows, and lines where no heatmap shows them");
-    show_waterways->click();
-    check(!view.showWaterways(), "waterways off");
-    show_waterways->click();
+    check(drawn(0.25) > 0.0 && drawn(1.0) > 1.2 * drawn(0.25) && drawn(5.0) > 2.0 * drawn(1.0), "wider rivers");
+    waterways->setActiveValue(DrainageStyle::MaximumWaterwayWidth);
+    check(view.waterwayWidth() == 500 && waterways->value() == waterways->maximum(), "the widest rivers");
+    waterways->setValue(10);
+    check(waterways->value() == 0 && !view.showWaterways(), "snaps to no waterways");
+    waterways->setActiveValue(100);
+    check(view.showWaterways() && view.waterwayWidth() == 100, "and back");
     server.refuse_method = QStringLiteral("GET");
     server.refuse_status = 429;
     look(camera(8.4, 10.0));
@@ -637,10 +720,10 @@ int main(int argc, char **argv)
     check(waitFor([&] { return view.waterways().error().isEmpty(); }), "and is asked again");
     server.waterways = false;
     client.start();
-    check(waitFor(heatmapShown) && !show_waterways->isEnabled() && !view.showWaterways(), "an older server has none");
+    check(waitFor(heatmapShown) && !waterways->isEnabled() && !view.showWaterways(), "an older server has none");
     server.waterways = true;
     client.start();
-    check(waitFor(heatmapShown) && show_waterways->isEnabled(), "back again");
+    check(waitFor(heatmapShown) && waterways->isEnabled(), "back again");
 
     // --- A finer part of a very large result ------------------------------------------
     {

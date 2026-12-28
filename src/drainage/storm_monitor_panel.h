@@ -3,6 +3,7 @@
 #include <QWidget>
 
 class GroupBoxCollapsible;
+class MapSnapSlider;
 class MapSymbologySlider;
 class QCheckBox;
 class QLabel;
@@ -52,7 +53,8 @@ private:
     MapSymbologySlider *opacity = nullptr;
     QLabel *reliability = nullptr;
     QCheckBox *show_grid = nullptr;
-    QCheckBox *show_waterways = nullptr;
+    QLabel *waterways_label = nullptr;
+    MapSnapSlider *waterways = nullptr;
     QCheckBox *show_directions = nullptr;
     QLabel *directions_status = nullptr;
 };

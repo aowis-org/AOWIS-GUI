@@ -81,6 +81,8 @@ protected:
 private:
     QWidget *createModeSelector(Mode mode);
     QWidget *createProviderSelector(QWidget *keyboard_focus_target, QWidget *parent);
+    // Like the distribution modes' slider, for one drainage mode.
+    QWidget *createBackgroundSlider(Mode mode, QWidget *parent);
     void createDrainageTools();
     // Gives the map what the drainage mode shows, or takes it away.
     void applyDrainageMode(int index);
@@ -107,5 +109,8 @@ private:
     StormEditorPanel *storm_editor = nullptr;
     StormMonitorPanel *storm_monitor = nullptr;
     StormInspector *storm_inspector = nullptr;
+    // How far each drainage mode fades the map, in percent.
+    int drainage_monitor_background = 0;
+    int drainage_editor_background = 0;
     QList<QTabBar *> mode_tabs;
 };

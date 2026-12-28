@@ -337,6 +337,14 @@
       <source>Map Management</source>
       <translation>Gestión de mapas</translation>
     </message>
+    <message>
+      <source>Background map</source>
+      <translation>Mapa de fondo</translation>
+    </message>
+    <message>
+      <source>Fades the background map so that what is drawn on it stands out. Far left shows the map as it is.</source>
+      <translation>Atenúa el mapa de fondo para que resalte lo dibujado encima. En el extremo izquierdo, el mapa se muestra tal cual.</translation>
+    </message>
   </context>
   <context>
     <name>ProjectsWidget</name>
@@ -8204,8 +8212,12 @@ Demanda base total: %1</numerusform>
       <translation>Valores de nodos</translation>
     </message>
     <message>
-      <source>Opacity</source>
-      <translation>Opacidad</translation>
+      <source>Background map</source>
+      <translation>Mapa de fondo</translation>
+    </message>
+    <message>
+      <source>Fades the background map so that what is drawn on it stands out. Far left shows the map as it is.</source>
+      <translation>Atenúa el mapa de fondo para que resalte lo dibujado encima. En el extremo izquierdo, el mapa se muestra tal cual.</translation>
     </message>
     <message>
       <source>Scales 3D entity icons as in the Distribution Editor.</source>
@@ -11181,8 +11193,12 @@ Los ajustes de las válvulas usan unidades físicas diferentes. La ordenación a
       <translation>Mostrar cuenca de drenaje</translation>
     </message>
     <message>
-      <source>Hide drainage basin</source>
-      <translation>Ocultar cuenca de drenaje</translation>
+      <source>Drainage basin on the map</source>
+      <translation>Cuenca de drenaje en el mapa</translation>
+    </message>
+    <message>
+      <source>How strongly the basin is tinted and how wide its border is.</source>
+      <translation>Intensidad del tinte de la cuenca y anchura de su borde.</translation>
     </message>
     <message>
       <source>Outlines everything that drains to this cell.</source>
@@ -11463,16 +11479,16 @@ Los ajustes de las válvulas usan unidades físicas diferentes. La ordenación a
       <translation>Resolución completa no disponible: %1</translation>
     </message>
     <message>
-      <source>How strongly the result covers the map; 0 hides it. Choose the quantity and colours in the map legend.</source>
-      <translation>Con qué intensidad cubre el resultado el mapa; 0 lo oculta. Elija la magnitud y los colores en la leyenda del mapa.</translation>
+      <source>How strongly the heatmap covers the map; 0 hides it. Choose the quantity and colours in the map legend.</source>
+      <translation>Con qué intensidad cubre el mapa de calor el mapa; 0 lo oculta. Elija la magnitud y los colores en la leyenda del mapa.</translation>
     </message>
     <message>
-      <source>Show flow direction</source>
-      <translation>Mostrar dirección del flujo</translation>
+      <source>Rivers and flow direction</source>
+      <translation>Ríos y dirección del flujo</translation>
     </message>
     <message>
-      <source>Arrows along the waterways that matter at this zoom; zoom in to see smaller ones. They follow from the terrain data. Man-made changes such as culverts and canals are not known.</source>
-      <translation>Flechas a lo largo de los cursos de agua relevantes con este zoom; acerque para ver los menores. Se derivan de los datos del terreno. No se conocen obras como alcantarillas y canales.</translation>
+      <source>Width of the river lines. Arrows show where the water flows. You see the waterways that matter at this zoom; zoom in to see smaller ones. They follow from the terrain data. Man-made changes such as culverts and canals are not known.</source>
+      <translation>Anchura de las líneas de los ríos. Las flechas muestran hacia dónde fluye el agua. Se ven los cursos de agua relevantes con este zoom; acerque para ver los menores. Se derivan de los datos del terreno. No se conocen obras como alcantarillas y canales.</translation>
     </message>
     <message>
       <source>This Hydrology server is too old to find waterways. Please update AOWIS-SERVER-HYDROLOGY.</source>
@@ -11495,8 +11511,8 @@ Los ajustes de las válvulas usan unidades físicas diferentes. La ordenación a
       <translation>Límites de las celdas del MDE nativo, independientes de la malla de terreno del renderizador. Acerque la vista para ver celdas individuales.</translation>
     </message>
     <message>
-      <source>Opacity</source>
-      <translation>Opacidad</translation>
+      <source>Heatmap opacity</source>
+      <translation>Opacidad del mapa de calor</translation>
     </message>
     <message>
       <source>Raster display failed: %1</source>

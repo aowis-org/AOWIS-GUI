@@ -1,10 +1,12 @@
 #include "drainage/storm_monitor_panel.h"
 
+#include "drainage/drainage_style.h"
 #include "drainage/rainfall_heatmap.h"
 #include "drainage/rainfall_reliability.h"
 #include "drainage/storm_result_view.h"
 #include "drainage/storm_selector.h"
 #include "drainage/storm_store.h"
+#include "map/core/map_snap_slider.h"
 #include "map/core/map_symbology_slider.h"
 #include "widgets/group_box_collapsible.h"
 
@@ -66,15 +68,20 @@ StormMonitorPanel::StormMonitorPanel(StormStore *storms, StormResultView *view, 
     this->reliability->setObjectName(QStringLiteral("rainfallReliability"));
     this->show_grid = new QCheckBox(this->result_section);
     this->show_grid->setObjectName(QStringLiteral("rainfallShowGrid"));
-    this->show_waterways = new QCheckBox(this->result_section);
-    this->show_waterways->setObjectName(QStringLiteral("rainfallShowWaterways"));
-    this->show_waterways->setChecked(view->waterwaysWanted());
+    this->waterways_label = new QLabel(this->result_section);
+    this->waterways = new MapSnapSlider(DrainageStyle::MinimumWaterwayWidth, DrainageStyle::MaximumWaterwayWidth,
+                                        DrainageStyle::DefaultWaterwayWidth, QString(), QStringLiteral(" %"),
+                                        this->result_section);
+    this->waterways->setObjectName(QStringLiteral("rainfallWaterways"));
+    this->waterways->setActiveValue(view->waterwayWidth());
+    this->waterways_label->setBuddy(this->waterways);
     this->show_directions = new QCheckBox(this->result_section);
     this->show_directions->setObjectName(QStringLiteral("rainfallShowDirections"));
     result_layout->addWidget(this->opacity_label);
     result_layout->addWidget(this->opacity);
     result_layout->addWidget(this->reliability);
-    result_layout->addWidget(this->show_waterways);
+    result_layout->addWidget(this->waterways_label);
+    result_layout->addWidget(this->waterways);
     result_layout->addWidget(this->show_grid);
     result_layout->addWidget(this->show_directions);
     this->directions_status = new QLabel(this->result_section);
@@ -89,7 +96,8 @@ StormMonitorPanel::StormMonitorPanel(StormStore *storms, StormResultView *view, 
     connect(this->retry_button, &QPushButton::clicked, view, &StormResultView::retry);
     connect(this->opacity, &QSlider::valueChanged, this, &StormMonitorPanel::resultOpacityChanged);
     connect(this->show_grid, &QCheckBox::toggled, view, &StormResultView::setShowGrid);
-    connect(this->show_waterways, &QCheckBox::toggled, view, &StormResultView::setShowWaterways);
+    connect(this->waterways, &QSlider::valueChanged, view,
+            [this] { this->view->setWaterwayWidth(this->waterways->activeValue()); });
     connect(this->show_directions, &QCheckBox::toggled, view, &StormResultView::setShowDirections);
     connect(storms, &StormStore::changed, this, &StormMonitorPanel::refresh);
     connect(view, &StormResultView::heatmapChanged, this, &StormMonitorPanel::refresh);
@@ -109,12 +117,13 @@ void StormMonitorPanel::retranslate()
     this->storm_group->setTitle(tr("Storm"));
     this->retry_button->setText(tr("Try again"));
     this->result_title->setText(tr("Result visualization"));
-    this->opacity_label->setText(tr("Opacity"));
-    this->opacity->setAccessibleName(tr("Opacity"));
-    this->opacity->setDescription(tr("How strongly the result covers the map; 0 hides it. Choose the quantity and colours in the map legend."));
+    this->opacity_label->setText(tr("Heatmap opacity"));
+    this->opacity->setAccessibleName(tr("Heatmap opacity"));
+    this->opacity->setDescription(tr("How strongly the heatmap covers the map; 0 hides it. Choose the quantity and colours in the map legend."));
     this->show_grid->setText(tr("Show simulation grid"));
     this->show_grid->setToolTip(tr("Native DEM cell boundaries, independent of the renderer's terrain wireframe. Zoom in to see individual cells."));
-    this->show_waterways->setText(tr("Show flow direction"));
+    this->waterways_label->setText(tr("Rivers and flow direction"));
+    this->waterways->setAccessibleName(tr("Rivers and flow direction"));
     this->show_directions->setText(tr("Show D8 flow directions"));
     this->show_directions->setToolTip(tr("Terrain-derived downstream links, not flow velocity. Arrows are sampled for readability."));
 }
@@ -136,9 +145,9 @@ void StormMonitorPanel::refresh()
     this->reliability->setText(reliability_text);
     this->reliability->setVisible(!reliability_text.isEmpty());
     const bool waterways = this->view->waterways().supported();
-    this->show_waterways->setEnabled(waterways);
-    this->show_waterways->setToolTip(waterways
-        ? tr("Arrows along the waterways that matter at this zoom; zoom in to see smaller ones. They follow from the terrain data. Man-made changes such as culverts and canals are not known.")
+    this->waterways->setEnabled(waterways);
+    this->waterways->setDescription(waterways
+        ? tr("Width of the river lines. Arrows show where the water flows. You see the waterways that matter at this zoom; zoom in to see smaller ones. They follow from the terrain data. Man-made changes such as culverts and canals are not known.")
         : tr("This Hydrology server is too old to find waterways. Please update AOWIS-SERVER-HYDROLOGY."));
     this->show_grid->setEnabled(this->view->resultTools().geometry().valid());
     const QString directions_text = toolsText();

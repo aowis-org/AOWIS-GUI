@@ -1,10 +1,13 @@
 #include "map/core/map_annotation_distribution_targets.h"
+#include "map/core/map_snap_slider.h"
 #include "widgets/map_annotation_scale_slider.h"
 #include "config/live_ui_text.h"
 #include <aowis/model/units/quantity.h>
 #include "tabs/tab_map_monitor_container.h"
 #include "tabs/map_workspace_mode.h"
 #include "tabs/map_mode_tool_panel.h"
+#include "drainage/drainage_basin_fill.h"
+#include "drainage/drainage_style.h"
 #include "drainage/rainfall_selection_panel.h"
 #include "drainage/rainfall_selection_overlay.h"
 #include "drainage/storm_result_view.h"
@@ -144,126 +147,6 @@ private:
     }
 
     int value_default;
-    QString description;
-    QString unit_suffix;
-    double display_scale = 1.0;
-    int display_decimals = 0;
-};
-
-
-class JunctionSizeSlider final : public QSlider
-{
-public:
-    JunctionSizeSlider(int active_minimum, int active_maximum, int value_default,
-                       const QString &description, const QString &unit_suffix,
-                       QWidget *parent = nullptr, double display_scale = 1.0,
-                       int display_decimals = 0)
-        : QSlider(Qt::Horizontal, parent)
-    {
-        setConfiguration(active_minimum, active_maximum, value_default, value_default,
-                         description, unit_suffix, display_scale, display_decimals);
-        connect(this, &QSlider::valueChanged, this, [this]
-        {
-            if (value() > 0 && value() <= this->off_detent_steps)
-            {
-                setValue(0);
-                return;
-            }
-
-            updateToolTip();
-        });
-    }
-
-    void setConfiguration(int active_minimum, int active_maximum, int value_default,
-                          int value, const QString &description, const QString &unit_suffix,
-                          double display_scale = 1.0, int display_decimals = 0)
-    {
-        const QSignalBlocker blocker(this);
-        this->active_minimum = active_minimum;
-        this->active_maximum = active_maximum;
-        this->value_default = qBound(active_minimum, value_default, active_maximum);
-        this->description = description;
-        this->unit_suffix = unit_suffix;
-        this->display_scale = display_scale;
-        this->display_decimals = display_decimals;
-        const int active_position_count = active_maximum - active_minimum + 1;
-        this->off_detent_steps = qMax(1, qRound(active_position_count / 19.0));
-        setRange(0, this->off_detent_steps + active_position_count);
-        setSingleStep(1);
-        setPageStep(1);
-        setValue(positionForSize(value));
-        updateToolTip();
-    }
-
-    int junctionSizeRaw() const
-    {
-        if (value() <= this->off_detent_steps)
-            return 0;
-        return this->active_minimum + value() - this->off_detent_steps - 1;
-    }
-
-protected:
-    void changeEvent(QEvent *event) override
-    {
-        QSlider::changeEvent(event);
-        if (event->type() == QEvent::LanguageChange)
-            updateToolTip();
-    }
-
-    void mousePressEvent(QMouseEvent *event) override
-    {
-        if (event->button() == Qt::RightButton)
-        {
-            setValue(positionForSize(this->value_default));
-            event->accept();
-            return;
-        }
-
-        QSlider::mousePressEvent(event);
-    }
-
-    void contextMenuEvent(QContextMenuEvent *event) override
-    {
-        setValue(positionForSize(this->value_default));
-        event->accept();
-    }
-
-private:
-    int positionForSize(int raw_size) const
-    {
-        if (raw_size <= 0)
-            return 0;
-        return qBound(this->off_detent_steps + 1,
-                      this->off_detent_steps + raw_size - this->active_minimum + 1,
-                      maximum());
-    }
-
-    QString displayValue(int raw_value) const
-    {
-        return QString::number(raw_value * this->display_scale, 'f', this->display_decimals);
-    }
-
-    void updateToolTip()
-    {
-        const int raw_size = junctionSizeRaw();
-        const QString current = raw_size == 0
-            ? QCoreApplication::translate("MapMonitorMenuWidget", "Off")
-            : QStringLiteral("%1%2").arg(displayValue(raw_size), this->unit_suffix);
-        setToolTip(QCoreApplication::translate("MapMonitorMenuWidget",
-            "%1\nThe far-left detent is Off; crossing it snaps between Off and the minimum useful size.\n"
-            "Current: %2\nActive range: %3%5 to %4%5\nDefault: %6%5\nRight-click to reset.")
-            .arg(QCoreApplication::translate("MapMonitorMenuWidget", this->description.toUtf8().constData()))
-            .arg(current)
-            .arg(displayValue(this->active_minimum))
-            .arg(displayValue(this->active_maximum))
-            .arg(this->unit_suffix)
-            .arg(displayValue(this->value_default)));
-    }
-
-    int active_minimum = 1;
-    int active_maximum = 1;
-    int value_default = 1;
-    int off_detent_steps = 1;
     QString description;
     QString unit_suffix;
     double display_scale = 1.0;
@@ -534,7 +417,7 @@ MapMonitorContainer::MapMonitorContainer(MapModel *map_model, MapTileRepository 
                         surface->setGlobe3dIconsEnabled(MapWorkspace::useGlobe3dIconModels(
                             MapWorkspace::DistributionMonitor, enabled));
                 });
-        surface->setBackgroundOpacity(this->network_background_opacity);
+        surface->setBackgroundOpacity(backgroundOpacity());
         connect(this->map_menu->mapNavigationWidget(),
                 &MapNavigationWidget::signalSlideOpacityChanged,
                 surface, [this, surface](int opacity) { if (!this->editor_mode && !this->basemap_only) surface->setBackgroundOpacity(opacity); });
@@ -1739,6 +1622,18 @@ void MapMonitorContainer::setNetworkBackgroundOpacity(int opacity)
     this->network_background_opacity = bounded_opacity;
 }
 
+void MapMonitorContainer::setBasemapBackgroundOpacity(int opacity)
+{
+    this->basemap_background_opacity = qBound(0, opacity, 100);
+    if (this->basemap_only && this->bgfx_surface != nullptr)
+        this->bgfx_surface->setBackgroundOpacity(this->basemap_background_opacity);
+}
+
+int MapMonitorContainer::backgroundOpacity() const
+{
+    return this->basemap_only ? this->basemap_background_opacity : this->network_background_opacity;
+}
+
 
 MapBgfxSurface *MapMonitorContainer::sharedBgfxSurface() const
 {
@@ -1783,6 +1678,7 @@ void MapMonitorContainer::setDrainageTools(RainfallSelectionPanel *area, StormRe
     QObject::disconnect(this->storm_heatmap_connection);
     QObject::disconnect(this->storm_opacity_connection);
     QObject::disconnect(this->storm_detail_connection);
+    QObject::disconnect(this->storm_basin_connection);
     QObject::disconnect(this->storm_tools_connection);
     QObject::disconnect(this->storm_outlines_connection);
     QObject::disconnect(this->storms_connection);
@@ -1809,13 +1705,21 @@ void MapMonitorContainer::setDrainageTools(RainfallSelectionPanel *area, StormRe
         this->storm_heatmap_connection = connect(result, &StormResultView::heatmapChanged,
             this, &MapMonitorContainer::refreshStormHeatmap);
         this->storm_opacity_connection = connect(result, &StormResultView::opacityChanged,
-            this, &MapMonitorContainer::applyStormHeatmap);
+            this, [this]
+        {
+            // Below the tint of a basin, the globe's tiles contain it.
+            if (this->storm_result->showBasin())
+                ++this->storm_heatmap_revision;
+            applyStormHeatmap();
+        });
         // The legend is that of the whole result.
-        this->storm_detail_connection = connect(result, &StormResultView::detailChanged, this, [this]
+        const auto new_tiles = [this]
         {
             ++this->storm_heatmap_revision;
             applyStormHeatmap();
-        });
+        };
+        this->storm_detail_connection = connect(result, &StormResultView::detailChanged, this, new_tiles);
+        this->storm_basin_connection = connect(result, &StormResultView::basinChanged, this, new_tiles);
         this->storm_tools_connection = connect(result, &StormResultView::toolsChanged,
             this, [this] { if (this->bgfx_surface) this->bgfx_surface->requestRedraw(); });
         // The initial monitor profile may not yet have installed its overlay
@@ -1848,7 +1752,7 @@ void MapMonitorContainer::drawWaterways(MapBgfxHudCanvas *canvas, const MapBgfx2
         RainfallWaterwayOverlay::viewOf(camera, grid.west + grid.columns * grid.step_lon * 0.5));
     const StormWaterways &waterways = this->storm_result->waterways();
     RainfallWaterwayOverlay::draw(canvas, waterways.lines(), waterways.minimumArea(),
-                                  this->storm_result->drawWaterwayLines(), viewport, project);
+                                  this->storm_result->waterwayWidth() / 100.0, viewport, project);
 }
 
 void MapMonitorContainer::refreshStormHeatmap()
@@ -1875,6 +1779,18 @@ void MapMonitorContainer::applyStormHeatmap()
                 ? RainfallDepthOverlay::tileImage(*raster, zoom, x, y, view->heatmapStyle(), view->heatmapDetail())
                 : QImage();
         };
+    }
+    if (view && view->showBasin())
+    {
+        // The tint follows the terrain like the heatmap, in the same tiles.
+        provider = [heatmap = std::move(provider), opacity,
+                    basin = DrainageBasinFill::worldRings(view->drainageBasin().rings()),
+                    color = DrainageStyle::basinFillColor(view->basinStrength())](int zoom, int x, int y) -> QImage
+        {
+            return DrainageBasinFill::tile(heatmap ? heatmap(zoom, x, y) : QImage(), opacity, basin,
+                                           zoom, x, y, color);
+        };
+        opacity = 1.0;
     }
     this->bgfx_surface->setGlobeRasterOverlay(std::move(provider), this->storm_heatmap_revision, opacity);
 }
@@ -2177,9 +2093,8 @@ void MapMonitorContainer::setBasemapOnly(bool enabled)
         setNetworkHovered(false);
         this->bgfx_surface->closeHudPopup();
         this->bgfx_surface->setDistributionNetworkVisible(false);
-        // Drainage should show the unfaded basemap even if Monitor or Editor
-        // has configured a background-opacity preview.
-        this->bgfx_surface->setBackgroundOpacity(0);
+        // Drainage has a background slider of its own.
+        this->bgfx_surface->setBackgroundOpacity(backgroundOpacity());
         this->bgfx_surface->setHudLegend(MapBgfxHud::Legend());
         this->bgfx_surface->setSimulationErrorEntities({}, {});
         this->bgfx_surface->setSelectedEntity(InfrastructureEntity::Unknown, QUuid());
@@ -2323,6 +2238,11 @@ void MapMonitorContainer::activateMonitorSurface()
                     RainfallDepthOverlay::draw(canvas, cache, *raster, camera, viewport,
                                                view->heatmapStyle(), view->heatmapDetail());
                 }
+                const std::vector<RainfallArea::Ring> &basin = view->drainageBasin().rings();
+                if (view->showBasin())
+                    DrainageBasinFill::draw(canvas, basin, viewport,
+                        RainfallSelectionOverlay::projector2d(basin.front(), camera),
+                        DrainageStyle::basinFillColor(view->basinStrength()));
                 const auto &g=view->resultTools().geometry();
                 if (view->showGrid()) RainfallGridOverlay::draw2d(canvas,g,camera,viewport);
                 const double anchor=(g.west+180+g.columns*g.step_lon*.5)/360;
@@ -2345,9 +2265,10 @@ void MapMonitorContainer::activateMonitorSurface()
                 if (const RainfallArea::Ring *simulated = simulatedAreaToDraw())
                     RainfallSelectionOverlay::drawDashed(canvas, *simulated, viewport,
                         RainfallSelectionOverlay::projector2d(*simulated, camera), false);
-                if (const std::vector<RainfallArea::Ring> &basin = view->drainageBasin().rings(); !basin.empty())
+                if (view->showBasin())
                     RainfallSelectionOverlay::drawBasin(canvas, basin, viewport,
-                        RainfallSelectionOverlay::projector2d(basin.front(), camera), false);
+                        RainfallSelectionOverlay::projector2d(basin.front(), camera), false,
+                        DrainageStyle::basinBorderWidth(view->basinStrength()));
                 if (this->rainfall_panel)
                     RainfallSelectionOverlay::draw2d(canvas, this->rainfall_panel->selection(), camera, viewport);
             }
@@ -2416,7 +2337,9 @@ void MapMonitorContainer::activateMonitorSurface()
                 });
                 if (const RainfallArea::Ring *simulated = simulatedAreaToDraw())
                     RainfallSelectionOverlay::drawDashed(canvas, *simulated, viewport, project, true);
-                RainfallSelectionOverlay::drawBasin(canvas, view->drainageBasin().rings(), viewport, project, true);
+                if (view->showBasin())
+                    RainfallSelectionOverlay::drawBasin(canvas, view->drainageBasin().rings(), viewport, project, true,
+                        DrainageStyle::basinBorderWidth(view->basinStrength()));
                 if (this->rainfall_panel)
                     RainfallSelectionOverlay::draw(canvas, this->rainfall_panel->selection(), viewport, project, true);
                 if (this->bgfx_surface && this->bgfx_surface->mapTilesVisible()) {
@@ -2447,7 +2370,7 @@ void MapMonitorContainer::activateMonitorSurface()
     surface->setNodeDeclutteringEnabled(this->monitor_node_decluttering);
     surface->setGlobe3dIconsEnabled(MapWorkspace::useGlobe3dIconModels(
         MapWorkspace::DistributionMonitor, this->monitor_globe_3d_icons));
-    surface->setBackgroundOpacity(this->network_background_opacity);
+    surface->setBackgroundOpacity(backgroundOpacity());
     surface->setLabelSettings(this->map_menu->mapNavigationWidget()->labelSettings());
     surface->setNetworkScreenTranslation(QPointF());
     surface->setHiddenEntityUuids(QSet<QUuid>());
@@ -2602,7 +2525,7 @@ void MapMonitorMenuWidget::addGroupVisualSettings()
         combo_node_size_unit->setToolTip(QCoreApplication::translate("MapMonitorMenuWidget",
             "Meters keep a true world-space junction size. Pixels keep a stable visual size while preserving 3D perspective."));
     });
-    JunctionSizeSlider *slider_node_size = new JunctionSizeSlider(4, 64,
+    MapSnapSlider *slider_node_size = new MapSnapSlider(4, 64,
         NetworkSymbologyDefaultNodeSizePx,
         QString::fromUtf8(QT_TRANSLATE_NOOP("MapMonitorMenuWidget", "Sets the junction marker/orb diameter in screen pixels.")),
         QStringLiteral(" px"), this);
@@ -2618,7 +2541,7 @@ void MapMonitorMenuWidget::addGroupVisualSettings()
     connect(slider_node_size, &QSlider::valueChanged, this,
         [this, slider_node_size](int)
     {
-        const int raw_value = slider_node_size->junctionSizeRaw();
+        const int raw_value = slider_node_size->activeValue();
         if (raw_value == 0)
         {
             emit signalNodeSizeChanged(this->node_size_unit, 0.0);
@@ -2644,7 +2567,7 @@ void MapMonitorMenuWidget::addGroupVisualSettings()
         if (unit == this->node_size_unit)
             return;
 
-        const bool junctions_visible = slider_node_size->junctionSizeRaw() > 0;
+        const bool junctions_visible = slider_node_size->activeValue() > 0;
         this->node_size_unit = unit;
         if (unit == NetworkSymbologySizeUnit::Meters)
         {

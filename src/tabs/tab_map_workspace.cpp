@@ -4,6 +4,7 @@
 #include "common/_sizes.h"
 #include "map/core/gui_available_map_provider_directory.h"
 #include "map/core/map_provider_selector.h"
+#include "map/core/map_symbology_slider.h"
 #include "tabs/tab_map_editor_container.h"
 #include "tabs/map_mode_tool_panel.h"
 #include "tabs/map_mode_tab_bar.h"
@@ -184,6 +185,10 @@ void MapWorkspaceWidget::setCurrentMode(int index)
         const bool editor_input = index == DistributionEditor || index == MapManagement;
         const bool management = index == MapManagement;
         const bool basemap_only = !MapWorkspace::rendersDistributionNetwork(index);
+        // Map Management has no such slider and shows the map as it is.
+        this->monitor_controller->setBasemapBackgroundOpacity(
+            index == DrainageMonitor ? this->drainage_monitor_background
+            : index == DrainageEditor ? this->drainage_editor_background : 0);
 
         // Synchronously retire editor callbacks before another mode can use
         // the shared native window. The monitor controller owns navigation in drainage modes;
@@ -268,7 +273,10 @@ QWidget *MapWorkspaceWidget::createModeSelector(Mode mode)
 
     // The distribution modes have theirs in the map navigation controls.
     if (mode == DrainageMonitor || mode == DrainageEditor)
+    {
         layout->addWidget(createProviderSelector(this->shared_map, selector));
+        layout->addWidget(createBackgroundSlider(mode, selector));
+    }
     else if (mode == MapManagement)
         layout->addWidget(createProviderSelector(this->editor_controller->inputCanvas(), selector));
 
@@ -298,6 +306,35 @@ QWidget *MapWorkspaceWidget::createProviderSelector(QWidget *keyboard_focus_targ
         this->shared_map->focusAfterShortcut(keyboard_focus_target);
     });
     return selector;
+}
+
+QWidget *MapWorkspaceWidget::createBackgroundSlider(Mode mode, QWidget *parent)
+{
+    QWidget *controls = new QWidget(parent);
+    QVBoxLayout *layout = new QVBoxLayout(controls);
+    layout->setContentsMargins(0, 4, 0, 0);
+    layout->setSpacing(2);
+    QLabel *label = new QLabel(controls);
+    MapSymbologySlider *slider = new MapSymbologySlider(0, 100, 0, QString(), QStringLiteral(" %"), controls);
+    slider->setObjectName(QStringLiteral("mapBackground"));
+    label->setBuddy(slider);
+    layout->addWidget(label);
+    layout->addWidget(slider);
+    const auto retranslate = [label, slider]
+    {
+        label->setText(tr("Background map"));
+        slider->setAccessibleName(tr("Background map"));
+        slider->setDescription(tr("Fades the background map so that what is drawn on it stands out. Far left shows the map as it is."));
+    };
+    retranslate();
+    connect(this, &MapWorkspaceWidget::languageChanged, slider, retranslate);
+    connect(slider, &QSlider::valueChanged, this, [this, mode](int percent)
+    {
+        (mode == DrainageMonitor ? this->drainage_monitor_background : this->drainage_editor_background) = percent;
+        if (this->selected_mode == mode)
+            this->monitor_controller->setBasemapBackgroundOpacity(percent);
+    });
+    return controls;
 }
 
 void MapWorkspaceWidget::createDrainageTools()

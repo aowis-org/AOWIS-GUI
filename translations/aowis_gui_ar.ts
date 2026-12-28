@@ -345,6 +345,14 @@
       <source>Map Management</source>
       <translation>إدارة الخرائط</translation>
     </message>
+    <message>
+      <source>Background map</source>
+      <translation>خريطة الخلفية</translation>
+    </message>
+    <message>
+      <source>Fades the background map so that what is drawn on it stands out. Far left shows the map as it is.</source>
+      <translation>يخفّف خريطة الخلفية لكي يبرز ما هو مرسوم فوقها. أقصى اليسار يُظهر الخريطة كما هي.</translation>
+    </message>
   </context>
   <context>
     <name>ProjectsWidget</name>
@@ -8264,8 +8272,12 @@ Total base demand: %1</source>
       <translation>قيم العقد</translation>
     </message>
     <message>
-      <source>Opacity</source>
-      <translation>الشفافية</translation>
+      <source>Background map</source>
+      <translation>خريطة الخلفية</translation>
+    </message>
+    <message>
+      <source>Fades the background map so that what is drawn on it stands out. Far left shows the map as it is.</source>
+      <translation>يخفّف خريطة الخلفية لكي يبرز ما هو مرسوم فوقها. أقصى اليسار يُظهر الخريطة كما هي.</translation>
     </message>
     <message>
       <source>Scales 3D entity icons as in the Distribution Editor.</source>
@@ -11269,8 +11281,12 @@ Valve settings have different physical units. Sorting groups compatible quantiti
       <translation>إظهار حوض التصريف</translation>
     </message>
     <message>
-      <source>Hide drainage basin</source>
-      <translation>إخفاء حوض التصريف</translation>
+      <source>Drainage basin on the map</source>
+      <translation>حوض التصريف على الخريطة</translation>
+    </message>
+    <message>
+      <source>How strongly the basin is tinted and how wide its border is.</source>
+      <translation>شدة تلوين الحوض وعرض حدوده.</translation>
     </message>
     <message>
       <source>Outlines everything that drains to this cell.</source>
@@ -11551,16 +11567,16 @@ Valve settings have different physical units. Sorting groups compatible quantiti
       <translation>الدقة الكاملة غير متاحة: %1</translation>
     </message>
     <message>
-      <source>How strongly the result covers the map; 0 hides it. Choose the quantity and colours in the map legend.</source>
-      <translation>مدى تغطية النتيجة للخريطة؛ القيمة 0 تخفيها. اختر الكمية والألوان في وسيلة إيضاح الخريطة.</translation>
+      <source>How strongly the heatmap covers the map; 0 hides it. Choose the quantity and colours in the map legend.</source>
+      <translation>مدى تغطية الخريطة الحرارية للخريطة؛ القيمة 0 تخفيها. اختر الكمية والألوان في وسيلة إيضاح الخريطة.</translation>
     </message>
     <message>
-      <source>Show flow direction</source>
-      <translation>إظهار اتجاه الجريان</translation>
+      <source>Rivers and flow direction</source>
+      <translation>الأنهار واتجاه الجريان</translation>
     </message>
     <message>
-      <source>Arrows along the waterways that matter at this zoom; zoom in to see smaller ones. They follow from the terrain data. Man-made changes such as culverts and canals are not known.</source>
-      <translation>أسهم على طول المجاري المائية المهمة عند هذا التكبير؛ كبّر لرؤية الأصغر. وهي مستمدة من بيانات التضاريس. المنشآت مثل العبّارات والقنوات غير معروفة.</translation>
+      <source>Width of the river lines. Arrows show where the water flows. You see the waterways that matter at this zoom; zoom in to see smaller ones. They follow from the terrain data. Man-made changes such as culverts and canals are not known.</source>
+      <translation>عرض خطوط الأنهار. تُظهر الأسهم اتجاه جريان الماء. تظهر المجاري المائية المهمة عند هذا التكبير؛ كبّر لرؤية الأصغر. وهي مستمدة من بيانات التضاريس. المنشآت مثل العبّارات والقنوات غير معروفة.</translation>
     </message>
     <message>
       <source>This Hydrology server is too old to find waterways. Please update AOWIS-SERVER-HYDROLOGY.</source>
@@ -11583,8 +11599,8 @@ Valve settings have different physical units. Sorting groups compatible quantiti
       <translation>حدود خلايا نموذج الارتفاع الأصلي مستقلة عن شبكة عرض التضاريس. كبّر الخريطة لرؤية الخلايا الفردية.</translation>
     </message>
     <message>
-      <source>Opacity</source>
-      <translation>عتامة</translation>
+      <source>Heatmap opacity</source>
+      <translation>عتامة الخريطة الحرارية</translation>
     </message>
     <message>
       <source>Raster display failed: %1</source>

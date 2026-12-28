@@ -474,6 +474,8 @@ qt_add_executable(aowis-server-gui
     src/drainage/storm_result.h
     src/drainage/drainage_basin.h
     src/drainage/drainage_basin.cpp
+    src/drainage/drainage_basin_fill.h
+    src/drainage/drainage_style.h
     src/drainage/storm_flow_preparation.cpp
     src/drainage/storm_flow_preparation.h
     src/drainage/storm_waterways.cpp

@@ -1,5 +1,6 @@
 #pragma once
 
+#include "drainage/drainage_style.h"
 #include "drainage/rainfall_area_picking.h"
 #include "map/bgfx/map_bgfx_hud_canvas.h"
 #include "map/bgfx/map_bgfx_2d_projection.h"
@@ -66,11 +67,11 @@ inline void drawOutline(MapBgfxHudCanvas *canvas, const RainfallArea::Ring &ring
 // What drains to a cell: up to some ten thousand corners, so whatever is
 // smaller than a pixel or outside the view is skipped.
 inline void drawBasin(MapBgfxHudCanvas *canvas, const std::vector<RainfallArea::Ring> &rings,
-                      const QSizeF &viewport, const Project &project, bool globe)
+                      const QSizeF &viewport, const Project &project, bool globe, double width)
 {
     if (!canvas) return;
     constexpr quint32 Outline = 0xc0102733;
-    constexpr quint32 Magenta = 0xffff5fd2;
+    constexpr quint32 Color = 0xff000000 | DrainageStyle::BasinColor;
     std::vector<std::pair<QPointF, QPointF>> lines;
     for (const RainfallArea::Ring &ring : rings)
     {
@@ -103,9 +104,9 @@ inline void drawBasin(MapBgfxHudCanvas *canvas, const std::vector<RainfallArea::
         }
     }
     for (const std::pair<QPointF, QPointF> &line : lines)
-        canvas->line(line.first.x(), line.first.y(), line.second.x(), line.second.y(), 4.5, Outline);
+        canvas->line(line.first.x(), line.first.y(), line.second.x(), line.second.y(), width + 2.0, Outline);
     for (const std::pair<QPointF, QPointF> &line : lines)
-        canvas->line(line.first.x(), line.first.y(), line.second.x(), line.second.y(), 2.5, Magenta);
+        canvas->line(line.first.x(), line.first.y(), line.second.x(), line.second.y(), width, Color);
 }
 
 // The area of a run, where the present one differs from it.

@@ -337,6 +337,14 @@
       <source>Map Management</source>
       <translation>Kartenverwaltung</translation>
     </message>
+    <message>
+      <source>Background map</source>
+      <translation>Hintergrundkarte</translation>
+    </message>
+    <message>
+      <source>Fades the background map so that what is drawn on it stands out. Far left shows the map as it is.</source>
+      <translation>Blendet die Hintergrundkarte aus, damit das darauf Gezeichnete besser hervortritt. Ganz links wird die Karte unverändert gezeigt.</translation>
+    </message>
   </context>
   <context>
     <name>ProjectsWidget</name>
@@ -8204,8 +8212,12 @@ Gesamter Grundbedarf: %1</numerusform>
       <translation>Knotenwerte</translation>
     </message>
     <message>
-      <source>Opacity</source>
-      <translation>Deckkraft</translation>
+      <source>Background map</source>
+      <translation>Hintergrundkarte</translation>
+    </message>
+    <message>
+      <source>Fades the background map so that what is drawn on it stands out. Far left shows the map as it is.</source>
+      <translation>Blendet die Hintergrundkarte aus, damit das darauf Gezeichnete besser hervortritt. Ganz links wird die Karte unverändert gezeigt.</translation>
     </message>
     <message>
       <source>Scales 3D entity icons as in the Distribution Editor.</source>
@@ -11181,8 +11193,12 @@ Ventileinstellungen haben unterschiedliche physikalische Einheiten. Beim Sortier
       <translation>Einzugsgebiet anzeigen</translation>
     </message>
     <message>
-      <source>Hide drainage basin</source>
-      <translation>Einzugsgebiet ausblenden</translation>
+      <source>Drainage basin on the map</source>
+      <translation>Einzugsgebiet auf der Karte</translation>
+    </message>
+    <message>
+      <source>How strongly the basin is tinted and how wide its border is.</source>
+      <translation>Wie stark das Einzugsgebiet eingefärbt und wie breit sein Rand ist.</translation>
     </message>
     <message>
       <source>Outlines everything that drains to this cell.</source>
@@ -11463,16 +11479,16 @@ Ventileinstellungen haben unterschiedliche physikalische Einheiten. Beim Sortier
       <translation>Volle Auflösung ist nicht verfügbar: %1</translation>
     </message>
     <message>
-      <source>How strongly the result covers the map; 0 hides it. Choose the quantity and colours in the map legend.</source>
-      <translation>Wie stark das Ergebnis die Karte überdeckt; 0 blendet es aus. Wählen Sie Größe und Farben in der Kartenlegende.</translation>
+      <source>How strongly the heatmap covers the map; 0 hides it. Choose the quantity and colours in the map legend.</source>
+      <translation>Wie stark die Heatmap die Karte überdeckt; 0 blendet sie aus. Wählen Sie Größe und Farben in der Kartenlegende.</translation>
     </message>
     <message>
-      <source>Show flow direction</source>
-      <translation>Fließrichtung anzeigen</translation>
+      <source>Rivers and flow direction</source>
+      <translation>Flüsse und Fließrichtung</translation>
     </message>
     <message>
-      <source>Arrows along the waterways that matter at this zoom; zoom in to see smaller ones. They follow from the terrain data. Man-made changes such as culverts and canals are not known.</source>
-      <translation>Pfeile entlang der Gewässer, die bei diesem Zoom wichtig sind; hineinzoomen zeigt kleinere. Sie ergeben sich aus den Geländedaten. Bauliche Eingriffe wie Durchlässe und Kanäle sind nicht bekannt.</translation>
+      <source>Width of the river lines. Arrows show where the water flows. You see the waterways that matter at this zoom; zoom in to see smaller ones. They follow from the terrain data. Man-made changes such as culverts and canals are not known.</source>
+      <translation>Breite der Flusslinien. Pfeile zeigen, wohin das Wasser fließt. Zu sehen sind die Gewässer, die bei diesem Zoom wichtig sind; hineinzoomen zeigt kleinere. Sie ergeben sich aus den Geländedaten. Bauliche Eingriffe wie Durchlässe und Kanäle sind nicht bekannt.</translation>
     </message>
     <message>
       <source>This Hydrology server is too old to find waterways. Please update AOWIS-SERVER-HYDROLOGY.</source>
@@ -11495,8 +11511,8 @@ Ventileinstellungen haben unterschiedliche physikalische Einheiten. Beim Sortier
       <translation>Zellgrenzen des nativen DEM, unabhängig vom Gelände-Drahtgitter des Renderers. Zum Anzeigen einzelner Zellen hineinzoomen.</translation>
     </message>
     <message>
-      <source>Opacity</source>
-      <translation>Deckkraft</translation>
+      <source>Heatmap opacity</source>
+      <translation>Deckkraft der Heatmap</translation>
     </message>
     <message>
       <source>Raster display failed: %1</source>

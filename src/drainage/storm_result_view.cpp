@@ -38,7 +38,7 @@ StormResultView::StormResultView(HydrologyServerClient *client, StormStore *stor
         loadNext();
         emit detailChanged();
     });
-    connect(&this->basin, &DrainageBasin::changed, this, &StormResultView::toolsChanged);
+    connect(&this->basin, &DrainageBasin::changed, this, &StormResultView::redrawBasin);
     connect(&this->flow_result, &StormFlowPreparation::changed, this, &StormResultView::flowChanged);
     connect(&this->streams, &StormWaterways::changed, this, &StormResultView::toolsChanged);
     this->tools.changed = [this]
@@ -368,22 +368,17 @@ bool StormResultView::showDirections() const
         && this->tools.directionsReady();
 }
 
-void StormResultView::setShowWaterways(bool on)
+void StormResultView::setWaterwayWidth(int percent)
 {
-    if (this->waterways_wanted == on)
+    if (this->waterway_width == percent)
         return;
-    this->waterways_wanted = on;
+    this->waterway_width = percent;
     emit toolsChanged();
 }
 
 bool StormResultView::showWaterways() const
 {
-    return hasResult() && this->detail == Detail::Full && this->waterways_wanted && this->streams.supported();
-}
-
-bool StormResultView::drawWaterwayLines() const
-{
-    return heatmapRaster() == nullptr || !Rainfall::isStreamMetric(this->depth.metric());
+    return hasResult() && this->detail == Detail::Full && this->waterway_width > 0 && this->streams.supported();
 }
 
 bool StormResultView::inspectable() const
@@ -427,8 +422,32 @@ void StormResultView::clearInspection()
 
 void StormResultView::outlineBasin()
 {
-    if (inspectable() && this->tools.selected)
-        this->basin.outline(this->shown.job_id, *this->tools.selected);
+    if (!inspectable() || !this->tools.selected)
+        return;
+    if (this->basin_strength == 0)
+        setBasinStrength(DrainageStyle::DefaultBasinStrength);
+    this->basin.outline(this->shown.job_id, *this->tools.selected);
+}
+
+void StormResultView::setBasinStrength(int percent)
+{
+    if (this->basin_strength == percent)
+        return;
+    this->basin_strength = percent;
+    redrawBasin();
+}
+
+bool StormResultView::showBasin() const
+{
+    return this->basin_strength > 0 && !this->basin.rings().empty();
+}
+
+void StormResultView::redrawBasin()
+{
+    const bool was_shown = std::exchange(this->basin_shown, showBasin());
+    emit toolsChanged();
+    if (was_shown || this->basin_shown)
+        emit basinChanged();
 }
 
 bool StormResultView::inspecting() const

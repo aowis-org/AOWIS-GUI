@@ -1,6 +1,7 @@
 #pragma once
 
 #include "drainage/drainage_basin.h"
+#include "drainage/drainage_style.h"
 #include "drainage/rainfall_area_selection.h"
 #include "drainage/rainfall_depth_detail.h"
 #include "drainage/rainfall_depth_layer.h"
@@ -79,13 +80,12 @@ public:
     void setShowDirections(bool on);
     bool directionsWanted() const { return this->directions_wanted; }
     bool showDirections() const;
-    // Arrows along the streams that matter at the scale of the map. Unlike
+    // The streams that matter at the scale of the map, with arrows. Unlike
     // the D8 directions they are on by default and read for the visible part.
-    void setShowWaterways(bool on);
-    bool waterwaysWanted() const { return this->waterways_wanted; }
+    // Width of the lines in percent; 0 hides lines and arrows.
+    void setWaterwayWidth(int percent);
+    int waterwayWidth() const { return this->waterway_width; }
     bool showWaterways() const;
-    // The heatmap does not show where they are.
-    bool drawWaterwayLines() const;
     const StormWaterways &waterways() const { return this->streams; }
     // The visible part of the map, told with every frame while they are shown.
     void followMap(const StormWaterways::View &map) { this->streams.follow(map); }
@@ -105,9 +105,13 @@ public:
     // What drains to a cell. It stays while other cells are inspected and
     // ends with the inspection.
     const DrainageBasin &drainageBasin() const { return this->basin; }
-    // Of the inspected cell.
+    // Of the inspected cell. Also shows basins again after they were hidden.
     void outlineBasin();
     void clearBasin() { this->basin.clear(); }
+    // Border width and tint, in percent; 0 hides the basin but keeps it.
+    void setBasinStrength(int percent);
+    int basinStrength() const { return this->basin_strength; }
+    bool showBasin() const;
 
 signals:
     void heatmapChanged();
@@ -116,6 +120,8 @@ signals:
     // The finer part of a very large result was read.
     void detailChanged();
     void toolsChanged();
+    // The basin on the map, or how it is drawn there. Follows toolsChanged().
+    void basinChanged();
 
 private:
     void followStorm();
@@ -132,6 +138,7 @@ private:
     // The chosen quantity has yet to be calculated by the server.
     bool heatmapWaitsForFlow() const;
     void flowChanged();
+    void redrawBasin();
 
     HydrologyServerClient *client;
     StormStore *storms;
@@ -156,7 +163,9 @@ private:
     int opacity_percent = Rainfall::HeatmapStyle().opacity_percent;
     bool grid_wanted = false;
     bool directions_wanted = false;
-    bool waterways_wanted = true;
+    int waterway_width = DrainageStyle::DefaultWaterwayWidth;
+    int basin_strength = DrainageStyle::DefaultBasinStrength;
+    bool basin_shown = false;
     struct Click
     {
         double longitude = 0.0;

@@ -2,6 +2,7 @@
 
 #include <QWidget>
 
+class MapSnapSlider;
 class QComboBox;
 class QGroupBox;
 class QLabel;
@@ -69,6 +70,8 @@ private:
     QPushButton *basin_button = nullptr;
     QProgressBar *basin_progress = nullptr;
     QLabel *basin = nullptr;
+    QLabel *basin_strength_label = nullptr;
+    MapSnapSlider *basin_strength = nullptr;
     RainfallParametersPanel *rain = nullptr;
     QGroupBox *calculation_group = nullptr;
     QLabel *grid_label = nullptr;

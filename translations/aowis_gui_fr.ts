@@ -337,6 +337,14 @@
       <source>Map Management</source>
       <translation>Gestion des cartes</translation>
     </message>
+    <message>
+      <source>Background map</source>
+      <translation>Fond de carte</translation>
+    </message>
+    <message>
+      <source>Fades the background map so that what is drawn on it stands out. Far left shows the map as it is.</source>
+      <translation>Estompe le fond de carte pour faire ressortir ce qui est dessiné dessus. Tout à gauche, la carte est affichée telle quelle.</translation>
+    </message>
   </context>
   <context>
     <name>ProjectsWidget</name>
@@ -8204,8 +8212,12 @@ Demande de base totale : %1</numerusform>
       <translation>Valeurs des nœuds</translation>
     </message>
     <message>
-      <source>Opacity</source>
-      <translation>Opacité</translation>
+      <source>Background map</source>
+      <translation>Fond de carte</translation>
+    </message>
+    <message>
+      <source>Fades the background map so that what is drawn on it stands out. Far left shows the map as it is.</source>
+      <translation>Estompe le fond de carte pour faire ressortir ce qui est dessiné dessus. Tout à gauche, la carte est affichée telle quelle.</translation>
     </message>
     <message>
       <source>Scales 3D entity icons as in the Distribution Editor.</source>
@@ -11181,8 +11193,12 @@ Les réglages des vannes utilisent des unités physiques différentes. Le tri re
       <translation>Afficher le bassin versant</translation>
     </message>
     <message>
-      <source>Hide drainage basin</source>
-      <translation>Masquer le bassin versant</translation>
+      <source>Drainage basin on the map</source>
+      <translation>Bassin versant sur la carte</translation>
+    </message>
+    <message>
+      <source>How strongly the basin is tinted and how wide its border is.</source>
+      <translation>Intensité de la teinte du bassin et largeur de sa bordure.</translation>
     </message>
     <message>
       <source>Outlines everything that drains to this cell.</source>
@@ -11463,16 +11479,16 @@ Les réglages des vannes utilisent des unités physiques différentes. Le tri re
       <translation>Pleine résolution indisponible : %1</translation>
     </message>
     <message>
-      <source>How strongly the result covers the map; 0 hides it. Choose the quantity and colours in the map legend.</source>
-      <translation>Degré de recouvrement de la carte par le résultat ; 0 le masque. Choisissez la grandeur et les couleurs dans la légende de la carte.</translation>
+      <source>How strongly the heatmap covers the map; 0 hides it. Choose the quantity and colours in the map legend.</source>
+      <translation>Degré de recouvrement de la carte par la carte de chaleur ; 0 la masque. Choisissez la grandeur et les couleurs dans la légende de la carte.</translation>
     </message>
     <message>
-      <source>Show flow direction</source>
-      <translation>Afficher le sens d’écoulement</translation>
+      <source>Rivers and flow direction</source>
+      <translation>Rivières et sens d’écoulement</translation>
     </message>
     <message>
-      <source>Arrows along the waterways that matter at this zoom; zoom in to see smaller ones. They follow from the terrain data. Man-made changes such as culverts and canals are not known.</source>
-      <translation>Flèches le long des cours d’eau importants à ce zoom ; zoomez pour voir les plus petits. Elles découlent des données de terrain. Les aménagements comme les buses et les canaux ne sont pas connus.</translation>
+      <source>Width of the river lines. Arrows show where the water flows. You see the waterways that matter at this zoom; zoom in to see smaller ones. They follow from the terrain data. Man-made changes such as culverts and canals are not known.</source>
+      <translation>Largeur des lignes de rivière. Les flèches indiquent où l’eau s’écoule. Seuls les cours d’eau importants à ce zoom sont visibles ; zoomez pour voir les plus petits. Ils découlent des données de terrain. Les aménagements comme les buses et les canaux ne sont pas connus.</translation>
     </message>
     <message>
       <source>This Hydrology server is too old to find waterways. Please update AOWIS-SERVER-HYDROLOGY.</source>
@@ -11495,8 +11511,8 @@ Les réglages des vannes utilisent des unités physiques différentes. Le tri re
       <translation>Limites des cellules du MNT natif, indépendantes du maillage du terrain affiché. Zoomez pour voir les cellules individuelles.</translation>
     </message>
     <message>
-      <source>Opacity</source>
-      <translation>Opacité</translation>
+      <source>Heatmap opacity</source>
+      <translation>Opacité de la carte de chaleur</translation>
     </message>
     <message>
       <source>Raster display failed: %1</source>

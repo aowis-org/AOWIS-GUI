@@ -10,7 +10,7 @@
 #include <cmath>
 #include <vector>
 
-// Arrows along the waterways, in the direction they flow. They look different
+// The waterways, with arrows in the direction they flow. They look different
 // from the white chevrons of the D8 directions, which show single cells.
 namespace RainfallWaterwayOverlay
 {
@@ -42,9 +42,29 @@ inline void drawArrow(MapBgfxHudCanvas *canvas, const QPointF &centre, const QPo
     shape(0.0, Blue);
 }
 
-// With lines, the waterways themselves are drawn too: where no heatmap shows them.
+// A piece of a waterway, lengthened where it meets others at an angle: wide
+// lines would otherwise show notches there.
+inline void drawPiece(MapBgfxHudCanvas *canvas, const QPointF &from, const QPointF &to,
+                      double before, double after, double width, quint32 color)
+{
+    const QPointF along = (to - from) / RainfallAreaPicking::distance(from, to);
+    const QPointF a = from - along * (before * width), b = to + along * (after * width);
+    canvas->line(a.x(), a.y(), b.x(), b.y(), width, color);
+}
+
+// How far a line of width 1 has to go on beyond a bend.
+inline double bendExtension(const QPointF &a, const QPointF &b)
+{
+    const double lengths = std::hypot(a.x(), a.y()) * std::hypot(b.x(), b.y());
+    const double cosine = QPointF::dotProduct(a, b) / lengths;
+    // Half the tangent of half the angle; no farther than a square end.
+    return cosine > 0.0 ? 0.5 * std::sqrt(std::max(0.0, 1.0 - cosine) / (1.0 + cosine)) : 0.5;
+}
+
+// line_scale widens the lines. The arrows hardly grow with it, just enough to
+// stand out from a wide line.
 inline void draw(MapBgfxHudCanvas *canvas, const std::vector<StormWaterways::Line> &waterways,
-                 double minimum_area, bool lines, const QSizeF &viewport,
+                 double minimum_area, double line_scale, const QSizeF &viewport,
                  const RainfallSelectionOverlay::Project &project)
 {
     if (!canvas || viewport.isEmpty()) return;
@@ -68,6 +88,16 @@ inline void draw(MapBgfxHudCanvas *canvas, const std::vector<StormWaterways::Lin
     const QRectF screen(QPointF(), viewport);
     std::vector<Step> steps;
     std::vector<Arrow> arrows;
+    struct Piece
+    {
+        QPointF from;
+        QPointF to;
+        double before = 0.0;
+        double after = 0.0;
+        double width = 0.0;
+    };
+    std::vector<Piece> pieces;
+    const double arrow_scale = 1.0 + 0.1 * (line_scale - 1.0);
     for (const StormWaterways::Line &waterway : waterways)
     {
         steps.clear();
@@ -91,15 +121,18 @@ inline void draw(MapBgfxHudCanvas *canvas, const std::vector<StormWaterways::Lin
             previous = next;
             previous_valid = valid;
         }
-        if (lines)
-            for (const Step &step : steps)
-            {
-                QPointF a = step.from, b = step.to;
-                if (!RainfallSelectionOverlay::clip(a, b, viewport)) continue;
-                const double width = arrowLength(step.area, minimum_area) * 0.16;
-                canvas->line(a.x(), a.y(), b.x(), b.y(), width + 1.4, 0x90ffffff);
-                canvas->line(a.x(), a.y(), b.x(), b.y(), width, Blue);
-            }
+        for (std::size_t i = 0; i < steps.size(); ++i)
+        {
+            const Step &step = steps[i];
+            Piece piece{step.from, step.to};
+            if (!RainfallSelectionOverlay::clip(piece.from, piece.to, viewport)
+                || !(RainfallAreaPicking::distance(piece.from, piece.to) > 0.0)) continue;
+            const QPointF along = step.to - step.from;
+            if (i > 0) piece.before = bendExtension(steps[i - 1].to - steps[i - 1].from, along);
+            if (i + 1 < steps.size()) piece.after = bendExtension(along, steps[i + 1].to - steps[i + 1].from);
+            piece.width = arrowLength(step.area, minimum_area) * 0.16 * line_scale;
+            pieces.push_back(piece);
+        }
         for (std::size_t i = 0; i < steps.size(); ++i)
         {
             const Step &step = steps[i];
@@ -125,7 +158,7 @@ inline void draw(MapBgfxHudCanvas *canvas, const std::vector<StormWaterways::Lin
                 if (!free) continue;
                 used[std::size_t(row) * std::size_t(columns) + std::size_t(column)] = true;
                 // Over its own length the arrow follows the stream, not one short piece of it.
-                const double size = arrowLength(step.area, minimum_area);
+                const double size = arrowLength(step.area, minimum_area) * arrow_scale;
                 std::size_t behind = i, ahead = i;
                 while (behind > 0 && steps[behind].travelled > at - size * 0.5) --behind;
                 while (ahead + 1 < steps.size() && steps[ahead + 1].travelled < at + size * 0.5) ++ahead;
@@ -140,6 +173,11 @@ inline void draw(MapBgfxHudCanvas *canvas, const std::vector<StormWaterways::Lin
             }
         }
     }
+    // All edges first, so that none crosses the water where waterways meet.
+    for (const Piece &piece : pieces)
+        drawPiece(canvas, piece.from, piece.to, piece.before, piece.after, piece.width + 1.4, 0x90ffffff);
+    for (const Piece &piece : pieces)
+        drawPiece(canvas, piece.from, piece.to, piece.before, piece.after, piece.width, Blue);
     for (const Arrow &arrow : arrows)
         drawArrow(canvas, arrow.centre, arrow.direction, arrow.length);
 }

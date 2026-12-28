@@ -1,12 +1,14 @@
 #include "drainage/storm_inspector.h"
 
 #include "drainage/drainage_basin.h"
+#include "drainage/drainage_style.h"
 #include "drainage/rainfall_heatmap.h"
 #include "drainage/rainfall_parameters_panel.h"
 #include "drainage/rainfall_reliability.h"
 #include "drainage/rainfall_result_geometry.h"
 #include "drainage/storm_result_view.h"
 #include "drainage/storm_store.h"
+#include "map/core/map_snap_slider.h"
 
 #include <QComboBox>
 #include <QEvent>
@@ -106,10 +108,18 @@ void StormInspector::buildUi()
     this->basin_progress->setRange(0, 0);
     this->basin_progress->setTextVisible(false);
     this->basin = createTextLabel(QStringLiteral("stormBasinText"), this->cell_group);
+    this->basin_strength_label = new QLabel(this->cell_group);
+    this->basin_strength = new MapSnapSlider(DrainageStyle::MinimumBasinStrength, DrainageStyle::MaximumBasinStrength,
+                                             DrainageStyle::DefaultBasinStrength, QString(), QStringLiteral(" %"),
+                                             this->cell_group);
+    this->basin_strength->setObjectName(QStringLiteral("stormBasinStrength"));
+    this->basin_strength_label->setBuddy(this->basin_strength);
     cell_layout->addWidget(this->cell);
     cell_layout->addWidget(this->basin_button);
     cell_layout->addWidget(this->basin_progress);
     cell_layout->addWidget(this->basin);
+    cell_layout->addWidget(this->basin_strength_label);
+    cell_layout->addWidget(this->basin_strength);
     layout->addWidget(this->cell_group);
 
     this->rain = new RainfallParametersPanel(this->content);
@@ -155,6 +165,8 @@ void StormInspector::connectControls()
     connect(this->calculate_button, &QPushButton::clicked, this->storms, &StormStore::calculate);
     connect(this->abort_button, &QPushButton::clicked, this->storms, &StormStore::cancelCalculation);
     connect(this->basin_button, &QPushButton::clicked, this, &StormInspector::basinClicked);
+    connect(this->basin_strength, &QSlider::valueChanged, this->view,
+            [this] { this->view->setBasinStrength(this->basin_strength->activeValue()); });
     connect(this->grid, &QComboBox::activated, this, [this](int index)
     {
         this->storms->edit(stormGridChange(this->grid->itemData(index).toInt()));
@@ -220,6 +232,9 @@ void StormInspector::retranslate()
     this->grid->setToolTip(tr("Larger cells average the terrain. They make very large areas fast enough, but narrow valleys and dams disappear."));
     this->abort_button->setText(tr("Abort"));
     this->result_group->setTitle(tr("Result"));
+    this->basin_strength_label->setText(tr("Drainage basin on the map"));
+    this->basin_strength->setAccessibleName(tr("Drainage basin on the map"));
+    this->basin_strength->setDescription(tr("How strongly the basin is tinted and how wide its border is."));
 }
 
 void StormInspector::refresh()
@@ -270,15 +285,18 @@ void StormInspector::refreshBasin()
     const bool terrain = tools.inspected && tools.selected && tools.area.value_or(0.0) > 0.0;
     const bool own = tools.selected && shown.isOutlet(*tools.selected);
     const bool running = own && shown.state() == State::Running;
-    this->basin_button->setVisible(terrain);
+    this->basin_button->setVisible(terrain && !(own && shown.state() == State::Shown));
     this->basin_button->setEnabled(shown.supported());
-    this->basin_button->setText(running ? tr("Abort")
-        : own && shown.state() == State::Shown ? tr("Hide drainage basin") : tr("Show drainage basin"));
+    this->basin_button->setText(running ? tr("Abort") : tr("Show drainage basin"));
     this->basin_button->setToolTip(shown.supported()
         ? tr("Outlines everything that drains to this cell.")
         : tr("This Hydrology server is too old to outline basins. Please update AOWIS-SERVER-HYDROLOGY."));
     this->basin_progress->setVisible(terrain && running);
     setTextOrHide(this->basin, terrain && own ? basinText() : QString());
+    // Also for the basin of a cell that was clicked before.
+    this->basin_strength_label->setVisible(shown.state() == State::Shown);
+    this->basin_strength->setVisible(shown.state() == State::Shown);
+    this->basin_strength->setActiveValue(this->view->basinStrength());
 }
 
 void StormInspector::basinClicked()
@@ -287,7 +305,7 @@ void StormInspector::basinClicked()
     const DrainageBasin &shown = this->view->drainageBasin();
     const std::optional<Rainfall::Cell> &selected = this->view->resultTools().selected;
     const bool own = selected && shown.isOutlet(*selected);
-    if (own && (shown.state() == State::Running || shown.state() == State::Shown))
+    if (own && shown.state() == State::Running)
         this->view->clearBasin();
     else
         this->view->outlineBasin();

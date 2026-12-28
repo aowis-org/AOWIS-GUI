@@ -60,21 +60,24 @@ is detected by its `/status` and named in the sidebar.
   the left; name, rain, cell size and calculation are in the Storm Inspector. Every edit is saved by itself shortly after it was made; a drag is
   saved when it ends. The slider Show result on map puts the result behind the drawing;
   at 0 it is hidden. Editor and Monitor each have their own opacity.
+- Background map, at the top of both sidebars, fades the map so that the rest stands out.
+  Each mode has its own, independent of the Distribution modes; far left shows the map as it is.
 - In both modes, everything about storms is in one collapsible group of the left sidebar.
   Other parts of the drainage model (SWMM) get groups of their own below it.
 - The Editor draws all storms as thin outlines. Without a tool, a click on an
   outline picks that storm. A drag that starts there still moves the map, and
   corners of the picked storm come first.
 - Drainage Monitor offers the calculated storms and shows the result with
-  opacity, flow direction, grid and D8 directions. It changes nothing. A click on the map shows the
+  heatmap opacity, rivers with flow direction, grid and D8 directions. It changes nothing. A click on the map shows the
   values of that cell in the inspector; Escape or a click beside the result ends that.
 - Zoomed out, nobody hits a river that is one cell wide. A click therefore takes the
   strongest stream within 8 pixels (at least 0.1 km² drains to it), and the inspector
   says how far away it is. Zoomed in until a cell is that large, and while standing water
   or generated runoff is shown, the clicked cell itself is taken.
 - Show drainage basin, below the values of a cell, outlines everything that drains to it.
-  The outline stays while other cells are inspected and ends with Hide drainage basin,
-  Escape or another storm. The inspector warns when the basin reaches the edge of the
+  The basin stays while other cells are inspected and ends with Escape or another storm. The
+  slider below it sets tint and border width; far left it snaps to hidden and keeps the basin.
+  In 3D the tint is part of the heatmap's tiles, so that it follows the terrain. The inspector warns when the basin reaches the edge of the
   calculated terrain, because it may then continue beyond it. Very long outlines are
   simplified by a few cells for drawing; the area counts every cell.
 - The Storm Inspector is the same in both modes, read-only in the Monitor. There it
@@ -114,6 +117,7 @@ time-dependent flow simulation.
 - `StormResultView`: the picked storm's result on the map, shared by both modes.
 - `DrainageBasin`: asks the server for the outline of a basin (`catchment-tasks`, needs
   `catchment_outlines` in the server's `/status`), follows and aborts that.
+- `DrainageBasinFill` and `drainage_style.h`: the tint of a basin, and what the sliders mean.
 - `StormFlowPreparation`: has the server calculate water volume and flow speed when they
   are first wanted (`flow`, needs `storm_flow` in `/status`).
 - `StormWaterways` and `RainfallWaterwayOverlay`: read the waterways for the visible part
@@ -128,15 +132,16 @@ Regression tests: `aowis-storms` and `aowis-storm-panels`.
 
 ## Flow direction, water volume and flow speed
 
-- Show flow direction draws arrows along the waterways. Zoomed out these are the large
+- Rivers and flow direction draws the waterways with arrows. The slider sets the width of the
+  lines; far left it snaps to off, which also hides the arrows. The arrows hardly change their size. Zoomed out these are the large
   rivers, zoomed in also brooks; about one stream per 60 pixels. Larger arrows mean more
-  upstream land. The lines are drawn too where the heatmap does not show them. The D8
+  upstream land. The lines are drawn over every heatmap. The D8
   directions of single cells are independent of this.
 - Storm water volume is the runoff of the whole storm that passes a cell (m³). Flow speed is
   an estimate for streams (m/s). The server calculates both when one of them is chosen or
   a cell is clicked; the drop-down shows "Calculating…" meanwhile. How they are calculated is
   in `docs/STORM_FLOW.md` of AOWIS-SERVER-HYDROLOGY.
-- With an older server the drop-down does not offer them and Show flow direction is off.
+- With an older server the drop-down does not offer them and the slider is disabled.
 
 ### How reliable the values are
 

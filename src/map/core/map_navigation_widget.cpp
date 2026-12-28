@@ -29,10 +29,12 @@ MapNavigationWidget::MapNavigationWidget(MapWidget *map, CanvasMode mode, QWidge
         syncIconSizeSliderForViewMode(view_mode);
     });
 
-    this->label_map_opacity = new QLabel(tr("Opacity"), this);
+    this->label_map_opacity = new QLabel(tr("Background map"), this);
     QSlider *slider_map_visibility = new QSlider(Qt::Horizontal);
     this->slider_map_opacity = slider_map_visibility;
     slider_map_visibility->setRange(0, 100);
+    slider_map_visibility->setAccessibleName(tr("Background map"));
+    slider_map_visibility->setToolTip(tr("Fades the background map so that what is drawn on it stands out. Far left shows the map as it is."));
     connect(slider_map_visibility, &QSlider::valueChanged, this, &MapNavigationWidget::signalSlideOpacityChanged);
 
     this->label_icon_size = new QLabel(
@@ -200,7 +202,9 @@ QWidget *MapNavigationWidget::createLabelControls()
 
 void MapNavigationWidget::refreshLocalizedText()
 {
-    this->label_map_opacity->setText(tr("Opacity"));
+    this->label_map_opacity->setText(tr("Background map"));
+    this->slider_map_opacity->setAccessibleName(tr("Background map"));
+    this->slider_map_opacity->setToolTip(tr("Fades the background map so that what is drawn on it stands out. Far left shows the map as it is."));
     this->label_labels_title->setText(tr("Labels"));
     this->check_label_node_ids->setText(tr("Node IDs"));
     this->check_label_node_ids->setToolTip(tr(

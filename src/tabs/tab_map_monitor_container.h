@@ -152,6 +152,8 @@ public:
     void activateMonitorSurface();
     void setEditorMode(bool enabled);
     void setBasemapOnly(bool enabled);
+    // How far the map is faded without the distribution network, in percent.
+    void setBasemapBackgroundOpacity(int opacity);
     int annotationScalePercent() const { return this->annotation_scale_percent; }
     void setAnnotationScalePercent(int percent);
     // Unsaved editor drafts are visible locally on Monitor, not persisted.
@@ -193,6 +195,9 @@ private:
     // The left menu's scroll area (hidden in map fullscreen).
     MapModeToolPanel *tool_panel = nullptr;
     int network_background_opacity = 0;
+    int basemap_background_opacity = 0;
+    // Of the present mode.
+    int backgroundOpacity() const;
     NetworkSymbologySettings symbology_settings;
     bool visual_control_symbology_apply_pending = false;
     // The settings of the last full symbology resolve (applySymbology()):
@@ -215,6 +220,7 @@ private:
     QMetaObject::Connection storm_heatmap_connection;
     QMetaObject::Connection storm_opacity_connection;
     QMetaObject::Connection storm_detail_connection;
+    QMetaObject::Connection storm_basin_connection;
     QMetaObject::Connection storm_tools_connection;
     quint64 storm_heatmap_revision = 0;
     void refreshStormHeatmap();
