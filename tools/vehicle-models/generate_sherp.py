@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Build original SHERP-inspired vehicle geometry with Blender 4.3+.
 Run: blender -b --python tools/vehicle-models/generate_sherp.py -- --output assets/vehicles/sherp.glb
-Optional: --blend editable.blend --preview preview-directory
+Optional: --blend editable.blend --fit-blend ergonomic-reference.blend --preview preview-directory
 No downloaded geometry, logos, textures or dependencies beyond Blender.
 """
 import argparse
@@ -17,6 +17,7 @@ from mathutils import Vector
 P = argparse.ArgumentParser()
 P.add_argument("--output", type=Path, required=True)
 P.add_argument("--blend", type=Path)
+P.add_argument("--fit-blend", type=Path, help="Save a separate editable scene with a seated ergonomic reference; never exported to GLB.")
 P.add_argument("--preview", type=Path)
 args = P.parse_args(sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else [])
 bpy.ops.object.select_all(action="SELECT")
@@ -28,19 +29,71 @@ scene.unit_settings.system = "METRIC"
 scene.unit_settings.length_unit = "METERS"
 
 # Blender coordinates: X right, -Y forward, Z up. glTF: X right, +Z forward, Y up.
-# Cabin layout in metres. Factory SHERP Pro manual (pp. 20–21) and
-# parts catalogue (pp. 17, 25, 38, 52) establish the arrangement, not exact
-# dimensions. Preserve the existing shell, wheel and collision envelopes.
+# Cabin layout in metres. Published SHERP Pro drawings establish the
+# control arrangement, not exact dimensions. This is a fitted design
+# with a simplified adult ergonomic reference (not a measured factory cab).
 FRONT_FLOOR_Z = 1.055
 SEAT_X = .36
-SEAT_Y = -.58
-SEAT_CUSHION_TOP = 1.29
-SEAT_HIP = (-SEAT_X, -.41, 1.38)
-COCKPIT_EYE = (-SEAT_X, -.46, 1.98)
+SEAT_ADVANCE = .25
+SEAT_RISE = .05
+SEAT_Y = -.58 - SEAT_ADVANCE
+SEAT_CUSHION_TOP = 1.29 + SEAT_RISE
+# Seated adult hip, knee, ankle, shoulder, eye and foot contact in metres.
+# Hip is inside the cushion envelope, not at the rear edge of the pad.
+SEAT_HIP = (-SEAT_X, -.755, 1.43)
+DRIVER_KNEES = [(-.455,-1.137,1.503),(-.265,-1.137,1.503)]
+DRIVER_ANKLES = [(-.46,-1.127,1.105),(-.27,-1.127,1.105)]
+DRIVER_HEELS = [(-.46,-1.084,1.071),(-.27,-1.084,1.071)]
+DRIVER_TOES = [(-.46,-1.303,1.172),(-.27,-1.303,1.172)]
+DRIVER_SHOULDERS = [(-.535,-.676,1.825),(-.185,-.676,1.825)]
+DRIVER_LEFT_ELBOW = (-.570,-.600,1.552)
+DRIVER_GRIP = (-.588,-.967,1.64)
+DRIVER_RIGHT_ELBOW = (-.107,-.580,1.540)
+DRIVER_GEAR_HAND = (0,-.904,1.565)
+DRIVER_HEAD = (-SEAT_X,-.635,2.025)
+COCKPIT_EYE = (-SEAT_X,-.71,2.03)
 # The Render cockpit camera uses the corresponding GLB +Z offset.
+def distance(a,b):
+    return math.dist(a,b)
+def front_headliner_z(y):
+    return 2.102 + (.302 / 1.01) * (y + 1.29)
+# Simple segment-length and packaging checks; visualization below uses
+# the very same landmarks. These are not engineering certification.
+for knee,ankle in zip(DRIVER_KNEES,DRIVER_ANKLES):
+    hip=(knee[0],SEAT_HIP[1],SEAT_HIP[2])
+    assert .35 < distance(hip,knee) < .46
+    assert .35 < distance(knee,ankle) < .46
+assert .27 < distance(DRIVER_SHOULDERS[0],DRIVER_LEFT_ELBOW) < .36
+assert .32 < distance(DRIVER_LEFT_ELBOW,DRIVER_GRIP) < .43
+assert .26 < distance(DRIVER_SHOULDERS[1],DRIVER_RIGHT_ELBOW) < .36
+assert .30 < distance(DRIVER_RIGHT_ELBOW,DRIVER_GEAR_HAND) < .40
 assert .60 < COCKPIT_EYE[2] - SEAT_CUSHION_TOP < .80
-assert .21 < SEAT_CUSHION_TOP - FRONT_FLOOR_Z < .32
-assert 2.102 + (.31 / 1.03) * (COCKPIT_EYE[1] + 1.29) - COCKPIT_EYE[2] > .25
+assert .25 < SEAT_CUSHION_TOP - FRONT_FLOOR_Z < .36
+assert front_headliner_z(DRIVER_HEAD[1]-.10) - (DRIVER_HEAD[2]+.12) > .07
+# Knee front surface remains behind the compact low switch console.
+assert DRIVER_KNEES[0][1]-.072 > -1.23
+# The rear side shell and lining share aperture definitions. Openings
+# are physical holes, not black rectangles or glass over opaque walls.
+REAR_WINDOW_BOTTOM = 1.79
+REAR_WINDOWS = [(-.20,.57),(.65,1.44)]
+REAR_STATIONS = [-.30,-.20,.57,.65,1.0,1.44,1.53]
+def rear_shoulder_z(y):
+    if y <= 1.0:
+        return 2.24 + (y+.30)*(.08/1.30)
+    return 2.32 - (y-1.0)*(.10/.53)
+def rear_window_top(y):
+    return rear_shoulder_z(y)-.063
+def rear_window_outline(lo,hi,inset=0):
+    a,b=lo+inset,hi-inset
+    kink=[1.0] if a < 1.0 < b else []
+    return [(a,REAR_WINDOW_BOTTOM+inset),(b,REAR_WINDOW_BOTTOM+inset)]+[
+        (y,rear_window_top(y)-inset) for y in [b]+kink+[a]]
+def rear_side_bands():
+    yield [(-.30,1.65),(1.53,1.65),(1.53,REAR_WINDOW_BOTTOM),(-.30,REAR_WINDOW_BOTTOM)]
+    for a,b in zip(REAR_STATIONS,REAR_STATIONS[1:]):
+        yield [(a,rear_window_top(a)),(b,rear_window_top(b)),(b,rear_shoulder_z(b)),(a,rear_shoulder_z(a))]
+    for a,b in [(-.30,-.20),(.57,.65),(1.44,1.53)]:
+        yield [(a,REAR_WINDOW_BOTTOM),(b,REAR_WINDOW_BOTTOM),(b,rear_window_top(b)),(a,rear_window_top(a))]
 # Use an original utilitarian expedition colour scheme, no manufacturer's livery.
 def rgb(hexcode):
     h = hexcode.strip("#")
@@ -279,7 +332,21 @@ for side in [-1,1]:
     sideplate("Front A-pillar",[(-1.46,1.65),(-1.33,2.09),outer[3],outer[0]],black)
     sideplate("Window header",[(-1.33,2.09),(-.30,2.24),outer[2],outer[3]])
     sideplate("Rear cab pillar",[outer[1],(-.30,1.65),(-.30,2.24),outer[2]],paint_dark)
-    sideplate("Equipment/passenger side wall",[(-.30,1.65),(1.53,1.65),(1.53,2.22),(1.0,2.32),(-.30,2.24)])
+    for band in rear_side_bands():
+        sideplate("Rear passenger side shell",band)
+    for lo,hi in REAR_WINDOWS:
+        aperture=rear_window_outline(lo,hi)
+        clear=rear_window_outline(lo,hi,.022)
+        for i in range(len(aperture)):
+            j=(i+1)%len(aperture)
+            sideplate("Rear window outer rubber gasket",[aperture[i],aperture[j],clear[j],clear[i]],trim,side*.777,.017,.001)
+            sideplate("Rear window inner rubber gasket",[aperture[i],aperture[j],clear[j],clear[i]],trim,side*.718,.012,.001)
+            # Bridge the wall thickness with a black jamb; no open seam
+            # around the pane. Normal is perpendicular to the window edge.
+            ya,za=clear[i];yb,zb=clear[j]
+            plate("Rear window reveal",[(side*.718,ya,za),(side*.777,ya,za),
+                (side*.777,yb,zb),(side*.718,yb,zb)],(0,-(zb-za),yb-ya),.008,trim,.001)
+        sideplate("Rear passenger glazing",clear,glass,side*.782,.004,.001)
     shoulder=[(-1.33,2.09),(-.30,2.24),(1.0,2.32),(1.53,2.22)]
     crown=[(-1.31,2.13),(-.28,2.44),(1.0,2.44),(1.53,2.38)]
     for (ya,za),(yb,zb),(yc,zc),(yd,zd) in zip(shoulder,shoulder[1:],crown[1:],crown):
@@ -292,14 +359,14 @@ for side in [-1,1]:
     sideplate("Sliding side window forward",[inner[0],(-.865,1.698),(-.865,2.109),inner[3]],glass,side*.782,.004,.001)
     sideplate("Sliding side window aft",[(-.853,1.698),inner[1],inner[2],(-.853,2.111)],glass,side*.782,.004,.001)
     sideplate("Sliding window vertical divider",[(-.865,1.698),(-.853,1.698),(-.853,2.111),(-.865,2.109)],trim,side*.785,.014,.001)
-    # Original simple, non-branded accent panels.
-    sideplate("Dark panel stripe",[(.03,1.72),(1.45,1.72),(1.45,1.80),(.03,1.80)],black,side*.778,.008,.002)
-    sideplate("Safety marker stripe",[(.13,1.82),(.52,1.82),(.45,1.86),(.08,1.86)],accent,side*.782,.006,.001)
-    # Flushed vent at rear side.
-    sideplate("Service access cover",[(.76,1.88),(1.38,1.88),(1.38,2.14),(.76,2.14)],paint_dark,side*.778,.016)
-    for z in np.linspace(1.94,2.09,5):
-        cube("Vent slot",(side*.794,1.06,float(z)),(.012,.43,.014),black,.005)
-    for y,z in [(-.30,1.70),(-.30,2.17),(1.45,1.70),(1.45,2.16),(.80,1.91),(1.34,1.91),(.80,2.11),(1.34,2.11)]:
+    # Keep the stripes and compact service ventilation below the
+    # actual glass apertures, rather than covering the passenger view.
+    sideplate("Dark panel stripe",[(.03,1.68),(1.45,1.68),(1.45,1.735),(.03,1.735)],black,side*.778,.008,.002)
+    sideplate("Safety marker stripe",[(.13,1.747),(.52,1.747),(.45,1.769),(.08,1.769)],accent,side*.782,.006,.001)
+    sideplate("Service access cover",[(.96,1.672),(1.40,1.672),(1.40,1.775),(.96,1.775)],paint_dark,side*.778,.016)
+    for z in [1.700,1.722,1.744]:
+        cube("Vent slot",(side*.794,1.18,z),(.012,.33,.009),black,.003)
+    for y,z in [(-.30,1.70),(-.26,2.18),(.61,1.73),(.61,2.20),(1.49,1.70),(1.49,2.15)]:
         cylinder("Panel fastener",(side*.795,y,z),.010,.007,steel,(side,0,0),8,.001)
     # Marker/bracket under side windows.
     cube("Side marker backing",(side*.778,-.55,1.71),(.048,.15,.07),black,.011)
@@ -413,18 +480,19 @@ assembly("exterior_fittings",before)
 # Cab: original geometry arranged from the factory control-location and
 # assembly drawings, with dimensions fitted to this model's available space.
 before=snapshot()
+seat_before=snapshot()
 for side in [-1,1]:
     x=side*SEAT_X
     # The low seats sit on a continuous under-seat equipment plinth;
     # adjustable rails, a padded bucket seat and a slightly reclined
     # integral backrest match the catalogue's two separate front seats.
-    cube("Seat pedestal",(x,SEAT_Y,1.116),(.43,.43,.122),black,.016)
+    cube("Seat pedestal",(x,(SEAT_Y + SEAT_ADVANCE),1.116),(.43,.43,.122),black,.016)
     for dx in [-.135,.135]:
-        cube("Seat slide rail",(x+dx,SEAT_Y,1.195),(.035,.43,.028),steel,.004)
-    cube("Seat cushion base",(x,SEAT_Y,1.228),(.45,.46,.085),dashmat,.022)
-    cube("Seat cushion",(x,SEAT_Y,1.253),(.435,.45,.074),seatmat,.032)
+        cube("Seat slide rail",(x+dx,(SEAT_Y + SEAT_ADVANCE),1.195),(.035,.43,.028),steel,.004)
+    cube("Seat cushion base",(x,(SEAT_Y + SEAT_ADVANCE),1.228),(.45,.46,.085),dashmat,.022)
+    cube("Seat cushion",(x,(SEAT_Y + SEAT_ADVANCE),1.253),(.435,.45,.074),seatmat,.032)
     for dx in [-.174,.174]:
-        cube("Cushion side bolster",(x+dx,SEAT_Y,1.280),(.083,.41,.075),seatmat,.032)
+        cube("Cushion side bolster",(x+dx,(SEAT_Y + SEAT_ADVANCE),1.280),(.083,.41,.075),seatmat,.032)
     # Integrated high back, no oversized separate headrest. The tapered
     # silhouette is shaped by the narrow shoulder zone and side bolsters.
     lean=math.radians(-12)
@@ -439,6 +507,14 @@ for side in [-1,1]:
           (x+side*.165,-.405,1.29),(x+side*.207,-.405,1.29)],(0,-1,0),.004,beltmat,.001)
     cube("Seat belt buckle",(x-side*.216,-.375,1.33),(.034,.04,.063),black,.008)
     cube("Buckle release",(x-side*.216,-.375,1.365),(.023,.026,.008),red,.002)
+
+# Move each complete seat, its rails, bolsters and belt fittings together.
+# Extend the pedestal down to the original floor as the cushion rises.
+for obj in snapshot()-seat_before:
+    obj.location.y -= SEAT_ADVANCE
+    obj.location.z += SEAT_RISE
+for side in [-1,1]:
+    cube("Seat pedestal riser",(side*SEAT_X,SEAT_Y,1.081),(.36,.38,.052),black,.008)
 
 # Four small round instruments on the overhead driver's pod (manual p.20).
 # Panel top follows the roof; the gauges stay above the main sightline.
@@ -460,24 +536,24 @@ for i,name in enumerate(["Hour meter","Voltmeter","Fuel","Temperature"]):
 dial("Tyre pressure",-.649,-1.304,1.866,.025)
 # Compact low switch panel below windscreen, on the driver side only.
 # Keep the right hand side and central front hatch unobstructed.
-cube("Driver switch console",(-.421,-1.291,1.498),(.363,.16,.13),dashmat,.010)
-cube("Driver switch face",(-.421,-1.203,1.505),(.344,.022,.111),black,.005)
+cube("Driver switch console",(-.421,-1.312,1.498),(.363,.115,.13),dashmat,.010)
+cube("Driver switch face",(-.421,-1.249,1.505),(.344,.022,.111),black,.005)
 for i in range(7):
     x=-.557+i*.045
-    cube("Console rocker switch",(x,-1.184,1.486),(.024,.012,.030),gripmat,.002)
-    cylinder("Console indicator",(x,-1.184,1.531),.005,.006,
+    cube("Console rocker switch",(x,-1.230,1.486),(.024,.012,.030),gripmat,.002)
+    cylinder("Console indicator",(x,-1.230,1.531),.005,.006,
              [amber,red,accent,amber,accent,red,amber][i],(0,1,0),12,.001)
-cube("Switch panel label strip",(-.421,-1.183,1.548),(.303,.002,.006),markmat,.001)
+cube("Switch panel label strip",(-.421,-1.229,1.548),(.303,.002,.006),markmat,.001)
 polyline("Passenger grab handle",[(.43,-1.381,1.505),(.43,-1.325,1.505),
          (.60,-1.325,1.505),(.60,-1.381,1.505)],.010,gripmat)
 
 # Two adjacent steering control arms at the left sill. The real mechanism
 # has bent rectangular metal arms and short transverse rubber handles.
 # Both grips are near the left hand, not in front of the driver's eyes.
-cube("Steering mechanism housing",(-.567,-.955,1.111),(.136,.22,.11),black,.011)
-for x,dy in [(-.612,0),(-.526,-.025)]:
-    cylinder("Steering arm pivot",(x,-.966+dy,1.176),.024,.029,steel,(1,0,0),20,.003)
-    pts=[(x,-.966+dy,1.176),(x,-.958+dy,1.325),(x,-.787+dy,1.573)]
+cube("Steering mechanism housing",(-.590,-1.115,1.111),(.104,.22,.11),black,.011)
+for x,dy in [(-.628,0),(-.552,-.025)]:
+    cylinder("Steering arm pivot",(x,-1.126+dy,1.176),.024,.029,steel,(1,0,0),20,.003)
+    pts=[(x,-1.126+dy,1.176),(x,-1.118+dy,1.345),(x,DRIVER_GRIP[1]+dy,DRIVER_GRIP[2])]
     for a,b in zip(pts,pts[1:]):
         d=Vector(b)-Vector(a)
         o=cube("Bent steering control arm",(Vector(a)+Vector(b))*.5,
@@ -490,6 +566,7 @@ for x,dy in [(-.612,0),(-.526,-.025)]:
 
 # Narrow centre panel between the seats: gear stick toward the front,
 # ignition/battery controls and handbrake behind it (manual p.21).
+centre_before=snapshot()
 cube("Centre equipment console",(0,-.512,1.185),(.225,.52,.25),dashmat,.014)
 cube("Centre upper control panel",(0,-.512,1.318),(.211,.49,.024),black,.006)
 # Rubber gearbox gaiter: stacked tapered rounded profiles, not a long stem.
@@ -513,42 +590,52 @@ for z in [1.14,1.22]:
     for dx in [-.014,0,.014]:
         cube("Heater vent vane",(dx,-.789,z),(.003,.004,.044),steel,.001)
 
+for obj in snapshot()-centre_before:
+    obj.location.y -= SEAT_ADVANCE
+    obj.location.z += SEAT_RISE
+# Fill the newly raised under-console support, retaining an open landing.
+cube("Centre lower console support",(0,-.512-SEAT_ADVANCE,1.085),(.205,.48,.06),black,.006)
+
 # Two pedals in the driver's footwell only, approx. shoe width.
 for x,label in [(-.46,"Clutch"),(-.27,"Accelerator")]:
-    tube(label+" pedal arm",(x,-1.32,1.075),(x,-1.19,1.155),.009,steel)
-    cube(label+" pedal",(x,-1.18,1.169),(.076,.024,.108),gripmat,.006,(math.radians(-25),0,0))
-    for z in [1.141,1.169,1.197]:
-        cube(label+" pedal rib",(x,-1.164,z),(.063,.006,.003),black,.001)
+    # The pedal faces tilt toward the toe, at reachable ball-of-foot
+    # positions rather than requiring the leg to be extended.
+    a=math.radians(42)
+    tube(label+" pedal arm",(x,-1.34,1.075),(x,-1.237,1.13),.009,steel)
+    cube(label+" pedal",(x,-1.235,1.15),(.076,.024,.108),gripmat,.006,(a,0,0))
+    for offset in [-.028,0,.028]:
+        cube(label+" pedal rib",(x,-1.235-math.sin(a)*offset+.014*math.cos(a),
+            1.15+math.cos(a)*offset+.014*math.sin(a)),(.063,.006,.003),black,.001,(a,0,0))
 # Slim grab handles at front outer posts, not across the glazing.
 for side in [-1,1]:
     x=side*.666
     polyline("Doorway handrail",[(x,-1.412,1.55),(x,-1.363,1.71),(x,-1.306,1.87)],.010,gripmat)
 # Recessed/continuous non-slip floor rather than large raised ribs.
 for x in [-SEAT_X,SEAT_X]:
-    cube("Rubber footwell mat",(x,-1.06,1.060),(.43,.48,.010),gripmat,.004)
+    cube("Rubber footwell mat",(x,-1.23,1.060),(.43,.40,.010),gripmat,.004)
 
 # Continuous interior sill caps join the narrower hull to the cabin
 # sides and close the gaps behind the door posts and rear lining.
 for side in [-1,1]:
     cube("Interior sill cap",(side*.682,.035,1.633),(.146,2.95,.040),lining,.006)
 
-# Insulated lining follows the unchanged roof and solid rear side walls.
+# Insulated lining follows the unchanged roof and rear window apertures.
 plate("Front headliner",[(-.62,-1.29,2.102),(.62,-1.29,2.102),(.62,-.28,2.404),(-.62,-.28,2.404)],(0,-.32,.94),.010,lining,.002)
 plate("Rear headliner",[(-.62,-.28,2.406),(.62,-.28,2.406),(.62,1,2.406),(-.62,1,2.406)],(0,0,1),.010,lining,.002)
 plate("Tail headliner",[(-.62,1,2.406),(.62,1,2.406),(.62,1.50,2.347),(-.62,1.50,2.347)],(0,.1,1),.010,lining,.002)
 for side in [-1,1]:
-    plate("Rear side insulated panel",[(side*.727,-.27,1.64),(side*.727,1.51,1.64),
-        (side*.727,1.51,2.20),(side*.727,1.00,2.30),(side*.727,-.27,2.22)],(side,0,0),.018,lining,.004)
-    # Catalogue p.25: two long rectangular storage/bench shelves, with
-    # a clear central strip. Lower their tops for actual seated headroom.
+    for band in rear_side_bands():
+        plate("Rear side insulated panel",[(side*.727,y,z) for y,z in band],(side,0,0),.018,lining,.004)
+    # Extend the facing benches into the recovered space behind the
+    # shifted front seats. Their tops and back pads stay below glass.
     x=side*.448
-    cube("Rear storage bench base",(x,.845,1.237),(.342,1.20,.214),dashmat,.010)
-    cube("Rear shelf aluminium frame",(x,.845,1.353),(.360,1.23,.035),steel,.006)
-    cube("Rear bench cushion",(x,.845,1.398),(.324,1.18,.066),seatmat,.019)
-    for y in [.28,1.40]:
+    cube("Rear storage bench base",(x,.685,1.237),(.342,1.51,.214),dashmat,.010)
+    cube("Rear shelf aluminium frame",(x,.685,1.353),(.360,1.54,.035),steel,.006)
+    cube("Rear bench cushion",(x,.685,1.398),(.324,1.49,.066),seatmat,.019)
+    for y in [-.02,1.36]:
         cube("Rear storage latch",(x-side*.184,y,1.312),(.022,.050,.035),black,.004)
-    cube("Rear padded side bolster",(side*.662,.845,1.61),(.075,1.19,.25),seatmat,.023)
-    tube("Rear side grab rail",(side*.687,.26,1.91),(side*.687,1.40,1.91),.015,black)
+    cube("Rear padded side bolster",(side*.662,.685,1.60),(.075,1.49,.25),seatmat,.023)
+    tube("Rear side grab rail",(side*.687,-.03,1.756),(side*.687,1.40,1.756),.012,black)
 # Power unit enclosure behind the front seats: flat service cover and
 # a remaining aft passage between the rear storage shelves.
 cube("Engine service enclosure",(0,.116,1.306),(.49,.33,.352),dashmat,.018)
@@ -556,6 +643,23 @@ cube("Engine service cover",(0,.116,1.49),(.47,.31,.027),black,.008)
 for x in [-.17,.17]:
     cube("Engine cover latch",(x,.28,1.49),(.052,.031,.018),steel,.004)
 assembly("interior",before)
+
+# Ray-check each new rear pane at multiple y/z positions: from inside,
+# the first shell hit must be glass and no opaque lining may cover it.
+bpy.context.view_layer.update()
+shell=bpy.data.objects["cabin_shell"]
+interior=bpy.data.objects["interior"]
+for side in [-1,1]:
+    for lo,hi in REAR_WINDOWS:
+        for fraction in [.18,.5,.82]:
+            y=lo+(hi-lo)*fraction
+            for z in [REAR_WINDOW_BOTTOM+.10,rear_window_top(y)-.10]:
+                ray_origin=Vector((side*.38,y,z))
+                ray_direction=Vector((side,0,0))
+                hit,location,normal,face=shell.ray_cast(ray_origin,ray_direction,distance=.46)
+                assert hit and shell.data.materials[shell.data.polygons[face].material_index]==glass, (side,y,z)
+                assert not interior.ray_cast(ray_origin,ray_direction,distance=.46)[0], (side,y,z)
+print("Rear window aperture and lining ray checks passed (24 sightlines).")
 
 # Wheel: custom radial carcass and broad curved paddle lugs, not a generic car tyre.
 # The same mesh is reused by all four wheels and kept at an axle-centred pivot.
@@ -629,6 +733,63 @@ bpy.ops.export_scene.gltf(filepath=str(args.output.resolve()),export_format="GLB
 if args.blend:
     args.blend.parent.mkdir(parents=True,exist_ok=True)
     bpy.ops.wm.save_as_mainfile(filepath=str(args.blend.resolve()))
+# Deliberately called ONLY after the GLB and normal editable scene
+# have been written. The mannequin is a reusable approximate fit aid.
+def add_ergonomic_reference():
+    previous=snapshot()
+    suit=material("Fit reference - fabric","547BA3",0,.8)
+    skin=material("Fit reference - landmarks","E8B287",0,.8)
+    shoe=material("Fit reference - shoes","2B3641",0,.8)
+    def ellipsoid(name,center,radii,mat,axis=None):
+        bpy.ops.mesh.primitive_uv_sphere_add(segments=24,ring_count=12,location=center)
+        o=bpy.context.object
+        o.name="FIT "+name;o.scale=radii
+        if axis is not None:
+            o.rotation_euler=Vector(axis).to_track_quat("Z","Y").to_euler()
+        assign(o,mat)
+        for face in o.data.polygons:face.use_smooth=True
+        return o
+    def segment(name,a,b,width,depth,mat):
+        a,b=Vector(a),Vector(b)
+        return ellipsoid(name,(a+b)*.5,(width,depth,(b-a).length*.5+.022),mat,b-a)
+    hip=Vector(SEAT_HIP)
+    shoulder_center=(Vector(DRIVER_SHOULDERS[0])+Vector(DRIVER_SHOULDERS[1]))*.5
+    ellipsoid("pelvis",hip,(.168,.097,.100),suit)
+    segment("torso",hip,shoulder_center,.176,.093,suit)
+    segment("neck",shoulder_center+Vector((0,0,.018)),Vector(DRIVER_HEAD)-Vector((0,0,.093)),.048,.045,skin)
+    ellipsoid("head",DRIVER_HEAD,(.080,.100,.120),skin)
+    ellipsoid("nose",(COCKPIT_EYE[0],DRIVER_HEAD[1]-.103,COCKPIT_EYE[2]-.028),(.026,.030,.026),skin)
+    for i,knee in enumerate(DRIVER_KNEES):
+        h=(knee[0],hip.y,hip.z)
+        segment("thigh",h,knee,.069,.073,suit)
+        ellipsoid("knee",knee,(.063,.068,.064),suit)
+        segment("shin",knee,DRIVER_ANKLES[i],.046,.048,suit)
+        segment("shoe",DRIVER_HEELS[i],DRIVER_TOES[i],.047,.042,shoe)
+    for shoulder,elbow,hand in [(DRIVER_SHOULDERS[0],DRIVER_LEFT_ELBOW,DRIVER_GRIP),
+                               (DRIVER_SHOULDERS[1],DRIVER_RIGHT_ELBOW,DRIVER_GEAR_HAND)]:
+        # Wrist is 8 cm behind the grasp contact.
+        wrist=Vector(hand)+(Vector(elbow)-Vector(hand)).normalized()*.08
+        segment("upper arm",shoulder,elbow,.045,.045,suit)
+        segment("forearm",elbow,wrist,.037,.036,suit)
+        segment("hand",wrist,hand,.040,.026,skin)
+    # The eye target is a separate marker for correspondence with Render.
+    ellipsoid("camera eye",COCKPIT_EYE,(.018,.018,.018),skin)
+    collection=bpy.data.collections.new("Ergonomic reference (preview only)")
+    scene.collection.children.link(collection)
+    for obj in snapshot()-previous:
+        for old in list(obj.users_collection):
+            old.objects.unlink(obj)
+        collection.objects.link(obj)
+    return collection
+
+if args.fit_blend:
+    ref=add_ergonomic_reference()
+    args.fit_blend.parent.mkdir(parents=True,exist_ok=True)
+    bpy.ops.wm.save_as_mainfile(filepath=str(args.fit_blend.resolve()))
+    # Keep normal preview frames vehicle-only.
+    ref.hide_render=True
+else:
+    ref=None
 if args.preview:
     args.preview.mkdir(parents=True,exist_ok=True)
     ground=material("Preview floor","727C81",0,.85)
@@ -657,4 +818,24 @@ if args.preview:
     cam.location=COCKPIT_EYE
     look(cam,(COCKPIT_EYE[0],COCKPIT_EYE[1]-2,COCKPIT_EYE[2]))
     scene.render.filepath=str((args.preview/"cockpit.png").resolve())
+    bpy.ops.render.render(write_still=True)
+
+
+    # Rear occupant view with glazing and unblocked apertures.
+    cam.location=(0,.98,1.98)
+    look(cam,(-.70,.22,1.99))
+    scene.render.filepath=str((args.preview/"rear-passenger.png").resolve())
+    bpy.ops.render.render(write_still=True)
+
+    # Side cutaway view of the same reference landmarks used above.
+    if ref is None:
+        ref=add_ergonomic_reference()
+    ref.hide_render=False
+    for name in ("chassis","cabin_shell","door_front_lower","door_front_upper",
+                 "door_rear","exterior_fittings","wheel_FL","wheel_FR","wheel_RL","wheel_RR"):
+        bpy.data.objects[name].hide_render=True
+    cam.data.type="ORTHO";cam.data.ortho_scale=2.12
+    cam.location=(-4,-.79,1.60)
+    look(cam,(-SEAT_X,-.79,1.60))
+    scene.render.filepath=str((args.preview/"ergonomic-fit.png").resolve())
     bpy.ops.render.render(write_still=True)

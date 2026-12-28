@@ -30,16 +30,17 @@ artwork, photographs, logos or texture files are incorporated.
   boarding channels, seals and latches on its inner face; upper glazing has a separate pivot.
   Doors remain closed during driving; the asset has no door animation.
 - `chassis`, `cabin_shell`, `interior`, and `exterior_fittings` are static
-  assemblies. Ground, cameras and lighting are preview-only and are not
-  present in the GLB.
-- 45,962 unique mesh triangles; 79,682 triangles when all wheel instances
+  assemblies. Ground, cameras, lighting and the optional ergonomic reference are
+  preview-only and are not present in the GLB.
+- 49,670 unique mesh triangles; 83,390 triangles when all wheel instances
   are counted. No required glTF extensions; embedded PNGs, metallic/roughness
   materials and alpha-blended glazing.
 
 ## Cabin and physics alignment
 
-The exterior silhouette, tyre geometry, outer mudguards, door hinges
-and wheel pivots are unchanged. The cabin was remodelled using the
+The exterior silhouette, tyres, outer mudguards, door hinges and
+wheel pivots are unchanged. Each rear side wall now has two real
+glazed apertures with rubber frames and matching interior lining. The cabin was remodelled using the
 classic SHERP Pro operator's manual, pp. 20–21, and parts catalogue,
 pp. 17 (front door), 25 (seats and shelves), 38 (interior panels) and
 52 (control arms).
@@ -50,23 +51,31 @@ pp. 17 (front door), 25 (seats and shelves), 38 (interior panels) and
 - Four overhead gauges and a small tyre pressure gauge by the left
   windscreen pillar. A low driver-only switch panel leaves the main
   glazing unobstructed.
-- Two low, forward padded seats with integrated reclined backrests,
-  rails and small belt fittings. The narrow centre panel carries the
-  gearbox selector, parking brake, ignition and other small controls.
+- Two padded front seats moved 0.25 m forward and 0.05 m upward, with
+  their pedestals, rails, belts and centre console translated together.
+  Shorter pedal reach, a shallower switch console and adjusted steering
+  arms preserve knee clearance and hand access. The narrow centre
+  panel carries the gearbox selector, parking brake and other controls.
 - Plain metal inner front hatch with two shallow channels and
   perimeter seals; no ladder-like array of protruding blocks.
-- A lowered rear aisle, paired storage benches and a compact service
-  cover behind the front seats. Interior lining and sill caps close
-  the gaps between inner hull and cabin walls.
+- A lowered rear aisle, longer paired storage benches and a compact
+  service cover behind the front seats. Two large rear passenger
+  panes per side have actual apertures in both shell and lining,
+  with solid headers, sills, pillars, gaskets and thin clear glazing.
+  The rear grab rail and ventilation slots sit below the glass.
 
-The default cockpit eye is at glTF metres (-0.36, 1.98, 0.46), matched
+The default cockpit eye is at glTF metres (-0.36, 2.03, 0.71), matched
 to `mapGlobeVehicleCockpitCamera` in AOWIS-GUI-Render. The seat cushion
-is approximately 0.45 m wide and 0.45 m deep, its top 1.29 m above the
-model ground and 0.235 m above the footwell. The eye is 0.69 m above
-the cushion; the sloped roof has clearance above the eye. These are
-model-space design estimates, not measured production specifications.
-The physics collision proxies and tyre and mudguard geometry are
-unchanged; the GLB does not contain physics objects.
+is approximately 0.45 m wide and 0.45 m deep, its top 1.34 m above the
+model ground and 0.285 m above the footwell. The eye is 0.69 m above
+the cushion. A simplified seated adult reference defines the eye, hip,
+knee, ankle, shoulder, hand and foot positions used during modeling.
+The generator checks reference segment lengths, knee and roof
+clearance and 24 actual rear-window sightlines. These are geometric
+fit estimates, not measured production specifications or formal
+ergonomic certification. The physics collision proxies and tyre and
+mudguard geometry are unchanged; the GLB does not contain physics
+objects or any part of the mannequin.
 
 ## Regeneration
 
@@ -76,10 +85,12 @@ From the GUI repository root, using Blender 4.3 or compatible:
 blender -b --python tools/vehicle-models/generate_sherp.py -- --output assets/vehicles/sherp.glb
 ```
 
-For an editable Blender scene and optional studio and cockpit renders:
+For an editable Blender scene, a separate scene containing the seated
+fit reference, and optional studio, cockpit, rear-passenger and
+cutaway ergonomic renders:
 
 ```bash
-blender -b --python tools/vehicle-models/generate_sherp.py -- --output assets/vehicles/sherp.glb --blend /tmp/sherp.blend --preview /tmp/sherp-preview
+blender -b --python tools/vehicle-models/generate_sherp.py -- --output assets/vehicles/sherp.glb --blend /tmp/sherp.blend --fit-blend /tmp/sherp-fit.blend --preview /tmp/sherp-preview
 ```
 
 The Python source is the editable procedural master; inspection/editing
