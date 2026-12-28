@@ -29,7 +29,12 @@
 #include <QSlider>
 #include <QTemporaryDir>
 
+#include <QSet>
+
 #include <algorithm>
+#include <cmath>
+#include <functional>
+#include <memory>
 #include <optional>
 
 // Drainage Editor and Drainage Monitor with their one shared storm. The heatmap
@@ -637,6 +642,68 @@ int main(int argc, char **argv)
     client.start();
     check(waitFor(heatmapShown) && show_waterways->isEnabled(), "back again");
 
+    // --- A finer part of a very large result ------------------------------------------
+    {
+        using namespace Rainfall;
+        // Each node is wet; the overview has the maximum of 4 x 4 of them.
+        const DepthGeometry nodes{400, 400, 8.0, 51.0, 0.0003, 0.0003};
+        const auto filled = [](const DepthGeometry &grid, const std::function<float(int, int)> &value)
+        {
+            auto raster = std::make_unique<DepthRaster>(grid);
+            std::vector<float> values;
+            for (int row = 0; row < grid.rows; ++row)
+                for (int column = 0; column < grid.columns; ++column)
+                    values.push_back(value(column, row));
+            check(raster->write({0, 0, grid.columns, grid.rows}, reinterpret_cast<const char *>(values.data()),
+                                values.size() * sizeof(float)) && raster->seal(), "raster filled");
+            return raster;
+        };
+        const auto coarse = filled(overviewGeometry(nodes, 4), [](int, int) { return 8.0f; });
+        // Not aligned with the blocks of the overview; its own maximum is lower.
+        const DepthGeometry part{101, 90, 8.0 + 150 * 0.0003, 51.0 - 150 * 0.0003, 0.0003, 0.0003};
+        const auto fine = filled(part, [](int column, int) { return column < 50 ? 2.0f : 0.0f; });
+        const QSizeF screen(800.0, 600.0);
+        const MapBgfx2d::Camera at = MapBgfx2d::cameraFor(8.06, 50.94, 13.0, 800.0, 600.0);
+        HeatmapStyle style;
+        style.opacity_percent = 50;
+        MapBgfxHudTextCache cache;
+        const auto area = [&](const DepthRaster *raster, const DepthRaster *detail, QSet<quint32> *colors)
+        {
+            MapBgfxHudCanvas canvas;
+            RainfallDepthOverlay::draw(&canvas, &cache, *raster, at, screen, style, detail);
+            double sum = 0.0;
+            const auto &points = canvas.vertices();
+            for (qsizetype i = 0; i + 2 < canvas.indices().size(); i += 3)
+            {
+                const auto &a = points[canvas.indices()[i]], &b = points[canvas.indices()[i + 1]],
+                           &c = points[canvas.indices()[i + 2]];
+                sum += 0.5 * std::abs((b.x - a.x) * double(c.y - a.y) - (c.x - a.x) * double(b.y - a.y));
+                if (colors != nullptr)
+                    colors->insert(a.abgr);
+            }
+            return sum;
+        };
+        const CellRect hole = RainfallDepthOverlay::screenRect(*fine, RainfallDepthOverlay::viewOf(at, screen));
+        const double hole_area = (hole.right - hole.left) * (hole.bottom - hole.top);
+        QSet<quint32> colors, coarse_colors;
+        const double whole = area(coarse.get(), nullptr, &coarse_colors);
+        const double both = area(coarse.get(), fine.get(), &colors);
+        // The dry half of the part stays transparent.
+        check(hole_area > 1000.0 && std::abs(both - (whole - hole_area * 51.0 / 101.0)) < whole * 0.001,
+              "no gap and nothing drawn twice around the finer part");
+        check(coarse_colors.size() == 1 && colors.size() == 2 && colors.contains(*coarse_colors.cbegin()),
+              "one colour scale for both");
+        style.opacity_percent = 100;
+        const int tile_x = int((8.06 + 180.0) / 360.0 * 4096.0), tile_y = int(mercatorY(50.94) * 4096.0);
+        const QImage plain = RainfallDepthOverlay::tileImage(*coarse, 12, tile_x, tile_y, style);
+        const QImage detailed = RainfallDepthOverlay::tileImage(*coarse, 12, tile_x, tile_y, style, fine.get());
+        QSet<QRgb> tile_colors;
+        for (int row = 0; row < detailed.height(); ++row)
+            for (int column = 0; column < detailed.width(); ++column)
+                tile_colors.insert(detailed.pixel(column, row));
+        check(!plain.isNull() && plain != detailed && tile_colors.size() == 3, "the globe has it too: both and dry");
+    }
+
     // --- Colours ------------------------------------------------------------------
     int redraws = 0;
     QObject::connect(&view, &StormResultView::heatmapChanged,
@@ -771,6 +838,55 @@ int main(int argc, char **argv)
                 button->click();
     check(waitFor([&] { return editor_storms->count() == 1; }) && server.storms.keys() == QStringList{copy}
               && !view.hasResult() && rain->isHidden() && !name->isVisible() && area.ring().empty(), "deleted, with its area and result");
+
+    // --- A very large result --------------------------------------------------------------
+    server.grid_side = 6001;
+    view.setDetail(Detail::Full);
+    store.select(copy);
+    check(waitFor([&] { return store.selected() != nullptr && !store.selected()->ring.empty() && calculate->isEnabled(); }),
+          "the copy can be calculated");
+    // Its earlier result is shown until the new one is there.
+    check(waitFor(heatmapShown, 60000), "the earlier result");
+    const QString earlier = view.result().scenario_id;
+    calculate->click();
+    check(waitFor([&] { return heatmapShown() && view.result().scenario_id != earlier; }, 60000)
+              && view.overviewStride() == 2 && view.heatmapDetail() == nullptr
+              && details->text().contains(QStringLiteral("full resolution")), "shown as an overview");
+    MapBgfx2d::Camera close = MapBgfx2d::cameraFor(8.4, 50.6, 12.0, 800.0, 600.0);
+    close.world_pixels = 8.0 * 360.0 * 6001.0;
+    const Rainfall::DepthView part = RainfallDepthOverlay::viewOf(close, QSizeF(800.0, 600.0));
+    const auto detailShown = [&] { return view.heatmapDetail() != nullptr; };
+    int details_read = 0;
+    QObject::connect(&view, &StormResultView::detailChanged, &view, [&details_read] { ++details_read; });
+    view.followHeatmap(part, Rainfall::MaximumDrawnCells);
+    check(waitFor(detailShown) && details_read == 1 && view.detailError().isEmpty(), "the visible part is read finely");
+    // While the next part is being read, a click and another quantity come first.
+    server.raster_delay_ms = 150;
+    Rainfall::DepthView next = part;
+    next.center_x += 0.2 / 360.0;
+    view.followHeatmap(next, Rainfall::MaximumDrawnCells);
+    waitFor([] { return false; }, 120);
+    check(view.inspectAt(8.4, 50.6) && view.resultTools().work() == RainfallResultTools::Work::Inspect,
+          "a click does not wait for it");
+    server.raster_delay_ms = 0;
+    check(waitFor([&] { return view.resultTools().inspected; }) && waitFor([&] { return details_read == 2; }),
+          "both are read");
+    server.raster_delay_ms = 150;
+    view.followHeatmap(part, Rainfall::MaximumDrawnCells);
+    waitFor([] { return false; }, 120);
+    server.raster_delay_ms = 0;
+    view.setHeatmapQuantity(Metric::GeneratedRunoff);
+    check(view.heatmapDetail() == nullptr && waitFor(heatmapShown, 60000)
+              && view.heatmapStyle().metric == Metric::GeneratedRunoff && !detailShown(), "nothing of the old quantity");
+    view.followHeatmap(part, Rainfall::MaximumDrawnCells);
+    check(waitFor(detailShown), "a part of the new one");
+    server.truncate_rasters = true;
+    view.followHeatmap(next, Rainfall::MaximumDrawnCells);
+    QLabel *note = nullptr;
+    for (QLabel *label : monitor.findChildren<QLabel *>())
+        if (waitFor([&] { return !view.detailError().isEmpty(); }) && label->text().contains(QStringLiteral("Full resolution")))
+            note = label;
+    check(note != nullptr && heatmapShown(), "a failure is explained and the overview stays");
 
     if (HydrologyFixture::failures == 0)
         std::puts("Storm panels passed.");

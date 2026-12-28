@@ -214,6 +214,7 @@ private:
     QPointer<StormResultView> storm_result;
     QMetaObject::Connection storm_heatmap_connection;
     QMetaObject::Connection storm_opacity_connection;
+    QMetaObject::Connection storm_detail_connection;
     QMetaObject::Connection storm_tools_connection;
     quint64 storm_heatmap_revision = 0;
     void refreshStormHeatmap();

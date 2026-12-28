@@ -94,6 +94,7 @@ StormMonitorPanel::StormMonitorPanel(StormStore *storms, StormResultView *view, 
     connect(storms, &StormStore::changed, this, &StormMonitorPanel::refresh);
     connect(view, &StormResultView::heatmapChanged, this, &StormMonitorPanel::refresh);
     connect(view, &StormResultView::toolsChanged, this, &StormMonitorPanel::refresh);
+    connect(view, &StormResultView::detailChanged, this, &StormMonitorPanel::refresh);
     retranslate();
     refresh();
 }
@@ -165,6 +166,8 @@ QString StormMonitorPanel::toolsText() const
         return tr("Result query failed: %1").arg(tools.error);
     if (this->view->showWaterways() && !this->view->waterways().error().isEmpty())
         return tr("Waterways are not available: %1").arg(this->view->waterways().error());
+    if (!this->view->detailError().isEmpty())
+        return tr("Full resolution is not available: %1").arg(this->view->detailError());
     return QString();
 }
 

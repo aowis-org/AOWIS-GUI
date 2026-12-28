@@ -11381,8 +11381,8 @@ Valve settings have different physical units. Sorting groups compatible quantiti
       <translation>الجريان المتولد [م³/عقدة]: %1</translation>
     </message>
     <message>
-      <source>Large result: the map shows the maximum of every %1 × %1 cells. Inspect a cell for its exact value.</source>
-      <translation>نتيجة كبيرة: تعرض الخريطة القيمة القصوى لكل %1 × %1 من الخلايا. افحص خلية لمعرفة قيمتها الدقيقة.</translation>
+      <source>Large result: zoomed out, the map shows the maximum of every %1 × %1 cells or more. Zoomed in, it reads the visible part in full resolution.</source>
+      <translation>نتيجة كبيرة: عند التصغير تعرض الخريطة القيمة القصوى لكل %1 × %1 من الخلايا أو أكثر. وعند التكبير تحمّل الجزء المرئي بالدقة الكاملة.</translation>
     </message>
     <message>
       <source>Larger cells average the terrain. They make very large areas fast enough, but narrow valleys and dams disappear.</source>
@@ -11530,7 +11530,26 @@ Valve settings have different physical units. Sorting groups compatible quantiti
     </message>
   </context>
   <context>
+    <name>RainfallDepthDetail</name>
+    <message>
+      <source>Not enough memory.</source>
+      <translation>ذاكرة غير كافية.</translation>
+    </message>
+    <message>
+      <source>Could not request the raster.</source>
+      <translation>تعذر طلب الشبكة.</translation>
+    </message>
+    <message>
+      <source>Invalid raster samples.</source>
+      <translation>قيم الشبكة غير صالحة.</translation>
+    </message>
+  </context>
+  <context>
     <name>StormMonitorPanel</name>
+    <message>
+      <source>Full resolution is not available: %1</source>
+      <translation>الدقة الكاملة غير متاحة: %1</translation>
+    </message>
     <message>
       <source>How strongly the result covers the map; 0 hides it. Choose the quantity and colours in the map legend.</source>
       <translation>مدى تغطية النتيجة للخريطة؛ القيمة 0 تخفيها. اختر الكمية والألوان في وسيلة إيضاح الخريطة.</translation>

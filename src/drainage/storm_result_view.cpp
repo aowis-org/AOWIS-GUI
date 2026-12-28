@@ -10,7 +10,7 @@
 #include <utility>
 
 StormResultView::StormResultView(HydrologyServerClient *client, StormStore *storms, QObject *parent)
-    : QObject(parent), client(client), storms(storms), depth(client), tools(client),
+    : QObject(parent), client(client), storms(storms), depth(client), detail_part(client), tools(client),
       basin(client, storms), flow_result(client, storms), streams(client, storms),
       palette(guiConfiguration().symbology_palettes.rainfall_palette),
       palette_flipped(guiConfiguration().symbology_palettes.rainfall_palette_flipped)
@@ -19,6 +19,11 @@ StormResultView::StormResultView(HydrologyServerClient *client, StormStore *stor
     connect(client, &HydrologyServerClient::connectionReset, this, &StormResultView::clear);
     connect(&this->depth, &RainfallDepthLayer::changed, this, [this]
     {
+        if (this->depth.state() == RainfallDepthLayer::State::Ready)
+            this->detail_part.setResult(this->shown, this->depth.metric(), this->depth.resultGrid(),
+                                        this->depth.stride());
+        else
+            this->detail_part.clear();
         // Another client may have replaced the result during the download.
         if (this->depth.state() == RainfallDepthLayer::State::Failed)
             this->storms->refresh();
@@ -26,6 +31,12 @@ StormResultView::StormResultView(HydrologyServerClient *client, StormStore *stor
         if (!heatmapLoading() && this->depth.state() != RainfallDepthLayer::State::Empty)
             loadNext();
         emit heatmapChanged();
+    });
+    connect(&this->detail_part, &RainfallDepthDetail::dueNow, this, &StormResultView::loadNext);
+    connect(&this->detail_part, &RainfallDepthDetail::changed, this, [this]
+    {
+        loadNext();
+        emit detailChanged();
     });
     connect(&this->basin, &DrainageBasin::changed, this, &StormResultView::toolsChanged);
     connect(&this->flow_result, &StormFlowPreparation::changed, this, &StormResultView::flowChanged);
@@ -81,6 +92,7 @@ void StormResultView::clear()
     this->basin.clear();
     this->flow_result.clear();
     this->streams.clear();
+    this->detail_part.clear();
     this->tools.clear();
     this->depth.clear();
     emit heatmapChanged();
@@ -177,6 +189,7 @@ void StormResultView::loadNext()
     if (this->inspect_next && inspectable())
     {
         const Click click = *std::exchange(this->inspect_next, std::nullopt);
+        this->detail_part.stop();
         if (this->tools.inspect(this->shown, click.longitude, click.latitude, click.reach))
             return;
     }
@@ -185,6 +198,7 @@ void StormResultView::loadNext()
         this->flow_result.prepare(this->shown.job_id, this->shown.scenario_id);
         if (this->flow_result.state() == StormFlowPreparation::State::Ready)
         {
+            this->detail_part.stop();
             this->tools.inspectFlow();
             return;
         }
@@ -194,8 +208,13 @@ void StormResultView::loadNext()
         && wanted == this->depth.metric() && this->depth.scenarioId() == this->shown.scenario_id;
     // Only one quantity occupies memory; loading replaces the previous one.
     if (wanted && !present && !heatmapWaitsForFlow())
+    {
+        this->detail_part.clear();
         this->depth.load(this->shown, *wanted);
-    else if (this->detail == Detail::Full && this->directions_wanted && !this->tools.directionsReady())
+    }
+    else if (heatmapRaster() != nullptr && this->detail_part.due())
+        this->detail_part.load();
+    else if (!this->detail_part.loading() && this->detail == Detail::Full && this->directions_wanted && !this->tools.directionsReady())
         this->tools.loadDirections(this->shown);
 }
 
@@ -231,6 +250,11 @@ const Rainfall::DepthRaster *StormResultView::quantityRaster() const
 const Rainfall::DepthRaster *StormResultView::heatmapRaster() const
 {
     return this->opacity_percent > 0 ? quantityRaster() : nullptr;
+}
+
+const Rainfall::DepthRaster *StormResultView::heatmapDetail() const
+{
+    return heatmapRaster() != nullptr ? this->detail_part.raster() : nullptr;
 }
 
 Rainfall::HeatmapStyle StormResultView::heatmapStyle() const

@@ -11293,8 +11293,8 @@ Los ajustes de las válvulas usan unidades físicas diferentes. La ordenación a
       <translation>Escorrentía generada [m³/nodo]: %1</translation>
     </message>
     <message>
-      <source>Large result: the map shows the maximum of every %1 × %1 cells. Inspect a cell for its exact value.</source>
-      <translation>Resultado grande: el mapa muestra el máximo de cada %1 × %1 celdas. Inspeccione una celda para ver su valor exacto.</translation>
+      <source>Large result: zoomed out, the map shows the maximum of every %1 × %1 cells or more. Zoomed in, it reads the visible part in full resolution.</source>
+      <translation>Resultado grande: alejado, el mapa muestra el máximo de cada %1 × %1 celdas o más. Acercado, carga la parte visible con resolución completa.</translation>
     </message>
     <message>
       <source>Larger cells average the terrain. They make very large areas fast enough, but narrow valleys and dams disappear.</source>
@@ -11442,7 +11442,26 @@ Los ajustes de las válvulas usan unidades físicas diferentes. La ordenación a
     </message>
   </context>
   <context>
+    <name>RainfallDepthDetail</name>
+    <message>
+      <source>Not enough memory.</source>
+      <translation>Memoria insuficiente.</translation>
+    </message>
+    <message>
+      <source>Could not request the raster.</source>
+      <translation>No se pudo solicitar el ráster.</translation>
+    </message>
+    <message>
+      <source>Invalid raster samples.</source>
+      <translation>Valores del ráster no válidos.</translation>
+    </message>
+  </context>
+  <context>
     <name>StormMonitorPanel</name>
+    <message>
+      <source>Full resolution is not available: %1</source>
+      <translation>Resolución completa no disponible: %1</translation>
+    </message>
     <message>
       <source>How strongly the result covers the map; 0 hides it. Choose the quantity and colours in the map legend.</source>
       <translation>Con qué intensidad cubre el resultado el mapa; 0 lo oculta. Elija la magnitud y los colores en la leyenda del mapa.</translation>

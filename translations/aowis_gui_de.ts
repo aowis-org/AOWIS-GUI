@@ -11293,8 +11293,8 @@ Ventileinstellungen haben unterschiedliche physikalische Einheiten. Beim Sortier
       <translation>Erzeugter Abfluss [m³/Knoten]: %1</translation>
     </message>
     <message>
-      <source>Large result: the map shows the maximum of every %1 × %1 cells. Inspect a cell for its exact value.</source>
-      <translation>Großes Ergebnis: Die Karte zeigt das Maximum von je %1 × %1 Zellen. Den genauen Wert zeigt die Zellabfrage.</translation>
+      <source>Large result: zoomed out, the map shows the maximum of every %1 × %1 cells or more. Zoomed in, it reads the visible part in full resolution.</source>
+      <translation>Großes Ergebnis: Herausgezoomt zeigt die Karte das Maximum von je %1 × %1 oder mehr Zellen. Hineingezoomt lädt sie den sichtbaren Teil in voller Auflösung.</translation>
     </message>
     <message>
       <source>Larger cells average the terrain. They make very large areas fast enough, but narrow valleys and dams disappear.</source>
@@ -11442,7 +11442,26 @@ Ventileinstellungen haben unterschiedliche physikalische Einheiten. Beim Sortier
     </message>
   </context>
   <context>
+    <name>RainfallDepthDetail</name>
+    <message>
+      <source>Not enough memory.</source>
+      <translation>Nicht genügend Speicher.</translation>
+    </message>
+    <message>
+      <source>Could not request the raster.</source>
+      <translation>Raster konnte nicht angefordert werden.</translation>
+    </message>
+    <message>
+      <source>Invalid raster samples.</source>
+      <translation>Ungültige Rasterwerte.</translation>
+    </message>
+  </context>
+  <context>
     <name>StormMonitorPanel</name>
+    <message>
+      <source>Full resolution is not available: %1</source>
+      <translation>Volle Auflösung ist nicht verfügbar: %1</translation>
+    </message>
     <message>
       <source>How strongly the result covers the map; 0 hides it. Choose the quantity and colours in the map legend.</source>
       <translation>Wie stark das Ergebnis die Karte überdeckt; 0 blendet es aus. Wählen Sie Größe und Farben in der Kartenlegende.</translation>

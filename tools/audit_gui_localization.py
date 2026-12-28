@@ -74,6 +74,7 @@ KNOWN_DIRECT = {
     'src/drainage/storm_editor_panel.cpp': 'StormEditorPanel',
     'src/drainage/storm_monitor_panel.cpp': 'StormMonitorPanel',
     'src/drainage/rainfall_depth_layer.cpp': 'RainfallDepthLayer',
+    'src/drainage/rainfall_depth_detail.cpp': 'RainfallDepthDetail',
     'src/services/hydrology_server_client.cpp': 'HydrologyServerClient',
     'src/settings/hydrology_settings_widget.cpp': 'HydrologySettingsWidget',
 }

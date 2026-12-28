@@ -1782,6 +1782,7 @@ void MapMonitorContainer::setDrainageTools(RainfallSelectionPanel *area, StormRe
     QObject::disconnect(this->rainfall_preview_connection);
     QObject::disconnect(this->storm_heatmap_connection);
     QObject::disconnect(this->storm_opacity_connection);
+    QObject::disconnect(this->storm_detail_connection);
     QObject::disconnect(this->storm_tools_connection);
     QObject::disconnect(this->storm_outlines_connection);
     QObject::disconnect(this->storms_connection);
@@ -1809,6 +1810,12 @@ void MapMonitorContainer::setDrainageTools(RainfallSelectionPanel *area, StormRe
             this, &MapMonitorContainer::refreshStormHeatmap);
         this->storm_opacity_connection = connect(result, &StormResultView::opacityChanged,
             this, &MapMonitorContainer::applyStormHeatmap);
+        // The legend is that of the whole result.
+        this->storm_detail_connection = connect(result, &StormResultView::detailChanged, this, [this]
+        {
+            ++this->storm_heatmap_revision;
+            applyStormHeatmap();
+        });
         this->storm_tools_connection = connect(result, &StormResultView::toolsChanged,
             this, [this] { if (this->bgfx_surface) this->bgfx_surface->requestRedraw(); });
         // The initial monitor profile may not yet have installed its overlay
@@ -1865,7 +1872,7 @@ void MapMonitorContainer::applyStormHeatmap()
         {
             const Rainfall::DepthRaster *raster = view ? view->heatmapRaster() : nullptr;
             return raster != nullptr
-                ? RainfallDepthOverlay::tileImage(*raster, zoom, x, y, view->heatmapStyle())
+                ? RainfallDepthOverlay::tileImage(*raster, zoom, x, y, view->heatmapStyle(), view->heatmapDetail())
                 : QImage();
         };
     }
@@ -2309,11 +2316,13 @@ void MapMonitorContainer::activateMonitorSurface()
             if (this->storm_result && this->basemap_only)
             {
                 canvas->setWhiteTexel(cache->whiteU(), cache->whiteV());
-                const StormResultView *view = this->storm_result.data();
-                const Rainfall::DepthRaster *raster = view->heatmapRaster();
-                if (raster != nullptr)
+                StormResultView *view = this->storm_result.data();
+                if (const Rainfall::DepthRaster *raster = view->heatmapRaster(); raster != nullptr)
+                {
+                    view->followHeatmap(RainfallDepthOverlay::viewOf(camera, viewport), Rainfall::MaximumDrawnCells);
                     RainfallDepthOverlay::draw(canvas, cache, *raster, camera, viewport,
-                                               view->heatmapStyle());
+                                               view->heatmapStyle(), view->heatmapDetail());
+                }
                 const auto &g=view->resultTools().geometry();
                 if (view->showGrid()) RainfallGridOverlay::draw2d(canvas,g,camera,viewport);
                 const double anchor=(g.west+180+g.columns*g.step_lon*.5)/360;
@@ -2422,6 +2431,9 @@ void MapMonitorContainer::activateMonitorSurface()
                     nearby.viewport_width = viewport.width() * 2.0;
                     nearby.viewport_height = viewport.height() * 2.0;
                     drawWaterways(canvas, nearby, viewport, project);
+                    if (view->heatmapRaster() != nullptr)
+                        this->storm_result->followHeatmap(
+                            RainfallDepthOverlay::viewOf(nearby, viewport * 2.0), Rainfall::MaximumGlobeCells);
                     RainfallDirectionOverlay::draw(canvas, view->resultTools(), view->showDirections(), viewport,
                         project, &vicinity, true);
                 }

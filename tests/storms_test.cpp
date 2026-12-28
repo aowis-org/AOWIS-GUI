@@ -1,6 +1,7 @@
 #include "hydrology_fixture.h"
 
 #include "config/hydrology_server_client_configuration.h"
+#include "drainage/rainfall_depth_detail.h"
 #include "drainage/rainfall_depth_layer.h"
 #include "drainage/rainfall_result_geometry.h"
 #include "drainage/rainfall_result_tools.h"
@@ -148,6 +149,112 @@ void checkRasters(HydrologyFixture::Server &server, HydrologyServerClient &clien
               && layer.stride() == 2 && layer.raster()->geometry().columns == 3001
               && !layer.raster()->hasNativeNodeDepths() && layer.raster()->maximum() == 9000000.0f
               && server.count(Get, QStringLiteral("stride=2")) == 36, "overview of a large result");
+    // --- The visible part of it in full resolution ---------------------------------
+    {
+        const Rainfall::DepthGeometry grid = layer.resultGrid();
+        const auto viewAt = [&grid](double column, double row, double cell_pixels)
+        {
+            return Rainfall::DepthView{(grid.west + column * grid.step_lon + 180.0) / 360.0,
+                                       Rainfall::mercatorY(grid.north - row * grid.step_lat),
+                                       cell_pixels * 360.0 / grid.step_lon, 1600.0, 1000.0};
+        };
+        const std::int64_t budget = Rainfall::MaximumDrawnCells;
+        server.numbered_nodes = true;
+        server.calls.clear();
+        RainfallDepthDetail detail(&client);
+        int changes = 0;
+        QObject::connect(&detail, &RainfallDepthDetail::dueNow, &detail, &RainfallDepthDetail::load);
+        QObject::connect(&detail, &RainfallDepthDetail::changed, &detail, [&changes] { ++changes; });
+        const auto reads = [&server] { return server.count(Get, QStringLiteral("upstream-area?x=")); };
+        const auto readAt = [&](const Rainfall::DepthView &view)
+        {
+            const int before = changes;
+            detail.follow(view, budget);
+            return waitFor([&] { return changes > before && !detail.loading(); });
+        };
+        // The raster has the numbers of the nodes where they are on the map.
+        const auto rightPlaces = [&]
+        {
+            const Rainfall::DepthRaster *raster = detail.raster();
+            if (raster == nullptr)
+                return false;
+            const Rainfall::DepthGeometry &part = raster->geometry();
+            const auto &level = raster->levels().front();
+            for (const int y : {0, part.rows / 2, part.rows - 1})
+                for (const int x : {0, part.columns / 2, part.columns - 1})
+                {
+                    // The south-east corner: a node for quads, else the end of a block.
+                    const double shift = raster->cornerMaximumDisplay() ? 0.5 : 0.0;
+                    const double column = (part.west + (x + 1) * part.step_lon - grid.west) / grid.step_lon + shift;
+                    const double row = (grid.north - part.north + (y + 1) * part.step_lat) / grid.step_lat + shift;
+                    const double number = (std::lround(std::min(row, 6001.0)) - 1.0) * 6001.0
+                        + std::lround(std::min(column, 6001.0));
+                    if (level.at(x, y) != float(number))
+                        return false;
+                }
+            return true;
+        };
+
+        detail.setResult(large, Metric::ContributingArea, grid, 8);
+        detail.follow(viewAt(3000, 3000, 0.3), budget);
+        check(!detail.due() && !waitFor([&] { return reads() > 0; }, 200), "zoomed out, the overview is enough");
+        check(readAt(viewAt(3000, 3000, 6)) && detail.stride() == 1 && rightPlaces()
+                  && detail.raster()->cornerMaximumDisplay(), "zoomed in, single cells");
+        const int first_reads = reads();
+        const Rainfall::DepthRaster *first = detail.raster();
+        const double view_columns = 1600.0 / 6.0;
+        detail.follow(viewAt(3000 + 0.25 * view_columns, 3000, 6), budget);
+        check(!waitFor([&] { return reads() > first_reads; }, 200), "a short pan stays inside the margin");
+        detail.follow(viewAt(3000 + 0.4 * view_columns, 3000, 6), budget);
+        check(detail.raster() == first
+                  && Rainfall::visibleGrid(detail.raster()->geometry(), viewAt(3000 + 0.4 * view_columns, 3000, 6)).x1
+                      < detail.raster()->geometry().columns, "read again while the margin still fills the map");
+        check(waitFor([&] { return detail.raster() != first; }) && rightPlaces(), "and replaced when it has arrived");
+        check(readAt(viewAt(3000, 3000, 2)) && detail.stride() == 2 && rightPlaces(), "blocks in between");
+        const int before_closer = reads();
+        const int stride_before = detail.stride();
+        detail.follow(viewAt(3000, 3000, 12), budget);
+        check(detail.stride() == stride_before && waitFor([&] { return detail.stride() == 1; })
+                  && reads() > before_closer && rightPlaces(), "closer still");
+        for (const auto &corner : {std::pair<int, int>(0, 0), std::pair<int, int>(6000, 6000)})
+        {
+            check(readAt(viewAt(corner.first, corner.second, 6)) && detail.stride() == 1 && rightPlaces(), "at a corner");
+            check(readAt(viewAt(corner.first, corner.second, 1.2)) && detail.stride() == 2 && rightPlaces(),
+                  "blocks at a corner");
+        }
+        const int settled = reads();
+        detail.follow(viewAt(6000, 6000, 1.2), budget);
+        check(!waitFor([&] { return reads() > settled; }, 200), "the end of the result is not asked for again");
+
+        // Another reader comes first.
+        server.raster_delay_ms = 100;
+        detail.follow(viewAt(2000, 2000, 6), budget);
+        check(waitFor([&] { return detail.loading(); }), "reading");
+        detail.stop();
+        check(!detail.loading() && detail.due() && detail.raster() != nullptr, "gives way, and what was read stays");
+        check(client.requestRasterWindow(Metric::ContributingArea, large.job_id, large.scenario_id, 0, 0, 1, 1,
+                                         [](HydrologyServerClient::RasterReply) {}), "the request is free");
+        client.cancelRasterWindow();
+        server.raster_delay_ms = 0;
+        detail.load();
+        check(waitFor([&] { return !detail.loading(); }) && rightPlaces() && !detail.due(), "then goes on");
+
+        server.truncate_rasters = true;
+        check(readAt(viewAt(4000, 2000, 6)) && !detail.error().isEmpty() && detail.raster() != nullptr, "failed");
+        server.truncate_rasters = false;
+        const int after_failure = reads();
+        detail.follow(viewAt(4000, 2000, 6), budget);
+        check(!waitFor([&] { return reads() > after_failure; }, 1000), "not again at once");
+        check(waitFor([&] { detail.follow(viewAt(4000, 2000, 6), budget); return detail.error().isEmpty(); })
+                  && rightPlaces(), "but later");
+        detail.follow(viewAt(4000, 2000, 0.3), budget);
+        check(detail.raster() == nullptr, "nothing is kept zoomed out");
+        detail.setResult(large, Metric::ContributingArea, grid, 1);
+        detail.follow(viewAt(4000, 2000, 6), budget);
+        check(!waitFor([&] { return detail.loading(); }, 200), "a complete raster needs no details");
+        server.numbered_nodes = false;
+    }
+
     layer.clear();
     check(layer.stride() == 1, "no overview without a raster");
     tools.loadDirections(large);

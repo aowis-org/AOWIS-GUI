@@ -104,21 +104,40 @@ inline void drawSmoothQuad(MapBgfxHudCanvas *canvas, double left,double top,doub
     }
 }
 
-inline std::size_t draw(MapBgfxHudCanvas *canvas, MapBgfxHudTextCache *cache,
-                        const Rainfall::DepthRaster &raster, const MapBgfx2d::Camera &camera,
-                        const QSizeF &viewport, const Rainfall::HeatmapStyle &style)
+inline Rainfall::DepthView viewOf(const MapBgfx2d::Camera &camera, const QSizeF &viewport)
 {
-    const Rainfall::DepthView view{camera.center.x, camera.center.y, camera.world_pixels,
-                                   viewport.width(), viewport.height()};
+    return {camera.center.x, camera.center.y, camera.world_pixels, viewport.width(), viewport.height()};
+}
+
+// The raster on the screen, clipped to it; empty when it is out of sight.
+inline Rainfall::CellRect screenRect(const Rainfall::DepthRaster &raster, const Rainfall::DepthView &view)
+{
+    const Rainfall::VisibleGrid grid = Rainfall::visibleGrid(raster.geometry(), view);
+    if (!grid.valid()) return {0, 0, 0, 0};
+    Rainfall::VisibleDepth whole;
+    whole.left = grid.left;
+    whole.dx = grid.dx;
+    const Rainfall::DepthGeometry &g = raster.geometry();
+    const Rainfall::CellRect first = Rainfall::cellRect(g, view, whole, 1, 0, 0);
+    const Rainfall::CellRect last = Rainfall::cellRect(g, view, whole, 1, g.columns-1, g.rows-1);
+    return {first.left, first.top, last.right, last.bottom};
+}
+
+// Colours run up to maximum. Nothing is drawn in the hole, which is filled by
+// a finer raster: both are translucent.
+inline std::size_t drawRaster(MapBgfxHudCanvas *canvas, MapBgfxHudTextCache *cache,
+                              const Rainfall::DepthRaster &raster, double maximum,
+                              const Rainfall::CellRect &hole, const Rainfall::DepthView &view,
+                              const Rainfall::HeatmapStyle &style)
+{
     const auto visible = Rainfall::visibleDepth(raster, view);
-    if (!raster.sealed() || raster.maximum() <= 0 || style.opacity_percent <= 0) return visible.level;
+    if (!raster.sealed() || !(maximum > 0) || style.opacity_percent <= 0) return visible.level;
     const auto &level = raster.levels()[visible.level];
     canvas->setWhiteTexel(cache->whiteU(), cache->whiteV());
     const quint32 alpha = quint32(std::clamp(style.opacity_percent, 0, 100)*255/100) << 24;
     if (visible.level==0 && visible.cells()<=Rainfall::MaximumInterpolatedCells
         && Rainfall::detailAtScale(raster,view.world_pixels)) {
         const auto &g=raster.geometry();
-        const double maximum=raster.maximum();
         int subdivisions=1;
         if (style.mode==Rainfall::DepthDisplayMode::Smooth) {
             // Bound HUD mesh complexity, not analysis size. Use one uniform
@@ -165,6 +184,9 @@ inline std::size_t draw(MapBgfxHudCanvas *canvas, MapBgfxHudTextCache *cache,
     solid.valid = true;
     solid.u0 = solid.u1 = cache->whiteU();
     solid.v0 = solid.v1 = cache->whiteV();
+    const auto fill = [&](double left, double top, double right, double bottom, quint32 color) {
+        canvas->sprite(MapBgfxHudRect{left, top, right-left, bottom-top}, solid, color);
+    };
     for (int y = visible.y0; y < visible.y1; ++y) {
         // The projection of the latitude is the same for the whole row.
         const auto row = Rainfall::cellRect(raster.geometry(), view, visible, level.stride, visible.x0, y);
@@ -172,19 +194,48 @@ inline std::size_t draw(MapBgfxHudCanvas *canvas, MapBgfxHudTextCache *cache,
             const float depth = level.at(x,y);
             if (!(depth > 0)) continue; // dry source cells are transparent
             const auto [left, right] = Rainfall::cellColumn(raster.geometry(), view, visible, level.stride, x);
-            const int bucket = std::clamp(int(std::lround(255.0 * Rainfall::normalizedRasterValue(style.metric, depth, raster.maximum()))), 0, 255);
-            canvas->sprite(MapBgfxHudRect{left, row.top, right-left, row.bottom-row.top},
-                           solid, colors[bucket]);
+            const int bucket = std::clamp(int(std::lround(255.0 * Rainfall::normalizedRasterValue(style.metric, depth, maximum))), 0, 255);
+            const quint32 color = colors[bucket];
+            if (left >= hole.right || right <= hole.left || row.top >= hole.bottom || row.bottom <= hole.top) {
+                fill(left, row.top, right, row.bottom, color);
+                continue;
+            }
+            // What is left of the cell around the hole; often nothing.
+            const double middle_top = std::max(row.top, hole.top);
+            const double middle_bottom = std::min(row.bottom, hole.bottom);
+            fill(left, row.top, right, middle_top, color);
+            fill(left, middle_top, hole.left, middle_bottom, color);
+            fill(hole.right, middle_top, right, middle_bottom, color);
+            fill(left, middle_bottom, right, row.bottom, color);
         }
     }
     return visible.level;
 }
 
+// The whole result, and in its place the finer detail of a part of it, if any.
+// Returns the overview level of the whole.
+inline std::size_t draw(MapBgfxHudCanvas *canvas, MapBgfxHudTextCache *cache,
+                        const Rainfall::DepthRaster &raster, const MapBgfx2d::Camera &camera,
+                        const QSizeF &viewport, const Rainfall::HeatmapStyle &style,
+                        const Rainfall::DepthRaster *detail = nullptr)
+{
+    const Rainfall::DepthView view = viewOf(camera, viewport);
+    const Rainfall::CellRect part = detail != nullptr
+        ? screenRect(*detail, view) : Rainfall::CellRect{0, 0, 0, 0};
+    const std::size_t level = drawRaster(canvas, cache, raster, raster.maximum(), part, view, style);
+    if (detail != nullptr)
+        drawRaster(canvas, cache, *detail, raster.maximum(), {0, 0, 0, 0}, view, style);
+    return level;
+}
+
 inline QImage tileImage(const Rainfall::DepthRaster &raster, int zoom, int x, int y,
-                        const Rainfall::HeatmapStyle &style)
+                        const Rainfall::HeatmapStyle &style, const Rainfall::DepthRaster *detail = nullptr)
 {
     std::vector<float> coverage;
-    const auto values = Rainfall::depthTile(raster, zoom, x, y, style.mode, &coverage);
+    // Only overviews have details, and those are not smoothed.
+    const auto values = detail != nullptr
+        ? Rainfall::depthTileWithDetail(raster, *detail, zoom, x, y)
+        : Rainfall::depthTile(raster, zoom, x, y, style.mode, &coverage);
     if (values.empty()) return {};
     constexpr int size = Rainfall::DepthTileSize;
     QImage image(size, size, QImage::Format_RGBA8888_Premultiplied);

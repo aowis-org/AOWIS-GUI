@@ -74,6 +74,8 @@ public:
     bool finish_flow = true;
     // Not negative: nodes of this column have a contributing area of 5 km².
     int stream_column = -1;
+    // The contributing area of a node is its number, counted by rows from 1.
+    bool numbered_nodes = false;
     // Of results calculated from now on.
     bool depth_available = true;
     bool truncate_rasters = false;
@@ -444,6 +446,19 @@ private:
                 for (int index = 0; index < 8; ++index)
                     bytes[sample * 8 + index] = char((value >> (8 * index)) & 255);
             }
+        if (area && this->numbered_nodes)
+        {
+            const int columns = (number("width") + stride - 1) / stride;
+            for (int sample = 0; sample < samples; ++sample)
+            {
+                // The largest of a block is in its last corner.
+                const int column = number("x") + std::min(number("width"), (sample % columns + 1) * stride) - 1;
+                const int row = number("y") + std::min(number("height"), (sample / columns + 1) * stride) - 1;
+                const std::uint64_t value = std::bit_cast<std::uint64_t>(double(row) * this->grid_side + column + 1.0);
+                for (int index = 0; index < 8; ++index)
+                    bytes[sample * 8 + index] = char((value >> (8 * index)) & 255);
+            }
+        }
         if (this->truncate_rasters)
             bytes.chop(1);
         const bool wide_type = narrow == this->wrong_raster_type;

@@ -124,4 +124,47 @@ inline std::vector<float> depthTile(const DepthRaster &raster, int zoom, int x, 
     if (!wet) return {};
     return output;
 }
+
+// The pixels of a tile whose centre is on the raster.
+struct TilePixels
+{
+    int left = 0, right = DepthTileSize, top = 0, bottom = DepthTileSize;
+    bool none() const { return left == right || top == bottom; }
+    bool all() const { return left == 0 && top == 0 && right == DepthTileSize && bottom == DepthTileSize; }
+};
+
+inline TilePixels tilePixels(const DepthGeometry &g, int zoom, int x, int y)
+{
+    TilePixels pixels;
+    const double tiles = std::exp2(zoom);
+    const auto longitude = [&](int column) { return 360.0*(x + (column+.5)/DepthTileSize)/tiles - 180.0; };
+    const auto latitude = [&](int row) { return latitudeAtY((y + (row+.5)/DepthTileSize)/tiles); };
+    while (pixels.left < pixels.right && longitude(pixels.left) < g.west) ++pixels.left;
+    while (pixels.left < pixels.right && longitude(pixels.right-1) >= g.east()) --pixels.right;
+    while (pixels.top < pixels.bottom && latitude(pixels.top) > g.north) ++pixels.top;
+    while (pixels.top < pixels.bottom && latitude(pixels.bottom-1) <= g.south()) --pixels.bottom;
+    return pixels;
+}
+
+// The tile of a result of which a part is known in finer detail. Drawn like
+// any other: empty when it is dry.
+inline std::vector<float> depthTileWithDetail(const DepthRaster &raster, const DepthRaster &detail,
+                                              int zoom, int x, int y)
+{
+    const TilePixels pixels = tilePixels(detail.geometry(), zoom, x, y);
+    if (pixels.all()) return depthTile(detail, zoom, x, y);
+    std::vector<float> values = depthTile(raster, zoom, x, y);
+    if (pixels.none()) return values;
+    const std::vector<float> finer = depthTile(detail, zoom, x, y);
+    if (values.empty()) {
+        if (finer.empty()) return values;
+        values.assign(std::size_t(DepthTileSize)*DepthTileSize, 0.0f);
+    }
+    for (int row = pixels.top; row < pixels.bottom; ++row)
+        for (int column = pixels.left; column < pixels.right; ++column) {
+            const std::size_t i = std::size_t(row)*DepthTileSize + column;
+            values[i] = finer.empty() ? 0.0f : finer[i];
+        }
+    return values;
+}
 } // namespace Rainfall

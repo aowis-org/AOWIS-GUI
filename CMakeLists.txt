@@ -502,6 +502,8 @@ qt_add_executable(aowis-server-gui
     src/drainage/rainfall_legend_content.cpp
     src/drainage/rainfall_depth_layer.h
     src/drainage/rainfall_depth_layer.cpp
+    src/drainage/rainfall_depth_detail.cpp
+    src/drainage/rainfall_depth_detail.h
     src/drainage/rainfall_selection_panel.h
     src/drainage/rainfall_selection_panel.cpp
     src/drainage/rainfall_parameters_panel.h
@@ -1338,6 +1340,8 @@ if(BUILD_TESTING AND NOT EMSCRIPTEN)
         src/drainage/storm_store.cpp
         src/drainage/storm_store.h
         src/drainage/rainfall_depth_layer.cpp
+        src/drainage/rainfall_depth_detail.cpp
+        src/drainage/rainfall_depth_detail.h
         src/drainage/rainfall_depth_layer.h
         src/services/hydrology_server_client.cpp
         src/services/hydrology_server_client.h
@@ -1358,6 +1362,8 @@ if(BUILD_TESTING AND NOT EMSCRIPTEN)
         src/drainage/rainfall_selection_panel.cpp
         src/drainage/rainfall_selection_panel.h
         src/drainage/rainfall_depth_layer.cpp
+        src/drainage/rainfall_depth_detail.cpp
+        src/drainage/rainfall_depth_detail.h
         src/drainage/rainfall_depth_layer.h
         src/drainage/storm.cpp
         src/drainage/storm.h

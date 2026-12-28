@@ -22,6 +22,8 @@ public:
     int progressPercent() const;
     // Cells of the result per cell of the raster, in each direction.
     int stride() const { return this->block; }
+    // Of the result itself.
+    const Rainfall::DepthGeometry &resultGrid() const { return this->source; }
     QString error() const { return failure; }
     QString scenarioId() const { return scenario; }
     const Rainfall::DepthRaster *raster() const {

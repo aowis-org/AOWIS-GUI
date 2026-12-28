@@ -426,7 +426,7 @@ QString StormInspector::heatmapText() const
     else if (state.raster->cornerMaximumDisplay())
         lines << tr("Native mesh heatmap: maximum of four corner results per quad. Inspect a DEM node for its exact value.");
     if (this->view->overviewStride() > 1)
-        lines << tr("Large result: the map shows the maximum of every %1 × %1 cells. Inspect a cell for its exact value.")
+        lines << tr("Large result: zoomed out, the map shows the maximum of every %1 × %1 cells or more. Zoomed in, it reads the visible part in full resolution.")
                      .arg(this->view->overviewStride());
     if (*state.quantity == Rainfall::RasterMetric::StandingDepth && !(state.raster->maximum() > 0))
         lines << tr("No retained standing water in this simulation.");

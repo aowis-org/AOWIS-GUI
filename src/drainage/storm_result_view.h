@@ -2,6 +2,7 @@
 
 #include "drainage/drainage_basin.h"
 #include "drainage/rainfall_area_selection.h"
+#include "drainage/rainfall_depth_detail.h"
 #include "drainage/rainfall_depth_layer.h"
 #include "drainage/rainfall_heatmap.h"
 #include "drainage/rainfall_legend_content.h"
@@ -50,6 +51,15 @@ public:
     Rainfall::LegendState legendState() const;
     // The raster to draw, or null (none chosen, still loading, transparent).
     const Rainfall::DepthRaster *heatmapRaster() const;
+    // A finer part of a very large result, for the map as last told to
+    // followHeatmap(); drawn in place of the raster there. Null for none.
+    const Rainfall::DepthRaster *heatmapDetail() const;
+    // The visible part of the map, told with every frame while there is a
+    // heatmap, and the number of blocks that may be drawn on it.
+    void followHeatmap(const Rainfall::DepthView &view, std::int64_t maximum_blocks)
+    { this->detail_part.follow(view, maximum_blocks); }
+    // Why the finer part is missing; empty when it is not.
+    const QString &detailError() const { return this->detail_part.error(); }
     // The chosen quantity, or runoff when the model has no depth raster.
     std::optional<Rainfall::RasterMetric> heatmapQuantity() const;
     // A very large result is shown in blocks of n x n cells; otherwise 1.
@@ -103,6 +113,8 @@ signals:
     void heatmapChanged();
     // Only the opacity: what was drawn into the globe's tiles stays valid.
     void opacityChanged();
+    // The finer part of a very large result was read.
+    void detailChanged();
     void toolsChanged();
 
 private:
@@ -124,6 +136,7 @@ private:
     HydrologyServerClient *client;
     StormStore *storms;
     RainfallDepthLayer depth;
+    RainfallDepthDetail detail_part;
     RainfallResultTools tools;
     DrainageBasin basin;
     StormFlowPreparation flow_result;

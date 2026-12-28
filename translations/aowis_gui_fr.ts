@@ -11293,8 +11293,8 @@ Les réglages des vannes utilisent des unités physiques différentes. Le tri re
       <translation>Ruissellement généré [m³/nœud] : %1</translation>
     </message>
     <message>
-      <source>Large result: the map shows the maximum of every %1 × %1 cells. Inspect a cell for its exact value.</source>
-      <translation>Grand résultat : la carte montre le maximum de chaque bloc de %1 × %1 cellules. Inspectez une cellule pour sa valeur exacte.</translation>
+      <source>Large result: zoomed out, the map shows the maximum of every %1 × %1 cells or more. Zoomed in, it reads the visible part in full resolution.</source>
+      <translation>Grand résultat : en vue éloignée, la carte montre le maximum de chaque bloc d’au moins %1 × %1 cellules. En vue rapprochée, elle charge la partie visible en pleine résolution.</translation>
     </message>
     <message>
       <source>Larger cells average the terrain. They make very large areas fast enough, but narrow valleys and dams disappear.</source>
@@ -11442,7 +11442,26 @@ Les réglages des vannes utilisent des unités physiques différentes. Le tri re
     </message>
   </context>
   <context>
+    <name>RainfallDepthDetail</name>
+    <message>
+      <source>Not enough memory.</source>
+      <translation>Mémoire insuffisante.</translation>
+    </message>
+    <message>
+      <source>Could not request the raster.</source>
+      <translation>Impossible de demander le raster.</translation>
+    </message>
+    <message>
+      <source>Invalid raster samples.</source>
+      <translation>Valeurs du raster invalides.</translation>
+    </message>
+  </context>
+  <context>
     <name>StormMonitorPanel</name>
+    <message>
+      <source>Full resolution is not available: %1</source>
+      <translation>Pleine résolution indisponible : %1</translation>
+    </message>
     <message>
       <source>How strongly the result covers the map; 0 hides it. Choose the quantity and colours in the map legend.</source>
       <translation>Degré de recouvrement de la carte par le résultat ; 0 le masque. Choisissez la grandeur et les couleurs dans la légende de la carte.</translation>

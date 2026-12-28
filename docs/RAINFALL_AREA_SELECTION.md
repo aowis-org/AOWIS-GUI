@@ -163,6 +163,12 @@ estimate, not standing water.
 - A result with more than 25 million cells is downloaded in blocks (`stride`). The map
   then shows the maximum of each block, and for flow directions the link of its middle
   cell. Inspecting a cell always reads the full grid.
+- Zoomed in on such a result, `RainfallDepthDetail` reads the visible part again in
+  finer blocks, down to single cells, with half a map beyond each edge. It reads the next
+  part when less than a fifth of a map is left there, so a slow pan never reaches the edge.
+  The overview is drawn around it: a fast pan or zoom shows coarser blocks until the server
+  has answered, never a gap. Both use the colour scale of the whole result. Reading a part
+  gives way to clicks on cells and to another quantity.
 
 ## Standing-water depth visualization (2D)
 
@@ -217,4 +223,4 @@ all use one `Rainfall::HeatmapStyle`.
 Globe heatmaps reuse the terrain-draped tile overlay so they
 follow the retained terrain. Time-dependent playback remains
 unavailable with this static solver. Large results need RAM for the source
-grid and maximum-depth overview; viewport-driven streaming is future work.
+grid and maximum-depth overview, limited to 25 million cells.

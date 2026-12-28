@@ -99,6 +99,8 @@ inline constexpr std::int64_t MaximumDrawnCells = 64000;
 // Triangles interpolated between the DEM nodes take several times the vertices
 // of a plain cell. More native cells than this are drawn as plain cells.
 inline constexpr std::int64_t MaximumInterpolatedCells = 16000;
+// The globe draws into textures, where only the size of a download counts.
+inline constexpr std::int64_t MaximumGlobeCells = 400000;
 
 inline VisibleDepth visibleDepth(const DepthRaster &raster, const DepthView &v)
 {
