@@ -2,16 +2,18 @@
 
 #include <QWidget>
 
+class GroupBoxCollapsible;
+class MapSymbologySlider;
 class QCheckBox;
-class QGroupBox;
 class QLabel;
 class QPushButton;
-class QSpinBox;
 class StormResultView;
 class StormSelector;
 class StormStore;
 
-// Drainage Monitor sidebar: picks a calculated storm and how to show its result.
+// Drainage Monitor sidebar: picks a calculated storm and how to show its result,
+// all in one collapsible group. Other parts of the drainage model get groups of
+// their own below it.
 // Nothing here changes a storm. The StormInspector describes it.
 class StormMonitorPanel final : public QWidget
 {
@@ -19,9 +21,13 @@ class StormMonitorPanel final : public QWidget
 public:
     StormMonitorPanel(StormStore *storms, StormResultView *view, QWidget *parent = nullptr);
 
+    // In percent; 0 hides the heatmap.
+    int resultOpacity() const;
+
 signals:
     // The user picked a storm to look at.
     void stormPicked();
+    void resultOpacityChanged(int percent);
 
 protected:
     void changeEvent(QEvent *event) override;
@@ -36,13 +42,14 @@ private:
 
     StormStore *storms;
     StormResultView *view;
-    QGroupBox *storm_group = nullptr;
+    GroupBoxCollapsible *storm_group = nullptr;
     StormSelector *selector = nullptr;
     QLabel *status = nullptr;
     QPushButton *retry_button = nullptr;
-    QGroupBox *result_group = nullptr;
+    QWidget *result_section = nullptr;
+    QLabel *result_title = nullptr;
     QLabel *opacity_label = nullptr;
-    QSpinBox *opacity = nullptr;
+    MapSymbologySlider *opacity = nullptr;
     QLabel *reliability = nullptr;
     QCheckBox *show_grid = nullptr;
     QCheckBox *show_waterways = nullptr;

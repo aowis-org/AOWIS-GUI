@@ -5,14 +5,14 @@
 #include "drainage/storm_result_view.h"
 #include "drainage/storm_selector.h"
 #include "drainage/storm_store.h"
+#include "map/core/map_symbology_slider.h"
+#include "widgets/group_box_collapsible.h"
 
 #include <QCheckBox>
 #include <QEvent>
-#include <QGroupBox>
 #include <QLabel>
 #include <QPushButton>
 #include <QSignalBlocker>
-#include <QSpinBox>
 #include <QVBoxLayout>
 
 #include <algorithm>
@@ -23,40 +23,53 @@ StormMonitorPanel::StormMonitorPanel(StormStore *storms, StormResultView *view, 
     QVBoxLayout *layout = new QVBoxLayout(this);
     layout->setContentsMargins(4, 4, 4, 4);
 
-    this->storm_group = new QGroupBox(this);
-    QVBoxLayout *storm_layout = new QVBoxLayout(this->storm_group);
-    this->selector = new StormSelector(storms, StormSelector::Offer::WithResult, this->storm_group);
+    this->storm_group = new GroupBoxCollapsible(this);
+    this->storm_group->setObjectName(QStringLiteral("stormGroup"));
+    QVBoxLayout *group_layout = new QVBoxLayout();
+    this->storm_group->setLayout(group_layout);
+    // Expanding a group shows all its direct children, also those hidden for
+    // a reason. Hence only one.
+    QWidget *body = new QWidget(this->storm_group);
+    group_layout->addWidget(body);
+    QVBoxLayout *storm_layout = new QVBoxLayout(body);
+    storm_layout->setContentsMargins(0, 0, 0, 0);
+    storm_layout->setSpacing(4);
+    this->selector = new StormSelector(storms, StormSelector::Offer::WithResult, body);
     this->selector->setObjectName(QStringLiteral("stormSelector"));
-    this->status = new QLabel(this->storm_group);
+    this->status = new QLabel(body);
     this->status->setWordWrap(true);
     this->status->setTextFormat(Qt::PlainText);
     this->status->setObjectName(QStringLiteral("stormStatus"));
-    this->retry_button = new QPushButton(this->storm_group);
+    this->retry_button = new QPushButton(body);
     this->retry_button->setObjectName(QStringLiteral("stormRetry"));
     storm_layout->addWidget(this->selector);
     storm_layout->addWidget(this->status);
     storm_layout->addWidget(this->retry_button);
-    layout->addWidget(this->storm_group);
 
-    this->result_group = new QGroupBox(this);
-    QVBoxLayout *result_layout = new QVBoxLayout(this->result_group);
-    this->opacity_label = new QLabel(this->result_group);
-    this->opacity = new QSpinBox(this->result_group);
-    this->opacity->setObjectName(QStringLiteral("rainfallDepthOpacity"));
-    this->opacity->setRange(0, 100);
-    this->opacity->setValue(view->heatmapStyle().opacity_percent);
-    this->opacity->setSuffix(QStringLiteral(" %"));
+    this->result_section = new QWidget(body);
+    QVBoxLayout *result_layout = new QVBoxLayout(this->result_section);
+    result_layout->setContentsMargins(0, 4, 0, 0);
+    result_layout->setSpacing(4);
+    this->result_title = new QLabel(this->result_section);
+    QFont title_font = this->result_title->font();
+    title_font.setBold(true);
+    this->result_title->setFont(title_font);
+    result_layout->addWidget(this->result_title);
+    this->opacity_label = new QLabel(this->result_section);
+    this->opacity = new MapSymbologySlider(0, 100, Rainfall::HeatmapStyle().opacity_percent,
+                                           QString(), QStringLiteral(" %"), this->result_section);
+    this->opacity->setObjectName(QStringLiteral("stormResultOpacity"));
     this->opacity_label->setBuddy(this->opacity);
-    this->reliability = new QLabel(this->result_group);
+    this->reliability = new QLabel(this->result_section);
     this->reliability->setWordWrap(true);
     this->reliability->setTextFormat(Qt::PlainText);
     this->reliability->setObjectName(QStringLiteral("rainfallReliability"));
-    this->show_grid = new QCheckBox(this->result_group);
+    this->show_grid = new QCheckBox(this->result_section);
     this->show_grid->setObjectName(QStringLiteral("rainfallShowGrid"));
-    this->show_waterways = new QCheckBox(this->result_group);
+    this->show_waterways = new QCheckBox(this->result_section);
     this->show_waterways->setObjectName(QStringLiteral("rainfallShowWaterways"));
     this->show_waterways->setChecked(view->waterwaysWanted());
-    this->show_directions = new QCheckBox(this->result_group);
+    this->show_directions = new QCheckBox(this->result_section);
     this->show_directions->setObjectName(QStringLiteral("rainfallShowDirections"));
     result_layout->addWidget(this->opacity_label);
     result_layout->addWidget(this->opacity);
@@ -64,16 +77,17 @@ StormMonitorPanel::StormMonitorPanel(StormStore *storms, StormResultView *view, 
     result_layout->addWidget(this->show_waterways);
     result_layout->addWidget(this->show_grid);
     result_layout->addWidget(this->show_directions);
-    this->directions_status = new QLabel(this->result_group);
+    this->directions_status = new QLabel(this->result_section);
     this->directions_status->setWordWrap(true);
     this->directions_status->setTextFormat(Qt::PlainText);
     result_layout->addWidget(this->directions_status);
-    layout->addWidget(this->result_group);
+    storm_layout->addWidget(this->result_section);
+    layout->addWidget(this->storm_group);
     layout->addStretch();
 
     connect(this->selector, &StormSelector::picked, this, &StormMonitorPanel::stormPicked);
     connect(this->retry_button, &QPushButton::clicked, view, &StormResultView::retry);
-    connect(this->opacity, &QSpinBox::valueChanged, view, &StormResultView::setOpacityPercent);
+    connect(this->opacity, &QSlider::valueChanged, this, &StormMonitorPanel::resultOpacityChanged);
     connect(this->show_grid, &QCheckBox::toggled, view, &StormResultView::setShowGrid);
     connect(this->show_waterways, &QCheckBox::toggled, view, &StormResultView::setShowWaterways);
     connect(this->show_directions, &QCheckBox::toggled, view, &StormResultView::setShowDirections);
@@ -84,12 +98,19 @@ StormMonitorPanel::StormMonitorPanel(StormStore *storms, StormResultView *view, 
     refresh();
 }
 
+int StormMonitorPanel::resultOpacity() const
+{
+    return this->opacity->value();
+}
+
 void StormMonitorPanel::retranslate()
 {
     this->storm_group->setTitle(tr("Storm"));
     this->retry_button->setText(tr("Try again"));
-    this->result_group->setTitle(tr("Result visualization"));
+    this->result_title->setText(tr("Result visualization"));
     this->opacity_label->setText(tr("Opacity"));
+    this->opacity->setAccessibleName(tr("Opacity"));
+    this->opacity->setDescription(tr("How strongly the result covers the map; 0 hides it. Choose the quantity and colours in the map legend."));
     this->show_grid->setText(tr("Show simulation grid"));
     this->show_grid->setToolTip(tr("Native DEM cell boundaries, independent of the renderer's terrain wireframe. Zoom in to see individual cells."));
     this->show_waterways->setText(tr("Show flow direction"));
@@ -104,7 +125,7 @@ void StormMonitorPanel::refresh()
     this->status->setVisible(!status_text.isEmpty());
     this->retry_button->setVisible(this->storms->unavailableText().isEmpty()
                                    && !this->view->error().isEmpty());
-    this->result_group->setVisible(this->view->hasResult());
+    this->result_section->setVisible(this->view->hasResult());
     {
         // A failed download switches it off.
         const QSignalBlocker blocker(this->show_directions);

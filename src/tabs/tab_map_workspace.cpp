@@ -330,20 +330,36 @@ void MapWorkspaceWidget::createDrainageTools()
             this, &MapWorkspaceWidget::stormInspectorRequested);
     connect(this->storm_monitor, &StormMonitorPanel::stormPicked, this, &MapWorkspaceWidget::showPickedStorm);
     connect(this->storm_editor, &StormEditorPanel::stormPicked, this, &MapWorkspaceWidget::showPickedStorm);
-    connect(this->storm_editor, &StormEditorPanel::resultWantedChanged, this,
-            [this] { applyDrainageMode(this->selected_mode); });
+    connect(this->storm_editor, &StormEditorPanel::resultOpacityChanged, this,
+            [this] { applyResultOpacity(this->selected_mode); });
+    connect(this->storm_monitor, &StormMonitorPanel::resultOpacityChanged, this,
+            [this] { applyResultOpacity(this->selected_mode); });
 }
 
 void MapWorkspaceWidget::applyDrainageMode(int index)
 {
-    using Detail = StormResultView::Detail;
     // The Monitor shows one storm, the Editor lets the user pick any on the map.
     this->storm_inspector->setEditable(index == DrainageEditor);
     this->storms->setOutlinesWanted(index == DrainageEditor);
+    applyResultOpacity(index);
+}
+
+void MapWorkspaceWidget::applyResultOpacity(int index)
+{
+    using Detail = StormResultView::Detail;
+    // Each mode has its own slider: a faint background for drawing does not
+    // make the Monitor's result faint.
     if (index == DrainageMonitor)
+    {
+        this->storm_result->setOpacityPercent(this->storm_monitor->resultOpacity());
         this->storm_result->setDetail(Detail::Full);
+    }
     else if (index == DrainageEditor)
-        this->storm_result->setDetail(this->storm_editor->resultWanted() ? Detail::Heatmap : Detail::Hidden);
+    {
+        const int percent = this->storm_editor->resultOpacity();
+        this->storm_result->setOpacityPercent(percent);
+        this->storm_result->setDetail(percent > 0 ? Detail::Heatmap : Detail::Hidden);
+    }
 }
 
 void MapWorkspaceWidget::showPickedStorm()

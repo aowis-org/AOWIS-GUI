@@ -2,8 +2,8 @@
 
 #include <QWidget>
 
-class QCheckBox;
-class QGroupBox;
+class GroupBoxCollapsible;
+class MapSymbologySlider;
 class QLabel;
 class QPushButton;
 class RainfallSelectionPanel;
@@ -11,7 +11,9 @@ class StormSelector;
 class StormStore;
 
 // Drainage Editor sidebar: picks, creates, duplicates and deletes storms and has
-// the tools for drawing their area. The StormInspector has everything else.
+// the tools for drawing their area, all in one collapsible group. Other parts of
+// the drainage model get groups of their own below it. The StormInspector has
+// everything else.
 class StormEditorPanel final : public QWidget
 {
     Q_OBJECT
@@ -20,12 +22,13 @@ public:
 
     // The area tools for the map.
     RainfallSelectionPanel *areaTools() const { return this->area_tools; }
-    bool resultWanted() const;
+    // In percent; 0 hides the result.
+    int resultOpacity() const;
 
 signals:
     // The user picked a storm to work on.
     void stormPicked();
-    void resultWantedChanged(bool wanted);
+    void resultOpacityChanged(int percent);
 
 protected:
     void changeEvent(QEvent *event) override;
@@ -41,12 +44,13 @@ private:
     // Showing the area of a storm is not an edit.
     bool filling = false;
 
-    QGroupBox *storm_group = nullptr;
+    GroupBoxCollapsible *storm_group = nullptr;
     StormSelector *selector = nullptr;
     QPushButton *new_button = nullptr;
     QPushButton *duplicate_button = nullptr;
     QPushButton *delete_button = nullptr;
     QLabel *problem = nullptr;
     RainfallSelectionPanel *area_tools = nullptr;
-    QCheckBox *show_result = nullptr;
+    QLabel *opacity_label = nullptr;
+    MapSymbologySlider *opacity = nullptr;
 };

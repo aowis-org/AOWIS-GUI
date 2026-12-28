@@ -11095,8 +11095,8 @@ Ventileinstellungen haben unterschiedliche physikalische Einheiten. Beim Sortier
   <context>
     <name>StormEditorPanel</name>
     <message>
-      <source>Choose the quantity and colours in the map legend.</source>
-      <translation>Wählen Sie Größe und Farben in der Kartenlegende.</translation>
+      <source>How strongly the result covers the map; 0 hides it. Choose the quantity and colours in the map legend.</source>
+      <translation>Wie stark das Ergebnis die Karte überdeckt; 0 blendet es aus. Wählen Sie Größe und Farben in der Kartenlegende.</translation>
     </message>
     <message>
       <source>Delete</source>
@@ -11443,6 +11443,10 @@ Ventileinstellungen haben unterschiedliche physikalische Einheiten. Beim Sortier
   </context>
   <context>
     <name>StormMonitorPanel</name>
+    <message>
+      <source>How strongly the result covers the map; 0 hides it. Choose the quantity and colours in the map legend.</source>
+      <translation>Wie stark das Ergebnis die Karte überdeckt; 0 blendet es aus. Wählen Sie Größe und Farben in der Kartenlegende.</translation>
+    </message>
     <message>
       <source>Show flow direction</source>
       <translation>Fließrichtung anzeigen</translation>

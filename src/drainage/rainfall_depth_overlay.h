@@ -115,7 +115,8 @@ inline std::size_t draw(MapBgfxHudCanvas *canvas, MapBgfxHudTextCache *cache,
     const auto &level = raster.levels()[visible.level];
     canvas->setWhiteTexel(cache->whiteU(), cache->whiteV());
     const quint32 alpha = quint32(std::clamp(style.opacity_percent, 0, 100)*255/100) << 24;
-    if (visible.level==0 && Rainfall::detailAtScale(raster,view.world_pixels)) {
+    if (visible.level==0 && visible.cells()<=Rainfall::MaximumInterpolatedCells
+        && Rainfall::detailAtScale(raster,view.world_pixels)) {
         const auto &g=raster.geometry();
         const double maximum=raster.maximum();
         int subdivisions=1;
@@ -158,13 +159,22 @@ inline std::size_t draw(MapBgfxHudCanvas *canvas, MapBgfxHudTextCache *cache,
     std::array<quint32, 256> colors;
     for (std::size_t i = 0; i < colors.size(); ++i)
         colors[i] = alpha | (networkSymbologyInterpolatedRampColor(double(i)/255, style.palette, style.palette_flipped).rgb() & 0x00ffffffu);
+    // Tens of thousands of cells per frame: unlike fillRect(), a sprite of the
+    // white texel needs no temporary outline.
+    MapBgfxHudSprite solid;
+    solid.valid = true;
+    solid.u0 = solid.u1 = cache->whiteU();
+    solid.v0 = solid.v1 = cache->whiteV();
     for (int y = visible.y0; y < visible.y1; ++y) {
+        // The projection of the latitude is the same for the whole row.
+        const auto row = Rainfall::cellRect(raster.geometry(), view, visible, level.stride, visible.x0, y);
         for (int x = visible.x0; x < visible.x1; ++x) {
             const float depth = level.at(x,y);
             if (!(depth > 0)) continue; // dry source cells are transparent
-            const auto rect = Rainfall::cellRect(raster.geometry(), view, visible, level.stride, x, y);
+            const auto [left, right] = Rainfall::cellColumn(raster.geometry(), view, visible, level.stride, x);
             const int bucket = std::clamp(int(std::lround(255.0 * Rainfall::normalizedRasterValue(style.metric, depth, raster.maximum()))), 0, 255);
-            canvas->fillRect({rect.left, rect.top, rect.right-rect.left, rect.bottom-rect.top}, colors[bucket]);
+            canvas->sprite(MapBgfxHudRect{left, row.top, right-left, row.bottom-row.top},
+                           solid, colors[bucket]);
         }
     }
     return visible.level;

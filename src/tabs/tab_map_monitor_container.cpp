@@ -1781,6 +1781,7 @@ void MapMonitorContainer::setDrainageTools(RainfallSelectionPanel *area, StormRe
     QObject::disconnect(this->rainfall_connection);
     QObject::disconnect(this->rainfall_preview_connection);
     QObject::disconnect(this->storm_heatmap_connection);
+    QObject::disconnect(this->storm_opacity_connection);
     QObject::disconnect(this->storm_tools_connection);
     QObject::disconnect(this->storm_outlines_connection);
     QObject::disconnect(this->storms_connection);
@@ -1806,6 +1807,8 @@ void MapMonitorContainer::setDrainageTools(RainfallSelectionPanel *area, StormRe
     {
         this->storm_heatmap_connection = connect(result, &StormResultView::heatmapChanged,
             this, &MapMonitorContainer::refreshStormHeatmap);
+        this->storm_opacity_connection = connect(result, &StormResultView::opacityChanged,
+            this, &MapMonitorContainer::applyStormHeatmap);
         this->storm_tools_connection = connect(result, &StormResultView::toolsChanged,
             this, [this] { if (this->bgfx_surface) this->bgfx_surface->requestRedraw(); });
         // The initial monitor profile may not yet have installed its overlay
@@ -1844,6 +1847,14 @@ void MapMonitorContainer::drawWaterways(MapBgfxHudCanvas *canvas, const MapBgfx2
 void MapMonitorContainer::refreshStormHeatmap()
 {
     if (!this->bgfx_surface) return;
+    ++this->storm_heatmap_revision;
+    applyStormHeatmap();
+    refreshRainfallLegend();
+}
+
+void MapMonitorContainer::applyStormHeatmap()
+{
+    if (!this->bgfx_surface) return;
     const QPointer<StormResultView> view = this->storm_result;
     MapBgfxGlobeSurface::RasterTileProvider provider;
     double opacity = 0;
@@ -1858,8 +1869,7 @@ void MapMonitorContainer::refreshStormHeatmap()
                 : QImage();
         };
     }
-    this->bgfx_surface->setGlobeRasterOverlay(std::move(provider), ++this->storm_heatmap_revision, opacity);
-    refreshRainfallLegend();
+    this->bgfx_surface->setGlobeRasterOverlay(std::move(provider), this->storm_heatmap_revision, opacity);
 }
 
 void MapMonitorContainer::cancelRainfallGesture()

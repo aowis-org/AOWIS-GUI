@@ -213,9 +213,12 @@ private:
     QMetaObject::Connection rainfall_preview_connection;
     QPointer<StormResultView> storm_result;
     QMetaObject::Connection storm_heatmap_connection;
+    QMetaObject::Connection storm_opacity_connection;
     QMetaObject::Connection storm_tools_connection;
     quint64 storm_heatmap_revision = 0;
     void refreshStormHeatmap();
+    // Hands the heatmap to the globe; its tiles are drawn anew only for a new revision.
+    void applyStormHeatmap();
     QPointer<StormStore> storms;
     QMetaObject::Connection storm_outlines_connection;
     QMetaObject::Connection storms_connection;

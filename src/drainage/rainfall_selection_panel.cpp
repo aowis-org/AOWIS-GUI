@@ -1,7 +1,6 @@
 #include "drainage/rainfall_selection_panel.h"
 
 #include <QEvent>
-#include <QGroupBox>
 #include <QKeyEvent>
 #include <QLabel>
 #include <QPushButton>
@@ -11,13 +10,17 @@ RainfallSelectionPanel::RainfallSelectionPanel(QWidget *parent)
     : QWidget(parent), area([this] { refresh(); emit areaChanged(); }, [this] { emit areaPreviewChanged(); })
 {
     QVBoxLayout *layout = new QVBoxLayout(this);
-    layout->setContentsMargins(0, 0, 0, 0);
-    this->group = new QGroupBox(this);
-    QVBoxLayout *tools = new QVBoxLayout(this->group);
-    this->rectangle_button = new QPushButton(this->group);
-    this->polygon_button = new QPushButton(this->group);
-    this->clear_button = new QPushButton(this->group);
-    this->status = new QLabel(this->group);
+    layout->setContentsMargins(0, 4, 0, 0);
+    layout->setSpacing(4);
+    this->title = new QLabel(this);
+    QFont title_font = this->title->font();
+    title_font.setBold(true);
+    this->title->setFont(title_font);
+    layout->addWidget(this->title);
+    this->rectangle_button = new QPushButton(this);
+    this->polygon_button = new QPushButton(this);
+    this->clear_button = new QPushButton(this);
+    this->status = new QLabel(this);
     this->status->setWordWrap(true);
     this->rectangle_button->setObjectName(QStringLiteral("rainfallRectangle"));
     this->polygon_button->setObjectName(QStringLiteral("rainfallPolygon"));
@@ -26,9 +29,8 @@ RainfallSelectionPanel::RainfallSelectionPanel(QWidget *parent)
     this->rectangle_button->setCheckable(true);
     this->polygon_button->setCheckable(true);
     for (QPushButton *button : {this->rectangle_button, this->polygon_button, this->clear_button})
-        tools->addWidget(button);
-    tools->addWidget(this->status);
-    layout->addWidget(this->group);
+        layout->addWidget(button);
+    layout->addWidget(this->status);
     using RainfallArea::Mode;
     connect(this->rectangle_button, &QPushButton::clicked, this, [this] {
         this->area.start(this->area.mode() == Mode::Rectangle ? Mode::Idle : Mode::Rectangle);
@@ -66,7 +68,7 @@ void RainfallSelectionPanel::refresh()
 {
     using RainfallArea::Mode;
     using RainfallArea::Error;
-    this->group->setTitle(tr("Rainfall area"));
+    this->title->setText(tr("Rainfall area"));
     this->rectangle_button->setText(tr("Rectangle"));
     this->polygon_button->setText(tr("Free area"));
     this->clear_button->setText(tr("Clear area"));

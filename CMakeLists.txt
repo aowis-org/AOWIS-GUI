@@ -1377,6 +1377,8 @@ if(BUILD_TESTING AND NOT EMSCRIPTEN)
         src/drainage/storm_editor_panel.h
         src/drainage/storm_monitor_panel.cpp
         src/drainage/storm_monitor_panel.h
+        src/widgets/group_box_collapsible.cpp
+        src/widgets/group_box_collapsible.h
         src/drainage/rainfall_parameters_panel.cpp
         src/drainage/rainfall_parameters_panel.h
         src/drainage/storm_inspector.cpp

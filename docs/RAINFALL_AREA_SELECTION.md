@@ -58,7 +58,10 @@ is detected by its `/status` and named in the sidebar.
 
 - Drainage Editor creates, duplicates and deletes storms and draws their area on
   the left; name, rain, cell size and calculation are in the Storm Inspector. Every edit is saved by itself shortly after it was made; a drag is
-  saved when it ends. Show result on map puts the result behind the drawing.
+  saved when it ends. The slider Show result on map puts the result behind the drawing;
+  at 0 it is hidden. Editor and Monitor each have their own opacity.
+- In both modes, everything about storms is in one collapsible group of the left sidebar.
+  Other parts of the drainage model (SWMM) get groups of their own below it.
 - The Editor draws all storms as thin outlines. Without a tool, a click on an
   outline picks that storm. A drag that starts there still moves the map, and
   corners of the picked storm come first.
@@ -181,7 +184,11 @@ The engineering layer draws original DEM mesh quads in the shared bgfx
 2D map overlay and globe raster overlay. At overview zoom it draws the
 maximum of each coarse block. The map legend identifies the corner maximum
 display. The engineering grid uses the same quad geometry.
-The visible draw list is bounded independently of solver resource limits.
+The visible draw list is bounded independently of solver resource limits: the 2D map
+draws the finest level with at most `MaximumDrawnCells` (64,000) blocks in view, which
+on a 1600 × 1000 map are 5 to 10 pixels large, and individual cells further in. Up to
+`MaximumInterpolatedCells` (16,000) of these are interpolated between the DEM nodes. The
+globe has no such levels, its tiles have the maximum of every texel.
 The downloaded result determines a fixed 0-to-global-maximum scale in metres,
 so panning/zooming never changes its color meaning. Dry cells are transparent.
 A zero-depth result is explicitly labeled as no standing water.

@@ -84,6 +84,8 @@ private:
     void createDrainageTools();
     // Gives the map what the drainage mode shows, or takes it away.
     void applyDrainageMode(int index);
+    // How strongly the mode shows the result; not at all in the Editor at 0.
+    void applyResultOpacity(int index);
     // Opens the inspector and moves the map to the storm unless it is in view.
     void showPickedStorm();
 

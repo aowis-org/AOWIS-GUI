@@ -11095,8 +11095,8 @@ Les réglages des vannes utilisent des unités physiques différentes. Le tri re
   <context>
     <name>StormEditorPanel</name>
     <message>
-      <source>Choose the quantity and colours in the map legend.</source>
-      <translation>Choisissez la grandeur et les couleurs dans la légende de la carte.</translation>
+      <source>How strongly the result covers the map; 0 hides it. Choose the quantity and colours in the map legend.</source>
+      <translation>Degré de recouvrement de la carte par le résultat ; 0 le masque. Choisissez la grandeur et les couleurs dans la légende de la carte.</translation>
     </message>
     <message>
       <source>Delete</source>
@@ -11443,6 +11443,10 @@ Les réglages des vannes utilisent des unités physiques différentes. Le tri re
   </context>
   <context>
     <name>StormMonitorPanel</name>
+    <message>
+      <source>How strongly the result covers the map; 0 hides it. Choose the quantity and colours in the map legend.</source>
+      <translation>Degré de recouvrement de la carte par le résultat ; 0 le masque. Choisissez la grandeur et les couleurs dans la légende de la carte.</translation>
+    </message>
     <message>
       <source>Show flow direction</source>
       <translation>Afficher le sens d’écoulement</translation>

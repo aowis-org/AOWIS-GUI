@@ -165,6 +165,28 @@ int main()
     if (!check(near.x1 == 2 && near.level==0, "nearest world copy across dateline") ||
         !check(cellRect(east_edge, dateline, near, 1, 1, 0).right < 300,
                "180 degree edge remains continuous")) return 1;
+    // Large results: the finest blocks of which at most MaximumDrawnCells are in view.
+    {
+        const DepthGeometry field{600, 600, 8, 51, .0003, .0003};
+        DepthRaster large(field);
+        const std::vector<float> ones(512*512, 1.0f);
+        for (int y=0; y<field.rows; y+=512)
+            for (int x=0; x<field.columns; x+=512) {
+                const auto w = nextWindow(field,x,y);
+                if (!large.write(w, reinterpret_cast<const char *>(ones.data()),
+                                 std::size_t(w.width)*w.height*sizeof(float))) return 1;
+            }
+        if (!large.seal()) return 1;
+        const auto at = [&](double cellPixels) {
+            return visibleDepth(large, {(8.09+180)/360, mercatorY(50.91),
+                                        cellPixels*360/field.step_lon, 1600, 1000});
+        };
+        const auto whole = at(1.5), some = at(6), few = at(12);
+        if (!check(whole.level==1 && whole.cells()>MaximumInterpolatedCells, "a level finer than with 16000 blocks") ||
+            !check(some.level==0 && some.cells()>MaximumInterpolatedCells && some.cells()<=MaximumDrawnCells,
+                   "native cells earlier") ||
+            !check(few.level==0 && few.cells()<=MaximumInterpolatedCells, "interpolated close up")) return 1;
+    }
     // The scenario runoff and terrain contributing-area products use f64le.
     const auto doubleBytes = [](std::initializer_list<double> values) {
         std::vector<char> result;

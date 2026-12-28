@@ -4,7 +4,6 @@
 
 #include <QWidget>
 
-class QGroupBox;
 class QLabel;
 class QPushButton;
 class QKeyEvent;
@@ -33,7 +32,7 @@ protected:
 private:
     void refresh();
     RainfallArea::Selection area;
-    QGroupBox *group;
+    QLabel *title;
     QPushButton *rectangle_button;
     QPushButton *polygon_button;
     QPushButton *clear_button;

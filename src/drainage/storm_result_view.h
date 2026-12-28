@@ -101,6 +101,8 @@ public:
 
 signals:
     void heatmapChanged();
+    // Only the opacity: what was drawn into the globe's tiles stays valid.
+    void opacityChanged();
     void toolsChanged();
 
 private:

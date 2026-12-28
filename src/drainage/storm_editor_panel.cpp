@@ -1,13 +1,14 @@
 #include "drainage/storm_editor_panel.h"
 
+#include "drainage/rainfall_heatmap.h"
 #include "drainage/rainfall_selection_panel.h"
 #include "drainage/storm_selector.h"
 #include "drainage/storm_store.h"
+#include "map/core/map_symbology_slider.h"
+#include "widgets/group_box_collapsible.h"
 
-#include <QCheckBox>
 #include <QEvent>
 #include <QGridLayout>
-#include <QGroupBox>
 #include <QLabel>
 #include <QMessageBox>
 #include <QPushButton>
@@ -28,17 +29,26 @@ void StormEditorPanel::buildUi()
     QVBoxLayout *layout = new QVBoxLayout(this);
     layout->setContentsMargins(4, 4, 4, 4);
 
-    this->storm_group = new QGroupBox(this);
-    QGridLayout *storm_layout = new QGridLayout(this->storm_group);
-    this->selector = new StormSelector(this->storms, StormSelector::Offer::All, this->storm_group);
+    this->storm_group = new GroupBoxCollapsible(this);
+    this->storm_group->setObjectName(QStringLiteral("stormGroup"));
+    QVBoxLayout *group_layout = new QVBoxLayout();
+    this->storm_group->setLayout(group_layout);
+    // Expanding a group shows all its direct children, also those hidden for
+    // a reason. Hence only one.
+    QWidget *body = new QWidget(this->storm_group);
+    group_layout->addWidget(body);
+    QGridLayout *storm_layout = new QGridLayout(body);
+    storm_layout->setContentsMargins(0, 0, 0, 0);
+    storm_layout->setSpacing(4);
+    this->selector = new StormSelector(this->storms, StormSelector::Offer::All, body);
     this->selector->setObjectName(QStringLiteral("stormSelector"));
-    this->new_button = new QPushButton(this->storm_group);
+    this->new_button = new QPushButton(body);
     this->new_button->setObjectName(QStringLiteral("stormNew"));
-    this->duplicate_button = new QPushButton(this->storm_group);
+    this->duplicate_button = new QPushButton(body);
     this->duplicate_button->setObjectName(QStringLiteral("stormDuplicate"));
-    this->delete_button = new QPushButton(this->storm_group);
+    this->delete_button = new QPushButton(body);
     this->delete_button->setObjectName(QStringLiteral("stormDelete"));
-    this->problem = new QLabel(this->storm_group);
+    this->problem = new QLabel(body);
     this->problem->setObjectName(QStringLiteral("stormProblem"));
     this->problem->setWordWrap(true);
     this->problem->setTextFormat(Qt::PlainText);
@@ -47,15 +57,17 @@ void StormEditorPanel::buildUi()
     storm_layout->addWidget(this->duplicate_button, 2, 0);
     storm_layout->addWidget(this->delete_button, 2, 1);
     storm_layout->addWidget(this->problem, 3, 0, 1, 2);
+    this->area_tools = new RainfallSelectionPanel(body);
+    storm_layout->addWidget(this->area_tools, 4, 0, 1, 2);
+
+    this->opacity_label = new QLabel(body);
+    this->opacity = new MapSymbologySlider(0, 100, Rainfall::HeatmapStyle().opacity_percent,
+                                           QString(), QStringLiteral(" %"), body);
+    this->opacity->setObjectName(QStringLiteral("stormResultOpacity"));
+    this->opacity_label->setBuddy(this->opacity);
+    storm_layout->addWidget(this->opacity_label, 5, 0, 1, 2);
+    storm_layout->addWidget(this->opacity, 6, 0, 1, 2);
     layout->addWidget(this->storm_group);
-
-    this->area_tools = new RainfallSelectionPanel(this);
-    layout->addWidget(this->area_tools);
-
-    this->show_result = new QCheckBox(this);
-    this->show_result->setObjectName(QStringLiteral("stormShowResult"));
-    this->show_result->setChecked(true);
-    layout->addWidget(this->show_result);
     layout->addStretch();
 }
 
@@ -66,7 +78,7 @@ void StormEditorPanel::connectControls()
     connect(this->new_button, &QPushButton::clicked, this->storms, &StormStore::create);
     connect(this->duplicate_button, &QPushButton::clicked, this->storms, &StormStore::duplicate);
     connect(this->delete_button, &QPushButton::clicked, this, &StormEditorPanel::askToDelete);
-    connect(this->show_result, &QCheckBox::toggled, this, &StormEditorPanel::resultWantedChanged);
+    connect(this->opacity, &QSlider::valueChanged, this, &StormEditorPanel::resultOpacityChanged);
     connect(this->area_tools, &RainfallSelectionPanel::areaChanged, this, [this]
     {
         const Storm *storm = this->storms->selected();
@@ -76,9 +88,9 @@ void StormEditorPanel::connectControls()
     });
 }
 
-bool StormEditorPanel::resultWanted() const
+int StormEditorPanel::resultOpacity() const
 {
-    return this->show_result->isChecked();
+    return this->opacity->value();
 }
 
 void StormEditorPanel::askToDelete()
@@ -111,8 +123,9 @@ void StormEditorPanel::retranslate()
     this->new_button->setText(tr("New storm"));
     this->duplicate_button->setText(tr("Duplicate"));
     this->delete_button->setText(tr("Delete"));
-    this->show_result->setText(tr("Show result on map"));
-    this->show_result->setToolTip(tr("Choose the quantity and colours in the map legend."));
+    this->opacity_label->setText(tr("Show result on map"));
+    this->opacity->setAccessibleName(tr("Show result on map"));
+    this->opacity->setDescription(tr("How strongly the result covers the map; 0 hides it. Choose the quantity and colours in the map legend."));
 }
 
 void StormEditorPanel::refresh()
@@ -138,13 +151,15 @@ void StormEditorPanel::refresh()
     const QString text = ready ? this->storms->error() : unavailable;
     this->problem->setText(text);
     this->problem->setVisible(!text.isEmpty());
-    this->show_result->setVisible(storm != nullptr && storm->result);
+    const bool calculated = storm != nullptr && storm->result;
+    this->opacity_label->setVisible(calculated);
+    this->opacity->setVisible(calculated);
 }
 
 void StormEditorPanel::changeEvent(QEvent *event)
 {
     QWidget::changeEvent(event);
-    if (event->type() == QEvent::LanguageChange && this->show_result != nullptr)
+    if (event->type() == QEvent::LanguageChange && this->opacity != nullptr)
     {
         retranslate();
         refresh();

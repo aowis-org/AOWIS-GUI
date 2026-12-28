@@ -14,6 +14,7 @@
 #include "drainage/storm_result_view.h"
 #include "drainage/storm_store.h"
 #include "map/bgfx/map_bgfx_hud.h"
+#include "widgets/group_box_collapsible.h"
 
 #include <QApplication>
 #include <QCheckBox>
@@ -25,6 +26,7 @@
 #include <QMessageBox>
 #include <QProgressBar>
 #include <QPushButton>
+#include <QSlider>
 #include <QTemporaryDir>
 
 #include <algorithm>
@@ -161,8 +163,13 @@ int main(int argc, char **argv)
     StormInspector inspector(&store, &view);
     StormInspector viewer(&store, &view);
     viewer.setEditable(false);
-    QObject::connect(&editor, &StormEditorPanel::resultWantedChanged, &view,
-                     [&view](bool wanted) { view.setDetail(wanted ? Detail::Heatmap : Detail::Hidden); });
+    // As the map workspace does in the Editor and in the Monitor.
+    QObject::connect(&editor, &StormEditorPanel::resultOpacityChanged, &view, [&view](int percent)
+    {
+        view.setOpacityPercent(percent);
+        view.setDetail(percent > 0 ? Detail::Heatmap : Detail::Hidden);
+    });
+    QObject::connect(&monitor, &StormMonitorPanel::resultOpacityChanged, &view, &StormResultView::setOpacityPercent);
     editor.show();
     monitor.show();
     inspector.show();
@@ -182,7 +189,8 @@ int main(int argc, char **argv)
     QLabel *cell = viewer.findChild<QLabel *>(QStringLiteral("stormCell"));
     QLabel *details = viewer.findChild<QLabel *>(QStringLiteral("stormResultDetails"));
     QDoubleSpinBox *viewer_intensity = viewer.findChild<QDoubleSpinBox *>(QStringLiteral("rainfallIntensity"));
-    QCheckBox *show_result = editor.findChild<QCheckBox *>(QStringLiteral("stormShowResult"));
+    QSlider *show_result = editor.findChild<QSlider *>(QStringLiteral("stormResultOpacity"));
+    QSlider *monitor_opacity = monitor.findChild<QSlider *>(QStringLiteral("stormResultOpacity"));
     QDoubleSpinBox *intensity = inspector.findChild<QDoubleSpinBox *>(QStringLiteral("rainfallIntensity"));
     RainfallSelectionPanel *rain = editor.areaTools();
     RainfallArea::Selection &area = rain->selection();
@@ -290,13 +298,44 @@ int main(int argc, char **argv)
     // --- Editor background, Monitor tools ----------------------------------------------
     view.setShowGrid(true);
     check(!view.showGrid() && !view.inspectable() && !view.inspectAt(7.95, 51.05), "the background has no tools");
-    show_result->setChecked(false);
+    show_result->setValue(0);
     check(!view.hasResult() && !view.heatmapRaster() && !view.simulatedArea(), "background off");
     const int downloads = server.count(QStringLiteral("GET"), QStringLiteral("?x="));
-    show_result->setChecked(true);
-    check(heatmapShown() && server.count(QStringLiteral("GET"), QStringLiteral("?x=")) == downloads,
+    show_result->setValue(40);
+    check(heatmapShown() && view.heatmapStyle().opacity_percent == 40 && server.count(QStringLiteral("GET"), QStringLiteral("?x=")) == downloads,
           "back on without a download");
+    // What only opacity changes needs no new globe tiles.
+    int new_tiles = 0;
+    const QMetaObject::Connection tiles = QObject::connect(&view, &StormResultView::heatmapChanged,
+                                                           &view, [&new_tiles] { ++new_tiles; });
+    show_result->setValue(60);
+    check(new_tiles == 0 && view.heatmapStyle().opacity_percent == 60, "the slider only changes the opacity");
+    QObject::disconnect(tiles);
+
+    // --- One collapsible group for all of the storm --------------------------------------
+    for (QWidget *panel : {static_cast<QWidget *>(&editor), static_cast<QWidget *>(&monitor)})
+    {
+        GroupBoxCollapsible *group = panel->findChild<GroupBoxCollapsible *>(QStringLiteral("stormGroup"));
+        const QList<QWidget *> children = panel->findChildren<QWidget *>(QString(), Qt::FindDirectChildrenOnly);
+        check(children == QList<QWidget *>{group}, "everything is in the group");
+        QWidget *slider = panel->findChild<QSlider *>(QStringLiteral("stormResultOpacity"));
+        const int height = panel->sizeHint().height();
+        check(slider->isVisible(), "expanded at first");
+        group->setCollapsed(true);
+        check(!slider->isVisible() && panel->sizeHint().height() < height / 2, "collapsed");
+        store.refresh();
+        waitFor([] { return false; }, 100);
+        check(!slider->isVisible(), "an update keeps it collapsed");
+        group->setCollapsed(false);
+        check(slider->isVisible() && problem->isHidden() && monitor_status->isHidden(),
+              "expanding shows only what was there");
+    }
+
     view.setDetail(Detail::Full);
+    monitor_opacity->setValue(0);
+    check(view.hasResult() && !view.heatmapRaster() && legend().visible, "0 hides the heatmap, not the legend");
+    monitor_opacity->setValue(75);
+    check(heatmapShown(), "and back");
     check(view.showGrid() && view.inspectable() && cell->isVisible()
               && cell->text().contains(QStringLiteral("Click")) && details->isVisible(), "monitor tools");
     check(view.inspectAt(7.95, 51.05) && waitFor([&] { return cell->text().contains(QStringLiteral("125.25")); }), "a node is described");

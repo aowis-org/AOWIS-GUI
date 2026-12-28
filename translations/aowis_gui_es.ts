@@ -11095,8 +11095,8 @@ Los ajustes de las válvulas usan unidades físicas diferentes. La ordenación a
   <context>
     <name>StormEditorPanel</name>
     <message>
-      <source>Choose the quantity and colours in the map legend.</source>
-      <translation>Elija la magnitud y los colores en la leyenda del mapa.</translation>
+      <source>How strongly the result covers the map; 0 hides it. Choose the quantity and colours in the map legend.</source>
+      <translation>Con qué intensidad cubre el resultado el mapa; 0 lo oculta. Elija la magnitud y los colores en la leyenda del mapa.</translation>
     </message>
     <message>
       <source>Delete</source>
@@ -11443,6 +11443,10 @@ Los ajustes de las válvulas usan unidades físicas diferentes. La ordenación a
   </context>
   <context>
     <name>StormMonitorPanel</name>
+    <message>
+      <source>How strongly the result covers the map; 0 hides it. Choose the quantity and colours in the map legend.</source>
+      <translation>Con qué intensidad cubre el resultado el mapa; 0 lo oculta. Elija la magnitud y los colores en la leyenda del mapa.</translation>
+    </message>
     <message>
       <source>Show flow direction</source>
       <translation>Mostrar dirección del flujo</translation>

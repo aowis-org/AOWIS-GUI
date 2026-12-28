@@ -17,6 +17,7 @@ struct VisibleDepth
     std::size_t level = 0;
     int x0 = 0, y0 = 0, x1 = 0, y1 = 0;
     double left = 0, dx = 0;
+    std::int64_t cells() const { return std::int64_t(x1-x0) * (y1-y0); }
 };
 
 inline double mercatorY(double latitude)
@@ -90,6 +91,15 @@ inline VisibleGrid visibleGrid(const DepthGeometry &g, const DepthView &v)
     return visible;
 }
 
+// Bounds of the *draw list*, not of the analysis. A 1600 x 1000 map shows
+// blocks of 5 to 10 pixels with this many cells. Everything on the map shares
+// one draw list of at most MapBgfxHudCanvas::MaximumVertices; beyond that
+// nothing is drawn at all, and each finer level takes four times the vertices.
+inline constexpr std::int64_t MaximumDrawnCells = 64000;
+// Triangles interpolated between the DEM nodes take several times the vertices
+// of a plain cell. More native cells than this are drawn as plain cells.
+inline constexpr std::int64_t MaximumInterpolatedCells = 16000;
+
 inline VisibleDepth visibleDepth(const DepthRaster &raster, const DepthView &v)
 {
     VisibleDepth visible;
@@ -100,9 +110,8 @@ inline VisibleDepth visibleDepth(const DepthRaster &raster, const DepthView &v)
     visible.left=grid.left;
     visible.dx=grid.dx;
     const double x0=grid.x0,x1=grid.x1,y0=grid.y0,y1=grid.y1;
-    // Bound the *draw list*, not the analysis size. Larger views select a
-    // maximum-depth overview level instead of dropping or randomly sampling cells.
-    constexpr std::int64_t draw_budget = 16000;
+    // Larger views select a maximum-depth overview level instead of dropping
+    // or randomly sampling cells.
     const double dy = screenY(v, g.north-g.step_lat) - screenY(v, g.north);
     for (std::size_t n = 0; n < raster.levels().size(); ++n) {
         const auto &l = raster.levels()[n];
@@ -111,20 +120,26 @@ inline VisibleDepth visibleDepth(const DepthRaster &raster, const DepthView &v)
         visible.x1 = std::clamp(int(std::ceil(x1/l.stride)), 0, l.columns);
         visible.y0 = std::clamp(int(std::floor(y0/l.stride)), 0, l.rows);
         visible.y1 = std::clamp(int(std::ceil(y1/l.stride)), 0, l.rows);
-        const auto count = std::int64_t(visible.x1-visible.x0) * (visible.y1-visible.y0);
-        if (count <= draw_budget && std::max(visible.dx, dy)*l.stride >= 1.0) break;
+        if (visible.cells() <= MaximumDrawnCells && std::max(visible.dx, dy)*l.stride >= 1.0) break;
     }
     return visible;
+}
+
+// Left and right edge of a column of blocks.
+inline std::pair<double, double> cellColumn(const DepthGeometry &g, const DepthView &v,
+                                            const VisibleDepth &visible, int stride, int x)
+{
+    const double col0 = double(x)*stride, col1 = std::min(double(g.columns), double(x+1)*stride);
+    return {std::clamp(visible.left + col0*visible.dx, 0.0, v.width),
+            std::clamp(visible.left + col1*visible.dx, 0.0, v.width)};
 }
 
 inline CellRect cellRect(const DepthGeometry &g, const DepthView &v, const VisibleDepth &visible,
                          int stride, int x, int y)
 {
-    const double col0 = double(x)*stride, col1 = std::min(double(g.columns), double(x+1)*stride);
+    const auto [left, right] = cellColumn(g, v, visible, stride, x);
     const double row0 = double(y)*stride, row1 = std::min(double(g.rows), double(y+1)*stride);
-    return {std::clamp(visible.left + col0*visible.dx, 0.0, v.width),
-            std::clamp(screenY(v, g.north-row0*g.step_lat), 0.0, v.height),
-            std::clamp(visible.left + col1*visible.dx, 0.0, v.width),
-            std::clamp(screenY(v, g.north-row1*g.step_lat), 0.0, v.height)};
+    return {left, std::clamp(screenY(v, g.north-row0*g.step_lat), 0.0, v.height),
+            right, std::clamp(screenY(v, g.north-row1*g.step_lat), 0.0, v.height)};
 }
 } // namespace Rainfall

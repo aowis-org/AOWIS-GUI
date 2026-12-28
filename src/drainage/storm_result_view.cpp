@@ -310,7 +310,7 @@ void StormResultView::setOpacityPercent(int percent)
     if (this->opacity_percent == percent)
         return;
     this->opacity_percent = percent;
-    emit heatmapChanged();
+    emit opacityChanged();
 }
 
 // --- Result tools -------------------------------------------------------------------

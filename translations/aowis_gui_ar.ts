@@ -11183,8 +11183,8 @@ Valve settings have different physical units. Sorting groups compatible quantiti
   <context>
     <name>StormEditorPanel</name>
     <message>
-      <source>Choose the quantity and colours in the map legend.</source>
-      <translation>اختر الكمية والألوان من مفتاح الخريطة.</translation>
+      <source>How strongly the result covers the map; 0 hides it. Choose the quantity and colours in the map legend.</source>
+      <translation>مدى تغطية النتيجة للخريطة؛ القيمة 0 تخفيها. اختر الكمية والألوان في وسيلة إيضاح الخريطة.</translation>
     </message>
     <message>
       <source>Delete</source>
@@ -11531,6 +11531,10 @@ Valve settings have different physical units. Sorting groups compatible quantiti
   </context>
   <context>
     <name>StormMonitorPanel</name>
+    <message>
+      <source>How strongly the result covers the map; 0 hides it. Choose the quantity and colours in the map legend.</source>
+      <translation>مدى تغطية النتيجة للخريطة؛ القيمة 0 تخفيها. اختر الكمية والألوان في وسيلة إيضاح الخريطة.</translation>
+    </message>
     <message>
       <source>Show flow direction</source>
       <translation>إظهار اتجاه الجريان</translation>
