@@ -767,9 +767,18 @@ for side in [-1,1]:
          (.34,.41,pedestal_height),black,.009)
 
 # Four small round instruments on the overhead driver's pod (manual p.20).
-# Panel top follows the roof; the gauges stay above the main sightline.
-cube("Overhead instrument enclosure",(-.385,-1.035,2.139),(.365,.092,.073),dashmat,.010)
-cube("Overhead instrument face",(-.385,-.983,2.139),(.353,.019,.071),black,.006)
+# The previous pod faced aft from just behind the seated eye. Mount the
+# shallower replacement at the fixed front roof header, just inside the
+# windshield, with its face tilted down towards the driver. This keeps
+# the whole row visible at the normal 45-degree vertical cockpit FOV.
+POD_ORIGIN = (-SEAT_X,-1.313,1.971)
+POD_TILT = math.radians(-12)
+POD_RADIUS = .027
+POD_DIAL_X = [-.129,-.043,.043,.129]
+pod_pose = Matrix.Translation(Vector(POD_ORIGIN)) @ Matrix.Rotation(POD_TILT,4,"X")
+pod_before = snapshot()
+cube("Overhead instrument enclosure",(0,-.020,0),(.365,.042,.073),dashmat,.008)
+cube("Overhead instrument face",(0,-.004,0),(.353,.012,.071),black,.004)
 def dial(name,x,y,z,r):
     cylinder(name+" bezel",(x,y,z),r+.003,.010,steel,(0,1,0),32,.002)
     cylinder(name+" face",(x,y+.006,z),r,.006,dialmat,(0,1,0),32,.001)
@@ -780,8 +789,18 @@ def dial(name,x,y,z,r):
         tube("Gauge graduation",a,b,.0008,markmat,6)
     tube("Gauge needle",(x,y+.011,z),(x-r*.45,y+.011,z+r*.56),.0011,accent,8)
     cylinder("Gauge hub",(x,y+.012,z),.003,.003,steel,(0,1,0),12,.001)
-for i,name in enumerate(["Hour meter","Voltmeter","Fuel","Temperature"]):
-    dial(name,-.514+i*.086,-.965,2.139,.027)
+for x,name in zip(POD_DIAL_X,["Hour meter","Voltmeter","Fuel","Temperature"]):
+    dial(name,x,0,0,POD_RADIUS)
+bpy.context.view_layer.update()
+for obj in snapshot()-pod_before:
+    obj.matrix_world = pod_pose @ obj.matrix_world
+# Two narrow supports connect to the fixed headliner, not the moving
+# windscreen. The pod hangs only over the driver's upper glazing strip.
+for x in [-.145,.145]:
+    lower_mount = pod_pose @ Vector((x,-.014,.033))
+    y = -1.265
+    upper_mount = Vector((POD_ORIGIN[0]+x,y,front_headliner_z(y)-.003))
+    tube("Overhead instrument roof support",lower_mount,upper_mount,.012,dashmat,12)
 # One separately mounted tyre pressure dial on the left windscreen pillar.
 dial("Tyre pressure",-.649,-1.304,1.866,.025)
 # Compact low switch panel below windscreen, on the driver side only.
@@ -1086,28 +1105,55 @@ set_rear_pose(0,0,0,0)
 # An opaque dashboard, roof pod, or door panel cannot silently
 # replace the clear windscreen in the driver's main field of view.
 eye = Vector(COCKPIT_EYE)
+
+def cockpit_first_hit(direction,max_distance=1.5):
+    nearest_distance=max_distance
+    nearest_material=None
+    nearest_object=None
+    for obj in scene.objects:
+        if obj.type!="MESH":
+            continue
+        inv=obj.matrix_world.inverted()
+        hit,point,normal,face=obj.ray_cast(inv@eye,inv.to_3x3()@direction,distance=max_distance)
+        if hit:
+            d=(obj.matrix_world@point-eye).length
+            if d<nearest_distance:
+                nearest_distance=d
+                nearest_object=obj.name
+                nearest_material=obj.data.materials[obj.data.polygons[face].material_index]
+    return nearest_distance,nearest_object,nearest_material
+
 for yaw_deg in (-20,0,20):
     for pitch_deg in (-10,0,10):
         yaw,pitch=math.radians(yaw_deg),math.radians(pitch_deg)
         direction=Vector((math.sin(yaw)*math.cos(pitch),
                           -math.cos(yaw)*math.cos(pitch),math.sin(pitch)))
-        nearest_distance=1.5
-        nearest_material=None
-        nearest_object=None
-        for obj in scene.objects:
-            if obj.type!="MESH":
-                continue
-            inv=obj.matrix_world.inverted()
-            hit,point,normal,face=obj.ray_cast(inv@eye,inv.to_3x3()@direction,distance=1.5)
-            if hit:
-                d=(obj.matrix_world@point-eye).length
-                if d<nearest_distance:
-                    nearest_distance=d
-                    nearest_object=obj.name
-                    nearest_material=obj.data.materials[obj.data.polygons[face].material_index]
+        _,nearest_object,nearest_material=cockpit_first_hit(direction)
         assert nearest_object=="door_front_upper" and nearest_material==glass, (
             yaw_deg,pitch_deg,nearest_object,nearest_material)
 print("Closed cockpit field of view checked (9 windshield sightlines).")
+
+# Match MapModel::GlobeFieldOfViewDeg (45 degrees vertical at magnification
+# 1) and verify the whole bezel fits even at a 4:3 reference aspect.
+# Then actually ray-test the middle and four points of each dial face;
+# framing/glazing/other components must not cover an instrument.
+tan_half_vertical=math.tan(math.radians(45/2))
+for x in POD_DIAL_X:
+    for k in range(32):
+        angle=2*math.pi*k/32
+        target=pod_pose@Vector((x+(POD_RADIUS+.003)*math.cos(angle),.005,
+                                (POD_RADIUS+.003)*math.sin(angle)))
+        delta=target-eye
+        depth=-delta.y
+        assert depth>0 and abs(delta.z)<depth*tan_half_vertical and abs(delta.x)<depth*tan_half_vertical*4/3, (
+            "Overhead gauge outside cockpit view",x,target)
+    for dx,dz in [(0,0),(.014,0),(-.014,0),(0,.014),(0,-.014)]:
+        target=pod_pose@Vector((x+dx,.009,dz))
+        delta=target-eye
+        d,obj,mat=cockpit_first_hit(delta.normalized())
+        assert obj=="interior" and mat in (dialmat,markmat,accent,steel) and abs(d-delta.length)<.015, (
+            "Obstructed overhead gauge",x,dx,dz,obj,mat,d)
+print("All four overhead gauges fit the 45-degree cockpit view; 20 actual dial sightlines passed.")
 bpy.ops.object.select_all(action="SELECT")
 bpy.context.view_layer.objects.active=root
 args.output.parent.mkdir(parents=True,exist_ok=True)
