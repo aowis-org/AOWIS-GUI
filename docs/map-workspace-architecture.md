@@ -8,15 +8,15 @@ The **Maps** main-navigation page exposes five modes, in tab/page order:
 | --- | --- | --- | --- |
 | Distribution Monitor | Distribution | Monitor | Available |
 | Distribution Editor | Distribution | Editor | Available |
-| Drainage Monitor | Drainage | Monitor | Empty placeholder |
-| Drainage Editor | Drainage | Editor | Empty placeholder |
+| Drainage Monitor | Drainage | Monitor | Results of calculated storms |
+| Drainage Editor | Drainage | Editor | [Storms](RAINFALL_AREA_SELECTION.md) |
 | Map Management | Management | Cache selection | Tile and terrain cache tools |
 
 `src/tabs/map_workspace_mode.h` is the Qt-independent source of mode labels,
 icons, domains, activities and tool availability. `MapWorkspaceWidget::Mode`
 retains a Qt `Q_ENUM` for UI integration; compile-time assertions enforce
 matching indices. The default mode is Distribution Monitor. Switching to a
-blank drainage mode is valid and must not accidentally display distribution
+drainage mode must not accidentally display distribution
 networks or run distribution editing.
 
 For the current 2D/3D hydraulic editing controls, network workflows and
@@ -48,10 +48,10 @@ lifecycle; `MapEditorContainer` supplies editor behavior and keeps its editor
 callbacks until shutdown. The workspace explicitly destroys the editor
 controller before the monitor's renderer to avoid dangling captured pointers.
 
-Both drainage modes use the same live map viewport and camera, with empty
-sidebar tool placeholders. Their basemap-only presentation hides distribution
+Both drainage modes use the same live map viewport and camera and share one
+picked storm, its result on the map and its HUD legend. Their presentation hides distribution
 network geometry, symbology, selected/highlighted entities, labels, globe
-network meshes, editor overlays and monitoring legends. The renderer's
+network meshes, distribution editor overlays and monitoring legends. The renderer's
 `setDistributionNetworkVisible()` switch changes presentation without clearing
 or reallocating retained network geometry. The terrain, imagery and general
 map HUD remain visible, and the map can still pan, zoom and switch 2D/3D.
@@ -228,7 +228,7 @@ Manual shared-viewport acceptance checks:
    Change the selected entity and simulation timeline while the editor is
    active: its overlays and blank monitor legend must persist, while the
    latest monitor selection/diagnostics reappear on switching back.
-4. Open both drainage placeholders in 2D and 3D: the satellite/terrain
+4. Open both drainage modes in 2D and 3D: the satellite/terrain
    basemap and camera must remain usable, while distribution nodes, pipes,
    demand points, simulation heatmaps and editor overlays disappear.
    Return to Distribution Monitor: network styling and selection are restored.
@@ -239,7 +239,7 @@ Manual shared-viewport acceptance checks:
 
 All five map modes share **one persistent GPU renderer and camera**, with
 monitor/editor presentation settings, two cached distribution 2D scene
-variants and basemap-only drainage placeholders. No mode change may shut down
+variants and drainage modes without the distribution network. No mode change may shut down
 bgfx, destroy the native window, or clear the network snapshot. No CPU-era
 zoom buckets or geometry rebuilds tied to fractional zoom are permitted.
 
@@ -264,7 +264,7 @@ fullscreen/mode changes without constructing a GPU device.
 
 For an end-to-end release check, manually validate imagery/terrain in 2D/3D,
 input focus and shortcuts, editor drag-selection cleanup, network styling,
-blank drainage overlays, fullscreen expansion, high-density networks, and
+drainage overlays, fullscreen expansion, high-density networks, and
 clean shutdown on Linux, Windows, and WASM. A passing Linux diagnostics
 trace is not evidence that those other platform runs were completed.
 

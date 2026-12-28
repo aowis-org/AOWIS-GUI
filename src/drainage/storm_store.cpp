@@ -1,0 +1,478 @@
+#include "drainage/storm_store.h"
+
+#include <QJsonArray>
+#include <QPointer>
+#include <QUrl>
+
+#include <algorithm>
+#include <utility>
+
+namespace
+{
+constexpr int SaveDelayMs = 400;
+constexpr int PollIntervalMs = 1000;
+constexpr int RetryIntervalMs = 3000;
+constexpr int MaximumNameLength = 128;
+
+const QString Path = QStringLiteral("/v1/storms");
+const QString Id = QStringLiteral("id");
+const QString Name = QStringLiteral("name");
+
+// What the server's list has of a storm.
+QJsonObject listEntry(QJsonObject storm)
+{
+    storm.remove(QStringLiteral("geometry"));
+    if (storm.value(QStringLiteral("result")).isObject())
+    {
+        QJsonObject result = storm.value(QStringLiteral("result")).toObject();
+        result.remove(QStringLiteral("settings"));
+        storm.insert(QStringLiteral("result"), result);
+    }
+    return storm;
+}
+
+// The server's order.
+bool sortedBefore(const QJsonObject &a, const QJsonObject &b)
+{
+    const int order = QString::compare(a.value(Name).toString(), b.value(Name).toString(),
+                                       Qt::CaseInsensitive);
+    return order != 0 ? order < 0 : a.value(Id).toString() < b.value(Id).toString();
+}
+
+// The request may not have reached a working server; sending it again is safe
+// for reading and for PATCH.
+bool temporary(const HydrologyServerClient::JsonReply &reply)
+{
+    return reply.status == 0 || (reply.status >= 502 && reply.status <= 504);
+}
+
+void merge(QJsonObject *target, const QJsonObject &changes)
+{
+    for (QJsonObject::const_iterator change = changes.begin(); change != changes.end(); ++change)
+        target->insert(change.key(), change.value());
+}
+}
+
+StormStore::StormStore(HydrologyServerClient *client, QObject *parent)
+    : QObject(parent), client(client)
+{
+    this->poll_timer.setSingleShot(true);
+    this->save_timer.setSingleShot(true);
+    connect(&this->poll_timer, &QTimer::timeout, this, &StormStore::refresh);
+    connect(&this->save_timer, &QTimer::timeout, this, &StormStore::saveEdits);
+    connect(client, &HydrologyServerClient::connectionReset, this, &StormStore::onConnectionReset);
+    connect(client, &HydrologyServerClient::statusChanged, this, [this]
+    {
+        if (ready())
+        {
+            refresh();
+            saveEdits();
+        }
+        emit changed();
+    });
+}
+
+void StormStore::activate()
+{
+    if (this->started)
+    {
+        refresh();
+        return;
+    }
+    this->started = true;
+    this->client->start();
+}
+
+bool StormStore::ready() const
+{
+    return unavailableText().isEmpty();
+}
+
+QString StormStore::unavailableText() const
+{
+    using State = HydrologyServerClient::State;
+    if (this->client->state() == State::Checking || !this->started)
+        return tr("Checking Hydrology connection.");
+    if (this->client->state() != State::Healthy || this->client->endpoint().isEmpty())
+        return tr("Hydrology server unavailable: %1").arg(this->client->error());
+    const QJsonObject capabilities = this->client->capabilities();
+    if (capabilities.value(QStringLiteral("authentication_required")).toBool())
+        return tr("The server requires authentication; this GUI does not support it yet.");
+    if (!capabilities.value(QStringLiteral("saved_storms")).toBool())
+        return tr("This Hydrology server is too old to save storms. Please update AOWIS-SERVER-HYDROLOGY.");
+    return QString();
+}
+
+// --- Requests -------------------------------------------------------------------
+
+void StormStore::send(Method method, const QString &path, const QJsonObject &body,
+                      HydrologyServerClient::JsonCallback callback)
+{
+    this->requests.enqueue({method, path, body, std::move(callback)});
+    sendNext();
+}
+
+void StormStore::sendNext()
+{
+    if (this->request_running || this->requests.isEmpty() || !ready())
+        return;
+    const Request request = this->requests.dequeue();
+    this->request_running = true;
+    const QPointer<StormStore> self(this);
+    const bool sent = this->client->requestJson(request.method, request.path, request.body,
+        [self, callback = request.callback](Reply reply)
+        {
+            if (!self)
+                return;
+            self->request_running = false;
+            callback(std::move(reply));
+            if (self)
+                self->sendNext();
+        });
+    if (sent)
+        return;
+    this->request_running = false;
+    Reply reply;
+    reply.error = tr("Could not send the request to the Hydrology server.");
+    request.callback(reply);
+}
+
+void StormStore::onConnectionReset()
+{
+    // The client drops the replies of the old connection. Edits are kept and
+    // sent again: an unknown storm is refused, never mistaken for another.
+    this->requests.clear();
+    this->request_running = false;
+    this->creating = false;
+    this->list_requested = false;
+    this->list_received = false;
+    this->poll_timer.stop();
+    keepUnsavedEdits();
+    this->list.clear();
+    rebuild();
+}
+
+void StormStore::requestTerrain(const QString &job_id, HydrologyServerClient::JsonCallback callback)
+{
+    send(Method::Get, QStringLiteral("/v1/jobs/") + job_id, {}, std::move(callback));
+}
+
+QString StormStore::stormPath(const QString &suffix) const
+{
+    return Path + QLatin1Char('/') + this->selected_id + suffix;
+}
+
+// --- The server's storms ------------------------------------------------------------
+
+void StormStore::refresh()
+{
+    if (!ready() || this->list_requested)
+        return;
+    this->list_requested = true;
+    send(Method::Get, Path, {}, [this](const Reply &reply)
+    {
+        this->list_requested = false;
+        receiveList(reply);
+    });
+}
+
+void StormStore::receiveList(const Reply &reply)
+{
+    if (!reply.ok())
+    {
+        readFailed(reply);
+        return;
+    }
+    this->read_failure.clear();
+    this->list.clear();
+    bool selected_listed = false;
+    for (const QJsonValue &value : reply.object.value(QStringLiteral("storms")).toArray())
+    {
+        this->list.append(value.toObject());
+        if (this->list.last().value(Id).toString() != this->selected_id)
+            continue;
+        selected_listed = true;
+        if (this->loaded.isEmpty() || listEntry(this->loaded) != this->list.last())
+            readSelected();
+    }
+    this->list_received = true;
+    // Deleted by another client.
+    if (!selected_listed && !this->selected_id.isEmpty())
+        pick(QString());
+    rebuild();
+}
+
+void StormStore::readSelected()
+{
+    send(Method::Get, stormPath(), {}, [this, id = this->selected_id](const Reply &reply)
+    {
+        if (id != this->selected_id)
+            return;
+        if (reply.ok())
+        {
+            adopt(reply.object);
+        }
+        else if (reply.status == 404)
+        {
+            forget(id);
+        }
+        else
+        {
+            readFailed(reply);
+        }
+    });
+}
+
+void StormStore::readFailed(const Reply &reply)
+{
+    // An unreachable server is reported by the connection check.
+    if (!temporary(reply))
+        this->read_failure = reply.error;
+    this->poll_timer.start(RetryIntervalMs);
+    emit changed();
+}
+
+void StormStore::adopt(const QJsonObject &json)
+{
+    const QString id = json.value(Id).toString();
+    this->list.removeIf([&id](const QJsonObject &entry) { return entry.value(Id).toString() == id; });
+    this->list.append(listEntry(json));
+    std::sort(this->list.begin(), this->list.end(), sortedBefore);
+    if (id == this->selected_id)
+        this->loaded = json;
+    rebuild();
+}
+
+void StormStore::adoptOrFail(const Reply &reply)
+{
+    this->failure = reply.ok() ? QString() : reply.error;
+    if (reply.ok())
+    {
+        adopt(reply.object);
+        return;
+    }
+    refresh();
+    emit changed();
+}
+
+void StormStore::rebuild()
+{
+    this->entries.clear();
+    for (const QJsonObject &entry : std::as_const(this->list))
+        this->entries.append(Storm::fromJson(entry));
+    this->current.reset();
+    if (!this->loaded.isEmpty())
+    {
+        QJsonObject edited = this->loaded;
+        for (const QJsonObject &changes : std::as_const(this->saving_changes))
+            merge(&edited, changes);
+        merge(&edited, this->pending_changes);
+        this->current = Storm::fromJson(edited);
+        // The server says so once it has the edit; Calculate need not wait.
+        edited.insert(Name, this->loaded.value(Name));
+        if (edited != this->loaded && this->current->state == Storm::State::Ready)
+            this->current->state = Storm::State::Outdated;
+    }
+    schedulePoll();
+    emit changed();
+}
+
+void StormStore::schedulePoll()
+{
+    const bool unread = !this->list_received || (!this->selected_id.isEmpty() && this->loaded.isEmpty());
+    const bool waiting = unread || std::any_of(this->entries.cbegin(), this->entries.cend(),
+        [this](const Storm &storm)
+        {
+            return storm.state == Storm::State::Calculating
+                || (storm.id == this->selected_id && storm.result && storm.result->verifying);
+        });
+    if (!waiting)
+        this->poll_timer.stop();
+    else if (!this->poll_timer.isActive())
+        this->poll_timer.start(PollIntervalMs);
+}
+
+// --- Picking, creating and deleting ----------------------------------------------------
+
+void StormStore::pick(const QString &id)
+{
+    this->save_timer.stop();
+    this->selected_id = id;
+    this->loaded = {};
+    this->saving_changes.clear();
+    this->pending_changes = {};
+}
+
+void StormStore::select(const QString &id)
+{
+    if (id == this->selected_id)
+        return;
+    saveEdits();
+    this->failure.clear();
+    pick(id);
+    if (!id.isEmpty())
+        readSelected();
+    rebuild();
+}
+
+QString StormStore::unusedName() const
+{
+    for (int number = 1; ; ++number)
+    {
+        const QString name = tr("Storm %1").arg(number);
+        if (std::none_of(this->entries.cbegin(), this->entries.cend(),
+                         [&name](const Storm &storm) { return storm.name == name; }))
+            return name;
+    }
+}
+
+void StormStore::adoptNew(const Reply &reply)
+{
+    this->creating = false;
+    if (!reply.ok())
+    {
+        adoptOrFail(reply);
+        return;
+    }
+    this->failure.clear();
+    saveEdits();
+    pick(reply.object.value(Id).toString());
+    adopt(reply.object);
+    emit created();
+}
+
+void StormStore::create()
+{
+    if (this->creating)
+        return;
+    this->creating = true;
+    QJsonObject storm{{Name, unusedName()}};
+    const Rainfall::Parameters defaults;
+    merge(&storm, stormRainChange(defaults));
+    merge(&storm, stormRunoffChange(defaults));
+    send(Method::Post, Path, storm, [this](const Reply &reply) { adoptNew(reply); });
+}
+
+void StormStore::duplicate()
+{
+    if (this->creating || !this->current)
+        return;
+    this->creating = true;
+    saveEdits();
+    const QString suffix = tr("(copy)");
+    const QString name = this->current->name.left(MaximumNameLength - 1 - int(suffix.size()))
+        + QLatin1Char(' ') + suffix;
+    send(Method::Post, stormPath(QStringLiteral("/duplicate")), {{Name, name}},
+         [this](const Reply &reply) { adoptNew(reply); });
+}
+
+void StormStore::forget(const QString &id)
+{
+    this->list.removeIf([&id](const QJsonObject &entry) { return entry.value(Id).toString() == id; });
+    if (id == this->selected_id)
+        pick(QString());
+    rebuild();
+}
+
+void StormStore::removeSelected()
+{
+    if (this->selected_id.isEmpty())
+        return;
+    this->save_timer.stop();
+    this->pending_changes = {};
+    send(Method::Delete, stormPath(), {}, [this, id = this->selected_id](const Reply &reply)
+    {
+        if (!reply.ok() && reply.status != 404)
+        {
+            adoptOrFail(reply);
+            return;
+        }
+        this->failure.clear();
+        forget(id);
+    });
+}
+
+// --- Editing and calculating -------------------------------------------------------------
+
+void StormStore::edit(const QJsonObject &changes)
+{
+    if (!this->current)
+        return;
+    merge(&this->pending_changes, changes);
+    this->save_timer.start(SaveDelayMs);
+    rebuild();
+}
+
+void StormStore::keepUnsavedEdits()
+{
+    QJsonObject unsaved;
+    for (const QJsonObject &changes : std::as_const(this->saving_changes))
+        merge(&unsaved, changes);
+    merge(&unsaved, this->pending_changes);
+    this->saving_changes.clear();
+    this->pending_changes = unsaved;
+}
+
+void StormStore::saveEdits()
+{
+    this->save_timer.stop();
+    if (this->pending_changes.isEmpty() || !ready())
+        return;
+    const QJsonObject changes = std::exchange(this->pending_changes, QJsonObject());
+    this->saving_changes.append(changes);
+    send(Method::Patch, stormPath(), changes, [this, id = this->selected_id](const Reply &reply)
+    {
+        if (id != this->selected_id)
+        {
+            if (reply.ok())
+                adopt(reply.object);
+            else
+                adoptOrFail(reply);
+            return;
+        }
+        if (temporary(reply))
+        {
+            keepUnsavedEdits();
+            this->failure = tr("Not saved yet, trying again: %1").arg(reply.error);
+            this->save_timer.start(RetryIntervalMs);
+            emit changed();
+            return;
+        }
+        if (!this->saving_changes.isEmpty())
+            this->saving_changes.removeFirst();
+        if (!reply.ok())
+        {
+            // Refused: show what the server has.
+            this->failure = tr("Change not saved: %1").arg(reply.error);
+            this->pending_changes = {};
+            readSelected();
+            rebuild();
+            return;
+        }
+        this->failure.clear();
+        adopt(reply.object);
+    });
+}
+
+void StormStore::calculate()
+{
+    if (!this->current)
+        return;
+    saveEdits();
+    send(Method::Post, stormPath(QStringLiteral("/calculation")), {},
+         [this](const Reply &reply) { adoptOrFail(reply); });
+}
+
+void StormStore::cancelCalculation()
+{
+    if (!this->current)
+        return;
+    send(Method::Delete, stormPath(QStringLiteral("/calculation")), {}, [this](const Reply &reply)
+    {
+        // 409: it has just finished.
+        if (reply.status == 409)
+            refresh();
+        else
+            adoptOrFail(reply);
+    });
+}

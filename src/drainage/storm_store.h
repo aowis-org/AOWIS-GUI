@@ -1,0 +1,117 @@
+#pragma once
+
+#include "drainage/storm.h"
+#include "services/hydrology_server_client.h"
+
+#include <QJsonObject>
+#include <QList>
+#include <QObject>
+#include <QQueue>
+#include <QString>
+#include <QTimer>
+
+// The storms saved in the Hydrology server and the one picked storm, shared by
+// Drainage Editor and Drainage Monitor. The server owns and calculates storms;
+// this keeps a copy, sends edits shortly after they were made and follows
+// running calculations. Requests go out one after another, so that an edit is
+// always saved before the calculation that needs it.
+class StormStore final : public QObject
+{
+    Q_OBJECT
+public:
+    explicit StormStore(HydrologyServerClient *client, QObject *parent = nullptr);
+
+    // Connects on the first call, later ones read the storms again.
+    void activate();
+    void refresh();
+
+    // Why storms cannot be used right now; empty when they can.
+    QString unavailableText() const;
+    // What went wrong last; empty after the next success.
+    QString error() const { return this->failure.isEmpty() ? this->read_failure : this->failure; }
+    // The server's list has arrived.
+    bool listed() const { return this->list_received; }
+
+    // Sorted by name, without areas; see storm.h.
+    const QList<Storm> &storms() const { return this->entries; }
+    QString selectedId() const { return this->selected_id; }
+    // The picked storm including edits on their way to the server, or null
+    // when none is picked or it has not arrived yet.
+    const Storm *selected() const { return this->current ? &*this->current : nullptr; }
+
+    void select(const QString &id);
+    void create();
+    void duplicate();
+    void removeSelected();
+    // Fields of the server's storm object; see stormAreaChange() and others.
+    void edit(const QJsonObject &changes);
+    void calculate();
+    void cancelCalculation();
+
+    // Reads a terrain job for the result view.
+    void requestTerrain(const QString &job_id, HydrologyServerClient::JsonCallback callback);
+
+signals:
+    void changed();
+    // The new storm is picked and wants a name.
+    void created();
+
+private:
+    using Method = HydrologyServerClient::Method;
+    using Reply = HydrologyServerClient::JsonReply;
+    struct Request
+    {
+        Method method;
+        QString path;
+        QJsonObject body;
+        HydrologyServerClient::JsonCallback callback;
+    };
+
+    bool ready() const;
+    void send(Method method, const QString &path, const QJsonObject &body,
+              HydrologyServerClient::JsonCallback callback);
+    void sendNext();
+    void onConnectionReset();
+
+    void receiveList(const Reply &reply);
+    void readSelected();
+    void readFailed(const Reply &reply);
+    // Takes over a storm object of the server.
+    void adopt(const QJsonObject &json);
+    void adoptNew(const Reply &reply);
+    void adoptOrFail(const Reply &reply);
+    void forget(const QString &id);
+    void pick(const QString &id);
+    void saveEdits();
+    // Makes edits that were sent wait again, except for what changed since.
+    void keepUnsavedEdits();
+    // Rebuilds entries and current from the server's objects and the edits.
+    void rebuild();
+    void schedulePoll();
+    QString stormPath(const QString &suffix = QString()) const;
+    QString unusedName() const;
+
+    HydrologyServerClient *client;
+    QQueue<Request> requests;
+    bool request_running = false;
+    bool started = false;
+    bool creating = false;
+    bool list_requested = false;
+    bool list_received = false;
+    QTimer poll_timer;
+    QTimer save_timer;
+
+    QList<QJsonObject> list;
+    QString selected_id;
+    // The server's full object of the picked storm; empty until it arrives.
+    QJsonObject loaded;
+    // Edits of the picked storm that the server has not confirmed: those sent,
+    // oldest first, and those waiting to be sent.
+    QList<QJsonObject> saving_changes;
+    QJsonObject pending_changes;
+    QString failure;
+    QString read_failure;
+
+    QList<Storm> entries;
+    std::optional<Storm> current;
+};

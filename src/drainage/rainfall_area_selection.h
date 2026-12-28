@@ -175,6 +175,13 @@ public:
 
     void stop() { start(Mode::Idle); }
 
+    // Replaces the area, for example by that of another storm. Not undoable.
+    void load(Ring area)
+    {
+        this->committed = std::move(area);
+        stop();
+    }
+
     void clear()
     {
         abandonDrag();

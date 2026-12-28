@@ -44,8 +44,8 @@ int main()
             || !expect(info->domain == expected_domains[index], "incorrect map domain")
             || !expect(info->activity == expected_activities[index], "incorrect map activity")
             || !expect(info->icon_resource[0] == ':', "missing Qt icon resource")
-            || !expect(isImplemented(index) == (index != DrainageMonitor),
-                       "Drainage Editor implements rainfall tools; Drainage Monitor remains blank"))
+            || !expect(isImplemented(index),
+                       "every mode has its tools"))
             return 1;
     }
     if (!expect(!isImplemented(-1) && !isImplemented(5),

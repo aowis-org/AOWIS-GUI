@@ -26,10 +26,9 @@ In WASM, set `hydrology_server/base_url` in the deployed
 proxy URL (the Hydrology server does not currently implement configurable
 CORS). The optional setting does not affect GUI startup when empty.
 
-At this stage the client provides connection and health handling only.
-Rainfall selection, simulation submission, result visualization, and embedded
-Standalone Hydrology are subsequent patches. The Standalone GUI may use a
-remote Hydrology server until the in-process service is integrated.
+The Drainage Editor and Drainage Monitor use this connection for saved storms,
+see [Rainfall areas and storms](RAINFALL_AREA_SELECTION.md). The Standalone GUI
+may use a remote Hydrology server until the in-process service is integrated.
 
 Regression test: `aowis-hydrology-server-client` (configuration, mock REST
 identity, reverse-proxy prefix, live reconnection and no direct fallback).

@@ -10869,20 +10869,8 @@ Los ajustes de las válvulas usan unidades físicas diferentes. La ordenación a
       <translation>Porcentaje de lluvia que se convierte en escorrentía superficial. Es una hipótesis, no un modelo de infiltración del suelo.</translation>
     </message>
     <message>
-      <source>Simulation duration (time-dependent)</source>
-      <translation>Duración de simulación (temporal)</translation>
-    </message>
-    <message>
-      <source>Total time from rainfall start, including any time after rainfall ends. Static inundation uses only event-total rainfall.</source>
-      <translation>Tiempo total desde el inicio de la lluvia, incluido el tiempo posterior a su fin. La inundación estática solo utiliza la precipitación acumulada del evento.</translation>
-    </message>
-    <message>
       <source>Total rainfall depth: %1 mm</source>
       <translation>Precipitación acumulada: %1 mm</translation>
-    </message>
-    <message>
-      <source>Simulation duration must be at least the rainfall duration.</source>
-      <translation>La duración de simulación debe ser al menos igual a la duración de la lluvia.</translation>
     </message>
     <message>
       <source>Total rainfall depth exceeds the solver limit (%1 mm).</source>
@@ -10902,66 +10890,7 @@ Los ajustes de las válvulas usan unidades físicas diferentes. La ordenación a
     </message>
   </context>
   <context>
-    <name>RainfallSimulation</name>
-    <message>
-      <source>Hydrology connection changed. Server work may still be running.</source>
-      <translation>Cambió la conexión a Hydrology. El cálculo del servidor podría seguir en curso.</translation>
-    </message>
-    <message>
-      <source>Could not send Hydrology request. Server work may still be running.</source>
-      <translation>No se pudo enviar la solicitud a Hydrology. El cálculo del servidor podría seguir en curso.</translation>
-    </message>
-    <message>
-      <source>%1. Submission outcome is unknown; server work may still be running.</source>
-      <translation>%1. Se desconoce el resultado del envío; el cálculo del servidor podría seguir en curso.</translation>
-    </message>
-    <message>
-      <source>%1. Server work may still be running.</source>
-      <translation>%1. El cálculo del servidor podría seguir en curso.</translation>
-    </message>
-    <message>
-      <source>Invalid terrain job response; server work may still be running.</source>
-      <translation>Respuesta de tarea de terreno no válida; el cálculo del servidor podría seguir en curso.</translation>
-    </message>
-    <message>
-      <source>Hydrology response refers to a different job.</source>
-      <translation>La respuesta de Hydrology se refiere a otra tarea.</translation>
-    </message>
-    <message>
-      <source>Invalid rainfall task response; server work may still be running.</source>
-      <translation>Respuesta de tarea de lluvia no válida; el cálculo del servidor podría seguir en curso.</translation>
-    </message>
-    <message>
-      <source>Hydrology response refers to a different rainfall scenario.</source>
-      <translation>La respuesta de Hydrology se refiere a otro escenario de lluvia.</translation>
-    </message>
-    <message>
-      <source>Hydrology computation failed.</source>
-      <translation>El cálculo hidrológico falló.</translation>
-    </message>
-    <message>
-      <source>Completed rainfall task has no valid scenario.</source>
-      <translation>La tarea de lluvia terminada no tiene un escenario válido.</translation>
-    </message>
-    <message>
-      <source>Hydrology completed without a ready result cache.</source>
-      <translation>Cálculo hidrológico terminado sin caché de resultados disponible.</translation>
-    </message>
-    <message>
-      <source>Unexpected Hydrology task state: %1. Server work may still be running.</source>
-      <translation>Estado inesperado de tarea de Hydrology: %1. El cálculo del servidor podría seguir en curso.</translation>
-    </message>
-    <message>
-      <source>Hydrology did not return a ready native DEM grid. Update the Hydrology server.</source>
-      <translation>Hydrology no devolvió una cuadrícula MDE nativa lista. Actualice el servidor Hydrology.</translation>
-    </message>
-  </context>
-  <context>
-    <name>RainfallSimulationWidget</name>
-    <message>
-      <source>The area has changed since this run. The dashed outline shows the simulated area.</source>
-      <translation>El área ha cambiado desde esta ejecución. El contorno discontinuo muestra el área simulada.</translation>
-    </message>
+    <name>Storm</name>
     <message>
       <source>1/4: Terrain analysis</source>
       <translation>1/4: Análisis del terreno</translation>
@@ -10979,144 +10908,223 @@ Los ajustes de las válvulas usan unidades físicas diferentes. La ordenación a
       <translation>4/4: Reconstrucción de agua estancada</translation>
     </message>
     <message>
-      <source>Cancellation requested</source>
-      <translation>Cancelación solicitada</translation>
-    </message>
-    <message>
-      <source>Submitting</source>
-      <translation>Enviando</translation>
-    </message>
-    <message>
-      <source>Queued</source>
-      <translation>En cola</translation>
-    </message>
-    <message>
-      <source>Fetching terrain</source>
-      <translation>Cargando terreno</translation>
+      <source>Analyzing basins</source>
+      <translation>Analizando depresiones</translation>
     </message>
     <message>
       <source>Analyzing terrain</source>
       <translation>Analizando terreno</translation>
     </message>
     <message>
-      <source>Analyzing basins</source>
-      <translation>Analizando depresiones</translation>
+      <source>Calculating</source>
+      <translation>Calculando</translation>
+    </message>
+    <message>
+      <source>Calculation failed: %1</source>
+      <translation>El cálculo ha fallado: %1</translation>
+    </message>
+    <message>
+      <source>Failed</source>
+      <translation>Fallida</translation>
+    </message>
+    <message>
+      <source>Fetching terrain</source>
+      <translation>Cargando terreno</translation>
+    </message>
+    <message>
+      <source>Not calculated</source>
+      <translation>Sin calcular</translation>
+    </message>
+    <message>
+      <source>Outdated</source>
+      <translation>Desactualizada</translation>
+    </message>
+    <message>
+      <source>Ready</source>
+      <translation>Lista</translation>
     </message>
     <message>
       <source>Saving</source>
       <translation>Guardando</translation>
     </message>
     <message>
-      <source>Retrying status request</source>
-      <translation>Reintentando consulta de estado</translation>
+      <source>The rainfall area is too large for one calculation. Please make it smaller.</source>
+      <translation>El área de precipitación es demasiado grande para un solo cálculo. Redúzcala.</translation>
     </message>
     <message>
-      <source>Verifying result</source>
-      <translation>Verificando resultado</translation>
+      <source>Waiting for another calculation</source>
+      <translation>En espera de otro cálculo</translation>
+    </message>
+  </context>
+  <context>
+    <name>StormStore</name>
+    <message>
+      <source>(copy)</source>
+      <translation>(copia)</translation>
     </message>
     <message>
-      <source>Running</source>
-      <translation>En ejecución</translation>
-    </message>
-    <message>
-      <source>Rainfall simulation</source>
-      <translation>Simulación de lluvia</translation>
-    </message>
-    <message>
-      <source>Run Simulation</source>
-      <translation>Ejecutar simulación</translation>
-    </message>
-    <message>
-      <source>Cancel Simulation</source>
-      <translation>Cancelar simulación</translation>
-    </message>
-    <message>
-      <source>Static standing-water simulation. The terrain domain extends around the rainfall area; runoff may leave the domain.</source>
-      <translation>Simulación estática de agua estancada. El dominio del terreno rodea el área de lluvia; la escorrentía puede salir del dominio.</translation>
-    </message>
-    <message>
-      <source>Completed. Static water depth is ready.</source>
-      <translation>Completada. Profundidad estática del agua disponible.</translation>
-    </message>
-    <message>
-      <source>Completed. No water-depth raster is available for this model outcome.</source>
-      <translation>Completada. No hay un ráster de profundidad de agua disponible para este resultado del modelo.</translation>
-    </message>
-    <message>
-      <source>Pond allocation is conditional on the static model.</source>
-      <translation>La asignación a depresiones depende de las hipótesis del modelo estático.</translation>
-    </message>
-    <message>
-      <source>Simulation stopped. Completed server artifacts are retained.</source>
-      <translation>Simulación detenida. Se conservan los resultados terminados en el servidor.</translation>
-    </message>
-    <message>
-      <source>Simulation failed: %1</source>
-      <translation>Simulación fallida: %1</translation>
-    </message>
-    <message>
-      <source>The server requires authentication; this GUI does not support it yet.</source>
-      <translation>El servidor requiere autenticación; esta interfaz aún no la admite.</translation>
+      <source>Change not saved: %1</source>
+      <translation>Cambio no guardado: %1</translation>
     </message>
     <message>
       <source>Checking Hydrology connection.</source>
       <translation>Comprobando conexión a Hydrology.</translation>
     </message>
     <message>
+      <source>Could not send the request to the Hydrology server.</source>
+      <translation>No se pudo enviar la solicitud al servidor Hydrology.</translation>
+    </message>
+    <message>
       <source>Hydrology server unavailable: %1</source>
       <translation>Servidor Hydrology no disponible: %1</translation>
     </message>
     <message>
-      <source>Complete a rainfall area to run.</source>
-      <translation>Completa un área de lluvia para iniciar.</translation>
+      <source>Not saved yet, trying again: %1</source>
+      <translation>Aún sin guardar, reintentando: %1</translation>
     </message>
     <message>
-      <source>Correct the rainfall parameters to run.</source>
-      <translation>Corrige los parámetros de lluvia para iniciar.</translation>
+      <source>Storm %1</source>
+      <translation>Tormenta %1</translation>
     </message>
     <message>
-      <source>Terrain job: %1</source>
-      <translation>Tarea de terreno: %1</translation>
+      <source>The server requires authentication; this GUI does not support it yet.</source>
+      <translation>El servidor requiere autenticación; esta interfaz aún no la admite.</translation>
     </message>
     <message>
-      <source>Displays the last completed run, independent of the current rainfall selection.</source>
-      <translation>Muestra la última simulación terminada, independientemente de la selección de lluvia actual.</translation>
+      <source>This Hydrology server is too old to save storms. Please update AOWIS-SERVER-HYDROLOGY.</source>
+      <translation>Este servidor Hydrology es demasiado antiguo para guardar tormentas. Actualice AOWIS-SERVER-HYDROLOGY.</translation>
+    </message>
+  </context>
+  <context>
+    <name>StormResultView</name>
+    <message>
+      <source>This result has no native terrain grid and cannot be shown.</source>
+      <translation>Este resultado no tiene una malla de terreno nativa y no se puede mostrar.</translation>
+    </message>
+  </context>
+  <context>
+    <name>StormSelector</name>
+    <message>
+      <source>%1, %2</source>
+      <translation>%1, %2</translation>
     </message>
     <message>
-      <source>Opacity</source>
-      <translation>Opacidad</translation>
+      <source>Choose a storm</source>
+      <translation>Elegir una tormenta</translation>
     </message>
     <message>
-      <source>Cancel raster download</source>
-      <translation>Cancelar descarga del ráster</translation>
+      <source>No storms</source>
+      <translation>No hay tormentas</translation>
     </message>
     <message>
-      <source>Downloading %1: %2%</source>
-      <translation>Descargando %1: %2 %</translation>
+      <source>Storm</source>
+      <translation>Tormenta</translation>
+    </message>
+  </context>
+  <context>
+    <name>StormEditorPanel</name>
+    <message>
+      <source>Calculate</source>
+      <translation>Calcular</translation>
     </message>
     <message>
-      <source>Maximum — %1: %2</source>
-      <translation>Máximo — %1: %2</translation>
+      <source>Calculated: %1</source>
+      <translation>Calculada: %1</translation>
     </message>
     <message>
-      <source>Raster display failed: %1</source>
-      <translation>Error al mostrar el ráster: %1</translation>
+      <source>Calculation</source>
+      <translation>Cálculo</translation>
     </message>
     <message>
-      <source>Result visualization</source>
-      <translation>Visualización de resultados</translation>
+      <source>Cancel calculation</source>
+      <translation>Cancelar cálculo</translation>
     </message>
     <message>
-      <source>Retry raster download</source>
-      <translation>Reintentar descarga del ráster</translation>
+      <source>Choose the quantity and colours in the map legend.</source>
+      <translation>Elija la magnitud y los colores en la leyenda del mapa.</translation>
     </message>
     <message>
-      <source>Cancel result query</source>
-      <translation>Cancelar consulta</translation>
+      <source>Correct the rainfall parameters to calculate this storm.</source>
+      <translation>Corrija los parámetros de precipitación para calcular esta tormenta.</translation>
+    </message>
+    <message>
+      <source>Delete</source>
+      <translation>Eliminar</translation>
+    </message>
+    <message>
+      <source>Delete storm?</source>
+      <translation>¿Eliminar la tormenta?</translation>
+    </message>
+    <message>
+      <source>Draw a rainfall area to calculate this storm.</source>
+      <translation>Dibuje un área de precipitación para calcular esta tormenta.</translation>
+    </message>
+    <message>
+      <source>Duplicate</source>
+      <translation>Duplicar</translation>
+    </message>
+    <message>
+      <source>Name</source>
+      <translation>Nombre</translation>
+    </message>
+    <message>
+      <source>New storm</source>
+      <translation>Nueva tormenta</translation>
+    </message>
+    <message>
+      <source>Not calculated yet.</source>
+      <translation>Aún sin calcular.</translation>
+    </message>
+    <message>
+      <source>Show result on map</source>
+      <translation>Mostrar en el mapa</translation>
+    </message>
+    <message>
+      <source>Static standing-water simulation. The terrain domain extends around the rainfall area; runoff may leave the domain.</source>
+      <translation>Simulación estática de agua estancada. El dominio del terreno rodea el área de lluvia; la escorrentía puede salir del dominio.</translation>
+    </message>
+    <message>
+      <source>Storm</source>
+      <translation>Tormenta</translation>
+    </message>
+    <message>
+      <source>The map shows the previous result.</source>
+      <translation>El mapa muestra el resultado anterior.</translation>
+    </message>
+    <message>
+      <source>The storm has changed since it was calculated. The dashed outline shows the calculated area where it differs.</source>
+      <translation>La tormenta ha cambiado desde que se calculó. El contorno discontinuo muestra el área calculada si es distinta.</translation>
+    </message>
+    <message>
+      <source>This area has several parts or holes and cannot be edited here. Drawing a new one replaces it.</source>
+      <translation>Esta área tiene varias partes o huecos y no se puede editar aquí. Si dibuja una nueva, la sustituirá.</translation>
+    </message>
+    <message>
+      <source>“%1” and its calculated result will be deleted from the Hydrology server. This cannot be undone.</source>
+      <translation>«%1» y su resultado calculado se eliminarán del servidor Hydrology. Esta acción no se puede deshacer.</translation>
+    </message>
+  </context>
+  <context>
+    <name>StormMonitorPanel</name>
+    <message>
+      <source>Approx. cell size: %1 × %2 m</source>
+      <translation>Tamaño aprox. de celda: %1 × %2 m</translation>
+    </message>
+    <message>
+      <source>Calculated: %1</source>
+      <translation>Calculada: %1</translation>
     </message>
     <message>
       <source>Cell %1, %2</source>
       <translation>Celda %1, %2</translation>
+    </message>
+    <message>
+      <source>Center (lat, lon): %1, %2</source>
+      <translation>Centro (lat., lon.): %1, %2</translation>
+    </message>
+    <message>
+      <source>Conditioned elevation [m]: %1</source>
+      <translation>Elevación acondicionada [m]: %1</translation>
     </message>
     <message>
       <source>Contributing area [m²]: %1</source>
@@ -11127,52 +11135,40 @@ Los ajustes de las válvulas usan unidades físicas diferentes. La ordenación a
       <translation>Dirección D8: %1</translation>
     </message>
     <message>
+      <source>DEM node %1, %2</source>
+      <translation>Nodo MDE %1, %2</translation>
+    </message>
+    <message>
+      <source>Downloading %1: %2%</source>
+      <translation>Descargando %1: %2 %</translation>
+    </message>
+    <message>
       <source>Downloading directions: %1%</source>
       <translation>Descargando direcciones: %1 %</translation>
+    </message>
+    <message>
+      <source>E</source>
+      <translation>E</translation>
+    </message>
+    <message>
+      <source>Elevation change [m]: %1</source>
+      <translation>Cambio de elevación [m]: %1</translation>
     </message>
     <message>
       <source>Generated runoff [m³/cell]: %1</source>
       <translation>Escorrentía generada [m³/celda]: %1</translation>
     </message>
     <message>
-      <source>Inspect cell (right-click map)</source>
-      <translation>Inspeccionar celda (clic derecho en el mapa)</translation>
+      <source>Generated runoff [m³/node]: %1</source>
+      <translation>Escorrentía generada [m³/nodo]: %1</translation>
     </message>
     <message>
-      <source>Inspect the completed result while no rainfall selection tool is active.</source>
-      <translation>Inspeccionar el resultado completado sin una herramienta de selección de lluvia activa.</translation>
+      <source>Inspect cells</source>
+      <translation>Inspeccionar celdas</translation>
     </message>
     <message>
-      <source>No downstream link</source>
-      <translation>Sin enlace aguas abajo</translation>
-    </message>
-    <message>
-      <source>No terrain data at this cell.</source>
-      <translation>Sin datos del terreno en esta celda.</translation>
-    </message>
-    <message>
-      <source>Reading result cell…</source>
-      <translation>Leyendo celda…</translation>
-    </message>
-    <message>
-      <source>Result query failed: %1</source>
-      <translation>Error al consultar el resultado: %1</translation>
-    </message>
-    <message>
-      <source>Show D8 flow directions</source>
-      <translation>Mostrar direcciones D8</translation>
-    </message>
-    <message>
-      <source>Terrain-derived downstream links, not flow velocity. Arrows are sampled for readability.</source>
-      <translation>Enlaces aguas abajo derivados del terreno, no velocidad. Se muestrean las flechas para facilitar la lectura.</translation>
-    </message>
-    <message>
-      <source>Unavailable</source>
-      <translation>No disponible</translation>
-    </message>
-    <message>
-      <source>Water depth [m]: %1</source>
-      <translation>Profundidad del agua [m]: %1</translation>
+      <source>Maximum — %1: %2</source>
+      <translation>Máximo — %1: %2</translation>
     </message>
     <message>
       <source>N</source>
@@ -11183,76 +11179,20 @@ Los ajustes de las válvulas usan unidades físicas diferentes. La ordenación a
       <translation>NE</translation>
     </message>
     <message>
-      <source>E</source>
-      <translation>E</translation>
-    </message>
-    <message>
-      <source>SE</source>
-      <translation>SE</translation>
-    </message>
-    <message>
-      <source>S</source>
-      <translation>S</translation>
-    </message>
-    <message>
-      <source>SW</source>
-      <translation>SO</translation>
-    </message>
-    <message>
-      <source>W</source>
-      <translation>O</translation>
-    </message>
-    <message>
       <source>NW</source>
       <translation>NO</translation>
-    </message>
-    <message>
-      <source>Show simulation grid</source>
-      <translation>Mostrar cuadrícula de simulación</translation>
     </message>
     <message>
       <source>Native DEM cell boundaries, independent of the renderer's terrain wireframe. Zoom in to see individual cells.</source>
       <translation>Límites de las celdas del MDE nativo, independientes de la malla de terreno del renderizador. Acerque la vista para ver celdas individuales.</translation>
     </message>
     <message>
-      <source>Center (lat, lon): %1, %2</source>
-      <translation>Centro (lat., lon.): %1, %2</translation>
-    </message>
-    <message>
-      <source>Original elevation [m]: %1</source>
-      <translation>Elevación original [m]: %1</translation>
-    </message>
-    <message>
-      <source>Conditioned elevation [m]: %1</source>
-      <translation>Elevación acondicionada [m]: %1</translation>
-    </message>
-    <message>
-      <source>Elevation change [m]: %1</source>
-      <translation>Cambio de elevación [m]: %1</translation>
-    </message>
-    <message>
-      <source>Vertical datum: %1</source>
-      <translation>Datum vertical: %1</translation>
+      <source>Native grid: %1 × %2 DEM nodes</source>
+      <translation>Malla nativa: %1 × %2 nodos MDE</translation>
     </message>
     <message>
       <source>Native grid: %1 × %2 cells</source>
       <translation>Cuadrícula nativa: %1 × %2 celdas</translation>
-    </message>
-    <message>
-      <source>Approx. cell size: %1 × %2 m</source>
-      <translation>Tamaño aprox. de celda: %1 × %2 m</translation>
-    </message>
-    <message>
-      <source>DEM node %1, %2</source>
-      <translation>Nodo MDE %1, %2</translation>
-    </message>
-    <message>
-      <source>Generated runoff [m³/node]: %1</source>
-      <translation>Escorrentía generada [m³/nodo]: %1</translation>
-    </message>
-    <message>
-      <source>Native grid: %1 × %2 DEM nodes</source>
-      <translation>Malla nativa: %1 × %2 nodos MDE</translation>
     </message>
     <message>
       <source>Native mesh heatmap: interpolated node depths; overview uses maxima. Inspect a DEM node for its exact value.</source>
@@ -11263,12 +11203,120 @@ Los ajustes de las válvulas usan unidades físicas diferentes. La ordenación a
       <translation>Mapa de calor en malla nativa: máximo de las cuatro esquinas por celda de malla. Inspeccione un nodo MDE para ver su valor exacto.</translation>
     </message>
     <message>
+      <source>No downstream link</source>
+      <translation>Sin enlace aguas abajo</translation>
+    </message>
+    <message>
       <source>No retained standing water in this simulation.</source>
       <translation>No queda agua estancada en esta simulación.</translation>
     </message>
     <message>
+      <source>No terrain data at this cell.</source>
+      <translation>Sin datos del terreno en esta celda.</translation>
+    </message>
+    <message>
+      <source>No water-depth raster is available for this model outcome.</source>
+      <translation>No hay ráster de profundidad de agua para este resultado del modelo.</translation>
+    </message>
+    <message>
+      <source>Opacity</source>
+      <translation>Opacidad</translation>
+    </message>
+    <message>
+      <source>Original elevation [m]: %1</source>
+      <translation>Elevación original [m]: %1</translation>
+    </message>
+    <message>
+      <source>Pond allocation is conditional on the static model.</source>
+      <translation>La asignación a depresiones depende de las hipótesis del modelo estático.</translation>
+    </message>
+    <message>
+      <source>Raster display failed: %1</source>
+      <translation>Error al mostrar el ráster: %1</translation>
+    </message>
+    <message>
+      <source>Reading result cell…</source>
+      <translation>Leyendo celda…</translation>
+    </message>
+    <message>
+      <source>Result query failed: %1</source>
+      <translation>Error al consultar el resultado: %1</translation>
+    </message>
+    <message>
+      <source>Result visualization</source>
+      <translation>Visualización de resultados</translation>
+    </message>
+    <message>
+      <source>Right-click a cell on the map.</source>
+      <translation>Haga clic derecho en una celda del mapa.</translation>
+    </message>
+    <message>
+      <source>S</source>
+      <translation>S</translation>
+    </message>
+    <message>
+      <source>SE</source>
+      <translation>SE</translation>
+    </message>
+    <message>
+      <source>SW</source>
+      <translation>SO</translation>
+    </message>
+    <message>
+      <source>Show D8 flow directions</source>
+      <translation>Mostrar direcciones D8</translation>
+    </message>
+    <message>
+      <source>Show simulation grid</source>
+      <translation>Cuadrícula de simulación</translation>
+    </message>
+    <message>
       <source>Smooth heatmap: visual interpolation and edge fading only; overview uses maxima. Inspect a DEM node for its exact value.</source>
       <translation>Mapa de calor suavizado: interpolación y difuminado de bordes solo visuales; la vista general usa máximos. Inspeccione un nodo MDE para ver su valor exacto.</translation>
+    </message>
+    <message>
+      <source>Storm</source>
+      <translation>Tormenta</translation>
+    </message>
+    <message>
+      <source>Terrain-derived downstream links, not flow velocity. Arrows are sampled for readability.</source>
+      <translation>Enlaces aguas abajo derivados del terreno, no velocidad. Se muestrean las flechas para facilitar la lectura.</translation>
+    </message>
+    <message>
+      <source>The server is checking the saved result…</source>
+      <translation>El servidor está comprobando el resultado guardado…</translation>
+    </message>
+    <message>
+      <source>The storm has been edited since. Calculate it again in the Drainage Editor.</source>
+      <translation>La tormenta se ha modificado desde entonces. Vuelva a calcularla en el editor de drenaje.</translation>
+    </message>
+    <message>
+      <source>There is no calculated storm yet. Create and calculate one in the Drainage Editor.</source>
+      <translation>Aún no hay ninguna tormenta calculada. Cree y calcule una en el editor de drenaje.</translation>
+    </message>
+    <message>
+      <source>This storm is not calculated yet. Calculate it in the Drainage Editor.</source>
+      <translation>Esta tormenta aún no se ha calculado. Calcúlela en el editor de drenaje.</translation>
+    </message>
+    <message>
+      <source>Try again</source>
+      <translation>Reintentar</translation>
+    </message>
+    <message>
+      <source>Unavailable</source>
+      <translation>No disponible</translation>
+    </message>
+    <message>
+      <source>Vertical datum: %1</source>
+      <translation>Datum vertical: %1</translation>
+    </message>
+    <message>
+      <source>W</source>
+      <translation>O</translation>
+    </message>
+    <message>
+      <source>Water depth [m]: %1</source>
+      <translation>Profundidad del agua [m]: %1</translation>
     </message>
   </context>
   <context>

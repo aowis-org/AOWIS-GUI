@@ -26,7 +26,7 @@ void RainfallDepthLayer::clear()
     emit changed();
 }
 
-void RainfallDepthLayer::load(const RainfallSimulation::Result &result, Rainfall::RasterMetric metric)
+void RainfallDepthLayer::load(const StormResult &result, Rainfall::RasterMetric metric)
 {
     clear();
     current_metric = metric;
@@ -34,15 +34,13 @@ void RainfallDepthLayer::load(const RainfallSimulation::Result &result, Rainfall
     scenario = result.scenario_id;
     endpoint = result.endpoint;
     if (metric == Rainfall::RasterMetric::Downstream || Rainfall::isElevationMetric(metric) || job.isEmpty() || scenario.isEmpty() ||
-        (metric == Rainfall::RasterMetric::StandingDepth && !result.depthAvailable()) ||
+        (metric == Rainfall::RasterMetric::StandingDepth && !result.depth_available) ||
         endpoint.isEmpty() || endpoint != client->endpoint()) {
         fail(tr("Raster result is unavailable on the active Hydrology connection."));
         return;
     }
     const auto geometry = Rainfall::nativeResultGeometry(result.terrain);
-    if (!geometry || (metric == Rainfall::RasterMetric::StandingDepth &&
-        (Rainfall::manifestDimension(result.inundation, QStringLiteral("columns")) != geometry->columns ||
-         Rainfall::manifestDimension(result.inundation, QStringLiteral("rows")) != geometry->rows))) {
+    if (!geometry) {
         fail(tr("Invalid or inconsistent raster geometry."));
         return;
     }

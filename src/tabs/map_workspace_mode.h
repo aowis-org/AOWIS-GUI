@@ -28,7 +28,6 @@ struct ModeInfo
     const char *icon_resource;
     Domain domain;
     Activity activity;
-    // Drainage Editor has rainfall tools; management owns tile/terrain tools.
     bool tools_implemented;
 };
 
@@ -38,7 +37,7 @@ inline constexpr std::array<ModeInfo, 5> Modes{{
     {"Distribution Editor", ":/icon/water_distribution_editor.png",
      Domain::Distribution, Activity::Editor, true},
     {"Drainage Monitor", ":/icon/water_drainage_monitor.png",
-     Domain::Drainage, Activity::Monitor, false},
+     Domain::Drainage, Activity::Monitor, true},
     {"Drainage Editor", ":/icon/water_drainage_editor.png",
      Domain::Drainage, Activity::Editor, true},
     {"Map Management", ":/icon/map_config.png",

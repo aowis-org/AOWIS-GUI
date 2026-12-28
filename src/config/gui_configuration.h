@@ -49,7 +49,7 @@ struct GuiSymbologyPaletteConfiguration
     bool link_palette_flipped = false;
     NetworkSymbologyPalette heatmap_palette = NetworkSymbologyDefaultHeatmapPalette;
     bool heatmap_palette_flipped = false;
-    // Drainage Editor heatmap, independent of the Distribution Monitor's.
+    // Heatmap of the drainage modes, independent of the Distribution Monitor's.
     NetworkSymbologyPalette rainfall_palette = NetworkSymbologyDefaultHeatmapPalette;
     bool rainfall_palette_flipped = false;
 };

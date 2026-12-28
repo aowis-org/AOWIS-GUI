@@ -10957,20 +10957,8 @@ Valve settings have different physical units. Sorting groups compatible quantiti
       <translation>النسبة المئوية من الأمطار التي تتحول إلى جريان سطحي. هذا افتراض وليس نموذجًا لتسرب المياه في التربة.</translation>
     </message>
     <message>
-      <source>Simulation duration (time-dependent)</source>
-      <translation>مدة المحاكاة (المعتمدة على الزمن)</translation>
-    </message>
-    <message>
-      <source>Total time from rainfall start, including any time after rainfall ends. Static inundation uses only event-total rainfall.</source>
-      <translation>الوقت الإجمالي منذ بدء هطول الأمطار، بما في ذلك الوقت بعد انتهائها. يستخدم حساب الغمر الساكن إجمالي هطول الأمطار فقط.</translation>
-    </message>
-    <message>
       <source>Total rainfall depth: %1 mm</source>
       <translation>إجمالي عمق هطول الأمطار: %1 مم</translation>
-    </message>
-    <message>
-      <source>Simulation duration must be at least the rainfall duration.</source>
-      <translation>يجب ألا تقل مدة المحاكاة عن مدة هطول الأمطار.</translation>
     </message>
     <message>
       <source>Total rainfall depth exceeds the solver limit (%1 mm).</source>
@@ -10990,66 +10978,7 @@ Valve settings have different physical units. Sorting groups compatible quantiti
     </message>
   </context>
   <context>
-    <name>RainfallSimulation</name>
-    <message>
-      <source>Hydrology connection changed. Server work may still be running.</source>
-      <translation>تغير اتصال خدمة الهيدرولوجيا. قد يستمر الحساب على الخادم.</translation>
-    </message>
-    <message>
-      <source>Could not send Hydrology request. Server work may still be running.</source>
-      <translation>تعذر إرسال طلب الهيدرولوجيا. قد يستمر الحساب على الخادم.</translation>
-    </message>
-    <message>
-      <source>%1. Submission outcome is unknown; server work may still be running.</source>
-      <translation>%1. نتيجة الإرسال غير معروفة؛ قد يستمر الحساب على الخادم.</translation>
-    </message>
-    <message>
-      <source>%1. Server work may still be running.</source>
-      <translation>%1. قد يستمر الحساب على الخادم.</translation>
-    </message>
-    <message>
-      <source>Invalid terrain job response; server work may still be running.</source>
-      <translation>استجابة مهمة تضاريس غير صالحة؛ قد يستمر الحساب على الخادم.</translation>
-    </message>
-    <message>
-      <source>Hydrology response refers to a different job.</source>
-      <translation>تشير استجابة الهيدرولوجيا إلى مهمة أخرى.</translation>
-    </message>
-    <message>
-      <source>Invalid rainfall task response; server work may still be running.</source>
-      <translation>استجابة مهمة أمطار غير صالحة؛ قد يستمر الحساب على الخادم.</translation>
-    </message>
-    <message>
-      <source>Hydrology response refers to a different rainfall scenario.</source>
-      <translation>تشير استجابة الهيدرولوجيا إلى سيناريو أمطار آخر.</translation>
-    </message>
-    <message>
-      <source>Hydrology computation failed.</source>
-      <translation>فشل الحساب الهيدرولوجي.</translation>
-    </message>
-    <message>
-      <source>Completed rainfall task has no valid scenario.</source>
-      <translation>لا يوجد سيناريو صالح لمهمة الأمطار المكتملة.</translation>
-    </message>
-    <message>
-      <source>Hydrology completed without a ready result cache.</source>
-      <translation>اكتمل الحساب الهيدرولوجي دون توفر ذاكرة نتائج.</translation>
-    </message>
-    <message>
-      <source>Unexpected Hydrology task state: %1. Server work may still be running.</source>
-      <translation>حالة مهمة هيدرولوجيا غير متوقعة: %1. قد يستمر الحساب على الخادم.</translation>
-    </message>
-    <message>
-      <source>Hydrology did not return a ready native DEM grid. Update the Hydrology server.</source>
-      <translation>لم يُرجع خادم Hydrology شبكة ارتفاع أصلية جاهزة. حدّث خادم Hydrology.</translation>
-    </message>
-  </context>
-  <context>
-    <name>RainfallSimulationWidget</name>
-    <message>
-      <source>The area has changed since this run. The dashed outline shows the simulated area.</source>
-      <translation>تغيّرت المنطقة منذ هذا التشغيل. يعرض المخطط المتقطع المنطقة التي تمت محاكاتها.</translation>
-    </message>
+    <name>Storm</name>
     <message>
       <source>1/4: Terrain analysis</source>
       <translation>1/4: تحليل التضاريس</translation>
@@ -11067,144 +10996,223 @@ Valve settings have different physical units. Sorting groups compatible quantiti
       <translation>4/4: إعادة بناء المياه الراكدة</translation>
     </message>
     <message>
-      <source>Cancellation requested</source>
-      <translation>تم طلب الإلغاء</translation>
-    </message>
-    <message>
-      <source>Submitting</source>
-      <translation>جارٍ الإرسال</translation>
-    </message>
-    <message>
-      <source>Queued</source>
-      <translation>في قائمة الانتظار</translation>
-    </message>
-    <message>
-      <source>Fetching terrain</source>
-      <translation>جارٍ جلب التضاريس</translation>
+      <source>Analyzing basins</source>
+      <translation>جارٍ تحليل المنخفضات</translation>
     </message>
     <message>
       <source>Analyzing terrain</source>
       <translation>جارٍ تحليل التضاريس</translation>
     </message>
     <message>
-      <source>Analyzing basins</source>
-      <translation>جارٍ تحليل المنخفضات</translation>
+      <source>Calculating</source>
+      <translation>جارٍ الحساب</translation>
+    </message>
+    <message>
+      <source>Calculation failed: %1</source>
+      <translation>فشل الحساب: %1</translation>
+    </message>
+    <message>
+      <source>Failed</source>
+      <translation>فشلت</translation>
+    </message>
+    <message>
+      <source>Fetching terrain</source>
+      <translation>جارٍ جلب التضاريس</translation>
+    </message>
+    <message>
+      <source>Not calculated</source>
+      <translation>غير محسوبة</translation>
+    </message>
+    <message>
+      <source>Outdated</source>
+      <translation>قديمة</translation>
+    </message>
+    <message>
+      <source>Ready</source>
+      <translation>جاهزة</translation>
     </message>
     <message>
       <source>Saving</source>
       <translation>جارٍ الحفظ</translation>
     </message>
     <message>
-      <source>Retrying status request</source>
-      <translation>إعادة محاولة طلب الحالة</translation>
+      <source>The rainfall area is too large for one calculation. Please make it smaller.</source>
+      <translation>منطقة هطول الأمطار كبيرة جدًا لعملية حساب واحدة. يرجى تصغيرها.</translation>
     </message>
     <message>
-      <source>Verifying result</source>
-      <translation>جارٍ التحقق من النتيجة</translation>
+      <source>Waiting for another calculation</source>
+      <translation>في انتظار انتهاء عملية حساب أخرى</translation>
+    </message>
+  </context>
+  <context>
+    <name>StormStore</name>
+    <message>
+      <source>(copy)</source>
+      <translation>(نسخة)</translation>
     </message>
     <message>
-      <source>Running</source>
-      <translation>قيد التشغيل</translation>
-    </message>
-    <message>
-      <source>Rainfall simulation</source>
-      <translation>محاكاة هطول الأمطار</translation>
-    </message>
-    <message>
-      <source>Run Simulation</source>
-      <translation>تشغيل المحاكاة</translation>
-    </message>
-    <message>
-      <source>Cancel Simulation</source>
-      <translation>إلغاء المحاكاة</translation>
-    </message>
-    <message>
-      <source>Static standing-water simulation. The terrain domain extends around the rainfall area; runoff may leave the domain.</source>
-      <translation>محاكاة ساكنة للمياه الراكدة. يمتد نطاق التضاريس حول منطقة الأمطار؛ قد يغادر الجريان النطاق.</translation>
-    </message>
-    <message>
-      <source>Completed. Static water depth is ready.</source>
-      <translation>اكتملت المحاكاة. عمق المياه الساكنة متاح.</translation>
-    </message>
-    <message>
-      <source>Completed. No water-depth raster is available for this model outcome.</source>
-      <translation>اكتملت المحاكاة. لا تتوفر شبكة عمق المياه لنتيجة النموذج هذه.</translation>
-    </message>
-    <message>
-      <source>Pond allocation is conditional on the static model.</source>
-      <translation>يعتمد توزيع المياه على المنخفضات على افتراضات النموذج الساكن.</translation>
-    </message>
-    <message>
-      <source>Simulation stopped. Completed server artifacts are retained.</source>
-      <translation>توقفت المحاكاة. يتم الاحتفاظ بنتائج الخادم المكتملة.</translation>
-    </message>
-    <message>
-      <source>Simulation failed: %1</source>
-      <translation>فشلت المحاكاة: %1</translation>
-    </message>
-    <message>
-      <source>The server requires authentication; this GUI does not support it yet.</source>
-      <translation>يتطلب الخادم المصادقة؛ هذه الواجهة لا تدعمها بعد.</translation>
+      <source>Change not saved: %1</source>
+      <translation>لم يُحفظ التغيير: %1</translation>
     </message>
     <message>
       <source>Checking Hydrology connection.</source>
       <translation>جارٍ التحقق من اتصال الهيدرولوجيا.</translation>
     </message>
     <message>
+      <source>Could not send the request to the Hydrology server.</source>
+      <translation>تعذر إرسال الطلب إلى خادم Hydrology.</translation>
+    </message>
+    <message>
       <source>Hydrology server unavailable: %1</source>
       <translation>خادم الهيدرولوجيا غير متاح: %1</translation>
     </message>
     <message>
-      <source>Complete a rainfall area to run.</source>
-      <translation>أكمل تحديد منطقة الأمطار للتشغيل.</translation>
+      <source>Not saved yet, trying again: %1</source>
+      <translation>لم يُحفظ بعد، تجري إعادة المحاولة: %1</translation>
     </message>
     <message>
-      <source>Correct the rainfall parameters to run.</source>
-      <translation>صحح معلمات الأمطار للتشغيل.</translation>
+      <source>Storm %1</source>
+      <translation>عاصفة مطرية %1</translation>
     </message>
     <message>
-      <source>Terrain job: %1</source>
-      <translation>مهمة التضاريس: %1</translation>
+      <source>The server requires authentication; this GUI does not support it yet.</source>
+      <translation>يتطلب الخادم المصادقة؛ هذه الواجهة لا تدعمها بعد.</translation>
     </message>
     <message>
-      <source>Displays the last completed run, independent of the current rainfall selection.</source>
-      <translation>يعرض آخر محاكاة مكتملة بصرف النظر عن منطقة الأمطار المحددة حاليًا.</translation>
+      <source>This Hydrology server is too old to save storms. Please update AOWIS-SERVER-HYDROLOGY.</source>
+      <translation>خادم Hydrology هذا قديم جدًا ولا يمكنه حفظ العواصف المطرية. يرجى تحديث AOWIS-SERVER-HYDROLOGY.</translation>
+    </message>
+  </context>
+  <context>
+    <name>StormResultView</name>
+    <message>
+      <source>This result has no native terrain grid and cannot be shown.</source>
+      <translation>لا تحتوي هذه النتيجة على شبكة تضاريس أصلية ولا يمكن عرضها.</translation>
+    </message>
+  </context>
+  <context>
+    <name>StormSelector</name>
+    <message>
+      <source>%1, %2</source>
+      <translation>%1، %2</translation>
     </message>
     <message>
-      <source>Opacity</source>
-      <translation>عتامة</translation>
+      <source>Choose a storm</source>
+      <translation>اختر عاصفة مطرية</translation>
     </message>
     <message>
-      <source>Cancel raster download</source>
-      <translation>إلغاء تنزيل الشبكة</translation>
+      <source>No storms</source>
+      <translation>لا توجد عواصف مطرية</translation>
     </message>
     <message>
-      <source>Downloading %1: %2%</source>
-      <translation>جارٍ تنزيل %1: %2٪</translation>
+      <source>Storm</source>
+      <translation>عاصفة مطرية</translation>
+    </message>
+  </context>
+  <context>
+    <name>StormEditorPanel</name>
+    <message>
+      <source>Calculate</source>
+      <translation>حساب</translation>
     </message>
     <message>
-      <source>Maximum — %1: %2</source>
-      <translation>القيمة القصوى — %1: %2</translation>
+      <source>Calculated: %1</source>
+      <translation>تم الحساب: %1</translation>
     </message>
     <message>
-      <source>Raster display failed: %1</source>
-      <translation>تعذر عرض الشبكة: %1</translation>
+      <source>Calculation</source>
+      <translation>الحساب</translation>
     </message>
     <message>
-      <source>Result visualization</source>
-      <translation>تصور النتائج</translation>
+      <source>Cancel calculation</source>
+      <translation>إلغاء الحساب</translation>
     </message>
     <message>
-      <source>Retry raster download</source>
-      <translation>إعادة محاولة تنزيل الشبكة</translation>
+      <source>Choose the quantity and colours in the map legend.</source>
+      <translation>اختر الكمية والألوان من مفتاح الخريطة.</translation>
     </message>
     <message>
-      <source>Cancel result query</source>
-      <translation>إلغاء استعلام النتائج</translation>
+      <source>Correct the rainfall parameters to calculate this storm.</source>
+      <translation>صحّح معاملات هطول الأمطار لحساب هذه العاصفة المطرية.</translation>
+    </message>
+    <message>
+      <source>Delete</source>
+      <translation>حذف</translation>
+    </message>
+    <message>
+      <source>Delete storm?</source>
+      <translation>حذف العاصفة المطرية؟</translation>
+    </message>
+    <message>
+      <source>Draw a rainfall area to calculate this storm.</source>
+      <translation>ارسم منطقة هطول الأمطار لحساب هذه العاصفة المطرية.</translation>
+    </message>
+    <message>
+      <source>Duplicate</source>
+      <translation>تكرار</translation>
+    </message>
+    <message>
+      <source>Name</source>
+      <translation>الاسم</translation>
+    </message>
+    <message>
+      <source>New storm</source>
+      <translation>عاصفة مطرية جديدة</translation>
+    </message>
+    <message>
+      <source>Not calculated yet.</source>
+      <translation>لم تُحسب بعد.</translation>
+    </message>
+    <message>
+      <source>Show result on map</source>
+      <translation>عرض النتيجة على الخريطة</translation>
+    </message>
+    <message>
+      <source>Static standing-water simulation. The terrain domain extends around the rainfall area; runoff may leave the domain.</source>
+      <translation>محاكاة ساكنة للمياه الراكدة. يمتد نطاق التضاريس حول منطقة الأمطار؛ قد يغادر الجريان النطاق.</translation>
+    </message>
+    <message>
+      <source>Storm</source>
+      <translation>عاصفة مطرية</translation>
+    </message>
+    <message>
+      <source>The map shows the previous result.</source>
+      <translation>تعرض الخريطة النتيجة السابقة.</translation>
+    </message>
+    <message>
+      <source>The storm has changed since it was calculated. The dashed outline shows the calculated area where it differs.</source>
+      <translation>تغيّرت العاصفة المطرية منذ حسابها. يوضح المخطط المتقطع المنطقة المحسوبة إذا كانت مختلفة.</translation>
+    </message>
+    <message>
+      <source>This area has several parts or holes and cannot be edited here. Drawing a new one replaces it.</source>
+      <translation>تحتوي هذه المنطقة على عدة أجزاء أو فجوات ولا يمكن تحريرها هنا. رسم منطقة جديدة يستبدلها.</translation>
+    </message>
+    <message>
+      <source>“%1” and its calculated result will be deleted from the Hydrology server. This cannot be undone.</source>
+      <translation>سيتم حذف «%1» ونتيجتها المحسوبة من خادم Hydrology. لا يمكن التراجع عن ذلك.</translation>
+    </message>
+  </context>
+  <context>
+    <name>StormMonitorPanel</name>
+    <message>
+      <source>Approx. cell size: %1 × %2 m</source>
+      <translation>حجم الخلية التقريبي: %1 × %2 م</translation>
+    </message>
+    <message>
+      <source>Calculated: %1</source>
+      <translation>تم الحساب: %1</translation>
     </message>
     <message>
       <source>Cell %1, %2</source>
       <translation>الخلية %1، %2</translation>
+    </message>
+    <message>
+      <source>Center (lat, lon): %1, %2</source>
+      <translation>المركز (خط العرض، خط الطول): %1، %2</translation>
+    </message>
+    <message>
+      <source>Conditioned elevation [m]: %1</source>
+      <translation>الارتفاع بعد المعالجة الهيدرولوجية [م]: %1</translation>
     </message>
     <message>
       <source>Contributing area [m²]: %1</source>
@@ -11215,52 +11223,40 @@ Valve settings have different physical units. Sorting groups compatible quantiti
       <translation>اتجاه D8: %1</translation>
     </message>
     <message>
+      <source>DEM node %1, %2</source>
+      <translation>عقدة DEM %1، %2</translation>
+    </message>
+    <message>
+      <source>Downloading %1: %2%</source>
+      <translation>جارٍ تنزيل %1: %2٪</translation>
+    </message>
+    <message>
       <source>Downloading directions: %1%</source>
       <translation>جارٍ تنزيل الاتجاهات: %1٪</translation>
+    </message>
+    <message>
+      <source>E</source>
+      <translation>شرق</translation>
+    </message>
+    <message>
+      <source>Elevation change [m]: %1</source>
+      <translation>تغير الارتفاع [م]: %1</translation>
     </message>
     <message>
       <source>Generated runoff [m³/cell]: %1</source>
       <translation>الجريان المتولد [م³/خلية]: %1</translation>
     </message>
     <message>
-      <source>Inspect cell (right-click map)</source>
-      <translation>فحص الخلية (نقر يمين على الخريطة)</translation>
+      <source>Generated runoff [m³/node]: %1</source>
+      <translation>الجريان المتولد [م³/عقدة]: %1</translation>
     </message>
     <message>
-      <source>Inspect the completed result while no rainfall selection tool is active.</source>
-      <translation>افحص النتيجة المكتملة عند عدم تنشيط أداة تحديد منطقة المطر.</translation>
+      <source>Inspect cells</source>
+      <translation>فحص الخلايا</translation>
     </message>
     <message>
-      <source>No downstream link</source>
-      <translation>لا يوجد رابط باتجاه المصب</translation>
-    </message>
-    <message>
-      <source>No terrain data at this cell.</source>
-      <translation>لا توجد بيانات تضاريس في هذه الخلية.</translation>
-    </message>
-    <message>
-      <source>Reading result cell…</source>
-      <translation>جارٍ قراءة الخلية…</translation>
-    </message>
-    <message>
-      <source>Result query failed: %1</source>
-      <translation>تعذر استعلام النتيجة: %1</translation>
-    </message>
-    <message>
-      <source>Show D8 flow directions</source>
-      <translation>إظهار اتجاهات الجريان D8</translation>
-    </message>
-    <message>
-      <source>Terrain-derived downstream links, not flow velocity. Arrows are sampled for readability.</source>
-      <translation>روابط نحو المصب مستمدة من التضاريس، وليست سرعة الجريان. تعرض عينة من الأسهم لتحسين القراءة.</translation>
-    </message>
-    <message>
-      <source>Unavailable</source>
-      <translation>غير متاح</translation>
-    </message>
-    <message>
-      <source>Water depth [m]: %1</source>
-      <translation>عمق المياه [م]: %1</translation>
+      <source>Maximum — %1: %2</source>
+      <translation>القيمة القصوى — %1: %2</translation>
     </message>
     <message>
       <source>N</source>
@@ -11271,76 +11267,20 @@ Valve settings have different physical units. Sorting groups compatible quantiti
       <translation>شمال شرق</translation>
     </message>
     <message>
-      <source>E</source>
-      <translation>شرق</translation>
-    </message>
-    <message>
-      <source>SE</source>
-      <translation>جنوب شرق</translation>
-    </message>
-    <message>
-      <source>S</source>
-      <translation>جنوب</translation>
-    </message>
-    <message>
-      <source>SW</source>
-      <translation>جنوب غرب</translation>
-    </message>
-    <message>
-      <source>W</source>
-      <translation>غرب</translation>
-    </message>
-    <message>
       <source>NW</source>
       <translation>شمال غرب</translation>
-    </message>
-    <message>
-      <source>Show simulation grid</source>
-      <translation>إظهار شبكة المحاكاة</translation>
     </message>
     <message>
       <source>Native DEM cell boundaries, independent of the renderer's terrain wireframe. Zoom in to see individual cells.</source>
       <translation>حدود خلايا نموذج الارتفاع الأصلي مستقلة عن شبكة عرض التضاريس. كبّر الخريطة لرؤية الخلايا الفردية.</translation>
     </message>
     <message>
-      <source>Center (lat, lon): %1, %2</source>
-      <translation>المركز (خط العرض، خط الطول): %1، %2</translation>
-    </message>
-    <message>
-      <source>Original elevation [m]: %1</source>
-      <translation>الارتفاع الأصلي [م]: %1</translation>
-    </message>
-    <message>
-      <source>Conditioned elevation [m]: %1</source>
-      <translation>الارتفاع بعد المعالجة الهيدرولوجية [م]: %1</translation>
-    </message>
-    <message>
-      <source>Elevation change [m]: %1</source>
-      <translation>تغير الارتفاع [م]: %1</translation>
-    </message>
-    <message>
-      <source>Vertical datum: %1</source>
-      <translation>المرجع الرأسي: %1</translation>
+      <source>Native grid: %1 × %2 DEM nodes</source>
+      <translation>الشبكة الأصلية: %1 × %2 عقدة DEM</translation>
     </message>
     <message>
       <source>Native grid: %1 × %2 cells</source>
       <translation>الشبكة الأصلية: %1 × %2 خلية</translation>
-    </message>
-    <message>
-      <source>Approx. cell size: %1 × %2 m</source>
-      <translation>حجم الخلية التقريبي: %1 × %2 م</translation>
-    </message>
-    <message>
-      <source>DEM node %1, %2</source>
-      <translation>عقدة DEM %1، %2</translation>
-    </message>
-    <message>
-      <source>Generated runoff [m³/node]: %1</source>
-      <translation>الجريان المتولد [م³/عقدة]: %1</translation>
-    </message>
-    <message>
-      <source>Native grid: %1 × %2 DEM nodes</source>
-      <translation>الشبكة الأصلية: %1 × %2 عقدة DEM</translation>
     </message>
     <message>
       <source>Native mesh heatmap: interpolated node depths; overview uses maxima. Inspect a DEM node for its exact value.</source>
@@ -11351,12 +11291,120 @@ Valve settings have different physical units. Sorting groups compatible quantiti
       <translation>خريطة حرارية على الشبكة الأصلية: أقصى قيمة للزوايا الأربع لكل مربع شبكي. افحص عقدة DEM لمعرفة قيمتها الدقيقة.</translation>
     </message>
     <message>
+      <source>No downstream link</source>
+      <translation>لا يوجد رابط باتجاه المصب</translation>
+    </message>
+    <message>
       <source>No retained standing water in this simulation.</source>
       <translation>لا توجد مياه راكدة متبقية في هذه المحاكاة.</translation>
     </message>
     <message>
+      <source>No terrain data at this cell.</source>
+      <translation>لا توجد بيانات تضاريس في هذه الخلية.</translation>
+    </message>
+    <message>
+      <source>No water-depth raster is available for this model outcome.</source>
+      <translation>لا توجد شبكة نقطية لعمق المياه لهذه النتيجة من النموذج.</translation>
+    </message>
+    <message>
+      <source>Opacity</source>
+      <translation>عتامة</translation>
+    </message>
+    <message>
+      <source>Original elevation [m]: %1</source>
+      <translation>الارتفاع الأصلي [م]: %1</translation>
+    </message>
+    <message>
+      <source>Pond allocation is conditional on the static model.</source>
+      <translation>يعتمد توزيع المياه على المنخفضات على افتراضات النموذج الساكن.</translation>
+    </message>
+    <message>
+      <source>Raster display failed: %1</source>
+      <translation>تعذر عرض الشبكة: %1</translation>
+    </message>
+    <message>
+      <source>Reading result cell…</source>
+      <translation>جارٍ قراءة الخلية…</translation>
+    </message>
+    <message>
+      <source>Result query failed: %1</source>
+      <translation>تعذر استعلام النتيجة: %1</translation>
+    </message>
+    <message>
+      <source>Result visualization</source>
+      <translation>تصور النتائج</translation>
+    </message>
+    <message>
+      <source>Right-click a cell on the map.</source>
+      <translation>انقر بالزر الأيمن على خلية في الخريطة.</translation>
+    </message>
+    <message>
+      <source>S</source>
+      <translation>جنوب</translation>
+    </message>
+    <message>
+      <source>SE</source>
+      <translation>جنوب شرق</translation>
+    </message>
+    <message>
+      <source>SW</source>
+      <translation>جنوب غرب</translation>
+    </message>
+    <message>
+      <source>Show D8 flow directions</source>
+      <translation>إظهار اتجاهات الجريان D8</translation>
+    </message>
+    <message>
+      <source>Show simulation grid</source>
+      <translation>إظهار شبكة المحاكاة</translation>
+    </message>
+    <message>
       <source>Smooth heatmap: visual interpolation and edge fading only; overview uses maxima. Inspect a DEM node for its exact value.</source>
       <translation>خريطة حرارية منعّمة: استيفاء وتلاشٍ للحواف للعرض فقط؛ يستخدم العرض العام القيم القصوى. افحص عقدة DEM لمعرفة قيمتها الدقيقة.</translation>
+    </message>
+    <message>
+      <source>Storm</source>
+      <translation>عاصفة مطرية</translation>
+    </message>
+    <message>
+      <source>Terrain-derived downstream links, not flow velocity. Arrows are sampled for readability.</source>
+      <translation>روابط نحو المصب مستمدة من التضاريس، وليست سرعة الجريان. تعرض عينة من الأسهم لتحسين القراءة.</translation>
+    </message>
+    <message>
+      <source>The server is checking the saved result…</source>
+      <translation>يتحقق الخادم من النتيجة المحفوظة…</translation>
+    </message>
+    <message>
+      <source>The storm has been edited since. Calculate it again in the Drainage Editor.</source>
+      <translation>تم تحرير العاصفة المطرية منذ ذلك الحين. أعد حسابها في محرر شبكة التصريف.</translation>
+    </message>
+    <message>
+      <source>There is no calculated storm yet. Create and calculate one in the Drainage Editor.</source>
+      <translation>لا توجد عاصفة مطرية محسوبة بعد. أنشئ واحدة واحسبها في محرر شبكة التصريف.</translation>
+    </message>
+    <message>
+      <source>This storm is not calculated yet. Calculate it in the Drainage Editor.</source>
+      <translation>لم تُحسب هذه العاصفة المطرية بعد. احسبها في محرر شبكة التصريف.</translation>
+    </message>
+    <message>
+      <source>Try again</source>
+      <translation>إعادة المحاولة</translation>
+    </message>
+    <message>
+      <source>Unavailable</source>
+      <translation>غير متاح</translation>
+    </message>
+    <message>
+      <source>Vertical datum: %1</source>
+      <translation>المرجع الرأسي: %1</translation>
+    </message>
+    <message>
+      <source>W</source>
+      <translation>غرب</translation>
+    </message>
+    <message>
+      <source>Water depth [m]: %1</source>
+      <translation>عمق المياه [م]: %1</translation>
     </message>
   </context>
   <context>

@@ -152,11 +152,10 @@ void HydrologyServerClient::invalidateRequests()
 {
     ++generation;
     api_endpoint = QUrl();
-    raster_request = false;
-    if (api_reply) {
-        auto *old = api_reply.data();
-        api_reply.clear();
-        old->abort();
+    for (QPointer<QNetworkReply> *reply : {&this->json_reply, &this->raster_reply}) {
+        QNetworkReply *old = reply->data();
+        reply->clear();
+        if (old != nullptr) old->abort();
     }
     emit connectionReset();
 }
@@ -164,7 +163,7 @@ void HydrologyServerClient::invalidateRequests()
 bool HydrologyServerClient::requestJson(Method method, const QString &path,
                                        const QJsonObject &body, JsonCallback callback)
 {
-    if (!active || api_endpoint.isEmpty() || api_reply ||
+    if (!active || api_endpoint.isEmpty() || json_reply ||
         !path.startsWith(QStringLiteral("/v1/")) || path.contains(QLatin1Char('?')) ||
         path.contains(QLatin1Char('#')) || path.contains(QStringLiteral("..")))
         return false;
@@ -182,9 +181,14 @@ bool HydrologyServerClient::requestJson(Method method, const QString &path,
         request.setHeader(QNetworkRequest::ContentTypeHeader, QStringLiteral("application/json"));
         reply = manager.post(request, QJsonDocument(body).toJson(QJsonDocument::Compact));
         break;
+    case Method::Patch:
+        request.setHeader(QNetworkRequest::ContentTypeHeader, QStringLiteral("application/json"));
+        reply = manager.sendCustomRequest(request, QByteArrayLiteral("PATCH"),
+                                          QJsonDocument(body).toJson(QJsonDocument::Compact));
+        break;
     case Method::Delete: reply = manager.deleteResource(request); break;
     }
-    api_reply = reply;
+    json_reply = reply;
     const auto attempt = generation;
     const QPointer<QNetworkReply> guarded(reply);
     QTimer::singleShot(90000, this, [guarded] {
@@ -192,11 +196,11 @@ bool HydrologyServerClient::requestJson(Method method, const QString &path,
     });
     connect(reply, &QNetworkReply::finished, this,
             [this, reply, attempt, callback = std::move(callback)] {
-        if (api_reply != reply || attempt != generation) {
+        if (json_reply != reply || attempt != generation) {
             reply->deleteLater();
             return;
         }
-        api_reply.clear();
+        json_reply.clear();
         JsonReply result;
         result.status = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
         QJsonParseError parse_error;
@@ -221,7 +225,7 @@ bool HydrologyServerClient::requestRasterWindow(Rainfall::RasterMetric metric,
     int x, int y, int width, int height, RasterCallback callback)
 {
     const QUuid job_uuid(job), scenario_uuid(scenario);
-    if (!active || api_endpoint.isEmpty() || api_reply || job_uuid.isNull() ||
+    if (!active || api_endpoint.isEmpty() || raster_reply || job_uuid.isNull() ||
         (metric != Rainfall::RasterMetric::ContributingArea && metric != Rainfall::RasterMetric::Downstream &&
          !Rainfall::isElevationMetric(metric) && scenario_uuid.isNull()) ||
         x < 0 || y < 0 || width <= 0 || height <= 0 || width > 512 || height > 512)
@@ -258,8 +262,7 @@ bool HydrologyServerClient::requestRasterWindow(Rainfall::RasterMetric metric,
     request.setAttribute(QNetworkRequest::RedirectPolicyAttribute, QNetworkRequest::ManualRedirectPolicy);
     request.setTransferTimeout(60000);
     auto *reply = manager.get(request);
-    api_reply = reply;
-    raster_request = true;
+    raster_reply = reply;
     const auto attempt = generation;
     const qint64 expected = qint64(width) * height * Rainfall::sampleBytes(metric);
     // Allow a small JSON error body too. Do not accumulate an unbounded reply.
@@ -274,12 +277,11 @@ bool HydrologyServerClient::requestRasterWindow(Rainfall::RasterMetric metric,
     });
     connect(reply, &QNetworkReply::finished, this,
             [this, reply, attempt, expected, mime, callback = std::move(callback)] {
-        if (api_reply != reply || attempt != generation) {
+        if (raster_reply != reply || attempt != generation) {
             reply->deleteLater();
             return;
         }
-        api_reply.clear();
-        raster_request = false;
+        raster_reply.clear();
         const int status = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
         const auto type = reply->rawHeader("Content-Type").split(';').first().trimmed().toLower();
         RasterReply result;
@@ -302,9 +304,8 @@ bool HydrologyServerClient::requestRasterWindow(Rainfall::RasterMetric metric,
 
 void HydrologyServerClient::cancelRasterWindow()
 {
-    if (!raster_request || !api_reply) return;
-    auto *reply = api_reply.data();
-    api_reply.clear();
-    raster_request = false;
+    QNetworkReply *reply = this->raster_reply.data();
+    if (reply == nullptr) return;
+    this->raster_reply.clear();
     reply->abort();
 }

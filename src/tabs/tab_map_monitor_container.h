@@ -64,7 +64,7 @@ class MapAnnotationScaleSlider;
 
 class MapModeToolPanel;
 class RainfallSelectionPanel;
-class RainfallSimulationWidget;
+class StormResultView;
 class QKeyEvent;
 
 class MapMonitorMenuWidget : public QWidget
@@ -141,8 +141,9 @@ public:
     MapBgfxSurface *sharedBgfxSurface() const;
     bool surfaceReady() const;
     void setEditorInputCanvas(QWidget *canvas);
-    void setRainfallSelection(RainfallSelectionPanel *panel);
-    void setRainfallDepthVisualization(RainfallSimulationWidget *widget);
+    // What the drainage modes put on the map; null for nothing. area: the
+    // rainfall area to edit, in the Editor. result: the storm's result.
+    void setDrainageTools(RainfallSelectionPanel *area, StormResultView *result);
     void activateMonitorSurface();
     void setEditorMode(bool enabled);
     void setBasemapOnly(bool enabled);
@@ -205,12 +206,18 @@ private:
     QPointer<RainfallSelectionPanel> rainfall_panel;
     QMetaObject::Connection rainfall_connection;
     QMetaObject::Connection rainfall_preview_connection;
-    QPointer<RainfallSimulationWidget> rainfall_depth_widget;
-    QMetaObject::Connection rainfall_depth_connection;
-    QMetaObject::Connection rainfall_tools_connection;
-    quint64 rainfall_depth_revision = 0;
-    void refreshRainfallDepthVisualization();
-    // HUD legend of the Drainage Editor: its content, and an entry of one of
+    QPointer<StormResultView> storm_result;
+    QMetaObject::Connection storm_heatmap_connection;
+    QMetaObject::Connection storm_tools_connection;
+    quint64 storm_heatmap_revision = 0;
+    // The right button that inspects a cell belongs to the inspection until
+    // it is released.
+    bool inspection_pointer_captured = false;
+    void refreshStormHeatmap();
+    bool handleInspectionMouse(QMouseEvent *event);
+    // The calculated area, where the editable one does not already show it.
+    const RainfallArea::Ring *simulatedAreaToDraw() const;
+    // HUD legend of the drainage modes: its content, and an entry of one of
     // its drop-downs (Rainfall::LegendQuantityGroup / LegendDisplayModeGroup).
     void refreshRainfallLegend();
     void handleRainfallLegendVisual(int group, int value);

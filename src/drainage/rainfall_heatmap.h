@@ -8,7 +8,7 @@
 
 #include <array>
 
-// What the Drainage Editor heatmap shows and how it is coloured. One value
+// What the drainage heatmap shows and how it is coloured. One value
 // shared by the 2D overlay, the globe tiles and the HUD legend, so that the
 // three can never disagree about the quantity or its colours.
 namespace Rainfall

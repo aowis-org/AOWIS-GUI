@@ -1,6 +1,6 @@
-# Rainfall area selection
+# Rainfall areas and storms
 
-Open Maps → Drainage Editor. The same persistent map viewport and camera are
+Open Maps → Drainage Editor and create or pick a storm. The same persistent map viewport and camera are
 used for all map modes. Select Rectangle or Free area in the rainfall sidebar.
 
 - Rectangle: right-drag between opposite geographic corners in either 2D
@@ -11,7 +11,7 @@ used for all map modes. Select Rectangle or Free area in the rainfall sidebar.
   stretches to it as a preview, and a right-click puts a new corner there. The
   preview is red where the area would cross itself; such a click is refused.
 - Moving corners works at any time, also without a tool and during or after a
-  run: over a corner the pointer turns into four arrows, and a left or right
+  calculation: over a corner the pointer turns into four arrows, and a left or right
   drag moves that corner. A rectangle follows as a whole and its opposite corner
   stays put, unless Free area is active. An invalid shape is drawn red and snaps
   back on release. During cell inspection, right-clicks inspect and only left
@@ -20,89 +20,86 @@ used for all map modes. Select Rectangle or Free area in the rainfall sidebar.
   drag in progress, otherwise it stops the tool; so does clicking the tool's
   button again. Stopping keeps the area. A tool started again continues with
   the existing area, also Free area on a rectangle. Clear area removes it.
-- Turning on cell inspection stops the tool; starting a simulation does not.
+- Turning on cell inspection stops the tool; starting a calculation does not.
 - Left/middle navigation and modifier-based globe navigation keep their existing
   behaviour. Walking/vehicle mode is unavailable while in the Drainage Editor.
 
 The selected area is stored as WGS84 longitude/latitude vertices, independent
 of display mode and camera. The existing native 2D and globe overlay callbacks
 draw the outline and markers. Switching away from Drainage Editor hides the
-overlay and stops the tool; the completed area is retained for the session. A missed globe pick cannot commit an invented location. Invalid
+overlay and stops the tool; the completed area is saved with its storm. A missed globe pick cannot commit an invented location. Invalid
 self-intersecting or zero-area polygons and unsupported antimeridian selections
 are rejected. No simulation size limit or cell estimate is introduced.
 
 ## Rainfall parameters
 
-The sidebar also provides editable event and simulation inputs. Defaults are
-illustrative: uniform rainfall of 20 mm/h for 60 minutes (20 mm total),
-100% effective runoff, 120 minutes of total simulation time and 30 m terrain
-grid spacing. They are retained in the editor during mode switches, not saved
-to the network revision. Clearing or redrawing the area leaves them intact.
+A new storm starts with illustrative defaults: uniform rainfall of
+20 mm/h for 60 minutes (20 mm total) and 100% effective runoff.
 
 - Rainfall intensity (mm/h) and duration (whole minutes) produce a live gross
-  event-depth preview. The scenario API receives `depth_mm = intensity * duration_seconds / 3600`
+  event-depth preview. The server stores `depth_mm = intensity * duration_seconds / 3600`
   and `duration_seconds`, not intensity in place of depth.
 - Effective runoff fraction is displayed as a percentage and converted to
-  [0,1] for the scenario API. It is not a calibrated infiltration model.
-- Simulation duration is elapsed time from the start of rainfall, including
-  any time after rain stops. It must not be shorter than the rainfall duration.
-  It is reserved for time-dependent routing; static inundation is event-total.
-- Terrain resolution is requested grid spacing (30–5000 m under the current
-  terrain-analysis API), not guaranteed source DEM detail.
+  [0,1]. It is not a calibrated infiltration model.
+- The terrain grid is the native DEM grid.
 
-The panel exposes a typed `parameters()` snapshot and a `parametersChanged()`
-signal separate from geographic selection changes. The pure C++ parameter
-validation checks numerical inputs and current scalar API bounds. It does
-not estimate grid cell counts or enforce resource quotas.
+`parameters()` keeps the exact values, also where a field shows fewer digits, so
+showing a storm never changes it. `rainChanged()` and `runoffChanged()` report
+edits by the user only. The pure C++ validation checks the inputs against the
+server's bounds; it does not estimate grid cell counts.
 
-## Running a simulation
+## Storms
 
-Configure Hydrology under Settings. Run Simulation is enabled when the verified
-server is reachable, the area is complete and inputs are valid. This GUI does
-not send credentials. The existing direct/WireGuard route and URL prefix are
-used for every request. The server fetches DEM elevations from its Map service;
-the GUI never sends renderer terrain tiles.
+A storm is a named rainfall area with its rainfall parameters and its calculated
+result. Storms are saved in the Hydrology server, not in the network project, so
+every GUI connected to that server sees the same list. The API is described in
+`docs/SAVED_STORMS.md` of AOWIS-SERVER-HYDROLOGY. A server without saved storms
+is detected by its `/status` and named in the sidebar.
 
-The submitted event is a snapshot. The rainfall parameters are locked while the
-workflow is running; the area stays editable, and editing it does not affect the
-run. Where the area then differs from that of the running or last completed run,
-the result stays, a dashed outline shows the simulated area and the panel says
-that the area has changed. Switching map modes does not stop a run. A run creates a terrain envelope
-around the rainfall bounding box (10% of each span per side, at least two
-nominal cells, clipped to supported WGS84 bounds). Rain falls only in the exact
-closed polygon. This is not a watershed delineation: water can flow out of the
-limited terrain domain and upstream/downstream context can be missing.
+- Drainage Editor creates, names, edits, duplicates, calculates and deletes
+  storms. Every edit is saved by itself shortly after it was made; a drag is
+  saved when it ends. Show result on map puts the result behind the drawing.
+- Drainage Monitor offers the calculated storms and shows the result with
+  opacity, grid, flow directions and cell inspection. It changes nothing.
+- The picked storm is shared by both modes. Picking a storm out of view moves the
+  map to it.
 
-The GUI submits and polls four existing asynchronous API stages:
+The coloured dot in the list and the text below show the state:
 
-1. POST /v1/jobs, poll the returned job UUID.
-2. POST /v1/jobs/{job}/rainfall-scenario-tasks, poll the task UUID and capture
-   the completed scenario UUID.
-3. POST /v1/jobs/{job}/rainfall-scenarios/{scenario}/redistribution,
-   poll /status until its cache is ready.
-4. POST /v1/jobs/{job}/rainfall-scenarios/{scenario}/inundation,
-   poll /status until its cache is ready.
+| State | Meaning |
+| --- | --- |
+| Not calculated | There is no result yet |
+| Calculating | The server works on it; the previous result stays visible |
+| Ready | The result belongs to the shown area and rainfall |
+| Outdated | The storm was edited since; a dashed outline shows the calculated area where it differs |
+| Failed | The reason is shown; the previous result stays |
 
-Cancel Simulation stops advancement and requests cooperative cancellation of the
-current task. A pending submission is allowed to return its ID first. A
-completed phase is never deleted. The client does not retry POST automatically;
-if a connection changes or a submission response is lost, the workflow reports
-failure and server work may still continue. Known terrain IDs remain visible.
-The GUI does not yet persist or restore job handles across application restarts.
-The server retains completed terrain/scenario artifacts.
+The server runs the whole calculation (terrain, rainfall, redistribution,
+inundation). The GUI only starts, follows and cancels it, so a calculation goes
+on while the mode is switched or the GUI is closed. A storm can be edited while it
+is calculated; the result then belongs to the values it was started with.
 
-The final result retains the server endpoint, terrain metadata, rainfall
-scenario and inundation status in memory for the visualization layer.
-A completed model can report no available depth raster (unresolved partial
-merge). This must never be treated as zero depth. Conditional pond allocation
-is reported. This is a static terrain screening model, not a flood forecast or
-time-dependent flow simulation; velocity and playback will require additional
-solver work.
+A storm whose result has no depth raster (unresolved partial merge) must never
+be treated as zero depth. Conditional pond allocation is reported. Rain falls only
+in the exact closed polygon, and the terrain around it is limited, so water can
+leave it. This is a static terrain screening model, not a flood forecast or
+time-dependent flow simulation.
+
+### Code
+
+`src/drainage/`, all created by `MapWorkspaceWidget`:
+
+- `StormStore`: the list, the picked storm and edits on their way to the server.
+  Requests go out one after another, so an edit is always saved before the
+  calculation that needs it.
+- `StormResultView`: the picked storm's result on the map, shared by both modes.
+- `StormEditorPanel` and `StormMonitorPanel`: the two sidebars.
+
+Regression tests: `aowis-storms` and `aowis-storm-panels`.
 
 ## Standing-water depth visualization (2D)
 
-After a completed available depth result, the GUI uses the same Hydrology
-connection to retrieve the float32 little-endian depth raster in sequential
+For a calculated storm the GUI uses the same Hydrology connection to retrieve the float32 little-endian depth raster in sequential
 512×512 (or smaller edge) windows. This is asynchronous HTTP delivery; the
 full raster and its max-depth overview are held in memory. New native terrain
 jobs keep original sample elevations and report sample-centred control-volume
@@ -113,8 +110,8 @@ volume of the quad; inspection and D8 links use the actual sample locations
 and original server values. Older quad-based results are drawn unchanged. Invalid
 geometry, nonfinite/negative samples, incomplete transfers and incorrect
 byte counts fail the download rather than being displayed as dry cells.
-A failed or canceled download can be retried without resubmitting simulation.
-A new run clears the old display, and leaving Drainage Editor hides it.
+A failed download can be retried without calculating again. A new result
+replaces the old display, and leaving the drainage modes hides it.
 
 The engineering layer draws original DEM mesh quads in the shared bgfx
 2D map overlay and globe raster overlay. At overview zoom it draws the
@@ -127,7 +124,7 @@ A zero-depth result is explicitly labeled as no standing water.
 
 ### HUD legend
 
-After a completed run the map shows the same HUD legend as the Distribution
+While a result is shown, the map has the same HUD legend as the Distribution
 Monitor (`MapBgfxHud`, bottom right, also in fullscreen):
 
 - The Heatmap drop-down selects contributing area (the default),
@@ -141,14 +138,12 @@ Monitor (`MapBgfxHud`, bottom right, also in fullscreen):
 - For depths on native DEM nodes, the Depth display drop-down selects
   Engineering or Smooth (visual only).
 
-Values stay in SI units. The sidebar keeps opacity, grid, flow directions and
+Values stay in SI units. The Drainage Monitor sidebar has opacity, grid, flow directions and
 cell inspection. `Rainfall::legendContent()` builds the legend from
-`RainfallSimulationWidget::legendState()`; the overlay, globe tiles and legend
-all use one `Rainfall::HeatmapStyle`. Regression test:
-`aowis-rainfall-heatmap-hud`.
+`StormResultView::legendState()`; the overlay, globe tiles and legend
+all use one `Rainfall::HeatmapStyle`.
 
-The controls apply to the last run, independent of the currently drawn
-selection. Globe heatmaps reuse the terrain-draped tile overlay so they
+Globe heatmaps reuse the terrain-draped tile overlay so they
 follow the retained terrain. Flow velocity and time-dependent playback remain
 unavailable with this static solver. Large results need RAM for the source
 grid and maximum-depth overview; viewport-driven streaming is future work.

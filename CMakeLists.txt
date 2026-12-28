@@ -467,11 +467,19 @@ qt_add_executable(aowis-server-gui
     src/drainage/rainfall_area_picking.h
     src/drainage/rainfall_area_selection.h
     src/drainage/rainfall_parameters.h
-    src/drainage/rainfall_simulation_request.h
-    src/drainage/rainfall_simulation.h
-    src/drainage/rainfall_simulation.cpp
-    src/drainage/rainfall_simulation_widget.h
-    src/drainage/rainfall_simulation_widget.cpp
+    src/drainage/storm.h
+    src/drainage/storm.cpp
+    src/drainage/storm_store.h
+    src/drainage/storm_store.cpp
+    src/drainage/storm_result.h
+    src/drainage/storm_result_view.h
+    src/drainage/storm_result_view.cpp
+    src/drainage/storm_selector.h
+    src/drainage/storm_selector.cpp
+    src/drainage/storm_editor_panel.h
+    src/drainage/storm_editor_panel.cpp
+    src/drainage/storm_monitor_panel.h
+    src/drainage/storm_monitor_panel.cpp
     src/drainage/rainfall_depth_raster.h
     src/drainage/rainfall_depth_view.h
     src/drainage/rainfall_grid_overlay.h
@@ -816,11 +824,6 @@ if(BUILD_TESTING AND NOT EMSCRIPTEN)
     add_test(NAME aowis-rainfall-selection-panel COMMAND aowis-rainfall-selection-panel-tests)
     set_tests_properties(aowis-rainfall-selection-panel PROPERTIES
         LABELS "aowis" ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
-
-    add_executable(aowis-rainfall-simulation-request-tests tests/rainfall_simulation_request_test.cpp)
-    target_include_directories(aowis-rainfall-simulation-request-tests PRIVATE src)
-    add_test(NAME aowis-rainfall-simulation-request COMMAND aowis-rainfall-simulation-request-tests)
-    set_tests_properties(aowis-rainfall-simulation-request PROPERTIES LABELS "aowis")
 
     add_executable(aowis-rainfall-result-cells-tests tests/rainfall_result_cells_test.cpp)
     target_include_directories(aowis-rainfall-result-cells-tests PRIVATE src)
@@ -1309,35 +1312,49 @@ if(BUILD_TESTING AND NOT EMSCRIPTEN)
     add_test(NAME aowis-hydrology-server-client COMMAND aowis-hydrology-server-client-tests)
     set_tests_properties(aowis-hydrology-server-client PROPERTIES LABELS "aowis" TIMEOUT 20)
 
-    add_executable(aowis-rainfall-simulation-tests
-        tests/rainfall_simulation_test.cpp
+    # Storms saved in the Hydrology server and the rasters of their results,
+    # against a local HTTP fixture.
+    add_executable(aowis-storms-tests
+        tests/storms_test.cpp
+        tests/hydrology_fixture.h
+        src/drainage/storm.cpp
+        src/drainage/storm.h
+        src/drainage/storm_store.cpp
+        src/drainage/storm_store.h
         src/drainage/rainfall_depth_layer.cpp
         src/drainage/rainfall_depth_layer.h
-        src/drainage/rainfall_simulation.cpp
-        src/drainage/rainfall_simulation.h
         src/services/hydrology_server_client.cpp
         src/services/hydrology_server_client.h
         src/config/hydrology_server_client_configuration.cpp
         src/config/gui_config_store.cpp)
-    target_include_directories(aowis-rainfall-simulation-tests PRIVATE src)
-    target_link_libraries(aowis-rainfall-simulation-tests PRIVATE Qt6::Core Qt6::Network aowis::config)
-    add_test(NAME aowis-rainfall-simulation COMMAND aowis-rainfall-simulation-tests)
-    set_tests_properties(aowis-rainfall-simulation PROPERTIES LABELS "aowis" TIMEOUT 30)
+    target_include_directories(aowis-storms-tests PRIVATE src)
+    target_link_libraries(aowis-storms-tests PRIVATE Qt6::Core Qt6::Network aowis::config)
+    add_test(NAME aowis-storms COMMAND aowis-storms-tests)
+    set_tests_properties(aowis-storms PROPERTIES LABELS "aowis" TIMEOUT 60)
 
-    # Drainage Editor heatmap: the sidebar's result, the HUD legend content and
+    # Both drainage sidebars, the result they share, the HUD legend content and
     # the real HUD's drop-downs and palette menu, without a GPU.
-    add_executable(aowis-rainfall-heatmap-hud-tests
-        tests/rainfall_heatmap_hud_test.cpp
+    add_executable(aowis-storm-panels-tests
+        tests/storm_panels_test.cpp
+        tests/hydrology_fixture.h
         src/drainage/rainfall_legend_content.cpp
         src/drainage/rainfall_legend_content.h
-        src/drainage/rainfall_simulation_widget.cpp
-        src/drainage/rainfall_simulation_widget.h
         src/drainage/rainfall_selection_panel.cpp
         src/drainage/rainfall_selection_panel.h
         src/drainage/rainfall_depth_layer.cpp
         src/drainage/rainfall_depth_layer.h
-        src/drainage/rainfall_simulation.cpp
-        src/drainage/rainfall_simulation.h
+        src/drainage/storm.cpp
+        src/drainage/storm.h
+        src/drainage/storm_store.cpp
+        src/drainage/storm_store.h
+        src/drainage/storm_result_view.cpp
+        src/drainage/storm_result_view.h
+        src/drainage/storm_selector.cpp
+        src/drainage/storm_selector.h
+        src/drainage/storm_editor_panel.cpp
+        src/drainage/storm_editor_panel.h
+        src/drainage/storm_monitor_panel.cpp
+        src/drainage/storm_monitor_panel.h
         src/services/hydrology_server_client.cpp
         src/services/hydrology_server_client.h
         src/config/hydrology_server_client_configuration.cpp
@@ -1345,11 +1362,11 @@ if(BUILD_TESTING AND NOT EMSCRIPTEN)
         src/config/gui_preferences.cpp
         src/config/gui_preferences.h
         src/config/gui_config_store.cpp)
-    target_include_directories(aowis-rainfall-heatmap-hud-tests PRIVATE src)
-    target_link_libraries(aowis-rainfall-heatmap-hud-tests PRIVATE
+    target_include_directories(aowis-storm-panels-tests PRIVATE src)
+    target_link_libraries(aowis-storm-panels-tests PRIVATE
         Qt6::Widgets Qt6::Network aowis::config AOWIS::RenderMap)
-    add_test(NAME aowis-rainfall-heatmap-hud COMMAND aowis-rainfall-heatmap-hud-tests)
-    set_tests_properties(aowis-rainfall-heatmap-hud PROPERTIES
+    add_test(NAME aowis-storm-panels COMMAND aowis-storm-panels-tests)
+    set_tests_properties(aowis-storm-panels PROPERTIES
         LABELS "aowis" TIMEOUT 60 ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
 
     # Exercise the actual remote MAP wrapper and REST client with a local

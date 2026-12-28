@@ -19,15 +19,9 @@ int main()
                "default event")) return 1;
     p.intensity_mm_per_hour = 50;
     p.rainfall_duration_seconds = 1800;
-    p.simulation_duration_seconds = 5400;
     p.effective_runoff_fraction = 0.65;
     if (!check(validate(p) == ParameterError::None && p.depthMm() == 25,
-               "half-hour event converts to gross depth, independent of runoff fraction and simulation duration")) return 1;
-    p.simulation_duration_seconds = 1800;
-    if (!check(validate(p) == ParameterError::None, "no post-rain period required")) return 1;
-    p.simulation_duration_seconds = 1799;
-    if (!check(validate(p) == ParameterError::InvalidSimulationDuration, "duration shorter than rain")) return 1;
-    p.simulation_duration_seconds = 5400;
+               "half-hour event converts to gross depth, independent of runoff fraction")) return 1;
     p.intensity_mm_per_hour = 0;
     p.effective_runoff_fraction = 0;
     if (!check(validate(p) == ParameterError::None && p.depthMm() == 0, "dry control event")) return 1;
@@ -48,8 +42,5 @@ int main()
     p.rainfall_duration_seconds = 3600;
     p.intensity_mm_per_hour = std::numeric_limits<double>::quiet_NaN();
     if (!check(validate(p) == ParameterError::InvalidIntensity, "nonfinite intensity")) return 1;
-    p.intensity_mm_per_hour = 20;
-    p.simulation_duration_seconds = std::numeric_limits<double>::infinity();
-    if (!check(validate(p) == ParameterError::InvalidSimulationDuration, "nonfinite duration")) return 1;
     std::puts("Rainfall parameters passed.");
 }

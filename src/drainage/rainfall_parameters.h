@@ -5,19 +5,18 @@
 namespace Rainfall
 {
 // UI defaults are illustrative, not a local design storm or calibrated loss model.
-// The terrain uses its native grid. The scenario API uses depth_mm, duration_seconds
-// and effective_runoff_fraction. Time-dependent routing is a separate operation.
+// A storm stores depth_mm, duration_seconds and effective_runoff_fraction.
 struct Parameters
 {
     double intensity_mm_per_hour = 20.0;
     double rainfall_duration_seconds = 3600.0;
-    double simulation_duration_seconds = 7200.0;
     double effective_runoff_fraction = 1.0;
 
     double depthMm() const
     {
         return intensity_mm_per_hour * (rainfall_duration_seconds / 3600.0);
     }
+    bool operator==(const Parameters &) const = default;
 };
 
 // Current Hydrology API scalar bounds, not a cell-count or workload estimate.
@@ -27,8 +26,7 @@ inline constexpr double maximum_event_seconds = 31557600.0;
 
 enum class ParameterError
 {
-    None, InvalidIntensity, InvalidRainfallDuration, InvalidSimulationDuration,
-    InvalidRunoffFraction, InvalidDepth
+    None, InvalidIntensity, InvalidRainfallDuration, InvalidRunoffFraction, InvalidDepth
 };
 
 inline ParameterError validate(const Parameters &p)
@@ -38,9 +36,6 @@ inline ParameterError validate(const Parameters &p)
     if (!std::isfinite(p.rainfall_duration_seconds) || p.rainfall_duration_seconds <= 0.0 ||
         p.rainfall_duration_seconds > maximum_event_seconds)
         return ParameterError::InvalidRainfallDuration;
-    if (!std::isfinite(p.simulation_duration_seconds) ||
-        p.simulation_duration_seconds < p.rainfall_duration_seconds)
-        return ParameterError::InvalidSimulationDuration;
     if (!std::isfinite(p.effective_runoff_fraction) || p.effective_runoff_fraction < 0.0 ||
         p.effective_runoff_fraction > 1.0)
         return ParameterError::InvalidRunoffFraction;

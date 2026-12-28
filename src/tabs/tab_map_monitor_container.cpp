@@ -7,7 +7,7 @@
 #include "tabs/map_mode_tool_panel.h"
 #include "drainage/rainfall_selection_panel.h"
 #include "drainage/rainfall_selection_overlay.h"
-#include "drainage/rainfall_simulation_widget.h"
+#include "drainage/storm_result_view.h"
 #include "drainage/rainfall_depth_overlay.h"
 #include "drainage/rainfall_grid_overlay.h"
 #include "drainage/rainfall_direction_overlay.h"
@@ -1115,6 +1115,10 @@ bool MapMonitorContainer::eventFilter(QObject *watched, QEvent *event)
     if (watched == this->map && event->type() == QEvent::MouseButtonPress)
         this->map->setFocus(Qt::MouseFocusReason);
 #endif
+    if (watched == this->map && this->inspection_pointer_captured
+        && (event->type() == QEvent::MouseMove || event->type() == QEvent::MouseButtonRelease)
+        && handleInspectionMouse(static_cast<QMouseEvent *>(event)))
+        return true;
     if (watched == this->map && this->rainfall_panel)
     {
         if (event->type() == QEvent::FocusOut || event->type() == QEvent::Hide)
@@ -1169,10 +1173,15 @@ bool MapMonitorContainer::eventFilter(QObject *watched, QEvent *event)
 #endif
     }
 
+    if (watched == this->map && event->type() == QEvent::KeyPress
+        && handleRainfallKey(static_cast<QKeyEvent *>(event)))
+        return true;
+    if (watched == this->map && !over_bgfx_hud_panel
+        && (event->type() == QEvent::MouseButtonPress || event->type() == QEvent::MouseButtonDblClick)
+        && handleInspectionMouse(static_cast<QMouseEvent *>(event)))
+        return true;
     if (watched == this->map && this->rainfall_panel)
     {
-        if (event->type() == QEvent::KeyPress && handleRainfallKey(static_cast<QKeyEvent *>(event)))
-            return true;
         if (over_bgfx_hud_panel)
             clearRainfallHover();
         else if (
@@ -1482,8 +1491,8 @@ void MapMonitorContainer::handleBgfxHudAction(int action, int group, int value, 
             const NetworkSymbologyPalette palette = static_cast<NetworkSymbologyPalette>(value);
             if (this->basemap_only)
             {
-                if (this->rainfall_depth_widget)
-                    this->rainfall_depth_widget->setHeatmapPalette(palette, flipped);
+                if (this->storm_result)
+                    this->storm_result->setHeatmapPalette(palette, flipped);
                 break;
             }
             if (group == 0)
@@ -1602,14 +1611,14 @@ void MapMonitorContainer::applySymbology()
 
 void MapMonitorContainer::handleRainfallLegendVisual(int group, int value)
 {
-    if (!this->rainfall_depth_widget)
+    if (!this->storm_result)
         return;
     if (group == Rainfall::LegendQuantityGroup)
-        this->rainfall_depth_widget->setHeatmapQuantity(value == Rainfall::LegendNoQuantity
+        this->storm_result->setHeatmapQuantity(value == Rainfall::LegendNoQuantity
             ? std::nullopt
             : std::optional<Rainfall::RasterMetric>(static_cast<Rainfall::RasterMetric>(value)));
     else if (group == Rainfall::LegendDisplayModeGroup)
-        this->rainfall_depth_widget->setDepthDisplayMode(
+        this->storm_result->setDepthDisplayMode(
             static_cast<Rainfall::DepthDisplayMode>(value));
 }
 
@@ -1618,8 +1627,8 @@ void MapMonitorContainer::refreshRainfallLegend()
     if (this->editor_mode || !this->basemap_only || this->bgfx_surface == nullptr)
         return;
     MapBgfxHud::Legend legend;
-    if (this->rainfall_depth_widget && this->rainfall_depth_widget->hasResult())
-        legend = Rainfall::legendContent(this->rainfall_depth_widget->legendState());
+    if (this->storm_result && this->storm_result->hasResult())
+        legend = Rainfall::legendContent(this->storm_result->legendState());
     this->bgfx_surface->setHudLegend(legend);
 }
 
@@ -1765,67 +1774,70 @@ void MapMonitorContainer::setEditorInputCanvas(QWidget *canvas)
     this->editor_input_canvas = canvas;
 }
 
-void MapMonitorContainer::setRainfallSelection(RainfallSelectionPanel *panel)
+void MapMonitorContainer::setDrainageTools(RainfallSelectionPanel *area, StormResultView *result)
 {
     cancelRainfallGesture();
-    if (this->rainfall_panel) this->rainfall_panel->selection().stop();
+    this->inspection_pointer_captured = false;
+    if (this->rainfall_panel && this->rainfall_panel != area) this->rainfall_panel->selection().stop();
     QObject::disconnect(this->rainfall_connection);
     QObject::disconnect(this->rainfall_preview_connection);
-    this->rainfall_panel = panel;
-    if (panel)
+    QObject::disconnect(this->storm_heatmap_connection);
+    QObject::disconnect(this->storm_tools_connection);
+    this->rainfall_panel = area;
+    this->storm_result = result;
+    if (area)
     {
         this->map->stopWalkingMode(false);
         this->map->cancelNavigationInput();
-        this->rainfall_connection = connect(panel, &RainfallSelectionPanel::areaChanged,
+        this->rainfall_connection = connect(area, &RainfallSelectionPanel::areaChanged,
             this, &MapMonitorContainer::refreshRainfallSelection);
-        this->rainfall_preview_connection = connect(panel, &RainfallSelectionPanel::areaPreviewChanged,
+        this->rainfall_preview_connection = connect(area, &RainfallSelectionPanel::areaPreviewChanged,
             this, &MapMonitorContainer::refreshRainfallSelection);
+    }
+    if (result)
+    {
+        this->storm_heatmap_connection = connect(result, &StormResultView::heatmapChanged,
+            this, &MapMonitorContainer::refreshStormHeatmap);
+        this->storm_tools_connection = connect(result, &StormResultView::toolsChanged,
+            this, [this] { if (this->bgfx_surface) this->bgfx_surface->requestRedraw(); });
         // The initial monitor profile may not yet have installed its overlay
-        // builders. Reuse those callbacks, with the independent rainfall layer.
+        // builders. Reuse those callbacks, with the independent drainage layer.
         activateMonitorSurface();
         if (this->basemap_only) setBasemapOnly(true);
     }
     if (this->bgfx_surface)
     {
-        this->bgfx_surface->setHudWalkingAvailable(!panel && !this->editor_mode);
+        this->bgfx_surface->setHudWalkingAvailable(!area && !this->editor_mode);
         this->bgfx_surface->requestRedraw();
     }
+    refreshStormHeatmap();
 }
 
-void MapMonitorContainer::setRainfallDepthVisualization(RainfallSimulationWidget *widget)
+const RainfallArea::Ring *MapMonitorContainer::simulatedAreaToDraw() const
 {
-    QObject::disconnect(this->rainfall_depth_connection);
-    QObject::disconnect(this->rainfall_tools_connection);
-    if (this->rainfall_depth_widget && this->rainfall_depth_widget != widget)
-        this->rainfall_depth_widget->stopInspect();
-    this->rainfall_depth_widget = widget;
-    if (widget)
-        this->rainfall_depth_connection = connect(widget, &RainfallSimulationWidget::depthVisualizationChanged,
-            this, &MapMonitorContainer::refreshRainfallDepthVisualization);
-    if (widget)
-        this->rainfall_tools_connection = connect(widget, &RainfallSimulationWidget::resultToolsChanged,
-            this, [this] { if (this->bgfx_surface) this->bgfx_surface->requestRedraw(); });
-    refreshRainfallDepthVisualization();
+    const RainfallArea::Ring *simulated = this->storm_result ? this->storm_result->simulatedArea() : nullptr;
+    return simulated != nullptr && this->rainfall_panel
+            && this->rainfall_panel->selection().ring() == *simulated ? nullptr : simulated;
 }
 
-void MapMonitorContainer::refreshRainfallDepthVisualization()
+void MapMonitorContainer::refreshStormHeatmap()
 {
     if (!this->bgfx_surface) return;
-    const QPointer<RainfallSimulationWidget> widget = this->rainfall_depth_widget;
+    const QPointer<StormResultView> view = this->storm_result;
     MapBgfxGlobeSurface::RasterTileProvider provider;
     double opacity = 0;
-    if (widget && widget->heatmapRaster() != nullptr)
+    if (view && view->heatmapRaster() != nullptr)
     {
-        opacity = widget->heatmapStyle().opacity_percent / 100.0;
-        provider = [widget](int zoom, int x, int y) -> QImage
+        opacity = view->heatmapStyle().opacity_percent / 100.0;
+        provider = [view](int zoom, int x, int y) -> QImage
         {
-            const Rainfall::DepthRaster *raster = widget ? widget->heatmapRaster() : nullptr;
+            const Rainfall::DepthRaster *raster = view ? view->heatmapRaster() : nullptr;
             return raster != nullptr
-                ? RainfallDepthOverlay::tileImage(*raster, zoom, x, y, widget->heatmapStyle())
+                ? RainfallDepthOverlay::tileImage(*raster, zoom, x, y, view->heatmapStyle())
                 : QImage();
         };
     }
-    this->bgfx_surface->setGlobeRasterOverlay(std::move(provider), ++this->rainfall_depth_revision, opacity);
+    this->bgfx_surface->setGlobeRasterOverlay(std::move(provider), ++this->storm_heatmap_revision, opacity);
     refreshRainfallLegend();
 }
 
@@ -1903,15 +1915,37 @@ void MapMonitorContainer::clearRainfallHover()
 
 bool MapMonitorContainer::handleRainfallKey(QKeyEvent *event)
 {
-    if (!this->rainfall_panel || this->editor_mode || !this->basemap_only ||
-        event->type() != QEvent::KeyPress) return false;
-    if (event->key()==Qt::Key_Escape && this->rainfall_depth_widget &&
-        this->rainfall_depth_widget->inspectMode() &&
-        !this->rainfall_panel->selection().dragging() &&
-        this->rainfall_panel->selection().mode()==RainfallArea::Mode::Idle) {
-        this->rainfall_depth_widget->stopInspect(); event->accept(); return true;
+    if (this->editor_mode || !this->basemap_only || event->type() != QEvent::KeyPress) return false;
+    if (event->key() == Qt::Key_Escape && this->storm_result && this->storm_result->inspectMode())
+    {
+        this->storm_result->setInspectMode(false);
+        event->accept();
+        return true;
     }
-    return this->rainfall_panel->handleKey(event);
+    return this->rainfall_panel && this->rainfall_panel->handleKey(event);
+}
+
+bool MapMonitorContainer::handleInspectionMouse(QMouseEvent *event)
+{
+    if (this->inspection_pointer_captured)
+    {
+        if (event->type() == QEvent::MouseButtonRelease ? event->button() == Qt::RightButton
+                                                        : !(event->buttons() & Qt::RightButton))
+            this->inspection_pointer_captured = false;
+        event->accept();
+        return true;
+    }
+    if (!this->storm_result || !this->storm_result->inspectMode() || this->editor_mode || !this->basemap_only
+        || !this->bgfx_render_surface_active || !this->bgfx_surface
+        || (event->type() != QEvent::MouseButtonPress && event->type() != QEvent::MouseButtonDblClick)
+        || event->button() != Qt::RightButton || event->modifiers() != Qt::NoModifier)
+        return false;
+    const std::optional<RainfallArea::Point> point = rainfallPointAt(event->position());
+    if (!point) return false;
+    this->inspection_pointer_captured = true;
+    this->storm_result->inspectAt(point->longitude, point->latitude);
+    event->accept();
+    return true;
 }
 
 bool MapMonitorContainer::handleRainfallMouse(QMouseEvent *event)
@@ -1953,20 +1987,6 @@ bool MapMonitorContainer::handleRainfallMouse(QMouseEvent *event)
         // Another button does not interrupt the gesture.
         event->accept();
         return true;
-    }
-    // Explicit inspection mode owns plain right clicks only while the
-    // rainfall selector is idle; navigation and armed area tools win. Corners
-    // of the area can then be moved with the left button.
-    if (selection.mode()==Mode::Idle && this->rainfall_depth_widget &&
-        this->rainfall_depth_widget->inspectMode() && event->button()==Qt::RightButton &&
-        event->modifiers()==Qt::NoModifier && event->type()==QEvent::MouseButtonPress) {
-        if (const auto point=rainfallPointAt(event->position())) {
-            this->rainfall_pointer_captured=true;
-            this->rainfall_pointer_button=Qt::RightButton;
-            this->rainfall_depth_widget->inspectAt(point->longitude,point->latitude);
-            event->accept();
-            return true;
-        }
     }
     // Modifier-based globe orbit/look, wheel and left/middle navigation keep
     // their established owners. Plain left and right drags that start on a
@@ -2164,32 +2184,31 @@ void MapMonitorContainer::activateMonitorSurface()
                 this->annotation_scale_percent, glyphs, &attachment_positions);
             // Drainage uses the same bgfx overlay canvas, but raster cells
             // are geographic rectangles, not circular Distribution stamps.
-            if (this->rainfall_panel && this->basemap_only)
+            if (this->storm_result && this->basemap_only)
             {
                 canvas->setWhiteTexel(cache->whiteU(), cache->whiteV());
-                const RainfallSimulationWidget *widget = this->rainfall_depth_widget.data();
-                const Rainfall::DepthRaster *raster = widget != nullptr ? widget->heatmapRaster() : nullptr;
+                const StormResultView *view = this->storm_result.data();
+                const Rainfall::DepthRaster *raster = view->heatmapRaster();
                 if (raster != nullptr)
                     RainfallDepthOverlay::draw(canvas, cache, *raster, camera, viewport,
-                                               widget->heatmapStyle());
-                if (widget) {
-                    const auto &g=widget->resultTools().geometry();
-                    if (widget->showGrid()) RainfallGridOverlay::draw2d(canvas,g,camera,viewport);
-                    const double anchor=(g.west+180+g.columns*g.step_lon*.5)/360;
-                    const double reference=MapBgfx2d::wrapNearest(anchor,camera.center.x);
-                    RainfallDirectionOverlay::draw(canvas, widget->resultTools(), widget->showDirections(), viewport,
-                        [&](RainfallArea::Point point,QPointF *out) {
-                            auto world=MapBgfx2d::worldFromWgs84(point.longitude,point.latitude);
-                            world.x=MapBgfx2d::wrapNearest(world.x,reference);
-                            *out=QPointF(camera.viewport_width*.5+(world.x-camera.center.x)*camera.world_pixels,
-                                         camera.viewport_height*.5+(world.y-camera.center.y)*camera.world_pixels);
-                            return true;
-                        }, &camera);
-                }
-                if (const RainfallArea::Ring *simulated = widget ? widget->outdatedArea() : nullptr)
+                                               view->heatmapStyle());
+                const auto &g=view->resultTools().geometry();
+                if (view->showGrid()) RainfallGridOverlay::draw2d(canvas,g,camera,viewport);
+                const double anchor=(g.west+180+g.columns*g.step_lon*.5)/360;
+                const double reference=MapBgfx2d::wrapNearest(anchor,camera.center.x);
+                RainfallDirectionOverlay::draw(canvas, view->resultTools(), view->showDirections(), viewport,
+                    [&](RainfallArea::Point point,QPointF *out) {
+                        auto world=MapBgfx2d::worldFromWgs84(point.longitude,point.latitude);
+                        world.x=MapBgfx2d::wrapNearest(world.x,reference);
+                        *out=QPointF(camera.viewport_width*.5+(world.x-camera.center.x)*camera.world_pixels,
+                                     camera.viewport_height*.5+(world.y-camera.center.y)*camera.world_pixels);
+                        return true;
+                    }, &camera);
+                if (const RainfallArea::Ring *simulated = simulatedAreaToDraw())
                     RainfallSelectionOverlay::drawDashed(canvas, *simulated, viewport,
                         RainfallSelectionOverlay::projector2d(*simulated, camera), false);
-                RainfallSelectionOverlay::draw2d(canvas, this->rainfall_panel->selection(), camera, viewport);
+                if (this->rainfall_panel)
+                    RainfallSelectionOverlay::draw2d(canvas, this->rainfall_panel->selection(), camera, viewport);
             }
             return QPointF();
         });
@@ -2243,29 +2262,30 @@ void MapMonitorContainer::activateMonitorSurface()
                         && this->bgfx_surface->globeCoordinateAboveGroundToScreen(
                             coordinate, height_m, screen);
                 });
-            if (this->rainfall_panel && this->basemap_only) {
+            if (this->storm_result && this->basemap_only) {
                 canvas->setWhiteTexel(cache->whiteU(), cache->whiteV());
                 const RainfallSelectionOverlay::Project project = [&projector](RainfallArea::Point point,QPointF *out) {
                     return projector(point.longitude,point.latitude,out,nullptr);
                 };
-                const RainfallSimulationWidget *widget = this->rainfall_depth_widget.data();
-                if (const RainfallArea::Ring *simulated = widget ? widget->outdatedArea() : nullptr)
+                const StormResultView *view = this->storm_result.data();
+                if (const RainfallArea::Ring *simulated = simulatedAreaToDraw())
                     RainfallSelectionOverlay::drawDashed(canvas, *simulated, viewport, project, true);
-                RainfallSelectionOverlay::draw(canvas, this->rainfall_panel->selection(), viewport, project, true);
-                if (widget && this->bgfx_surface && this->bgfx_surface->mapTilesVisible()) {
+                if (this->rainfall_panel)
+                    RainfallSelectionOverlay::draw(canvas, this->rainfall_panel->selection(), viewport, project, true);
+                if (this->bgfx_surface && this->bgfx_surface->mapTilesVisible()) {
                     // Approximate candidate neighbourhood only; actual arrow
                     // placement always uses the live terrain projector.
                     const auto vicinity=MapBgfx2d::cameraFor(this->map_model->centerLon(),
                         this->map_model->centerLat(), this->map_model->viewGlobeZoomLevel(viewport.toSize()),
                         viewport.width()*4,viewport.height()*4);
-                    if (widget->showGrid())
-                        RainfallGridOverlay::drawGlobe(canvas,widget->resultTools().geometry(),vicinity,viewport,project);
-                    RainfallDirectionOverlay::draw(canvas, widget->resultTools(), widget->showDirections(), viewport,
+                    if (view->showGrid())
+                        RainfallGridOverlay::drawGlobe(canvas,view->resultTools().geometry(),vicinity,viewport,project);
+                    RainfallDirectionOverlay::draw(canvas, view->resultTools(), view->showDirections(), viewport,
                         project, &vicinity, true);
                 }
             }
         });
-    refreshRainfallDepthVisualization();
+    refreshStormHeatmap();
     // Suppress only the generic globe icons, not the 2D symbols or the
     // monitor's network colours, legend, simulation values and flow arrows.
     surface->setGlobeFlatEntityIconsEnabled(true);

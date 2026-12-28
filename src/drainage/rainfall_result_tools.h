@@ -1,14 +1,15 @@
 #pragma once
 #include "drainage/rainfall_result_cells.h"
 #include "drainage/rainfall_result_geometry.h"
-#include "drainage/rainfall_simulation.h"
+#include "drainage/storm_result.h"
+#include "services/hydrology_server_client.h"
 #include <QPointer>
 #include <QCoreApplication>
 #include <QTimer>
 #include <functional>
 
-// All requests share the existing Hydrology client. The widget serializes
-// these optional reads with simulation and heatmap downloads.
+// The rasters behind the flow directions and the cell inspection.
+// StormResultView serializes these reads with the heatmap download.
 class RainfallResultTools final : public QObject
 {
 public:
@@ -45,10 +46,10 @@ public:
     }
     // A grid overlay needs no raster request. Bind the completed result even
     // when the user has not enabled arrows or inspection.
-    void setResult(const RainfallSimulation::Result &result) {
+    void setResult(const StormResult &result) {
         if (!busy() && configure(result)) notify();
     }
-    void loadDirections(const RainfallSimulation::Result &result) {
+    void loadDirections(const StormResult &result) {
         if (busy() || !configure(result) || complete) return;
         error.clear(); x=y=0; received=0;
         try { 
@@ -57,7 +58,7 @@ public:
         } catch (const std::exception &) { fail(QCoreApplication::translate("RainfallResultTools","Direction raster allocation failed")); return; }
         active=Work::Directions; notify(); nextDirection();
     }
-    bool inspect(const RainfallSimulation::Result &result, double lon, double lat) {
+    bool inspect(const StormResult &result, double lon, double lat) {
         if (busy() || !configure(result)) return false;
         selected=Rainfall::cellAt(grid,lon,lat);
         area.reset(); runoff.reset(); depth.reset(); original_elevation.reset(); conditioned_elevation.reset(); downstream.reset(); inspected=false; error.clear();
@@ -79,7 +80,7 @@ private:
         if (active==Work::Directions) { std::vector<std::uint8_t>().swap(links); complete=false; }
         active=Work::Idle; error=message; notify();
     }
-    bool configure(const RainfallSimulation::Result &r) {
+    bool configure(const StormResult &r) {
         if (r.endpoint.isEmpty() || r.endpoint!=client->endpoint() || r.job_id.isEmpty() || r.scenario_id.isEmpty()) {
             fail(QCoreApplication::translate("RainfallResultTools","Result is unavailable on the active Hydrology server")); return false;
         }
@@ -98,7 +99,7 @@ private:
             inspected=false; area.reset(); runoff.reset(); depth.reset(); original_elevation.reset(); conditioned_elevation.reset(); downstream.reset();
         }
         grid=g; job=r.job_id; scenario=r.scenario_id; endpoint=r.endpoint;
-        depth_available=r.depthAvailable();
+        depth_available=r.depth_available;
         return true;
     }
     void nextDirection() {

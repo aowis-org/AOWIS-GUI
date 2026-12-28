@@ -60,16 +60,16 @@ int main(int argc, char **argv)
     RainfallSelectionPanel panel;
     QDoubleSpinBox *intensity = panel.findChild<QDoubleSpinBox *>(QStringLiteral("rainfallIntensity"));
     QSpinBox *duration = panel.findChild<QSpinBox *>(QStringLiteral("rainfallDuration"));
-    QSpinBox *simulation = panel.findChild<QSpinBox *>(QStringLiteral("rainfallSimulationDuration"));
     QLabel *terrain = panel.findChild<QLabel *>(QStringLiteral("rainfallNativeGrid"));
     QDoubleSpinBox *runoff = panel.findChild<QDoubleSpinBox *>(QStringLiteral("rainfallRunoffFraction"));
     QLabel *depth = panel.findChild<QLabel *>(QStringLiteral("rainfallTotalDepth"));
     QLabel *status = panel.findChild<QLabel *>(QStringLiteral("rainfallParameterStatus"));
-    if (!intensity || !duration || !simulation || !terrain || !runoff || !depth || !status)
+    if (!intensity || !duration || !terrain || !runoff || !depth || !status)
         return 1;
     int notifications = 0;
     int area_notifications = 0;
-    QObject::connect(&panel, &RainfallSelectionPanel::parametersChanged, [&] { ++notifications; });
+    QObject::connect(&panel, &RainfallSelectionPanel::rainChanged, [&] { ++notifications; });
+    QObject::connect(&panel, &RainfallSelectionPanel::runoffChanged, [&] { ++notifications; });
     QObject::connect(&panel, &RainfallSelectionPanel::areaChanged, [&] { ++area_notifications; });
     panel.selection().start(RainfallArea::Mode::Rectangle);
     panel.selection().beginRectangle({8, 50});
@@ -78,20 +78,14 @@ int main(int argc, char **argv)
     const int initial_area_notifications = area_notifications;
     intensity->setValue(50);
     duration->setValue(30);
-    simulation->setValue(90);
     runoff->setValue(65);
     const auto p = panel.parameters();
     if (p.depthMm() != 25 || p.rainfall_duration_seconds != 1800 ||
-        p.simulation_duration_seconds != 5400 || !terrain->text().contains(QStringLiteral("Native DEM")) ||
-        p.effective_runoff_fraction != 0.65 || notifications != 4 ||
+        !terrain->text().contains(QStringLiteral("Native DEM")) ||
+        p.effective_runoff_fraction != 0.65 || notifications != 3 ||
         area_notifications != initial_area_notifications || panel.selection().completed() != ring ||
         !depth->text().contains(QStringLiteral("25")) || !status->isHidden())
         return 2;
-    simulation->setValue(20);
-    if (status->isHidden() || Rainfall::validate(panel.parameters()) !=
-        Rainfall::ParameterError::InvalidSimulationDuration) return 3;
-    simulation->setValue(30);
-    if (!status->isHidden()) return 4;
     intensity->setValue(300000);
     if (status->isHidden() || Rainfall::validate(panel.parameters()) !=
         Rainfall::ParameterError::InvalidDepth) return 5;
@@ -134,11 +128,23 @@ int main(int argc, char **argv)
     area.finishDrag({7, 50});
     if (area.completed() == before_move || !press(panel, Qt::Key_Backspace) ||
         area.completed() != before_move) return 17;
-    // A run locks the parameters, not the area.
+    // Filled by its owner: no edit is reported, exact values are kept.
     rectangle->click();
-    panel.setSimulationRunning(true);
-    if (!rectangle->isChecked() || !rectangle->isEnabled() || intensity->isEnabled()) return 18;
-    panel.setSimulationRunning(false);
-    if (!intensity->isEnabled()) return 19;
+    const int before_filling = notifications;
+    Rainfall::Parameters exact;
+    exact.intensity_mm_per_hour = 100.0 / 3.0;
+    exact.rainfall_duration_seconds = 90.0;
+    exact.effective_runoff_fraction = 0.12345;
+    panel.setParameters(exact);
+    if (notifications != before_filling || !(panel.parameters() == exact) ||
+        intensity->value() != 33.33 || duration->value() != 2) return 18;
+    runoff->setValue(50);
+    if (panel.parameters().intensity_mm_per_hour != exact.intensity_mm_per_hour ||
+        panel.parameters().effective_runoff_fraction != 0.5) return 19;
+    // Repeating what is shown leaves the tool on; another area is a new start.
+    panel.setArea(area.completed());
+    if (!rectangle->isChecked()) return 20;
+    panel.setArea({});
+    if (rectangle->isChecked() || !area.ring().empty() || area.canUndo()) return 21;
     std::puts("Rainfall selection panel parameters passed.");
 }

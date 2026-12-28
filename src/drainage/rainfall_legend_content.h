@@ -5,7 +5,7 @@
 
 #include <optional>
 
-// The Drainage Editor's map legend. It fills the same MapBgfxHud legend as
+// The map legend of the drainage modes. It fills the same MapBgfxHud legend as
 // the Distribution Monitor (map_bgfx_legend_content.h): a drop-down for the
 // quantity, its colour ramp with the palette menu (flip and reset included)
 // and, for depths on a native DEM mesh, a drop-down for the display mode.

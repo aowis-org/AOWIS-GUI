@@ -1,7 +1,8 @@
 #pragma once
 
 #include "drainage/rainfall_depth_raster.h"
-#include "drainage/rainfall_simulation.h"
+#include "drainage/storm_result.h"
+#include "services/hydrology_server_client.h"
 #include <memory>
 
 // Retrieves an immutable depth raster using the existing server route.
@@ -12,7 +13,7 @@ class RainfallDepthLayer final : public QObject
 public:
     enum class State { Empty, Loading, Ready, Failed };
     explicit RainfallDepthLayer(HydrologyServerClient *client, QObject *parent = nullptr);
-    void load(const RainfallSimulation::Result &result,
+    void load(const StormResult &result,
               Rainfall::RasterMetric metric = Rainfall::RasterMetric::StandingDepth);
     Rainfall::RasterMetric metric() const { return current_metric; }
     void clear();

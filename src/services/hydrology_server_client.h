@@ -26,9 +26,10 @@ public:
         bool ok() const { return error.isEmpty() && status >= 200 && status < 300; }
     };
     using JsonCallback = std::function<void(JsonReply)>;
-    enum class Method { Get, Post, Delete };
-    // Single outstanding JSON request. Relative API paths begin with /v1/.
-    // Never follows redirects or retries a POST. Reset invalidates callbacks.
+    enum class Method { Get, Post, Patch, Delete };
+    // One JSON request and, independently, one raster window at a time.
+    // Relative API paths begin with /v1/. Never follows redirects or retries.
+    // Reset invalidates callbacks.
     bool requestJson(Method method, const QString &path, const QJsonObject &body,
                      JsonCallback callback);
     struct RasterReply {
@@ -61,8 +62,8 @@ private:
 #ifdef AOWIS_GUI_WIREGUARD_PROBE
     WireGuardTunnelLease lease;
 #endif
-    QPointer<QNetworkReply> api_reply;
-    bool raster_request = false;
+    QPointer<QNetworkReply> json_reply;
+    QPointer<QNetworkReply> raster_reply;
     QUrl api_endpoint;
     QJsonObject current_capabilities;
     State current_state = State::Checking;

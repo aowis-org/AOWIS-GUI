@@ -11,8 +11,11 @@ class MapEditorContainer;
 class MapMonitorContainer;
 class MapWidget;
 class MapModel;
-class RainfallSelectionPanel;
-class RainfallSimulationWidget;
+class HydrologyServerClient;
+class StormEditorPanel;
+class StormMonitorPanel;
+class StormResultView;
+class StormStore;
 class QStackedWidget;
 class QTabBar;
 
@@ -53,11 +56,7 @@ public:
     // including while a drainage mode is active.
     MapWidget *activeMap() const;
     MapModel *activeModel() const;
-    // Drainage Editor owns its own geographic rainfall tools.
     MapModeToolPanel *activeToolPanel() const;
-    RainfallSelectionPanel *rainfallSelectionPanel() const { return rainfall_panel; }
-    RainfallSimulationWidget *rainfallSimulationWidget() const { return rainfall_simulation_widget; }
-
 
 public slots:
     void setCurrentMode(int index);
@@ -75,7 +74,11 @@ protected:
 private:
     QWidget *createModeSelector(Mode mode);
     QWidget *createProviderSelector(QWidget *keyboard_focus_target, QWidget *parent);
-    QWidget *createEmptyModeTools(Mode mode);
+    void createDrainageTools();
+    // Gives the map what the drainage mode shows, or takes it away.
+    void applyDrainageMode(int index);
+    // Moves the map to the picked storm unless it is in view.
+    void showPickedStorm();
 
     Mode selected_mode = DistributionMonitor;
     MapMonitorContainer *monitor_controller = nullptr;
@@ -86,8 +89,13 @@ private:
     MapModeToolPanel *monitor_tools = nullptr;
     MapModeToolPanel *editor_tools = nullptr;
     MapModeToolPanel *management_tools = nullptr;
-    MapModeToolPanel *drainage_tools = nullptr;
-    RainfallSelectionPanel *rainfall_panel = nullptr;
-    RainfallSimulationWidget *rainfall_simulation_widget = nullptr;
+    MapModeToolPanel *drainage_monitor_tools = nullptr;
+    MapModeToolPanel *drainage_editor_tools = nullptr;
+    // One connection, one picked storm and one result for both drainage modes.
+    HydrologyServerClient *hydrology = nullptr;
+    StormStore *storms = nullptr;
+    StormResultView *storm_result = nullptr;
+    StormEditorPanel *storm_editor = nullptr;
+    StormMonitorPanel *storm_monitor = nullptr;
     QList<QTabBar *> mode_tabs;
 };

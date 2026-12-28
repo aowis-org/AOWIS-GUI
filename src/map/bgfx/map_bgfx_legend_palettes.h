@@ -7,7 +7,7 @@
 #include <array>
 
 // Titles, colour ramps and palette menu shared by every HUD legend
-// (Distribution Monitor and Drainage Editor).
+// (Distribution Monitor and the drainage modes).
 namespace MapBgfxLegendPalettes
 {
 // Palette menu order: sequential first, then diverging.

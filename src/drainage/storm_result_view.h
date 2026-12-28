@@ -1,0 +1,109 @@
+#pragma once
+
+#include "drainage/rainfall_area_selection.h"
+#include "drainage/rainfall_depth_layer.h"
+#include "drainage/rainfall_heatmap.h"
+#include "drainage/rainfall_legend_content.h"
+#include "drainage/rainfall_result_tools.h"
+#include "drainage/storm_result.h"
+
+#include <QObject>
+
+#include <optional>
+
+class StormStore;
+
+// The picked storm's calculated result on the map, for Drainage Editor and
+// Drainage Monitor alike. Quantity, colours and depth display of the heatmap
+// are chosen on the map's HUD legend, like in the Distribution Monitor; the
+// map controller passes those choices to the setters below.
+class StormResultView final : public QObject
+{
+    Q_OBJECT
+public:
+    enum class Detail
+    {
+        Hidden,
+        // A background behind the Editor's drawing.
+        Heatmap,
+        // Also grid, flow directions and cell inspection.
+        Full
+    };
+
+    StormResultView(HydrologyServerClient *client, StormStore *storms, QObject *parent = nullptr);
+
+    void setDetail(Detail detail);
+    // A result is on the map: the HUD legend is shown for it.
+    bool hasResult() const;
+    const StormResult &result() const { return this->shown; }
+    // The area the result on the map was calculated for, else null.
+    const RainfallArea::Ring *simulatedArea() const;
+    // Why the result cannot be shown; empty when it can.
+    QString error() const;
+    // Reads the result again after an error.
+    void retry();
+
+    // --- Heatmap ----------------------------------------------------------
+    Rainfall::LegendState legendState() const;
+    // The raster to draw, or null (none chosen, still loading, transparent).
+    const Rainfall::DepthRaster *heatmapRaster() const;
+    // The chosen quantity, or runoff when the model has no depth raster.
+    std::optional<Rainfall::RasterMetric> heatmapQuantity() const;
+    Rainfall::HeatmapStyle heatmapStyle() const;
+    // Empty hides the heatmap. Choosing a quantity whose download failed
+    // tries again.
+    void setHeatmapQuantity(std::optional<Rainfall::RasterMetric> quantity);
+    void setHeatmapPalette(NetworkSymbologyPalette palette, bool flipped);
+    void setDepthDisplayMode(Rainfall::DepthDisplayMode mode);
+    void setOpacityPercent(int percent);
+
+    // --- Result tools -----------------------------------------------------
+    const RainfallResultTools &resultTools() const { return this->tools; }
+    void setShowGrid(bool on);
+    bool showGrid() const;
+    void setShowDirections(bool on);
+    bool directionsWanted() const { return this->directions_wanted; }
+    bool showDirections() const;
+    void setInspectMode(bool on);
+    bool inspectWanted() const { return this->inspect_wanted; }
+    bool inspectMode() const;
+    bool inspectAt(double lon, double lat);
+
+signals:
+    void heatmapChanged();
+    void toolsChanged();
+
+private:
+    void followStorm();
+    void clear();
+    void readTerrain(const QString &job_id, const QString &scenario_id);
+    void receiveTerrain(const HydrologyServerClient::JsonReply &reply);
+    // Downloads what is wanted and missing, one raster at a time.
+    void loadNext();
+    // The downloaded raster of the chosen quantity, independent of opacity.
+    const Rainfall::DepthRaster *quantityRaster() const;
+    // Results belong to DEM nodes; older jobs reported raster cells.
+    bool nodeResults() const;
+    bool heatmapLoading() const;
+
+    HydrologyServerClient *client;
+    StormStore *storms;
+    RainfallDepthLayer depth;
+    RainfallResultTools tools;
+    Detail detail = Detail::Hidden;
+
+    // The scenario being shown or read; empty for none.
+    QString wanted_scenario;
+    StormResult shown;
+    RainfallArea::Ring simulated_area;
+    QString read_error;
+
+    std::optional<Rainfall::RasterMetric> quantity = Rainfall::HeatmapQuantities.front();
+    Rainfall::DepthDisplayMode display_mode = Rainfall::DepthDisplayMode::Engineering;
+    NetworkSymbologyPalette palette;
+    bool palette_flipped;
+    int opacity_percent = Rainfall::HeatmapStyle().opacity_percent;
+    bool grid_wanted = false;
+    bool directions_wanted = false;
+    bool inspect_wanted = false;
+};
