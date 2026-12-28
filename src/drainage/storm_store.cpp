@@ -33,6 +33,12 @@ QJsonObject listEntry(QJsonObject storm)
     return storm;
 }
 
+// Changes whenever the area may have changed.
+QJsonValue areaVersion(const QJsonObject &storm)
+{
+    return QJsonArray{storm.value(QStringLiteral("updated_at")), storm.value(QStringLiteral("bounds"))};
+}
+
 // The server's order.
 bool sortedBefore(const QJsonObject &a, const QJsonObject &b)
 {
@@ -156,6 +162,8 @@ void StormStore::onConnectionReset()
     this->creating = false;
     this->list_requested = false;
     this->list_received = false;
+    this->outline_requested = false;
+    this->outlines.clear();
     this->poll_timer.stop();
     this->estimate_basis = {};
     this->expected.reset();
@@ -252,6 +260,7 @@ void StormStore::adopt(const QJsonObject &json)
     std::sort(this->list.begin(), this->list.end(), sortedBefore);
     if (id == this->selected_id)
         this->loaded = json;
+    keepOutline(json);
     rebuild();
 }
 
@@ -287,8 +296,59 @@ void StormStore::rebuild()
     }
     schedulePoll();
     updateEstimate();
+    readNextOutline();
     emit changed();
 }
+
+// --- Outlines ---------------------------------------------------------------------------
+
+void StormStore::setOutlinesWanted(bool wanted)
+{
+    this->outlines_wanted = wanted;
+    readNextOutline();
+}
+
+const std::vector<RainfallArea::Ring> *StormStore::outline(const QString &id) const
+{
+    const QHash<QString, Outline>::const_iterator found = this->outlines.constFind(id);
+    return found != this->outlines.cend() ? &found->rings : nullptr;
+}
+
+void StormStore::keepOutline(const QJsonObject &json)
+{
+    this->outlines.insert(json.value(Id).toString(),
+                          {areaVersion(json), stormOutline(json.value(QStringLiteral("geometry")))});
+    emit outlinesChanged();
+}
+
+void StormStore::readNextOutline()
+{
+    if (!this->outlines_wanted || this->outline_requested || !ready())
+        return;
+    const auto missing = std::find_if(this->list.cbegin(), this->list.cend(), [this](const QJsonObject &entry)
+    {
+        const QString id = entry.value(Id).toString();
+        // The picked storm is read anyway.
+        return id != this->selected_id && entry.value(QStringLiteral("bounds")).isObject()
+            && this->outlines.value(id).version != areaVersion(entry);
+    });
+    if (missing == this->list.cend())
+        return;
+    this->outline_requested = true;
+    const QString id = missing->value(Id).toString();
+    send(Method::Get, Path + QLatin1Char('/') + id, {},
+         [this, id, version = areaVersion(*missing)](const Reply &reply)
+    {
+        this->outline_requested = false;
+        // One that cannot be read stays invisible until it changes.
+        if (reply.ok())
+            keepOutline(reply.object);
+        this->outlines[id].version = version;
+        readNextOutline();
+    });
+}
+
+// --- Estimate ---------------------------------------------------------------------------
 
 void StormStore::updateEstimate()
 {

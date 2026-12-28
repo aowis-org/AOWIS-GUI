@@ -4087,6 +4087,10 @@ Rechtsklick: zu 1,0× zurückkehren</translation>
       <translation>Objektinspektor  |  [%1] Seitenleiste umschalten</translation>
     </message>
     <message>
+      <source>Storm Inspector  |  [%1] Toggle sidebar</source>
+      <translation>Regeninspektor  |  [%1] Seitenleiste umschalten</translation>
+    </message>
+    <message>
       <source>Equivalent&lt;br&gt;Diameter</source>
       <translation>Äquivalenter&lt;br&gt;Durchmesser</translation>
     </message>
@@ -10797,28 +10801,40 @@ Ventileinstellungen haben unterschiedliche physikalische Einheiten. Beim Sortier
   <context>
     <name>RainfallSelectionPanel</name>
     <message>
-      <source>Rainfall area</source>
-      <translation>Niederschlagsgebiet</translation>
+      <source>Area must be nonzero and must not intersect itself.</source>
+      <translation>Die Fläche muss größer als null sein und darf sich nicht selbst schneiden.</translation>
     </message>
     <message>
-      <source>Rectangle</source>
-      <translation>Rechteck</translation>
-    </message>
-    <message>
-      <source>Free area</source>
-      <translation>Freie Fläche</translation>
+      <source>Choose a rainfall area tool.</source>
+      <translation>Ein Werkzeug zur Flächenauswahl wählen.</translation>
     </message>
     <message>
       <source>Clear area</source>
       <translation>Fläche löschen</translation>
     </message>
     <message>
-      <source>Right-drag on the map to draw a rectangle.</source>
-      <translation>Mit der rechten Maustaste ein Rechteck auf der Karte ziehen.</translation>
-    </message>
-    <message>
       <source>Drag a corner to resize the rectangle, or right-drag elsewhere to draw a new one. Backspace undoes; Esc stops.</source>
       <translation>Ecke ziehen, um das Rechteck anzupassen, oder an anderer Stelle mit der rechten Maustaste ein neues ziehen. Rücktaste macht rückgängig; Esc beendet.</translation>
+    </message>
+    <message>
+      <source>Free area</source>
+      <translation>Freie Fläche</translation>
+    </message>
+    <message>
+      <source>No valid geographic point at this position.</source>
+      <translation>An dieser Position ist kein gültiger geografischer Punkt vorhanden.</translation>
+    </message>
+    <message>
+      <source>Rainfall area</source>
+      <translation>Niederschlagsgebiet</translation>
+    </message>
+    <message>
+      <source>Rainfall area selected (%1 vertices). Drag a corner to change it.</source>
+      <translation>Niederschlagsgebiet ausgewählt (%1 Eckpunkte). Zum Ändern eine Ecke ziehen.</translation>
+    </message>
+    <message>
+      <source>Rectangle</source>
+      <translation>Rechteck</translation>
     </message>
     <message>
       <source>Right-click three points on the map to create an area.</source>
@@ -10829,56 +10845,47 @@ Ventileinstellungen haben unterschiedliche physikalische Einheiten. Beim Sortier
       <translation>Rechtsklick zieht die nächste Kante bis zum Mauszeiger. Ecke ziehen, um sie zu verschieben. Rücktaste macht rückgängig; Esc beendet.</translation>
     </message>
     <message>
-      <source>Rainfall area selected (%1 vertices). Drag a corner to change it.</source>
-      <translation>Niederschlagsgebiet ausgewählt (%1 Eckpunkte). Zum Ändern eine Ecke ziehen.</translation>
-    </message>
-    <message>
-      <source>Choose a rainfall area tool.</source>
-      <translation>Ein Werkzeug zur Flächenauswahl wählen.</translation>
-    </message>
-    <message>
-      <source>No valid geographic point at this position.</source>
-      <translation>An dieser Position ist kein gültiger geografischer Punkt vorhanden.</translation>
-    </message>
-    <message>
-      <source>Area must be nonzero and must not intersect itself.</source>
-      <translation>Die Fläche muss größer als null sein und darf sich nicht selbst schneiden.</translation>
+      <source>Right-drag on the map to draw a rectangle.</source>
+      <translation>Mit der rechten Maustaste ein Rechteck auf der Karte ziehen.</translation>
     </message>
     <message>
       <source>Selection crosses the antimeridian or spans 180 degrees.</source>
       <translation>Die Auswahl überschreitet den Antimeridian oder erstreckt sich über 180 Grad.</translation>
     </message>
-    <message>
-      <source>Rainfall parameters</source>
-      <translation>Niederschlagsparameter</translation>
-    </message>
-    <message>
-      <source>Rainfall intensity</source>
-      <translation>Niederschlagsintensität</translation>
-    </message>
-    <message>
-      <source>Rainfall duration</source>
-      <translation>Niederschlagsdauer</translation>
-    </message>
+  </context>
+  <context>
+    <name>RainfallParametersPanel</name>
     <message>
       <source>Effective runoff fraction</source>
       <translation>Effektiver Abflussanteil</translation>
+    </message>
+    <message>
+      <source>Invalid rainfall parameters.</source>
+      <translation>Ungültige Niederschlagsparameter.</translation>
     </message>
     <message>
       <source>Percentage of rainfall that becomes surface runoff. This is an assumption, not a soil infiltration model.</source>
       <translation>Anteil des Niederschlags, der zu Oberflächenabfluss wird. Dies ist eine Annahme, kein Bodeninfiltrationsmodell.</translation>
     </message>
     <message>
-      <source>Total rainfall depth: %1 mm</source>
-      <translation>Niederschlagssumme: %1 mm</translation>
+      <source>Rainfall duration</source>
+      <translation>Niederschlagsdauer</translation>
+    </message>
+    <message>
+      <source>Rainfall intensity</source>
+      <translation>Niederschlagsintensität</translation>
+    </message>
+    <message>
+      <source>Rainfall parameters</source>
+      <translation>Niederschlagsparameter</translation>
     </message>
     <message>
       <source>Total rainfall depth exceeds the solver limit (%1 mm).</source>
       <translation>Die Niederschlagssumme überschreitet die Solver-Grenze (%1 mm).</translation>
     </message>
     <message>
-      <source>Invalid rainfall parameters.</source>
-      <translation>Ungültige Niederschlagsparameter.</translation>
+      <source>Total rainfall depth: %1 mm</source>
+      <translation>Niederschlagssumme: %1 mm</translation>
     </message>
   </context>
   <context>
@@ -11088,12 +11095,51 @@ Ventileinstellungen haben unterschiedliche physikalische Einheiten. Beim Sortier
   <context>
     <name>StormEditorPanel</name>
     <message>
+      <source>Choose the quantity and colours in the map legend.</source>
+      <translation>Wählen Sie Größe und Farben in der Kartenlegende.</translation>
+    </message>
+    <message>
+      <source>Delete</source>
+      <translation>Löschen</translation>
+    </message>
+    <message>
+      <source>Delete storm?</source>
+      <translation>Regenereignis löschen?</translation>
+    </message>
+    <message>
+      <source>Duplicate</source>
+      <translation>Duplizieren</translation>
+    </message>
+    <message>
+      <source>New storm</source>
+      <translation>Neues Regenereignis</translation>
+    </message>
+    <message>
+      <source>Show result on map</source>
+      <translation>Ergebnis auf Karte zeigen</translation>
+    </message>
+    <message>
+      <source>Storm</source>
+      <translation>Regenereignis</translation>
+    </message>
+    <message>
+      <source>“%1” and its calculated result will be deleted from the Hydrology server. This cannot be undone.</source>
+      <translation>„%1“ und das berechnete Ergebnis werden vom Hydrology-Server gelöscht. Dies kann nicht rückgängig gemacht werden.</translation>
+    </message>
+  </context>
+  <context>
+    <name>StormInspector</name>
+    <message>
       <source>%1 (finest)</source>
       <translation>%1 (am feinsten)</translation>
     </message>
     <message>
       <source>Abort</source>
       <translation>Abbrechen</translation>
+    </message>
+    <message>
+      <source>Approx. cell size: %1 × %2 m</source>
+      <translation>Ungefähre Zellgröße: %1 × %2 m</translation>
     </message>
     <message>
       <source>Calculate</source>
@@ -11108,99 +11154,24 @@ Ventileinstellungen haben unterschiedliche physikalische Einheiten. Beim Sortier
       <translation>Berechnung</translation>
     </message>
     <message>
-      <source>Cell size</source>
-      <translation>Zellgröße</translation>
-    </message>
-    <message>
-      <source>Choose the quantity and colours in the map legend.</source>
-      <translation>Wählen Sie Größe und Farben in der Kartenlegende.</translation>
-    </message>
-    <message>
-      <source>Correct the rainfall parameters to calculate this storm.</source>
-      <translation>Korrigieren Sie die Niederschlagsparameter, um dieses Regenereignis zu berechnen.</translation>
-    </message>
-    <message>
-      <source>Delete</source>
-      <translation>Löschen</translation>
-    </message>
-    <message>
-      <source>Delete storm?</source>
-      <translation>Regenereignis löschen?</translation>
-    </message>
-    <message>
-      <source>Draw a rainfall area to calculate this storm.</source>
-      <translation>Zeichnen Sie ein Niederschlagsgebiet, um dieses Regenereignis zu berechnen.</translation>
-    </message>
-    <message>
-      <source>Duplicate</source>
-      <translation>Duplizieren</translation>
-    </message>
-    <message>
-      <source>Larger cells average the terrain. They make very large areas fast enough, but narrow valleys and dams disappear.</source>
-      <translation>Größere Zellen mitteln das Gelände. Damit sind sehr große Gebiete schnell genug, aber schmale Täler und Dämme verschwinden.</translation>
-    </message>
-    <message>
-      <source>Name</source>
-      <translation>Name</translation>
-    </message>
-    <message>
-      <source>New storm</source>
-      <translation>Neues Regenereignis</translation>
-    </message>
-    <message>
-      <source>Not calculated yet.</source>
-      <translation>Noch nicht berechnet.</translation>
-    </message>
-    <message>
-      <source>Show result on map</source>
-      <translation>Ergebnis auf Karte zeigen</translation>
-    </message>
-    <message>
-      <source>Static standing-water simulation. The terrain domain extends around the rainfall area; runoff may leave the domain.</source>
-      <translation>Statische Simulation stehenden Wassers. Das Geländegebiet umgibt die Niederschlagsfläche; Abfluss kann das Gebiet verlassen.</translation>
-    </message>
-    <message>
-      <source>Storm</source>
-      <translation>Regenereignis</translation>
-    </message>
-    <message>
-      <source>The map shows the previous result.</source>
-      <translation>Die Karte zeigt das vorherige Ergebnis.</translation>
-    </message>
-    <message>
-      <source>The storm has changed since it was calculated. The dashed outline shows the calculated area where it differs.</source>
-      <translation>Das Regenereignis wurde seit der Berechnung geändert. Der gestrichelte Umriss zeigt die berechnete Fläche, falls sie abweicht.</translation>
-    </message>
-    <message>
-      <source>This area has several parts or holes and cannot be edited here. Drawing a new one replaces it.</source>
-      <translation>Dieses Gebiet hat mehrere Teile oder Löcher und kann hier nicht bearbeitet werden. Ein neu gezeichnetes ersetzt es.</translation>
-    </message>
-    <message>
-      <source>“%1” and its calculated result will be deleted from the Hydrology server. This cannot be undone.</source>
-      <translation>„%1“ und das berechnete Ergebnis werden vom Hydrology-Server gelöscht. Dies kann nicht rückgängig gemacht werden.</translation>
-    </message>
-    <message>
-      <source>≈ %1 m</source>
-      <translation>≈ %1 m</translation>
-    </message>
-  </context>
-  <context>
-    <name>StormMonitorPanel</name>
-    <message>
-      <source>Approx. cell size: %1 × %2 m</source>
-      <translation>Ungefähre Zellgröße: %1 × %2 m</translation>
-    </message>
-    <message>
-      <source>Calculated: %1</source>
-      <translation>Berechnet: %1</translation>
+      <source>Cell</source>
+      <translation>Zelle</translation>
     </message>
     <message>
       <source>Cell %1, %2</source>
       <translation>Zelle %1, %2</translation>
     </message>
     <message>
+      <source>Cell size</source>
+      <translation>Zellgröße</translation>
+    </message>
+    <message>
       <source>Center (lat, lon): %1, %2</source>
       <translation>Mitte (Breite, Länge): %1, %2</translation>
+    </message>
+    <message>
+      <source>Click a cell on the map to see its values.</source>
+      <translation>Klicken Sie auf eine Zelle in der Karte, um ihre Werte zu sehen.</translation>
     </message>
     <message>
       <source>Conditioned elevation [m]: %1</source>
@@ -11209,6 +11180,10 @@ Ventileinstellungen haben unterschiedliche physikalische Einheiten. Beim Sortier
     <message>
       <source>Contributing area [m²]: %1</source>
       <translation>Zuflussfläche [m²]: %1</translation>
+    </message>
+    <message>
+      <source>Correct the rainfall parameters to calculate this storm.</source>
+      <translation>Korrigieren Sie die Niederschlagsparameter, um dieses Regenereignis zu berechnen.</translation>
     </message>
     <message>
       <source>D8 direction: %1</source>
@@ -11223,8 +11198,8 @@ Ventileinstellungen haben unterschiedliche physikalische Einheiten. Beim Sortier
       <translation>%1 wird geladen: %2 %</translation>
     </message>
     <message>
-      <source>Downloading directions: %1%</source>
-      <translation>Fließrichtungen werden geladen: %1 %</translation>
+      <source>Draw a rainfall area to calculate this storm.</source>
+      <translation>Zeichnen Sie ein Niederschlagsgebiet, um dieses Regenereignis zu berechnen.</translation>
     </message>
     <message>
       <source>E</source>
@@ -11243,12 +11218,12 @@ Ventileinstellungen haben unterschiedliche physikalische Einheiten. Beim Sortier
       <translation>Erzeugter Abfluss [m³/Knoten]: %1</translation>
     </message>
     <message>
-      <source>Inspect cells</source>
-      <translation>Zellen untersuchen</translation>
-    </message>
-    <message>
       <source>Large result: the map shows the maximum of every %1 × %1 cells. Inspect a cell for its exact value.</source>
       <translation>Großes Ergebnis: Die Karte zeigt das Maximum von je %1 × %1 Zellen. Den genauen Wert zeigt die Zellabfrage.</translation>
+    </message>
+    <message>
+      <source>Larger cells average the terrain. They make very large areas fast enough, but narrow valleys and dams disappear.</source>
+      <translation>Größere Zellen mitteln das Gelände. Damit sind sehr große Gebiete schnell genug, aber schmale Täler und Dämme verschwinden.</translation>
     </message>
     <message>
       <source>Maximum — %1: %2</source>
@@ -11267,8 +11242,8 @@ Ventileinstellungen haben unterschiedliche physikalische Einheiten. Beim Sortier
       <translation>NW</translation>
     </message>
     <message>
-      <source>Native DEM cell boundaries, independent of the renderer's terrain wireframe. Zoom in to see individual cells.</source>
-      <translation>Zellgrenzen des nativen DEM, unabhängig vom Gelände-Drahtgitter des Renderers. Zum Anzeigen einzelner Zellen hineinzoomen.</translation>
+      <source>Name</source>
+      <translation>Name</translation>
     </message>
     <message>
       <source>Native grid: %1 × %2 DEM nodes</source>
@@ -11303,8 +11278,8 @@ Ventileinstellungen haben unterschiedliche physikalische Einheiten. Beim Sortier
       <translation>Für dieses Modellergebnis ist kein Wassertiefenraster verfügbar.</translation>
     </message>
     <message>
-      <source>Opacity</source>
-      <translation>Deckkraft</translation>
+      <source>Not calculated yet.</source>
+      <translation>Noch nicht berechnet.</translation>
     </message>
     <message>
       <source>Original elevation [m]: %1</source>
@@ -11315,24 +11290,16 @@ Ventileinstellungen haben unterschiedliche physikalische Einheiten. Beim Sortier
       <translation>Die Verteilung auf Senken hängt von den Annahmen des statischen Modells ab.</translation>
     </message>
     <message>
-      <source>Raster display failed: %1</source>
-      <translation>Rasterdarstellung fehlgeschlagen: %1</translation>
-    </message>
-    <message>
       <source>Reading result cell…</source>
       <translation>Ergebniszelle wird gelesen…</translation>
     </message>
     <message>
+      <source>Result</source>
+      <translation>Ergebnis</translation>
+    </message>
+    <message>
       <source>Result query failed: %1</source>
       <translation>Ergebnisabfrage fehlgeschlagen: %1</translation>
-    </message>
-    <message>
-      <source>Result visualization</source>
-      <translation>Ergebnisvisualisierung</translation>
-    </message>
-    <message>
-      <source>Right-click a cell on the map.</source>
-      <translation>Rechtsklick auf eine Zelle der Karte.</translation>
     </message>
     <message>
       <source>S</source>
@@ -11347,44 +11314,36 @@ Ventileinstellungen haben unterschiedliche physikalische Einheiten. Beim Sortier
       <translation>SW</translation>
     </message>
     <message>
-      <source>Show D8 flow directions</source>
-      <translation>D8-Fließrichtungen</translation>
-    </message>
-    <message>
-      <source>Show simulation grid</source>
-      <translation>Simulationsraster</translation>
-    </message>
-    <message>
       <source>Smooth heatmap: visual interpolation and edge fading only; overview uses maxima. Inspect a DEM node for its exact value.</source>
       <translation>Geglättete Heatmap: nur visuelle Interpolation und Randausblendung; die Übersicht zeigt Maxima. Für den exakten Wert einen DEM-Knoten untersuchen.</translation>
     </message>
     <message>
-      <source>Storm</source>
-      <translation>Regenereignis</translation>
+      <source>Static standing-water simulation. The terrain domain extends around the rainfall area; runoff may leave the domain.</source>
+      <translation>Statische Simulation stehenden Wassers. Das Geländegebiet umgibt die Niederschlagsfläche; Abfluss kann das Gebiet verlassen.</translation>
     </message>
     <message>
-      <source>Terrain-derived downstream links, not flow velocity. Arrows are sampled for readability.</source>
-      <translation>Aus dem Gelände abgeleitete Abflussrichtungen, keine Fließgeschwindigkeit. Pfeile werden zur besseren Lesbarkeit ausgedünnt.</translation>
+      <source>The map shows the previous result.</source>
+      <translation>Die Karte zeigt das vorherige Ergebnis.</translation>
     </message>
     <message>
       <source>The server is checking the saved result…</source>
       <translation>Der Server prüft das gespeicherte Ergebnis…</translation>
     </message>
     <message>
-      <source>The storm has been edited since. Calculate it again in the Drainage Editor.</source>
-      <translation>Das Regenereignis wurde seitdem geändert. Berechnen Sie es im Entwässerungseditor neu.</translation>
+      <source>The storm has been edited since. Shown are the values it was calculated with. Calculate it again in the Drainage Editor.</source>
+      <translation>Das Regenereignis wurde seitdem geändert. Angezeigt werden die Werte, mit denen es berechnet wurde. Berechnen Sie es im Entwässerungseditor neu.</translation>
     </message>
     <message>
-      <source>There is no calculated storm yet. Create and calculate one in the Drainage Editor.</source>
-      <translation>Es gibt noch kein berechnetes Regenereignis. Erstellen und berechnen Sie eines im Entwässerungseditor.</translation>
+      <source>The storm has changed since it was calculated. The dashed outline shows the calculated area where it differs.</source>
+      <translation>Das Regenereignis wurde seit der Berechnung geändert. Der gestrichelte Umriss zeigt die berechnete Fläche, falls sie abweicht.</translation>
+    </message>
+    <message>
+      <source>This area has several parts or holes and cannot be edited here. Drawing a new one replaces it.</source>
+      <translation>Dieses Gebiet hat mehrere Teile oder Löcher und kann hier nicht bearbeitet werden. Ein neu gezeichnetes ersetzt es.</translation>
     </message>
     <message>
       <source>This storm is not calculated yet. Calculate it in the Drainage Editor.</source>
       <translation>Dieses Regenereignis ist noch nicht berechnet. Berechnen Sie es im Entwässerungseditor.</translation>
-    </message>
-    <message>
-      <source>Try again</source>
-      <translation>Erneut versuchen</translation>
     </message>
     <message>
       <source>Unavailable</source>
@@ -11401,6 +11360,61 @@ Ventileinstellungen haben unterschiedliche physikalische Einheiten. Beim Sortier
     <message>
       <source>Water depth [m]: %1</source>
       <translation>Wassertiefe [m]: %1</translation>
+    </message>
+    <message>
+      <source>≈ %1 m</source>
+      <translation>≈ %1 m</translation>
+    </message>
+  </context>
+  <context>
+    <name>StormMonitorPanel</name>
+    <message>
+      <source>Downloading directions: %1%</source>
+      <translation>Fließrichtungen werden geladen: %1 %</translation>
+    </message>
+    <message>
+      <source>Native DEM cell boundaries, independent of the renderer's terrain wireframe. Zoom in to see individual cells.</source>
+      <translation>Zellgrenzen des nativen DEM, unabhängig vom Gelände-Drahtgitter des Renderers. Zum Anzeigen einzelner Zellen hineinzoomen.</translation>
+    </message>
+    <message>
+      <source>Opacity</source>
+      <translation>Deckkraft</translation>
+    </message>
+    <message>
+      <source>Raster display failed: %1</source>
+      <translation>Rasterdarstellung fehlgeschlagen: %1</translation>
+    </message>
+    <message>
+      <source>Result query failed: %1</source>
+      <translation>Ergebnisabfrage fehlgeschlagen: %1</translation>
+    </message>
+    <message>
+      <source>Result visualization</source>
+      <translation>Ergebnisvisualisierung</translation>
+    </message>
+    <message>
+      <source>Show D8 flow directions</source>
+      <translation>D8-Fließrichtungen</translation>
+    </message>
+    <message>
+      <source>Show simulation grid</source>
+      <translation>Simulationsraster</translation>
+    </message>
+    <message>
+      <source>Storm</source>
+      <translation>Regenereignis</translation>
+    </message>
+    <message>
+      <source>Terrain-derived downstream links, not flow velocity. Arrows are sampled for readability.</source>
+      <translation>Aus dem Gelände abgeleitete Abflussrichtungen, keine Fließgeschwindigkeit. Pfeile werden zur besseren Lesbarkeit ausgedünnt.</translation>
+    </message>
+    <message>
+      <source>There is no calculated storm yet. Create and calculate one in the Drainage Editor.</source>
+      <translation>Es gibt noch kein berechnetes Regenereignis. Erstellen und berechnen Sie eines im Entwässerungseditor.</translation>
+    </message>
+    <message>
+      <source>Try again</source>
+      <translation>Erneut versuchen</translation>
     </message>
   </context>
   <context>

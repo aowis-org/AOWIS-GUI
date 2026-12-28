@@ -32,6 +32,7 @@
 #include <QIcon>
 #include <QWindow>
 
+#include <functional>
 #include <memory>
 #include <optional>
 
@@ -65,6 +66,7 @@ class MapAnnotationScaleSlider;
 class MapModeToolPanel;
 class RainfallSelectionPanel;
 class StormResultView;
+class StormStore;
 class QKeyEvent;
 
 class MapMonitorMenuWidget : public QWidget
@@ -143,7 +145,8 @@ public:
     void setEditorInputCanvas(QWidget *canvas);
     // What the drainage modes put on the map; null for nothing. area: the
     // rainfall area to edit, in the Editor. result: the storm's result.
-    void setDrainageTools(RainfallSelectionPanel *area, StormResultView *result);
+    // storms: draws their outlines while they are wanted.
+    void setDrainageTools(RainfallSelectionPanel *area, StormResultView *result, StormStore *storms);
     void activateMonitorSurface();
     void setEditorMode(bool enabled);
     void setBasemapOnly(bool enabled);
@@ -210,11 +213,22 @@ private:
     QMetaObject::Connection storm_heatmap_connection;
     QMetaObject::Connection storm_tools_connection;
     quint64 storm_heatmap_revision = 0;
-    // The right button that inspects a cell belongs to the inspection until
-    // it is released.
-    bool inspection_pointer_captured = false;
     void refreshStormHeatmap();
-    bool handleInspectionMouse(QMouseEvent *event);
+    QPointer<StormStore> storms;
+    QMetaObject::Connection storm_outlines_connection;
+    QMetaObject::Connection storms_connection;
+    // Under the pointer; empty for none. A click picks it.
+    QString hovered_storm;
+    void setHoveredStorm(const QString &id);
+    QString stormAt(const QPointF &position) const;
+    // The areas of the storms that are not being edited.
+    void visitStormOutlines(const std::function<void(const QString &, const RainfallArea::Ring &)> &visit) const;
+    // A button that goes down and up again in one place is a click. Neither
+    // event is consumed: a drag still belongs to the map.
+    Qt::MouseButton drainage_click_button = Qt::NoButton;
+    QPointF drainage_click_position;
+    void followDrainageClick(QMouseEvent *event);
+    void drainageClicked(const QPointF &position, Qt::MouseButton button);
     // The calculated area, where the editable one does not already show it.
     const RainfallArea::Ring *simulatedAreaToDraw() const;
     // HUD legend of the drainage modes: its content, and an entry of one of
@@ -230,7 +244,7 @@ private:
     bool rainfall_node_cursor = false;
     // Desktop: only the native map window sees the pointer leave the map.
     QPointer<QWindow> rainfall_hover_window;
-    RainfallAreaPicking::Project rainfallProjector() const;
+    RainfallAreaPicking::Project rainfallProjector(const RainfallArea::Ring &ring) const;
     std::optional<RainfallArea::Point> rainfallPointAt(const QPointF &position) const;
     void updateRainfallHover(const QPointF &position);
     void clearRainfallHover();
@@ -330,6 +344,9 @@ private:
 
 
 signals:
+    // A click on the outline of a storm, or on a cell of the shown result.
+    void stormClicked(const QString &id);
+    void stormCellClicked();
     // The HUD button / shortcut: the main window enters or leaves map
     // fullscreen and answers with applyMapFullscreen().
     void signalMapFullscreenRequested(bool fullscreen);

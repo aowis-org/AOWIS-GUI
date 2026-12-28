@@ -64,6 +64,8 @@ KNOWN_DIRECT = {
     'src/settings/wireguard_vpn_settings_widget.cpp': 'WireGuardVpnSettingsWidget',
     'src/services/map_upstream_tunnels.cpp': 'MapUpstreamTunnels',
     'src/drainage/rainfall_selection_panel.cpp': 'RainfallSelectionPanel',
+    'src/drainage/rainfall_parameters_panel.cpp': 'RainfallParametersPanel',
+    'src/drainage/storm_inspector.cpp': 'StormInspector',
     'src/drainage/storm_store.cpp': 'StormStore',
     'src/drainage/storm_result_view.cpp': 'StormResultView',
     'src/drainage/storm_selector.cpp': 'StormSelector',

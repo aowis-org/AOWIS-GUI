@@ -7,6 +7,7 @@
 #include "network/wireguard_tunnel_pool.h"
 #endif
 #include "app/history_dock.h"
+#include "drainage/storm_inspector_dock.h"
 #include "tabs/tab_map_workspace.h"
 #include "tabs/tab_projects_widget.h"
 #include "config/gui_configuration.h"
@@ -60,6 +61,9 @@ MainWindow::~MainWindow()
     // Destroy the workspace first, while every service it uses still exists.
     if (MapRenderDiagnostics::enabled())
         qInfo() << "AOWIS map shutdown: workspace teardown starting";
+    // Its content shows the storms of the workspace.
+    delete this->dock_storm_inspector;
+    this->dock_storm_inspector = nullptr;
     delete this->map_workspace;
     this->map_workspace = nullptr;
     if (MapRenderDiagnostics::enabled())
@@ -125,6 +129,10 @@ MainWindow::MainWindow(QWidget *parent)
     addDockWidget(Qt::RightDockWidgetArea, this->dock_entity_inspector);
     addDockWidget(Qt::RightDockWidgetArea, this->dock_entity_map_legend);
     addDockWidget(Qt::RightDockWidgetArea, this->dock_map_editor_guide);
+    this->dock_storm_inspector = this->map_workspace->createStormInspectorDock(this);
+    addDockWidget(Qt::RightDockWidgetArea, this->dock_storm_inspector);
+    connect(this->map_workspace, &MapWorkspaceWidget::stormInspectorRequested,
+            this, &MainWindow::showStormInspector);
     this->history_dock = new HistoryDock(this);
     addDockWidget(Qt::LeftDockWidgetArea, this->history_dock);
     this->history_dock->hide();
@@ -1509,6 +1517,8 @@ void MainWindow::toggleRightDockArea()
         bool visible = this->right_dock_visibility.value(dock);
         if (dock == this->dock_map_editor_guide)
             visible = visible && this->dock_map_editor_guide->shouldBeVisible();
+        else if (dock == this->dock_storm_inspector)
+            visible = visible && this->dock_storm_inspector->shouldBeVisible();
 
         dock->setVisible(visible);
     }
@@ -1547,6 +1557,47 @@ void MainWindow::showEntityInspectorForSelection()
     activateWindow();
 }
 
+void MainWindow::showStormInspector()
+{
+    if (!this->drainage_panels_active)
+        return;
+    if (this->right_dock_area_hidden)
+        toggleRightDockArea();
+    this->dock_storm_inspector->reveal();
+}
+
+void MainWindow::setDrainagePanelsActive(bool active)
+{
+    if (this->drainage_panels_active != active)
+    {
+        QDockWidget *inspector = this->dock_entity_inspector;
+        // A hidden sidebar area remembers what it shows when it comes back.
+        const bool area_hidden = this->right_dock_area_hidden && !inspector->isFloating();
+        if (active)
+        {
+            this->entity_inspector_after_drainage = area_hidden
+                ? this->right_dock_visibility.value(inspector) : !inspector->isHidden();
+            this->drainage_panels_active = true;
+            if (area_hidden)
+                this->right_dock_visibility.insert(inspector, false);
+            else
+                inspector->hide();
+        }
+        else
+        {
+            this->drainage_panels_active = false;
+            // Without a widget its entity is gone meanwhile.
+            const bool visible = this->entity_inspector_after_drainage && inspector->widget() != nullptr;
+            if (area_hidden)
+                this->right_dock_visibility.insert(inspector, visible);
+            else
+                inspector->setVisible(visible);
+        }
+    }
+    if (this->dock_storm_inspector != nullptr)
+        this->dock_storm_inspector->setDrainageActive(active);
+}
+
 void MainWindow::hideRightDock(QDockWidget *dock)
 {
     if (dock == nullptr || !dock->isVisible())
@@ -1558,6 +1609,13 @@ void MainWindow::hideRightDock(QDockWidget *dock)
 
 void MainWindow::onRightDockVisibilityChanged(QDockWidget *dock, bool visible)
 {
+    if (dock == this->dock_entity_inspector && visible && this->drainage_panels_active)
+    {
+        // Something was selected meanwhile: shown after the drainage mode.
+        this->entity_inspector_after_drainage = true;
+        dock->hide();
+        return;
+    }
     if (!this->right_dock_area_hidden || dock == nullptr || dock->isFloating() || dockWidgetArea(dock) != Qt::RightDockWidgetArea)
         return;
 
@@ -1722,6 +1780,7 @@ void MainWindow::updateActiveMapPanels()
         map_visible && this->map_workspace->isDistributionMonitorActive());
     this->dock_map_editor_guide->setMapEditorActive(
         map_visible && this->map_workspace->isDistributionEditorActive());
+    setDrainagePanelsActive(map_visible && this->map_workspace->isDrainageActive());
 }
 
 void MainWindow::updateMapEdgePanning()

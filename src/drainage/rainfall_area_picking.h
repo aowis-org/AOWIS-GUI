@@ -15,6 +15,8 @@ namespace RainfallAreaPicking
 using Project = std::function<bool(RainfallArea::Point, QPointF *)>;
 
 constexpr double NodeRadius = 10.0;
+// How near to the outline of a storm the pointer means that storm.
+constexpr double OutlineRadius = 6.0;
 
 inline double distance(const QPointF &a, const QPointF &b)
 {
@@ -66,6 +68,19 @@ inline std::optional<std::size_t> nodeAt(const RainfallArea::Ring &ring, const Q
         nearest = i;
         nearest_distance = d;
     }
+    return nearest;
+}
+
+// From the pointer to the nearest visible piece of a closed ring.
+inline double outlineDistance(const RainfallArea::Ring &ring, const QPointF &pointer,
+                              const Project &project, bool globe)
+{
+    double nearest = std::numeric_limits<double>::infinity();
+    for (std::size_t i = 0; i < ring.size(); ++i)
+        visitEdge(ring[i], ring[(i + 1) % ring.size()], project, globe,
+                  [&](const QPointF &a, const QPointF &b) {
+                      nearest = std::min(nearest, segmentDistance(pointer, a, b));
+                  });
     return nearest;
 }
 

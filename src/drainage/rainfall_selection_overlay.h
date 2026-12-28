@@ -37,14 +37,27 @@ inline bool clip(QPointF &a, QPointF &b, const QSizeF &viewport)
 
 inline void drawEdge(MapBgfxHudCanvas *canvas, RainfallArea::Point a, RainfallArea::Point b,
                      const QSizeF &viewport, const Project &project, bool globe,
-                     quint32 outline, quint32 color)
+                     quint32 outline, quint32 color, double width = 2.0)
 {
     // Sample WGS84 edges on the actual drawn globe, not a second camera.
     RainfallAreaPicking::visitEdge(a, b, project, globe, [&](QPointF p, QPointF q) {
         if (!clip(p, q, viewport)) return;
-        canvas->line(p.x(), p.y(), q.x(), q.y(), 4.0, outline);
-        canvas->line(p.x(), p.y(), q.x(), q.y(), 2.0, color);
+        canvas->line(p.x(), p.y(), q.x(), q.y(), width + 2.0, outline);
+        canvas->line(p.x(), p.y(), q.x(), q.y(), width, color);
     });
+}
+
+// A storm that is not being edited: thin and without corners.
+inline void drawOutline(MapBgfxHudCanvas *canvas, const RainfallArea::Ring &ring,
+                        const QSizeF &viewport, const Project &project, bool globe, bool hovered)
+{
+    if (!canvas) return;
+    constexpr quint32 Outline = 0x90102733;
+    constexpr quint32 Blue = 0xd058c9ff;
+    constexpr quint32 Amber = 0xffffb52e;
+    for (std::size_t i = 0; i < ring.size(); ++i)
+        drawEdge(canvas, ring[i], ring[(i + 1) % ring.size()], viewport, project, globe,
+                 Outline, hovered ? Amber : Blue, hovered ? 2.0 : 1.0);
 }
 
 // The area of a run, where the present one differs from it.

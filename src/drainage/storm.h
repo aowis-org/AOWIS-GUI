@@ -8,6 +8,7 @@
 #include <QString>
 
 #include <optional>
+#include <vector>
 
 // A storm saved in the Hydrology server: named rainfall settings with their
 // latest calculated result (docs/SAVED_STORMS.md of the server).
@@ -27,8 +28,10 @@ struct Storm
         bool verifying = false;
         bool depth_available = false;
         bool allocation_assumed = false;
-        // The area it was calculated for; empty in a list entry.
+        // The settings it was calculated with; missing in a list entry.
         RainfallArea::Ring ring;
+        std::optional<Rainfall::Parameters> parameters;
+        int grid_coarsening = 1;
     };
 
     QString id;
@@ -81,6 +84,9 @@ struct StormEstimate
 
 // The terrain model's own spacing, to name the choices before an area exists.
 inline constexpr int StormNativeCellMetres = 30;
+
+// Every ring of an area, also of several parts or with holes, for drawing.
+std::vector<RainfallArea::Ring> stormOutline(const QJsonValue &geometry);
 
 // The server's fields for these settings.
 QJsonObject stormAreaChange(const RainfallArea::Ring &ring);

@@ -8,6 +8,7 @@
 #include "drainage/rainfall_selection_panel.h"
 #include "drainage/rainfall_selection_overlay.h"
 #include "drainage/storm_result_view.h"
+#include "drainage/storm_store.h"
 #include "drainage/rainfall_depth_overlay.h"
 #include "drainage/rainfall_grid_overlay.h"
 #include "drainage/rainfall_direction_overlay.h"
@@ -53,6 +54,7 @@
 #include <functional>
 #include <memory>
 #include <string_view>
+#include <utility>
 
 #ifndef Q_OS_WASM
 #include <QGeoCoordinate>
@@ -1115,10 +1117,6 @@ bool MapMonitorContainer::eventFilter(QObject *watched, QEvent *event)
     if (watched == this->map && event->type() == QEvent::MouseButtonPress)
         this->map->setFocus(Qt::MouseFocusReason);
 #endif
-    if (watched == this->map && this->inspection_pointer_captured
-        && (event->type() == QEvent::MouseMove || event->type() == QEvent::MouseButtonRelease)
-        && handleInspectionMouse(static_cast<QMouseEvent *>(event)))
-        return true;
     if (watched == this->map && this->rainfall_panel)
     {
         if (event->type() == QEvent::FocusOut || event->type() == QEvent::Hide)
@@ -1176,10 +1174,6 @@ bool MapMonitorContainer::eventFilter(QObject *watched, QEvent *event)
     if (watched == this->map && event->type() == QEvent::KeyPress
         && handleRainfallKey(static_cast<QKeyEvent *>(event)))
         return true;
-    if (watched == this->map && !over_bgfx_hud_panel
-        && (event->type() == QEvent::MouseButtonPress || event->type() == QEvent::MouseButtonDblClick)
-        && handleInspectionMouse(static_cast<QMouseEvent *>(event)))
-        return true;
     if (watched == this->map && this->rainfall_panel)
     {
         if (over_bgfx_hud_panel)
@@ -1190,6 +1184,10 @@ bool MapMonitorContainer::eventFilter(QObject *watched, QEvent *event)
             && handleRainfallMouse(static_cast<QMouseEvent *>(event)))
             return true;
     }
+    if (watched == this->map && !over_bgfx_hud_panel
+        && (event->type() == QEvent::MouseButtonPress || event->type() == QEvent::MouseMove
+            || event->type() == QEvent::MouseButtonRelease))
+        followDrainageClick(static_cast<QMouseEvent *>(event));
 
     if (watched == this->map && !this->basemap_only)
     {
@@ -1373,13 +1371,13 @@ void MapMonitorContainer::setNetworkHovered(bool hovered)
 void MapMonitorContainer::applyMapHoverCursor()
 {
     // The HUD element under the pointer decides first (button, ramp), then
-    // a corner of the rainfall area, then a pickable network entity.
+    // a corner of the rainfall area, then a storm or a network entity.
     Qt::CursorShape shape = Qt::ArrowCursor;
     if (this->bgfx_hud_cursor != Qt::ArrowCursor)
         shape = this->bgfx_hud_cursor;
     else if (this->rainfall_node_cursor)
         shape = Qt::SizeAllCursor;
-    else if (this->network_hovered)
+    else if (this->network_hovered || !this->hovered_storm.isEmpty())
         shape = Qt::PointingHandCursor;
     if (shape != Qt::ArrowCursor)
         this->map->setCursor(shape);
@@ -1774,17 +1772,20 @@ void MapMonitorContainer::setEditorInputCanvas(QWidget *canvas)
     this->editor_input_canvas = canvas;
 }
 
-void MapMonitorContainer::setDrainageTools(RainfallSelectionPanel *area, StormResultView *result)
+void MapMonitorContainer::setDrainageTools(RainfallSelectionPanel *area, StormResultView *result, StormStore *storms)
 {
     cancelRainfallGesture();
-    this->inspection_pointer_captured = false;
+    this->drainage_click_button = Qt::NoButton;
     if (this->rainfall_panel && this->rainfall_panel != area) this->rainfall_panel->selection().stop();
     QObject::disconnect(this->rainfall_connection);
     QObject::disconnect(this->rainfall_preview_connection);
     QObject::disconnect(this->storm_heatmap_connection);
     QObject::disconnect(this->storm_tools_connection);
+    QObject::disconnect(this->storm_outlines_connection);
+    QObject::disconnect(this->storms_connection);
     this->rainfall_panel = area;
     this->storm_result = result;
+    this->storms = storms;
     if (area)
     {
         this->map->stopWalkingMode(false);
@@ -1793,6 +1794,12 @@ void MapMonitorContainer::setDrainageTools(RainfallSelectionPanel *area, StormRe
             this, &MapMonitorContainer::refreshRainfallSelection);
         this->rainfall_preview_connection = connect(area, &RainfallSelectionPanel::areaPreviewChanged,
             this, &MapMonitorContainer::refreshRainfallSelection);
+    }
+    if (storms)
+    {
+        const auto redraw = [this] { if (this->bgfx_surface) this->bgfx_surface->requestRedraw(); };
+        this->storm_outlines_connection = connect(storms, &StormStore::outlinesChanged, this, redraw);
+        this->storms_connection = connect(storms, &StormStore::changed, this, redraw);
     }
     if (result)
     {
@@ -1861,7 +1868,7 @@ void MapMonitorContainer::refreshRainfallSelection()
     if (this->bgfx_surface) this->bgfx_surface->requestRedraw();
 }
 
-RainfallAreaPicking::Project MapMonitorContainer::rainfallProjector() const
+RainfallAreaPicking::Project MapMonitorContainer::rainfallProjector(const RainfallArea::Ring &ring) const
 {
     if (this->map_model->viewMode() == MapViewMode::Globe)
         return [this](RainfallArea::Point point, QPointF *out)
@@ -1871,7 +1878,7 @@ RainfallAreaPicking::Project MapMonitorContainer::rainfallProjector() const
             coordinate.latitude_deg = point.latitude;
             return this->bgfx_surface->globeCoordinateToScreen(coordinate, out);
         };
-    return RainfallSelectionOverlay::projector2d(this->rainfall_panel->selection().ring(),
+    return RainfallSelectionOverlay::projector2d(ring,
         MapBgfx2d::cameraFor(this->map_model->centerLon(), this->map_model->centerLat(),
                              this->map_model->view2dContinuousZoom(),
                              this->map->width(), this->map->height()));
@@ -1905,47 +1912,122 @@ void MapMonitorContainer::updateRainfallHover(const QPointF &position)
     const std::optional<RainfallArea::Point> point =
         selection.mode() == RainfallArea::Mode::Polygon ? rainfallPointAt(position) : std::nullopt;
     selection.setHover(RainfallAreaPicking::hoverAt(selection, position, point,
-        rainfallProjector(), this->map_model->viewMode() == MapViewMode::Globe));
+        rainfallProjector(selection.ring()), this->map_model->viewMode() == MapViewMode::Globe));
+    // A corner comes first.
+    setHoveredStorm(selection.hover().kind == RainfallArea::Hover::Kind::None ? stormAt(position) : QString());
 }
 
 void MapMonitorContainer::clearRainfallHover()
 {
     if (this->rainfall_panel) this->rainfall_panel->selection().setHover({});
+    setHoveredStorm(QString());
 }
 
 bool MapMonitorContainer::handleRainfallKey(QKeyEvent *event)
 {
     if (this->editor_mode || !this->basemap_only || event->type() != QEvent::KeyPress) return false;
-    if (event->key() == Qt::Key_Escape && this->storm_result && this->storm_result->inspectMode())
+    if (event->key() == Qt::Key_Escape && this->storm_result && this->storm_result->inspecting())
     {
-        this->storm_result->setInspectMode(false);
+        this->storm_result->clearInspection();
         event->accept();
         return true;
     }
     return this->rainfall_panel && this->rainfall_panel->handleKey(event);
 }
 
-bool MapMonitorContainer::handleInspectionMouse(QMouseEvent *event)
+void MapMonitorContainer::visitStormOutlines(
+    const std::function<void(const QString &, const RainfallArea::Ring &)> &visit) const
 {
-    if (this->inspection_pointer_captured)
+    if (!this->storms || !this->storms->outlinesWanted())
+        return;
+    for (const Storm &storm : this->storms->storms())
     {
-        if (event->type() == QEvent::MouseButtonRelease ? event->button() == Qt::RightButton
-                                                        : !(event->buttons() & Qt::RightButton))
-            this->inspection_pointer_captured = false;
-        event->accept();
-        return true;
+        const std::vector<RainfallArea::Ring> *outline = this->storms->outline(storm.id);
+        if (outline == nullptr || !storm.bounds)
+            continue;
+        if (storm.id == this->storms->selectedId() && this->rainfall_panel)
+        {
+            // Drawn with its corners, unless it is of a kind that has none here.
+            const Storm *selected = this->storms->selected();
+            if (!this->rainfall_panel->selection().ring().empty()
+                || (selected != nullptr && !selected->has_area))
+                continue;
+        }
+        for (const RainfallArea::Ring &ring : *outline)
+            visit(storm.id, ring);
     }
-    if (!this->storm_result || !this->storm_result->inspectMode() || this->editor_mode || !this->basemap_only
-        || !this->bgfx_render_surface_active || !this->bgfx_surface
-        || (event->type() != QEvent::MouseButtonPress && event->type() != QEvent::MouseButtonDblClick)
-        || event->button() != Qt::RightButton || event->modifiers() != Qt::NoModifier)
-        return false;
-    const std::optional<RainfallArea::Point> point = rainfallPointAt(event->position());
-    if (!point) return false;
-    this->inspection_pointer_captured = true;
-    this->storm_result->inspectAt(point->longitude, point->latitude);
-    event->accept();
-    return true;
+}
+
+QString MapMonitorContainer::stormAt(const QPointF &position) const
+{
+    // With a tool the map belongs to the drawing.
+    if (!this->rainfall_panel || !this->bgfx_surface
+        || this->rainfall_panel->selection().mode() != RainfallArea::Mode::Idle)
+        return QString();
+    const bool globe = this->map_model->viewMode() == MapViewMode::Globe;
+    QString nearest;
+    double nearest_distance = RainfallAreaPicking::OutlineRadius;
+    const auto consider = [&](const QString &id, const RainfallArea::Ring &ring)
+    {
+        const double distance = RainfallAreaPicking::outlineDistance(
+            ring, position, rainfallProjector(ring), globe);
+        if (distance > nearest_distance)
+            return;
+        nearest = id;
+        nearest_distance = distance;
+    };
+    visitStormOutlines(consider);
+    // The picked storm can be clicked as well, to open its closed inspector.
+    if (this->storms && this->rainfall_panel->selection().completed().size() >= 3)
+        consider(this->storms->selectedId(), this->rainfall_panel->selection().completed());
+    return nearest;
+}
+
+void MapMonitorContainer::setHoveredStorm(const QString &id)
+{
+    if (this->hovered_storm == id)
+        return;
+    this->hovered_storm = id;
+    applyMapHoverCursor();
+    if (this->bgfx_surface)
+        this->bgfx_surface->requestRedraw();
+}
+
+void MapMonitorContainer::followDrainageClick(QMouseEvent *event)
+{
+    if (!this->storm_result || this->editor_mode || !this->basemap_only
+        || !this->bgfx_render_surface_active || !this->bgfx_surface)
+        return;
+    constexpr double ClickTolerance = 4.0;
+    const bool near = (event->position() - this->drainage_click_position).manhattanLength() < ClickTolerance;
+    if (event->type() == QEvent::MouseButtonPress)
+    {
+        // Another button during a click or a drag ends it.
+        const bool single = event->buttons() == Qt::MouseButtons(event->button())
+            && event->modifiers() == Qt::NoModifier;
+        this->drainage_click_button = single ? event->button() : Qt::NoButton;
+        this->drainage_click_position = event->position();
+    }
+    else if (event->type() == QEvent::MouseMove && !near)
+        this->drainage_click_button = Qt::NoButton;
+    else if (event->type() == QEvent::MouseButtonRelease
+             && event->button() == std::exchange(this->drainage_click_button, Qt::NoButton) && near)
+        drainageClicked(event->position(), event->button());
+}
+
+void MapMonitorContainer::drainageClicked(const QPointF &position, Qt::MouseButton button)
+{
+    if (this->rainfall_panel)
+    {
+        if (const QString id = stormAt(position); button == Qt::LeftButton && !id.isEmpty())
+            emit stormClicked(id);
+        return;
+    }
+    if ((button != Qt::LeftButton && button != Qt::RightButton) || !this->storm_result->inspectable())
+        return;
+    const std::optional<RainfallArea::Point> point = rainfallPointAt(position);
+    if (point && this->storm_result->inspectAt(point->longitude, point->latitude))
+        emit stormCellClicked();
 }
 
 bool MapMonitorContainer::handleRainfallMouse(QMouseEvent *event)
@@ -2015,7 +2097,7 @@ bool MapMonitorContainer::handleRainfallMouse(QMouseEvent *event)
     if (node)
     {
         QPointF position;
-        if (rainfallProjector()(hover.point, &position))
+        if (rainfallProjector(selection.ring())(hover.point, &position))
             this->rainfall_grab_offset = event->position() - position;
         selection.beginMove(hover.index);
     }
@@ -2204,6 +2286,11 @@ void MapMonitorContainer::activateMonitorSurface()
                                      camera.viewport_height*.5+(world.y-camera.center.y)*camera.world_pixels);
                         return true;
                     }, &camera);
+                visitStormOutlines([&](const QString &id, const RainfallArea::Ring &ring)
+                {
+                    RainfallSelectionOverlay::drawOutline(canvas, ring, viewport,
+                        RainfallSelectionOverlay::projector2d(ring, camera), false, id == this->hovered_storm);
+                });
                 if (const RainfallArea::Ring *simulated = simulatedAreaToDraw())
                     RainfallSelectionOverlay::drawDashed(canvas, *simulated, viewport,
                         RainfallSelectionOverlay::projector2d(*simulated, camera), false);
@@ -2268,6 +2355,11 @@ void MapMonitorContainer::activateMonitorSurface()
                     return projector(point.longitude,point.latitude,out,nullptr);
                 };
                 const StormResultView *view = this->storm_result.data();
+                visitStormOutlines([&](const QString &id, const RainfallArea::Ring &ring)
+                {
+                    RainfallSelectionOverlay::drawOutline(canvas, ring, viewport, project, true,
+                                                          id == this->hovered_storm);
+                });
                 if (const RainfallArea::Ring *simulated = simulatedAreaToDraw())
                     RainfallSelectionOverlay::drawDashed(canvas, *simulated, viewport, project, true);
                 if (this->rainfall_panel)

@@ -11,6 +11,8 @@
 #include "tabs/tab_map_monitor_container.h"
 #include "drainage/rainfall_selection_panel.h"
 #include "drainage/storm_editor_panel.h"
+#include "drainage/storm_inspector.h"
+#include "drainage/storm_inspector_dock.h"
 #include "drainage/storm_monitor_panel.h"
 #include "drainage/storm_result_view.h"
 #include "drainage/storm_store.h"
@@ -98,7 +100,7 @@ MapWorkspaceWidget::~MapWorkspaceWidget()
     }
     if (this->monitor_controller != nullptr)
     {
-        this->monitor_controller->setDrainageTools(nullptr, nullptr);
+        this->monitor_controller->setDrainageTools(nullptr, nullptr, nullptr);
         this->monitor_controller->setEditorInputCanvas(nullptr);
     }
     delete this->editor_controller;
@@ -126,6 +128,16 @@ bool MapWorkspaceWidget::isDistributionEditorActive() const
 bool MapWorkspaceWidget::isDistributionMonitorActive() const
 {
     return currentMode() == DistributionMonitor;
+}
+
+bool MapWorkspaceWidget::isDrainageActive() const
+{
+    return currentMode() == DrainageMonitor || currentMode() == DrainageEditor;
+}
+
+StormInspectorDock *MapWorkspaceWidget::createStormInspectorDock(QWidget *parent)
+{
+    return new StormInspectorDock(this->storm_inspector, this->storms, parent);
 }
 
 MapWidget *MapWorkspaceWidget::activeMap() const
@@ -177,7 +189,7 @@ void MapWorkspaceWidget::setCurrentMode(int index)
         // the shared native window. The monitor controller owns navigation in drainage modes;
         // management reuses editor input only for cache rectangle selection.
         if (this->selected_mode == DrainageMonitor || this->selected_mode == DrainageEditor)
-            this->monitor_controller->setDrainageTools(nullptr, nullptr);
+            this->monitor_controller->setDrainageTools(nullptr, nullptr, nullptr);
         if (was_editor_input && !editor_input)
             this->editor_controller->activateSharedSurface(false);
         if (editor_input)
@@ -199,7 +211,8 @@ void MapWorkspaceWidget::setCurrentMode(int index)
             this->storms->activate();
             applyDrainageMode(index);
             this->monitor_controller->setDrainageTools(
-                index == DrainageEditor ? this->storm_editor->rainPanel() : nullptr, this->storm_result);
+                index == DrainageEditor ? this->storm_editor->areaTools() : nullptr,
+                this->storm_result, this->storms);
         }
 
         // Changing modes moves only the tools, NEVER the viewport or its
@@ -300,6 +313,21 @@ void MapWorkspaceWidget::createDrainageTools()
     this->drainage_editor_tools = new MapModeToolPanel(
         this->storm_editor, Sizes::SidebarMapEditLeftWidth,
         MapModeToolPanel::ScrollbarWidthPolicy::Fixed, true, this->mode_tool_stack);
+    // Shared by both modes; its dock takes it over.
+    this->storm_inspector = new StormInspector(this->storms, this->storm_result, this);
+    this->storm_inspector->hide();
+    connect(this->storms, &StormStore::created, this, [this]
+    {
+        emit stormInspectorRequested();
+        this->storm_inspector->focusName();
+    });
+    connect(this->monitor_controller, &MapMonitorContainer::stormClicked, this, [this](const QString &id)
+    {
+        this->storms->select(id);
+        emit stormInspectorRequested();
+    });
+    connect(this->monitor_controller, &MapMonitorContainer::stormCellClicked,
+            this, &MapWorkspaceWidget::stormInspectorRequested);
     connect(this->storm_monitor, &StormMonitorPanel::stormPicked, this, &MapWorkspaceWidget::showPickedStorm);
     connect(this->storm_editor, &StormEditorPanel::stormPicked, this, &MapWorkspaceWidget::showPickedStorm);
     connect(this->storm_editor, &StormEditorPanel::resultWantedChanged, this,
@@ -309,6 +337,9 @@ void MapWorkspaceWidget::createDrainageTools()
 void MapWorkspaceWidget::applyDrainageMode(int index)
 {
     using Detail = StormResultView::Detail;
+    // The Monitor shows one storm, the Editor lets the user pick any on the map.
+    this->storm_inspector->setEditable(index == DrainageEditor);
+    this->storms->setOutlinesWanted(index == DrainageEditor);
     if (index == DrainageMonitor)
         this->storm_result->setDetail(Detail::Full);
     else if (index == DrainageEditor)
@@ -317,6 +348,7 @@ void MapWorkspaceWidget::applyDrainageMode(int index)
 
 void MapWorkspaceWidget::showPickedStorm()
 {
+    emit stormInspectorRequested();
     const QList<Storm> &storms = this->storms->storms();
     const auto picked = std::find_if(storms.cbegin(), storms.cend(),
         [this](const Storm &storm) { return storm.id == this->storms->selectedId(); });

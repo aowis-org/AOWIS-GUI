@@ -6,6 +6,8 @@
 #include "drainage/rainfall_legend_content.h"
 #include "drainage/rainfall_selection_panel.h"
 #include "drainage/storm_editor_panel.h"
+#include "drainage/storm_inspector.h"
+#include "drainage/storm_inspector_dock.h"
 #include "drainage/storm_monitor_panel.h"
 #include "drainage/storm_result_view.h"
 #include "drainage/storm_store.h"
@@ -17,6 +19,7 @@
 #include <QDoubleSpinBox>
 #include <QLabel>
 #include <QLineEdit>
+#include <QMainWindow>
 #include <QMessageBox>
 #include <QProgressBar>
 #include <QPushButton>
@@ -28,7 +31,7 @@
 // Drainage Editor and Drainage Monitor with their one shared storm. The heatmap
 // is driven by the map's HUD legend exactly like in the Distribution Monitor:
 // quantity drop-down (with None), palette menu with flip, depth display
-// drop-down. Uses the real sidebars against a local HTTP fixture and the real
+// drop-down. Uses the real left sidebars and the inspector against a local HTTP fixture and the real
 // HUD, without a GPU.
 using HydrologyFixture::check;
 using HydrologyFixture::waitFor;
@@ -152,24 +155,34 @@ int main(int argc, char **argv)
     StormResultView view(&client, &store);
     StormEditorPanel editor(&store);
     StormMonitorPanel monitor(&store, &view);
+    // One inspector for both modes in the application.
+    StormInspector inspector(&store, &view);
+    StormInspector viewer(&store, &view);
+    viewer.setEditable(false);
     QObject::connect(&editor, &StormEditorPanel::resultWantedChanged, &view,
                      [&view](bool wanted) { view.setDetail(wanted ? Detail::Heatmap : Detail::Hidden); });
     editor.show();
     monitor.show();
+    inspector.show();
+    viewer.show();
     QComboBox *editor_storms = editor.findChild<QComboBox *>(QStringLiteral("stormSelector"));
     QComboBox *monitor_storms = monitor.findChild<QComboBox *>(QStringLiteral("stormSelector"));
     QPushButton *new_storm = editor.findChild<QPushButton *>(QStringLiteral("stormNew"));
     QPushButton *duplicate = editor.findChild<QPushButton *>(QStringLiteral("stormDuplicate"));
     QPushButton *remove = editor.findChild<QPushButton *>(QStringLiteral("stormDelete"));
-    QPushButton *calculate = editor.findChild<QPushButton *>(QStringLiteral("stormCalculate"));
-    QPushButton *abort_calculation = editor.findChild<QPushButton *>(QStringLiteral("stormAbort"));
-    QLineEdit *name = editor.findChild<QLineEdit *>(QStringLiteral("stormName"));
-    QLabel *status = editor.findChild<QLabel *>(QStringLiteral("stormStatus"));
+    QPushButton *calculate = inspector.findChild<QPushButton *>(QStringLiteral("stormCalculate"));
+    QPushButton *abort_calculation = inspector.findChild<QPushButton *>(QStringLiteral("stormAbort"));
+    QLineEdit *name = inspector.findChild<QLineEdit *>(QStringLiteral("stormName"));
+    QLabel *status = inspector.findChild<QLabel *>(QStringLiteral("stormStatus"));
     QLabel *problem = editor.findChild<QLabel *>(QStringLiteral("stormProblem"));
     QLabel *monitor_status = monitor.findChild<QLabel *>(QStringLiteral("stormStatus"));
+    QLabel *viewer_status = viewer.findChild<QLabel *>(QStringLiteral("stormStatus"));
+    QLabel *cell = viewer.findChild<QLabel *>(QStringLiteral("stormCell"));
+    QLabel *details = viewer.findChild<QLabel *>(QStringLiteral("stormResultDetails"));
+    QDoubleSpinBox *viewer_intensity = viewer.findChild<QDoubleSpinBox *>(QStringLiteral("rainfallIntensity"));
     QCheckBox *show_result = editor.findChild<QCheckBox *>(QStringLiteral("stormShowResult"));
-    QDoubleSpinBox *intensity = editor.findChild<QDoubleSpinBox *>(QStringLiteral("rainfallIntensity"));
-    RainfallSelectionPanel *rain = editor.rainPanel();
+    QDoubleSpinBox *intensity = inspector.findChild<QDoubleSpinBox *>(QStringLiteral("rainfallIntensity"));
+    RainfallSelectionPanel *rain = editor.areaTools();
     RainfallArea::Selection &area = rain->selection();
     const auto legend = [&view] { return Rainfall::legendContent(view.legendState()); };
     const auto heatmapShown = [&view] { return view.hasResult() && view.heatmapRaster() != nullptr; };
@@ -191,7 +204,7 @@ int main(int argc, char **argv)
           "an old server is explained in both modes");
     server.saved_storms = true;
     client.start();
-    check(waitFor([&] { return new_storm->isEnabled(); }) && rain->isHidden() && name->isHidden()
+    check(waitFor([&] { return new_storm->isEnabled(); }) && rain->isHidden() && !name->isVisible()
               && problem->isHidden() && !editor_storms->isEnabled(), "only New storm is offered");
     check(monitor_status->text().contains(QStringLiteral("no calculated storm")), "the monitor says what to do");
 
@@ -222,9 +235,9 @@ int main(int argc, char **argv)
     check(!view.hasResult() && !view.heatmapRaster(), "no legend before a calculation");
 
     // --- Estimate and grid ---------------------------------------------------------------
-    QLabel *estimate = editor.findChild<QLabel *>(QStringLiteral("stormEstimate"));
-    QComboBox *grid = editor.findChild<QComboBox *>(QStringLiteral("stormGrid"));
-    QProgressBar *progress = editor.findChild<QProgressBar *>(QStringLiteral("stormProgress"));
+    QLabel *estimate = inspector.findChild<QLabel *>(QStringLiteral("stormEstimate"));
+    QComboBox *grid = inspector.findChild<QComboBox *>(QStringLiteral("stormGrid"));
+    QProgressBar *progress = inspector.findChild<QProgressBar *>(QStringLiteral("stormProgress"));
     check(estimate->isHidden() && grid->currentData().toInt() == 1
               && grid->currentText().contains(QStringLiteral("30 m")), "an older server has no estimate");
     server.estimate = QJsonObject{{QStringLiteral("obstacle"), QStringLiteral("disk")},
@@ -263,10 +276,18 @@ int main(int argc, char **argv)
     check(!calculate->isEnabled() && !show_result->isHidden() && monitor_storms->count() == 1
               && monitor_storms->currentText() == QStringLiteral("Summer storm"), "the monitor has the same storm");
 
+    check(!inspector.findChild<QLabel *>(QStringLiteral("stormCell"))->isVisible()
+              && !inspector.findChild<QLabel *>(QStringLiteral("stormResultDetails"))->isVisible(),
+          "the Editor's inspector has no result");
+    check(viewer.findChild<QLineEdit *>(QStringLiteral("stormName"))->isReadOnly()
+              && viewer_intensity->isReadOnly()
+              && !viewer.findChild<QComboBox *>(QStringLiteral("stormGrid"))->isEnabled()
+              && !viewer.findChild<QPushButton *>(QStringLiteral("stormCalculate"))->isVisible()
+              && viewer_status->text().contains(QStringLiteral("Calculated")), "the Monitor's is read-only");
+
     // --- Editor background, Monitor tools ----------------------------------------------
     view.setShowGrid(true);
-    view.setInspectMode(true);
-    check(!view.showGrid() && !view.inspectMode(), "the background has no tools");
+    check(!view.showGrid() && !view.inspectable() && !view.inspectAt(7.95, 51.05), "the background has no tools");
     show_result->setChecked(false);
     check(!view.hasResult() && !view.heatmapRaster() && !view.simulatedArea(), "background off");
     const int downloads = server.count(QStringLiteral("GET"), QStringLiteral("?x="));
@@ -274,15 +295,22 @@ int main(int argc, char **argv)
     check(heatmapShown() && server.count(QStringLiteral("GET"), QStringLiteral("?x=")) == downloads,
           "back on without a download");
     view.setDetail(Detail::Full);
-    check(view.showGrid() && view.inspectMode() && view.inspectAt(7.95, 51.05), "monitor tools");
-    QLabel *inspection = monitor.findChild<QLabel *>(QStringLiteral("rainfallInspection"));
-    check(waitFor([&] { return inspection->text().contains(QStringLiteral("125.25")); }), "a node is described");
+    check(view.showGrid() && view.inspectable() && cell->isVisible()
+              && cell->text().contains(QStringLiteral("Click")) && details->isVisible(), "monitor tools");
+    check(view.inspectAt(7.95, 51.05) && waitFor([&] { return cell->text().contains(QStringLiteral("125.25")); }), "a node is described");
     QCheckBox *directions = monitor.findChild<QCheckBox *>(QStringLiteral("rainfallShowDirections"));
+    view.clearInspection();
     directions->click();
+    check(view.resultTools().work() == RainfallResultTools::Work::Directions && view.inspectAt(7.95, 51.05)
+              && cell->text().contains(QStringLiteral("Reading"))
+              && waitFor([&] { return cell->text().contains(QStringLiteral("125.25")); }),
+          "a click during a download is answered after it");
     check(waitFor([&] { return view.showDirections(); }) && directions->isChecked(), "flow directions");
-    view.setInspectMode(false);
-    check(!monitor.findChild<QCheckBox *>(QStringLiteral("rainfallInspectCell"))->isChecked(),
-          "Escape on the map unchecks inspection");
+    check(!view.inspectAt(0.0, 0.0) && !view.inspecting() && cell->text().contains(QStringLiteral("Click")),
+          "a click beside the result ends the inspection");
+    view.setDetail(Detail::Heatmap);
+    check(!view.inspecting(), "the Editor marks no cell");
+    view.setDetail(Detail::Full);
 
     const auto changed = [&](double mm_per_hour)
     {
@@ -417,7 +445,7 @@ int main(int argc, char **argv)
     check(waitFor([&] { return store.selected()->state == Storm::State::Outdated; }) && heatmapShown()
               && *view.simulatedArea() == calculated && calculate->isEnabled()
               && status->text().contains(QStringLiteral("dashed outline"))
-              && monitor_status->text().contains(QStringLiteral("edited since")),
+              && viewer_status->text().contains(QStringLiteral("edited since")),
           "a changed area keeps the result and outlines the calculated one");
     area.undo();
     check(waitFor(ready) && !calculate->isEnabled(), "taking the change back makes the result fit again");
@@ -435,6 +463,38 @@ int main(int argc, char **argv)
     check(waitFor([&] { return heatmapShown() && *view.simulatedArea() == submitted; })
               && store.selected()->state == Storm::State::Outdated && area.completed() != submitted,
           "a calculation finishes with the settings it was started with");
+
+    const double calculated_rain = intensity->value();
+    check(changed(77.0) && viewer_intensity->value() == calculated_rain && intensity->value() == 77.0,
+          "the Monitor names the rain of the result it shows");
+
+    // --- The right sidebar -------------------------------------------------------------------
+    QMainWindow window;
+    StormInspector *content = new StormInspector(&store, &view);
+    StormInspectorDock *dock = new StormInspectorDock(content, &store, &window);
+    window.addDockWidget(Qt::RightDockWidgetArea, dock);
+    window.show();
+    check(!dock->isVisible(), "not outside the drainage modes");
+    dock->setDrainageActive(true);
+    check(dock->isVisible() && content->isVisible(), "there while a storm is picked");
+    dock->close();
+    store.refresh();
+    waitFor([] { return false; }, 200);
+    check(!dock->isVisible() && !dock->shouldBeVisible(), "stays closed");
+    dock->reveal();
+    check(dock->isVisible(), "picking a storm opens it again");
+    dock->hide();
+    store.refresh();
+    waitFor([] { return false; }, 200);
+    check(!dock->isVisible() && dock->shouldBeVisible(), "news do not bring back a hidden sidebar");
+    dock->reveal();
+    store.select(QString());
+    check(!dock->isVisible(), "gone without a storm");
+    store.select(id);
+    check(dock->isVisible() && waitFor([&] { return store.selected() != nullptr; }) && waitFor(heatmapShown),
+          "back with a storm");
+    dock->setDrainageActive(false);
+    check(!dock->isVisible(), "gone after the drainage modes");
 
     // --- Copy, pick, delete -----------------------------------------------------------------
     duplicate->click();
@@ -458,7 +518,7 @@ int main(int argc, char **argv)
             if (question->buttonRole(button) == QMessageBox::DestructiveRole)
                 button->click();
     check(waitFor([&] { return editor_storms->count() == 1; }) && server.storms.keys() == QStringList{copy}
-              && !view.hasResult() && rain->isHidden() && area.ring().empty(), "deleted, with its area and result");
+              && !view.hasResult() && rain->isHidden() && !name->isVisible() && area.ring().empty(), "deleted, with its area and result");
 
     if (HydrologyFixture::failures == 0)
         std::puts("Storm panels passed.");

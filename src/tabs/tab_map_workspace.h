@@ -13,6 +13,8 @@ class MapWidget;
 class MapModel;
 class HydrologyServerClient;
 class StormEditorPanel;
+class StormInspector;
+class StormInspectorDock;
 class StormMonitorPanel;
 class StormResultView;
 class StormStore;
@@ -57,6 +59,9 @@ public:
     MapWidget *activeMap() const;
     MapModel *activeModel() const;
     MapModeToolPanel *activeToolPanel() const;
+    bool isDrainageActive() const;
+    // The right sidebar of the drainage modes, for the main window to place.
+    StormInspectorDock *createStormInspectorDock(QWidget *parent);
 
 public slots:
     void setCurrentMode(int index);
@@ -67,6 +72,8 @@ signals:
     // A provider was chosen in a drainage or management sidebar.
     void providerSelectionRequested();
     void currentModeChanged(int index);
+    // A storm or a cell of its result was picked: show its properties.
+    void stormInspectorRequested();
 
 protected:
     void changeEvent(QEvent *event) override;
@@ -77,7 +84,7 @@ private:
     void createDrainageTools();
     // Gives the map what the drainage mode shows, or takes it away.
     void applyDrainageMode(int index);
-    // Moves the map to the picked storm unless it is in view.
+    // Opens the inspector and moves the map to the storm unless it is in view.
     void showPickedStorm();
 
     Mode selected_mode = DistributionMonitor;
@@ -97,5 +104,6 @@ private:
     StormResultView *storm_result = nullptr;
     StormEditorPanel *storm_editor = nullptr;
     StormMonitorPanel *storm_monitor = nullptr;
+    StormInspector *storm_inspector = nullptr;
     QList<QTabBar *> mode_tabs;
 };

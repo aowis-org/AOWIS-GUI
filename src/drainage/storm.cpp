@@ -7,22 +7,47 @@
 
 #include <algorithm>
 #include <cmath>
+#include <utility>
 
 namespace
 {
-// The one closed ring of a simple polygon, without its repeated last corner.
+// A closed GeoJSON ring without its repeated last corner.
+RainfallArea::Ring ringFromJson(const QJsonValue &corners)
+{
+    RainfallArea::Ring ring;
+    for (const QJsonValue &corner : corners.toArray())
+        ring.push_back({corner.toArray().at(0).toDouble(), corner.toArray().at(1).toDouble()});
+    if (ring.size() > 1 && ring.front() == ring.back())
+        ring.pop_back();
+    return ring;
+}
+
+// The one ring of a simple polygon.
 RainfallArea::Ring simpleRing(const QJsonValue &geometry)
 {
     const QJsonArray rings = geometry.toObject().value(QStringLiteral("coordinates")).toArray();
     if (geometry.toObject().value(QStringLiteral("type")).toString() != QStringLiteral("Polygon")
         || rings.size() != 1)
         return {};
-    RainfallArea::Ring ring;
-    for (const QJsonValue &corner : rings.first().toArray())
-        ring.push_back({corner.toArray().at(0).toDouble(), corner.toArray().at(1).toDouble()});
-    if (ring.size() > 1 && ring.front() == ring.back())
-        ring.pop_back();
+    const RainfallArea::Ring ring = ringFromJson(rings.first());
     return RainfallArea::validate(ring) == RainfallArea::Error::None ? ring : RainfallArea::Ring();
+}
+
+Rainfall::Parameters parametersFromJson(const QJsonObject &json)
+{
+    Rainfall::Parameters parameters;
+    const double duration = json.value(QStringLiteral("duration_seconds")).toDouble();
+    parameters.rainfall_duration_seconds = duration;
+    parameters.intensity_mm_per_hour = duration > 0.0
+        ? json.value(QStringLiteral("depth_mm")).toDouble() * 3600.0 / duration : 0.0;
+    parameters.effective_runoff_fraction =
+        json.value(QStringLiteral("effective_runoff_fraction")).toDouble();
+    return parameters;
+}
+
+int gridCoarseningFromJson(const QJsonObject &json)
+{
+    return std::max(1, json.value(QStringLiteral("grid_coarsening")).toInt(1));
 }
 
 Storm::State stateFromJson(const QString &state)
@@ -45,8 +70,11 @@ Storm::Result resultFromJson(const QJsonObject &json)
         == QStringLiteral("pending");
     result.depth_available = json.value(QStringLiteral("depth_available")).toBool();
     result.allocation_assumed = json.value(QStringLiteral("allocation_assumed")).toBool();
-    result.ring = simpleRing(json.value(QStringLiteral("settings")).toObject()
-                                 .value(QStringLiteral("geometry")));
+    const QJsonObject settings = json.value(QStringLiteral("settings")).toObject();
+    result.ring = simpleRing(settings.value(QStringLiteral("geometry")));
+    if (settings.contains(QStringLiteral("duration_seconds")))
+        result.parameters = parametersFromJson(settings);
+    result.grid_coarsening = gridCoarseningFromJson(settings);
     return result;
 }
 
@@ -119,13 +147,8 @@ Storm Storm::fromJson(const QJsonObject &json)
     storm.has_area = geometry.isUndefined() ? storm.bounds.has_value() : geometry.isObject();
     storm.ring = simpleRing(geometry);
 
-    const double duration = json.value(QStringLiteral("duration_seconds")).toDouble();
-    storm.parameters.rainfall_duration_seconds = duration;
-    storm.parameters.intensity_mm_per_hour = duration > 0.0
-        ? json.value(QStringLiteral("depth_mm")).toDouble() * 3600.0 / duration : 0.0;
-    storm.parameters.effective_runoff_fraction =
-        json.value(QStringLiteral("effective_runoff_fraction")).toDouble();
-    storm.grid_coarsening = std::max(1, json.value(QStringLiteral("grid_coarsening")).toInt(1));
+    storm.parameters = parametersFromJson(json);
+    storm.grid_coarsening = gridCoarseningFromJson(json);
 
     if (json.value(QStringLiteral("result")).isObject())
         storm.result = resultFromJson(json.value(QStringLiteral("result")).toObject());
@@ -156,6 +179,19 @@ StormEstimate StormEstimate::fromJson(const QJsonObject &json)
         estimate.suggested_grid_coarsening =
             json.value(QStringLiteral("suggested_grid_coarsening")).toInt();
     return estimate;
+}
+
+std::vector<RainfallArea::Ring> stormOutline(const QJsonValue &geometry)
+{
+    const QJsonArray coordinates = geometry.toObject().value(QStringLiteral("coordinates")).toArray();
+    const bool several = geometry.toObject().value(QStringLiteral("type")).toString()
+        == QStringLiteral("MultiPolygon");
+    std::vector<RainfallArea::Ring> outline;
+    for (const QJsonValue &polygon : several ? coordinates : QJsonArray{QJsonValue(coordinates)})
+        for (const QJsonValue &corners : polygon.toArray())
+            if (RainfallArea::Ring ring = ringFromJson(corners); ring.size() >= 3)
+                outline.push_back(std::move(ring));
+    return outline;
 }
 
 QJsonObject stormAreaChange(const RainfallArea::Ring &ring)

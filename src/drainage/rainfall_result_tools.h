@@ -48,6 +48,14 @@ public:
         else { selected.reset(); area.reset(); runoff.reset(); depth.reset(); original_elevation.reset(); conditioned_elevation.reset(); downstream.reset(); inspected=false; }
         active=Work::Idle; notify();
     }
+    void clearInspection() {
+        if (active == Work::Inspect) cancel();
+        else if (selected || !error.isEmpty()) {
+            selected.reset(); inspected=false; error.clear();
+            area.reset(); runoff.reset(); depth.reset(); original_elevation.reset(); conditioned_elevation.reset(); downstream.reset();
+            notify();
+        }
+    }
     // A grid overlay needs no raster request. Bind the completed result even
     // when the user has not enabled arrows or inspection.
     void setResult(const StormResult &result) {

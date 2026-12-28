@@ -4135,6 +4135,10 @@ Right-click: animate back to 1.0×</source>
       <translation>فاحص العناصر  |  [%1] إظهار الشريط الجانبي أو إخفاؤه</translation>
     </message>
     <message>
+      <source>Storm Inspector  |  [%1] Toggle sidebar</source>
+      <translation>فاحص العاصفة المطرية  |  [%1] إظهار الشريط الجانبي أو إخفاؤه</translation>
+    </message>
+    <message>
       <source>Equivalent&lt;br&gt;Diameter</source>
       <translation>القطر&lt;br&gt;المكافئ</translation>
     </message>
@@ -10885,28 +10889,40 @@ Valve settings have different physical units. Sorting groups compatible quantiti
   <context>
     <name>RainfallSelectionPanel</name>
     <message>
-      <source>Rainfall area</source>
-      <translation>منطقة هطول الأمطار</translation>
+      <source>Area must be nonzero and must not intersect itself.</source>
+      <translation>يجب أن تكون المساحة غير صفرية وألا تتقاطع مع نفسها.</translation>
     </message>
     <message>
-      <source>Rectangle</source>
-      <translation>مستطيل</translation>
-    </message>
-    <message>
-      <source>Free area</source>
-      <translation>منطقة حرة</translation>
+      <source>Choose a rainfall area tool.</source>
+      <translation>اختر أداة تحديد منطقة هطول الأمطار.</translation>
     </message>
     <message>
       <source>Clear area</source>
       <translation>مسح المنطقة</translation>
     </message>
     <message>
-      <source>Right-drag on the map to draw a rectangle.</source>
-      <translation>اسحب بزر الفأرة الأيمن على الخريطة لرسم مستطيل.</translation>
-    </message>
-    <message>
       <source>Drag a corner to resize the rectangle, or right-drag elsewhere to draw a new one. Backspace undoes; Esc stops.</source>
       <translation>اسحب زاوية لتعديل المستطيل، أو اسحب بزر الفأرة الأيمن في مكان آخر لرسم مستطيل جديد. Backspace للتراجع وEsc للإيقاف.</translation>
+    </message>
+    <message>
+      <source>Free area</source>
+      <translation>منطقة حرة</translation>
+    </message>
+    <message>
+      <source>No valid geographic point at this position.</source>
+      <translation>لا توجد نقطة جغرافية صالحة في هذا الموضع.</translation>
+    </message>
+    <message>
+      <source>Rainfall area</source>
+      <translation>منطقة هطول الأمطار</translation>
+    </message>
+    <message>
+      <source>Rainfall area selected (%1 vertices). Drag a corner to change it.</source>
+      <translation>تم تحديد منطقة هطول الأمطار (%1 رؤوس). اسحب زاوية لتغييرها.</translation>
+    </message>
+    <message>
+      <source>Rectangle</source>
+      <translation>مستطيل</translation>
     </message>
     <message>
       <source>Right-click three points on the map to create an area.</source>
@@ -10917,56 +10933,47 @@ Valve settings have different physical units. Sorting groups compatible quantiti
       <translation>يؤدي النقر بزر الفأرة الأيمن إلى تمديد أقرب حافة حتى المؤشر. اسحب زاوية لتحريكها. Backspace للتراجع وEsc للإيقاف.</translation>
     </message>
     <message>
-      <source>Rainfall area selected (%1 vertices). Drag a corner to change it.</source>
-      <translation>تم تحديد منطقة هطول الأمطار (%1 رؤوس). اسحب زاوية لتغييرها.</translation>
-    </message>
-    <message>
-      <source>Choose a rainfall area tool.</source>
-      <translation>اختر أداة تحديد منطقة هطول الأمطار.</translation>
-    </message>
-    <message>
-      <source>No valid geographic point at this position.</source>
-      <translation>لا توجد نقطة جغرافية صالحة في هذا الموضع.</translation>
-    </message>
-    <message>
-      <source>Area must be nonzero and must not intersect itself.</source>
-      <translation>يجب أن تكون المساحة غير صفرية وألا تتقاطع مع نفسها.</translation>
+      <source>Right-drag on the map to draw a rectangle.</source>
+      <translation>اسحب بزر الفأرة الأيمن على الخريطة لرسم مستطيل.</translation>
     </message>
     <message>
       <source>Selection crosses the antimeridian or spans 180 degrees.</source>
       <translation>يتجاوز التحديد خط الزوال المقابل أو يمتد على 180 درجة.</translation>
     </message>
-    <message>
-      <source>Rainfall parameters</source>
-      <translation>معلمات هطول الأمطار</translation>
-    </message>
-    <message>
-      <source>Rainfall intensity</source>
-      <translation>شدة هطول الأمطار</translation>
-    </message>
-    <message>
-      <source>Rainfall duration</source>
-      <translation>مدة هطول الأمطار</translation>
-    </message>
+  </context>
+  <context>
+    <name>RainfallParametersPanel</name>
     <message>
       <source>Effective runoff fraction</source>
       <translation>نسبة الجريان السطحي الفعلي</translation>
+    </message>
+    <message>
+      <source>Invalid rainfall parameters.</source>
+      <translation>معلمات هطول الأمطار غير صالحة.</translation>
     </message>
     <message>
       <source>Percentage of rainfall that becomes surface runoff. This is an assumption, not a soil infiltration model.</source>
       <translation>النسبة المئوية من الأمطار التي تتحول إلى جريان سطحي. هذا افتراض وليس نموذجًا لتسرب المياه في التربة.</translation>
     </message>
     <message>
-      <source>Total rainfall depth: %1 mm</source>
-      <translation>إجمالي عمق هطول الأمطار: %1 مم</translation>
+      <source>Rainfall duration</source>
+      <translation>مدة هطول الأمطار</translation>
+    </message>
+    <message>
+      <source>Rainfall intensity</source>
+      <translation>شدة هطول الأمطار</translation>
+    </message>
+    <message>
+      <source>Rainfall parameters</source>
+      <translation>معلمات هطول الأمطار</translation>
     </message>
     <message>
       <source>Total rainfall depth exceeds the solver limit (%1 mm).</source>
       <translation>يتجاوز إجمالي عمق هطول الأمطار حد المحلل (%1 مم).</translation>
     </message>
     <message>
-      <source>Invalid rainfall parameters.</source>
-      <translation>معلمات هطول الأمطار غير صالحة.</translation>
+      <source>Total rainfall depth: %1 mm</source>
+      <translation>إجمالي عمق هطول الأمطار: %1 مم</translation>
     </message>
   </context>
   <context>
@@ -11176,12 +11183,51 @@ Valve settings have different physical units. Sorting groups compatible quantiti
   <context>
     <name>StormEditorPanel</name>
     <message>
+      <source>Choose the quantity and colours in the map legend.</source>
+      <translation>اختر الكمية والألوان من مفتاح الخريطة.</translation>
+    </message>
+    <message>
+      <source>Delete</source>
+      <translation>حذف</translation>
+    </message>
+    <message>
+      <source>Delete storm?</source>
+      <translation>حذف العاصفة المطرية؟</translation>
+    </message>
+    <message>
+      <source>Duplicate</source>
+      <translation>تكرار</translation>
+    </message>
+    <message>
+      <source>New storm</source>
+      <translation>عاصفة مطرية جديدة</translation>
+    </message>
+    <message>
+      <source>Show result on map</source>
+      <translation>عرض النتيجة على الخريطة</translation>
+    </message>
+    <message>
+      <source>Storm</source>
+      <translation>عاصفة مطرية</translation>
+    </message>
+    <message>
+      <source>“%1” and its calculated result will be deleted from the Hydrology server. This cannot be undone.</source>
+      <translation>سيتم حذف «%1» ونتيجتها المحسوبة من خادم Hydrology. لا يمكن التراجع عن ذلك.</translation>
+    </message>
+  </context>
+  <context>
+    <name>StormInspector</name>
+    <message>
       <source>%1 (finest)</source>
       <translation>%1 (الأدق)</translation>
     </message>
     <message>
       <source>Abort</source>
       <translation>إيقاف</translation>
+    </message>
+    <message>
+      <source>Approx. cell size: %1 × %2 m</source>
+      <translation>حجم الخلية التقريبي: %1 × %2 م</translation>
     </message>
     <message>
       <source>Calculate</source>
@@ -11196,99 +11242,24 @@ Valve settings have different physical units. Sorting groups compatible quantiti
       <translation>الحساب</translation>
     </message>
     <message>
-      <source>Cell size</source>
-      <translation>حجم الخلية</translation>
-    </message>
-    <message>
-      <source>Choose the quantity and colours in the map legend.</source>
-      <translation>اختر الكمية والألوان من مفتاح الخريطة.</translation>
-    </message>
-    <message>
-      <source>Correct the rainfall parameters to calculate this storm.</source>
-      <translation>صحّح معاملات هطول الأمطار لحساب هذه العاصفة المطرية.</translation>
-    </message>
-    <message>
-      <source>Delete</source>
-      <translation>حذف</translation>
-    </message>
-    <message>
-      <source>Delete storm?</source>
-      <translation>حذف العاصفة المطرية؟</translation>
-    </message>
-    <message>
-      <source>Draw a rainfall area to calculate this storm.</source>
-      <translation>ارسم منطقة هطول الأمطار لحساب هذه العاصفة المطرية.</translation>
-    </message>
-    <message>
-      <source>Duplicate</source>
-      <translation>تكرار</translation>
-    </message>
-    <message>
-      <source>Larger cells average the terrain. They make very large areas fast enough, but narrow valleys and dams disappear.</source>
-      <translation>الخلايا الأكبر تأخذ متوسط التضاريس. تجعل المناطق الكبيرة جدًا سريعة بما يكفي، لكن الأودية الضيقة والسدود تختفي.</translation>
-    </message>
-    <message>
-      <source>Name</source>
-      <translation>الاسم</translation>
-    </message>
-    <message>
-      <source>New storm</source>
-      <translation>عاصفة مطرية جديدة</translation>
-    </message>
-    <message>
-      <source>Not calculated yet.</source>
-      <translation>لم تُحسب بعد.</translation>
-    </message>
-    <message>
-      <source>Show result on map</source>
-      <translation>عرض النتيجة على الخريطة</translation>
-    </message>
-    <message>
-      <source>Static standing-water simulation. The terrain domain extends around the rainfall area; runoff may leave the domain.</source>
-      <translation>محاكاة ساكنة للمياه الراكدة. يمتد نطاق التضاريس حول منطقة الأمطار؛ قد يغادر الجريان النطاق.</translation>
-    </message>
-    <message>
-      <source>Storm</source>
-      <translation>عاصفة مطرية</translation>
-    </message>
-    <message>
-      <source>The map shows the previous result.</source>
-      <translation>تعرض الخريطة النتيجة السابقة.</translation>
-    </message>
-    <message>
-      <source>The storm has changed since it was calculated. The dashed outline shows the calculated area where it differs.</source>
-      <translation>تغيّرت العاصفة المطرية منذ حسابها. يوضح المخطط المتقطع المنطقة المحسوبة إذا كانت مختلفة.</translation>
-    </message>
-    <message>
-      <source>This area has several parts or holes and cannot be edited here. Drawing a new one replaces it.</source>
-      <translation>تحتوي هذه المنطقة على عدة أجزاء أو فجوات ولا يمكن تحريرها هنا. رسم منطقة جديدة يستبدلها.</translation>
-    </message>
-    <message>
-      <source>“%1” and its calculated result will be deleted from the Hydrology server. This cannot be undone.</source>
-      <translation>سيتم حذف «%1» ونتيجتها المحسوبة من خادم Hydrology. لا يمكن التراجع عن ذلك.</translation>
-    </message>
-    <message>
-      <source>≈ %1 m</source>
-      <translation>≈ %1 م</translation>
-    </message>
-  </context>
-  <context>
-    <name>StormMonitorPanel</name>
-    <message>
-      <source>Approx. cell size: %1 × %2 m</source>
-      <translation>حجم الخلية التقريبي: %1 × %2 م</translation>
-    </message>
-    <message>
-      <source>Calculated: %1</source>
-      <translation>تم الحساب: %1</translation>
+      <source>Cell</source>
+      <translation>الخلية</translation>
     </message>
     <message>
       <source>Cell %1, %2</source>
       <translation>الخلية %1، %2</translation>
     </message>
     <message>
+      <source>Cell size</source>
+      <translation>حجم الخلية</translation>
+    </message>
+    <message>
       <source>Center (lat, lon): %1, %2</source>
       <translation>المركز (خط العرض، خط الطول): %1، %2</translation>
+    </message>
+    <message>
+      <source>Click a cell on the map to see its values.</source>
+      <translation>انقر على خلية في الخريطة لعرض قيمها.</translation>
     </message>
     <message>
       <source>Conditioned elevation [m]: %1</source>
@@ -11297,6 +11268,10 @@ Valve settings have different physical units. Sorting groups compatible quantiti
     <message>
       <source>Contributing area [m²]: %1</source>
       <translation>مساحة التصريف المساهمة [م²]: %1</translation>
+    </message>
+    <message>
+      <source>Correct the rainfall parameters to calculate this storm.</source>
+      <translation>صحّح معاملات هطول الأمطار لحساب هذه العاصفة المطرية.</translation>
     </message>
     <message>
       <source>D8 direction: %1</source>
@@ -11311,8 +11286,8 @@ Valve settings have different physical units. Sorting groups compatible quantiti
       <translation>جارٍ تنزيل %1: %2٪</translation>
     </message>
     <message>
-      <source>Downloading directions: %1%</source>
-      <translation>جارٍ تنزيل الاتجاهات: %1٪</translation>
+      <source>Draw a rainfall area to calculate this storm.</source>
+      <translation>ارسم منطقة هطول الأمطار لحساب هذه العاصفة المطرية.</translation>
     </message>
     <message>
       <source>E</source>
@@ -11331,12 +11306,12 @@ Valve settings have different physical units. Sorting groups compatible quantiti
       <translation>الجريان المتولد [م³/عقدة]: %1</translation>
     </message>
     <message>
-      <source>Inspect cells</source>
-      <translation>فحص الخلايا</translation>
-    </message>
-    <message>
       <source>Large result: the map shows the maximum of every %1 × %1 cells. Inspect a cell for its exact value.</source>
       <translation>نتيجة كبيرة: تعرض الخريطة القيمة القصوى لكل %1 × %1 من الخلايا. افحص خلية لمعرفة قيمتها الدقيقة.</translation>
+    </message>
+    <message>
+      <source>Larger cells average the terrain. They make very large areas fast enough, but narrow valleys and dams disappear.</source>
+      <translation>الخلايا الأكبر تأخذ متوسط التضاريس. تجعل المناطق الكبيرة جدًا سريعة بما يكفي، لكن الأودية الضيقة والسدود تختفي.</translation>
     </message>
     <message>
       <source>Maximum — %1: %2</source>
@@ -11355,8 +11330,8 @@ Valve settings have different physical units. Sorting groups compatible quantiti
       <translation>شمال غرب</translation>
     </message>
     <message>
-      <source>Native DEM cell boundaries, independent of the renderer's terrain wireframe. Zoom in to see individual cells.</source>
-      <translation>حدود خلايا نموذج الارتفاع الأصلي مستقلة عن شبكة عرض التضاريس. كبّر الخريطة لرؤية الخلايا الفردية.</translation>
+      <source>Name</source>
+      <translation>الاسم</translation>
     </message>
     <message>
       <source>Native grid: %1 × %2 DEM nodes</source>
@@ -11391,8 +11366,8 @@ Valve settings have different physical units. Sorting groups compatible quantiti
       <translation>لا توجد شبكة نقطية لعمق المياه لهذه النتيجة من النموذج.</translation>
     </message>
     <message>
-      <source>Opacity</source>
-      <translation>عتامة</translation>
+      <source>Not calculated yet.</source>
+      <translation>لم تُحسب بعد.</translation>
     </message>
     <message>
       <source>Original elevation [m]: %1</source>
@@ -11403,24 +11378,16 @@ Valve settings have different physical units. Sorting groups compatible quantiti
       <translation>يعتمد توزيع المياه على المنخفضات على افتراضات النموذج الساكن.</translation>
     </message>
     <message>
-      <source>Raster display failed: %1</source>
-      <translation>تعذر عرض الشبكة: %1</translation>
-    </message>
-    <message>
       <source>Reading result cell…</source>
       <translation>جارٍ قراءة الخلية…</translation>
     </message>
     <message>
+      <source>Result</source>
+      <translation>النتيجة</translation>
+    </message>
+    <message>
       <source>Result query failed: %1</source>
       <translation>تعذر استعلام النتيجة: %1</translation>
-    </message>
-    <message>
-      <source>Result visualization</source>
-      <translation>تصور النتائج</translation>
-    </message>
-    <message>
-      <source>Right-click a cell on the map.</source>
-      <translation>انقر بالزر الأيمن على خلية في الخريطة.</translation>
     </message>
     <message>
       <source>S</source>
@@ -11435,44 +11402,36 @@ Valve settings have different physical units. Sorting groups compatible quantiti
       <translation>جنوب غرب</translation>
     </message>
     <message>
-      <source>Show D8 flow directions</source>
-      <translation>إظهار اتجاهات الجريان D8</translation>
-    </message>
-    <message>
-      <source>Show simulation grid</source>
-      <translation>إظهار شبكة المحاكاة</translation>
-    </message>
-    <message>
       <source>Smooth heatmap: visual interpolation and edge fading only; overview uses maxima. Inspect a DEM node for its exact value.</source>
       <translation>خريطة حرارية منعّمة: استيفاء وتلاشٍ للحواف للعرض فقط؛ يستخدم العرض العام القيم القصوى. افحص عقدة DEM لمعرفة قيمتها الدقيقة.</translation>
     </message>
     <message>
-      <source>Storm</source>
-      <translation>عاصفة مطرية</translation>
+      <source>Static standing-water simulation. The terrain domain extends around the rainfall area; runoff may leave the domain.</source>
+      <translation>محاكاة ساكنة للمياه الراكدة. يمتد نطاق التضاريس حول منطقة الأمطار؛ قد يغادر الجريان النطاق.</translation>
     </message>
     <message>
-      <source>Terrain-derived downstream links, not flow velocity. Arrows are sampled for readability.</source>
-      <translation>روابط نحو المصب مستمدة من التضاريس، وليست سرعة الجريان. تعرض عينة من الأسهم لتحسين القراءة.</translation>
+      <source>The map shows the previous result.</source>
+      <translation>تعرض الخريطة النتيجة السابقة.</translation>
     </message>
     <message>
       <source>The server is checking the saved result…</source>
       <translation>يتحقق الخادم من النتيجة المحفوظة…</translation>
     </message>
     <message>
-      <source>The storm has been edited since. Calculate it again in the Drainage Editor.</source>
-      <translation>تم تحرير العاصفة المطرية منذ ذلك الحين. أعد حسابها في محرر شبكة التصريف.</translation>
+      <source>The storm has been edited since. Shown are the values it was calculated with. Calculate it again in the Drainage Editor.</source>
+      <translation>تم تحرير العاصفة المطرية منذ ذلك الحين. القيم المعروضة هي التي حُسبت بها. أعد حسابها في محرر شبكة التصريف.</translation>
     </message>
     <message>
-      <source>There is no calculated storm yet. Create and calculate one in the Drainage Editor.</source>
-      <translation>لا توجد عاصفة مطرية محسوبة بعد. أنشئ واحدة واحسبها في محرر شبكة التصريف.</translation>
+      <source>The storm has changed since it was calculated. The dashed outline shows the calculated area where it differs.</source>
+      <translation>تغيّرت العاصفة المطرية منذ حسابها. يوضح المخطط المتقطع المنطقة المحسوبة إذا كانت مختلفة.</translation>
+    </message>
+    <message>
+      <source>This area has several parts or holes and cannot be edited here. Drawing a new one replaces it.</source>
+      <translation>تحتوي هذه المنطقة على عدة أجزاء أو فجوات ولا يمكن تحريرها هنا. رسم منطقة جديدة يستبدلها.</translation>
     </message>
     <message>
       <source>This storm is not calculated yet. Calculate it in the Drainage Editor.</source>
       <translation>لم تُحسب هذه العاصفة المطرية بعد. احسبها في محرر شبكة التصريف.</translation>
-    </message>
-    <message>
-      <source>Try again</source>
-      <translation>إعادة المحاولة</translation>
     </message>
     <message>
       <source>Unavailable</source>
@@ -11489,6 +11448,61 @@ Valve settings have different physical units. Sorting groups compatible quantiti
     <message>
       <source>Water depth [m]: %1</source>
       <translation>عمق المياه [م]: %1</translation>
+    </message>
+    <message>
+      <source>≈ %1 m</source>
+      <translation>≈ %1 م</translation>
+    </message>
+  </context>
+  <context>
+    <name>StormMonitorPanel</name>
+    <message>
+      <source>Downloading directions: %1%</source>
+      <translation>جارٍ تنزيل الاتجاهات: %1٪</translation>
+    </message>
+    <message>
+      <source>Native DEM cell boundaries, independent of the renderer's terrain wireframe. Zoom in to see individual cells.</source>
+      <translation>حدود خلايا نموذج الارتفاع الأصلي مستقلة عن شبكة عرض التضاريس. كبّر الخريطة لرؤية الخلايا الفردية.</translation>
+    </message>
+    <message>
+      <source>Opacity</source>
+      <translation>عتامة</translation>
+    </message>
+    <message>
+      <source>Raster display failed: %1</source>
+      <translation>تعذر عرض الشبكة: %1</translation>
+    </message>
+    <message>
+      <source>Result query failed: %1</source>
+      <translation>تعذر استعلام النتيجة: %1</translation>
+    </message>
+    <message>
+      <source>Result visualization</source>
+      <translation>تصور النتائج</translation>
+    </message>
+    <message>
+      <source>Show D8 flow directions</source>
+      <translation>إظهار اتجاهات الجريان D8</translation>
+    </message>
+    <message>
+      <source>Show simulation grid</source>
+      <translation>إظهار شبكة المحاكاة</translation>
+    </message>
+    <message>
+      <source>Storm</source>
+      <translation>عاصفة مطرية</translation>
+    </message>
+    <message>
+      <source>Terrain-derived downstream links, not flow velocity. Arrows are sampled for readability.</source>
+      <translation>روابط نحو المصب مستمدة من التضاريس، وليست سرعة الجريان. تعرض عينة من الأسهم لتحسين القراءة.</translation>
+    </message>
+    <message>
+      <source>There is no calculated storm yet. Create and calculate one in the Drainage Editor.</source>
+      <translation>لا توجد عاصفة مطرية محسوبة بعد. أنشئ واحدة واحسبها في محرر شبكة التصريف.</translation>
+    </message>
+    <message>
+      <source>Try again</source>
+      <translation>إعادة المحاولة</translation>
     </message>
   </context>
   <context>

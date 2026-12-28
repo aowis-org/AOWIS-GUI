@@ -11,8 +11,8 @@ class StormResultView;
 class StormSelector;
 class StormStore;
 
-// Drainage Monitor sidebar: picks a calculated storm and shows its result.
-// Nothing here changes a storm.
+// Drainage Monitor sidebar: picks a calculated storm and how to show its result.
+// Nothing here changes a storm. The StormInspector describes it.
 class StormMonitorPanel final : public QWidget
 {
     Q_OBJECT
@@ -30,9 +30,6 @@ private:
     void retranslate();
     void refresh();
     QString statusText() const;
-    QString heatmapText() const;
-    QString gridText() const;
-    QString inspectionText() const;
 
     StormStore *storms;
     StormResultView *view;
@@ -45,7 +42,5 @@ private:
     QSpinBox *opacity = nullptr;
     QCheckBox *show_grid = nullptr;
     QCheckBox *show_directions = nullptr;
-    QCheckBox *inspect_mode = nullptr;
-    QLabel *inspection = nullptr;
-    QLabel *details = nullptr;
+    QLabel *directions_status = nullptr;
 };

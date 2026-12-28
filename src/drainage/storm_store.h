@@ -3,12 +3,15 @@
 #include "drainage/storm.h"
 #include "services/hydrology_server_client.h"
 
+#include <QHash>
 #include <QJsonObject>
 #include <QList>
 #include <QObject>
 #include <QQueue>
 #include <QString>
 #include <QTimer>
+
+#include <vector>
 
 // The storms saved in the Hydrology server and the one picked storm, shared by
 // Drainage Editor and Drainage Monitor. The server owns and calculates storms;
@@ -44,6 +47,13 @@ public:
     // and with a server that cannot tell.
     const StormEstimate *estimate() const { return this->expected ? &*this->expected : nullptr; }
 
+    // The areas of all storms, for drawing them. They are read one by one after
+    // the list, and only while they are wanted.
+    void setOutlinesWanted(bool wanted);
+    bool outlinesWanted() const { return this->outlines_wanted; }
+    // Null until it has been read.
+    const std::vector<RainfallArea::Ring> *outline(const QString &id) const;
+
     void select(const QString &id);
     void create();
     void duplicate();
@@ -58,6 +68,7 @@ public:
 
 signals:
     void changed();
+    void outlinesChanged();
     // The new storm is picked and wants a name.
     void created();
 
@@ -70,6 +81,13 @@ private:
         QString path;
         QJsonObject body;
         HydrologyServerClient::JsonCallback callback;
+    };
+
+    struct Outline
+    {
+        // Of the list entry it belongs to, to notice another area.
+        QJsonValue version;
+        std::vector<RainfallArea::Ring> rings;
     };
 
     bool ready() const;
@@ -93,6 +111,8 @@ private:
     // Rebuilds entries and current from the server's objects and the edits.
     void rebuild();
     void schedulePoll();
+    void readNextOutline();
+    void keepOutline(const QJsonObject &json);
     // Reads the estimate again once it no longer describes the storm.
     void updateEstimate();
     void receiveEstimate(const Reply &reply, const QJsonObject &basis);
@@ -123,6 +143,10 @@ private:
 
     QList<Storm> entries;
     std::optional<Storm> current;
+
+    bool outlines_wanted = false;
+    bool outline_requested = false;
+    QHash<QString, Outline> outlines;
 
     // The settings that were last asked about, and the answer.
     QJsonObject estimate_basis;

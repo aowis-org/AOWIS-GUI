@@ -1,7 +1,8 @@
 # Rainfall areas and storms
 
 Open Maps → Drainage Editor and create or pick a storm. The same persistent map viewport and camera are
-used for all map modes. Select Rectangle or Free area in the rainfall sidebar.
+used for all map modes. The left sidebar has the storm list and the drawing tools; the
+Storm Inspector on the right has the properties of the picked storm. Select Rectangle or Free area on the left.
 
 - Rectangle: right-drag between opposite geographic corners in either 2D
   or 3D. A 3D selection remains a WGS84 longitude/latitude rectangle rather
@@ -14,13 +15,12 @@ used for all map modes. Select Rectangle or Free area in the rainfall sidebar.
   calculation: over a corner the pointer turns into four arrows, and a left or right
   drag moves that corner. A rectangle follows as a whole and its opposite corner
   stays put, unless Free area is active. An invalid shape is drawn red and snaps
-  back on release. During cell inspection, right-clicks inspect and only left
-  drags move corners.
+  back on release.
 - Backspace undoes the last step since a tool was started or stopped. Escape gives up a
   drag in progress, otherwise it stops the tool; so does clicking the tool's
   button again. Stopping keeps the area. A tool started again continues with
   the existing area, also Free area on a rectangle. Clear area removes it.
-- Turning on cell inspection stops the tool; starting a calculation does not.
+- Starting a calculation does not stop the tool.
 - Left/middle navigation and modifier-based globe navigation keep their existing
   behaviour. Walking/vehicle mode is unavailable while in the Drainage Editor.
 
@@ -42,6 +42,7 @@ A new storm starts with illustrative defaults: uniform rainfall of
 - Effective runoff fraction is displayed as a percentage and converted to
   [0,1]. It is not a calibrated infiltration model.
 
+They are fields of the Storm Inspector (`RainfallParametersPanel`).
 `parameters()` keeps the exact values, also where a field shows fewer digits, so
 showing a storm never changes it. `rainChanged()` and `runoffChanged()` report
 edits by the user only. The pure C++ validation checks the inputs against the
@@ -55,15 +56,22 @@ every GUI connected to that server sees the same list. The API is described in
 `docs/SAVED_STORMS.md` of AOWIS-SERVER-HYDROLOGY. A server without saved storms
 is detected by its `/status` and named in the sidebar.
 
-- Drainage Editor creates, names, edits, duplicates, calculates and deletes
-  storms. Every edit is saved by itself shortly after it was made; a drag is
+- Drainage Editor creates, duplicates and deletes storms and draws their area on
+  the left; name, rain, cell size and calculation are in the Storm Inspector. Every edit is saved by itself shortly after it was made; a drag is
   saved when it ends. Show result on map puts the result behind the drawing.
+- The Editor draws all storms as thin outlines. Without a tool, a click on an
+  outline picks that storm. A drag that starts there still moves the map, and
+  corners of the picked storm come first.
 - Drainage Monitor offers the calculated storms and shows the result with
-  opacity, grid, flow directions and cell inspection. It changes nothing.
+  opacity, grid and flow directions. It changes nothing. A click on the map shows the
+  values of that cell in the inspector; Escape or a click beside the result ends that.
+- The Storm Inspector is the same in both modes, read-only in the Monitor. There it
+  names the settings the shown result was calculated with, also after the storm was edited.
+  It can be closed like the Entity Inspector; picking a storm or a cell opens it again.
 - The picked storm is shared by both modes. Picking a storm out of view moves the
   map to it.
 
-The coloured dot in the list and the text below show the state:
+The coloured dot in the list and the text in the inspector show the state:
 
 | State | Meaning |
 | --- | --- |
@@ -92,7 +100,9 @@ time-dependent flow simulation.
   Requests go out one after another, so an edit is always saved before the
   calculation that needs it.
 - `StormResultView`: the picked storm's result on the map, shared by both modes.
-- `StormEditorPanel` and `StormMonitorPanel`: the two sidebars.
+- `StormEditorPanel` and `StormMonitorPanel`: the two left sidebars.
+- `StormInspector` in its `StormInspectorDock`: the right sidebar of both modes. The main
+  window places the dock and hides the Entity Inspector meanwhile.
 
 Regression tests: `aowis-storms` and `aowis-storm-panels`.
 
@@ -100,7 +110,7 @@ Regression tests: `aowis-storms` and `aowis-storm-panels`.
 
 - Cell size averages the terrain over blocks of the native grid (`grid_coarsening` of
   the storm), for areas that would take too long or do not fit into the server's memory.
-- Below Calculate, the sidebar shows what the server expects: time, cells, memory and
+- Above Calculate, the inspector shows what the server expects: time, cells, memory and
   disk space. The estimate is read again when the area or the cell size changes. What
   does not fit cannot be started; the text names a cell size that would. Older servers
   have no estimate, and the storm can be calculated without it.
@@ -150,8 +160,8 @@ Monitor (`MapBgfxHud`, bottom right, also in fullscreen):
 - For depths on native DEM nodes, the Depth display drop-down selects
   Engineering or Smooth (visual only).
 
-Values stay in SI units. The Drainage Monitor sidebar has opacity, grid, flow directions and
-cell inspection. `Rainfall::legendContent()` builds the legend from
+Values stay in SI units. The Drainage Monitor sidebar has opacity, grid and flow directions,
+the inspector the values of a clicked cell. `Rainfall::legendContent()` builds the legend from
 `StormResultView::legendState()`; the overlay, globe tiles and legend
 all use one `Rainfall::HeatmapStyle`.
 

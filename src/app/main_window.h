@@ -78,6 +78,7 @@ class QShortcut;
 class MapWorkspaceWidget;
 class ProjectsWidget;
 class HistoryDock;
+class StormInspectorDock;
 
 class MainWindow : public QMainWindow
 {
@@ -113,6 +114,8 @@ private:
     void toggleRightDockArea();
     void showEntityInspectorForSelection();
     void hideRightDock(QDockWidget *dock);
+    void showStormInspector();
+    void setDrainagePanelsActive(bool active);
     void onRightDockVisibilityChanged(QDockWidget *dock, bool visible);
     void scheduleRightDockResize();
     void resizeRightDocks();
@@ -164,6 +167,10 @@ private:
     EntityInspectorDock *dock_entity_inspector;
     EntityMapLegendDock *dock_entity_map_legend;
     MapEditorGuideDock *dock_map_editor_guide;
+    StormInspectorDock *dock_storm_inspector = nullptr;
+    // Drainage modes hide the Entity Inspector; it comes back after them.
+    bool drainage_panels_active = false;
+    bool entity_inspector_after_drainage = false;
     TopControlBar *top_control_bar;
     bool right_dock_area_hidden = false;
     QHash<QDockWidget *, bool> right_dock_visibility;

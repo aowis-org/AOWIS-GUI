@@ -43,6 +43,12 @@ void checkJson()
     const Storm with_hole = Storm::fromJson({{QStringLiteral("geometry"), geometry}});
     check(with_hole.has_area && with_hole.ring.empty(), "an area with a hole");
 
+    // It is still drawn, ring by ring.
+    check(stormOutline(geometry) == std::vector<RainfallArea::Ring>{ring, ring}, "outline with a hole");
+    const QJsonObject parts{{QStringLiteral("type"), QStringLiteral("MultiPolygon")},
+                            {QStringLiteral("coordinates"), QJsonArray{QJsonValue(rings), QJsonValue(rings)}}};
+    check(stormOutline(parts).size() == 4 && stormOutline(QJsonValue()).empty(), "outline of several parts");
+
     // Depth is what the server stores; an intensity survives the conversion.
     Rainfall::Parameters rain;
     rain.intensity_mm_per_hour = 171.43;
@@ -342,6 +348,30 @@ int main(int argc, char **argv)
     check(waitFor([&] { return store.selected() && store.selected()->id == copy; })
               && server.storms.value(third).value(QStringLiteral("name")) == QStringLiteral("Late edit"),
           "picking another storm saves the edit of the first");
+    // The map draws the areas of the others too.
+    check(store.outline(first) != nullptr && store.outline(third) != nullptr, "outlines of storms once picked");
+    client.start();
+    store.activate();
+    StormStore outlines(&client);
+    outlines.activate();
+    client.start();
+    check(waitFor([&] { return outlines.listed(); }) && outlines.storms().size() == 3
+              && outlines.outline(first) == nullptr, "not read before they are wanted");
+    server.calls.clear();
+    outlines.setOutlinesWanted(true);
+    check(waitFor([&] { return outlines.outline(first) && outlines.outline(copy); })
+              && *outlines.outline(first) == std::vector<RainfallArea::Ring>{square(0.25)}
+              && outlines.outline(third) == nullptr && server.calls.size() == 2,
+          "one request per storm with an area");
+    store.edit(stormAreaChange(square(0.75)));
+    waitFor([&] { return Storm::fromJson(server.storms.value(copy)).ring == square(0.75); });
+    outlines.refresh();
+    check(waitFor([&] { return *outlines.outline(copy) == std::vector<RainfallArea::Ring>{square(0.75)}; }),
+          "a changed area is read again");
+    const qsizetype before_refresh = server.calls.size();
+    outlines.refresh();
+    waitFor([] { return false; }, 300);
+    check(server.calls.size() == before_refresh + 1, "unchanged areas are not");
     store.removeSelected();
     check(waitFor([&] { return store.storms().size() == 2; }) && store.selectedId().isEmpty()
               && !server.storms.contains(copy), "deleted");

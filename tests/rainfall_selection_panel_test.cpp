@@ -1,4 +1,5 @@
 #include "drainage/rainfall_area_picking.h"
+#include "drainage/rainfall_parameters_panel.h"
 #include "drainage/rainfall_selection_panel.h"
 
 #include <QApplication>
@@ -38,6 +39,11 @@ static bool pickingWorks()
     if (east.kind != Hover::Kind::Edge || east.index != 1 || south.index != 0 || west.index != 3) return false;
     // Beyond the north-east corner, equally near to both of its edges.
     if (at(area, 180, -20).index != 1 || at(area, 120, -80).index != 2) return false;
+    // The outline of a storm: near its edges, not inside it.
+    const auto outline = [&](double x, double y) {
+        return RainfallAreaPicking::outlineDistance(area.ring(), QPointF(x, y), project, false);
+    };
+    if (outline(103, 40) != 3 || outline(50, 98) != 2 || outline(50, 50) != 50) return false;
     // No ground under the pointer: corners only.
     if (hoverAt(area, QPointF(50, 50), std::nullopt, project, false) != Hover{}) return false;
     area.start(Mode::Rectangle);
@@ -58,17 +64,18 @@ int main(int argc, char **argv)
     QApplication app(argc, argv);
     QLocale::setDefault(QLocale::c());
     RainfallSelectionPanel panel;
-    QDoubleSpinBox *intensity = panel.findChild<QDoubleSpinBox *>(QStringLiteral("rainfallIntensity"));
-    QSpinBox *duration = panel.findChild<QSpinBox *>(QStringLiteral("rainfallDuration"));
-    QDoubleSpinBox *runoff = panel.findChild<QDoubleSpinBox *>(QStringLiteral("rainfallRunoffFraction"));
-    QLabel *depth = panel.findChild<QLabel *>(QStringLiteral("rainfallTotalDepth"));
-    QLabel *status = panel.findChild<QLabel *>(QStringLiteral("rainfallParameterStatus"));
+    RainfallParametersPanel rain;
+    QDoubleSpinBox *intensity = rain.findChild<QDoubleSpinBox *>(QStringLiteral("rainfallIntensity"));
+    QSpinBox *duration = rain.findChild<QSpinBox *>(QStringLiteral("rainfallDuration"));
+    QDoubleSpinBox *runoff = rain.findChild<QDoubleSpinBox *>(QStringLiteral("rainfallRunoffFraction"));
+    QLabel *depth = rain.findChild<QLabel *>(QStringLiteral("rainfallTotalDepth"));
+    QLabel *status = rain.findChild<QLabel *>(QStringLiteral("rainfallParameterStatus"));
     if (!intensity || !duration || !runoff || !depth || !status)
         return 1;
     int notifications = 0;
     int area_notifications = 0;
-    QObject::connect(&panel, &RainfallSelectionPanel::rainChanged, [&] { ++notifications; });
-    QObject::connect(&panel, &RainfallSelectionPanel::runoffChanged, [&] { ++notifications; });
+    QObject::connect(&rain, &RainfallParametersPanel::rainChanged, [&] { ++notifications; });
+    QObject::connect(&rain, &RainfallParametersPanel::runoffChanged, [&] { ++notifications; });
     QObject::connect(&panel, &RainfallSelectionPanel::areaChanged, [&] { ++area_notifications; });
     panel.selection().start(RainfallArea::Mode::Rectangle);
     panel.selection().beginRectangle({8, 50});
@@ -78,23 +85,24 @@ int main(int argc, char **argv)
     intensity->setValue(50);
     duration->setValue(30);
     runoff->setValue(65);
-    const auto p = panel.parameters();
+    const auto p = rain.parameters();
     if (p.depthMm() != 25 || p.rainfall_duration_seconds != 1800 ||
         p.effective_runoff_fraction != 0.65 || notifications != 3 ||
         area_notifications != initial_area_notifications || panel.selection().completed() != ring ||
         !depth->text().contains(QStringLiteral("25")) || !status->isHidden())
         return 2;
     intensity->setValue(300000);
-    if (status->isHidden() || Rainfall::validate(panel.parameters()) !=
+    if (status->isHidden() || Rainfall::validate(rain.parameters()) !=
         Rainfall::ParameterError::InvalidDepth) return 5;
     intensity->setValue(50);
     const int before_language = notifications;
     QEvent event(QEvent::LanguageChange);
     QApplication::sendEvent(&panel, &event);
-    if (!status->isHidden() || panel.parameters().depthMm() != 25 ||
+    QApplication::sendEvent(&rain, &event);
+    if (!status->isHidden() || rain.parameters().depthMm() != 25 ||
         notifications != before_language) return 6;
     panel.selection().clear();
-    if (panel.parameters().depthMm() != 25 || notifications != before_language) return 7;
+    if (rain.parameters().depthMm() != 25 || notifications != before_language) return 7;
 
     if (!pickingWorks()) return 8;
     QPushButton *rectangle = panel.findChild<QPushButton *>(QStringLiteral("rainfallRectangle"));
@@ -133,16 +141,18 @@ int main(int argc, char **argv)
     exact.intensity_mm_per_hour = 100.0 / 3.0;
     exact.rainfall_duration_seconds = 90.0;
     exact.effective_runoff_fraction = 0.12345;
-    panel.setParameters(exact);
-    if (notifications != before_filling || !(panel.parameters() == exact) ||
+    rain.setParameters(exact);
+    if (notifications != before_filling || !(rain.parameters() == exact) ||
         intensity->value() != 33.33 || duration->value() != 2) return 18;
     runoff->setValue(50);
-    if (panel.parameters().intensity_mm_per_hour != exact.intensity_mm_per_hour ||
-        panel.parameters().effective_runoff_fraction != 0.5) return 19;
+    if (rain.parameters().intensity_mm_per_hour != exact.intensity_mm_per_hour ||
+        rain.parameters().effective_runoff_fraction != 0.5) return 19;
     // Repeating what is shown leaves the tool on; another area is a new start.
     panel.setArea(area.completed());
     if (!rectangle->isChecked()) return 20;
     panel.setArea({});
     if (rectangle->isChecked() || !area.ring().empty() || area.canUndo()) return 21;
+    rain.setReadOnly(true);
+    if (!intensity->isReadOnly() || !duration->isReadOnly() || !runoff->isReadOnly()) return 22;
     std::puts("Rainfall selection panel parameters passed.");
 }

@@ -480,6 +480,10 @@ qt_add_executable(aowis-server-gui
     src/drainage/storm_editor_panel.cpp
     src/drainage/storm_monitor_panel.h
     src/drainage/storm_monitor_panel.cpp
+    src/drainage/storm_inspector.h
+    src/drainage/storm_inspector.cpp
+    src/drainage/storm_inspector_dock.h
+    src/drainage/storm_inspector_dock.cpp
     src/drainage/rainfall_depth_raster.h
     src/drainage/rainfall_depth_view.h
     src/drainage/rainfall_grid_overlay.h
@@ -492,6 +496,8 @@ qt_add_executable(aowis-server-gui
     src/drainage/rainfall_depth_layer.cpp
     src/drainage/rainfall_selection_panel.h
     src/drainage/rainfall_selection_panel.cpp
+    src/drainage/rainfall_parameters_panel.h
+    src/drainage/rainfall_parameters_panel.cpp
     src/drainage/rainfall_selection_overlay.h
     src/tabs/tab_map_workspace.cpp
     src/tabs/map_workspace_viewport_page.cpp
@@ -818,7 +824,9 @@ if(BUILD_TESTING AND NOT EMSCRIPTEN)
     add_executable(aowis-rainfall-selection-panel-tests
         tests/rainfall_selection_panel_test.cpp
         src/drainage/rainfall_selection_panel.cpp
-        src/drainage/rainfall_selection_panel.h)
+        src/drainage/rainfall_selection_panel.h
+        src/drainage/rainfall_parameters_panel.cpp
+        src/drainage/rainfall_parameters_panel.h)
     target_include_directories(aowis-rainfall-selection-panel-tests PRIVATE src)
     target_link_libraries(aowis-rainfall-selection-panel-tests PRIVATE Qt6::Widgets)
     add_test(NAME aowis-rainfall-selection-panel COMMAND aowis-rainfall-selection-panel-tests)
@@ -1355,6 +1363,14 @@ if(BUILD_TESTING AND NOT EMSCRIPTEN)
         src/drainage/storm_editor_panel.h
         src/drainage/storm_monitor_panel.cpp
         src/drainage/storm_monitor_panel.h
+        src/drainage/rainfall_parameters_panel.cpp
+        src/drainage/rainfall_parameters_panel.h
+        src/drainage/storm_inspector.cpp
+        src/drainage/storm_inspector.h
+        src/drainage/storm_inspector_dock.cpp
+        src/drainage/storm_inspector_dock.h
+        src/config/shortcut_registry.cpp
+        src/config/shortcut_registry.h
         src/services/hydrology_server_client.cpp
         src/services/hydrology_server_client.h
         src/config/hydrology_server_client_configuration.cpp

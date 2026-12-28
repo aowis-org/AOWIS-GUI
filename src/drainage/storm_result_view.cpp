@@ -7,6 +7,8 @@
 #include <QDebug>
 #include <QPointer>
 
+#include <utility>
+
 StormResultView::StormResultView(HydrologyServerClient *client, StormStore *storms, QObject *parent)
     : QObject(parent), client(client), storms(storms), depth(client), tools(client),
       palette(guiConfiguration().symbology_palettes.rainfall_palette),
@@ -40,6 +42,8 @@ void StormResultView::setDetail(Detail detail)
     if (this->detail == detail)
         return;
     this->detail = detail;
+    if (detail != Detail::Full)
+        clearInspection();
     followStorm();
     loadNext();
     emit heatmapChanged();
@@ -69,6 +73,7 @@ void StormResultView::clear()
     this->shown = {};
     this->simulated_area.clear();
     this->read_error.clear();
+    this->inspect_next.reset();
     this->tools.clear();
     this->depth.clear();
     emit heatmapChanged();
@@ -142,6 +147,12 @@ void StormResultView::loadNext()
 {
     if (!hasResult() || this->tools.busy() || heatmapLoading())
         return;
+    if (this->inspect_next && inspectable())
+    {
+        const RainfallArea::Point point = *std::exchange(this->inspect_next, std::nullopt);
+        if (this->tools.inspect(this->shown, point.longitude, point.latitude))
+            return;
+    }
     const std::optional<Rainfall::RasterMetric> wanted = heatmapQuantity();
     const bool present = this->depth.state() != RainfallDepthLayer::State::Empty
         && wanted == this->depth.metric() && this->depth.scenarioId() == this->shown.scenario_id;
@@ -288,20 +299,36 @@ bool StormResultView::showDirections() const
         && this->tools.directionsReady();
 }
 
-void StormResultView::setInspectMode(bool on)
+bool StormResultView::inspectable() const
 {
-    if (this->inspect_wanted == on)
-        return;
-    this->inspect_wanted = on;
-    emit toolsChanged();
-}
-
-bool StormResultView::inspectMode() const
-{
-    return hasResult() && this->detail == Detail::Full && this->inspect_wanted;
+    return hasResult() && this->detail == Detail::Full && this->tools.geometry().valid();
 }
 
 bool StormResultView::inspectAt(double lon, double lat)
 {
-    return inspectMode() && !heatmapLoading() && this->tools.inspect(this->shown, lon, lat);
+    if (!inspectable())
+        return false;
+    if (!Rainfall::cellAt(this->tools.geometry(), lon, lat))
+    {
+        clearInspection();
+        return false;
+    }
+    this->inspect_next = RainfallArea::Point{lon, lat};
+    if (this->tools.work() == RainfallResultTools::Work::Inspect)
+        this->tools.clearInspection();
+    loadNext();
+    emit toolsChanged();
+    return true;
+}
+
+void StormResultView::clearInspection()
+{
+    this->inspect_next.reset();
+    this->tools.clearInspection();
+    emit toolsChanged();
+}
+
+bool StormResultView::inspecting() const
+{
+    return this->inspect_next.has_value() || this->tools.selected.has_value();
 }

@@ -66,10 +66,14 @@ public:
     void setShowDirections(bool on);
     bool directionsWanted() const { return this->directions_wanted; }
     bool showDirections() const;
-    void setInspectMode(bool on);
-    bool inspectWanted() const { return this->inspect_wanted; }
-    bool inspectMode() const;
+    // Cells can be clicked on the map.
+    bool inspectable() const;
+    // Reads the values of the cell there, after a running download. False
+    // where the result has no cell; that ends the inspection.
     bool inspectAt(double lon, double lat);
+    void clearInspection();
+    // A cell is shown, being read or waiting for a download.
+    bool inspecting() const;
 
 signals:
     void heatmapChanged();
@@ -107,5 +111,6 @@ private:
     int opacity_percent = Rainfall::HeatmapStyle().opacity_percent;
     bool grid_wanted = false;
     bool directions_wanted = false;
-    bool inspect_wanted = false;
+    // The place that was clicked during a download.
+    std::optional<RainfallArea::Point> inspect_next;
 };
