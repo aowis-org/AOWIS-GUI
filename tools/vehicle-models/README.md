@@ -31,7 +31,7 @@ artwork, photographs, logos or texture files are incorporated.
 - `chassis`, `cabin_shell`, `interior`, and `exterior_fittings` are static
   assemblies. Ground, cameras and lighting are preview-only and are not
   present in the GLB.
-- 44,078 unique mesh triangles; 77,798 triangles when all wheel instances
+- 42,890 unique mesh triangles; 76,610 triangles when all wheel instances
   are counted. No required glTF extensions; embedded PNGs, metallic/roughness
   materials and alpha-blended glazing.
 
@@ -45,7 +45,12 @@ The front and side glazing are enlarged using thinner framing and a clear,
 lightly tinted alpha-blended material. The entry treads move with the
 lower hatch if its node is animated in the future.
 
-The default cockpit eye is at glTF metres (-0.39, 1.93, 0.30), matched
+The front seats and mounting rails sit 0.20 m farther forward than the
+initial cabin layout; the hand controls are repositioned accordingly.
+The front hatch has uninterrupted brushed-metal treads without raised
+traction blocks.
+
+The default cockpit eye is at glTF metres (-0.39, 1.93, 0.50), matched
 to `mapGlobeVehicleCockpitCamera` in AOWIS-GUI-Render. The formed
 mudguard profile remains unchanged and is approximated by Render's
 character-only collider boxes; the render asset does not contain physics

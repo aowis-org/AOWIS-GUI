@@ -28,6 +28,10 @@ scene.unit_settings.system = "METRIC"
 scene.unit_settings.length_unit = "METERS"
 
 # Blender coordinates: X right, -Y forward, Z up. glTF: X right, +Z forward, Y up.
+# Front seating position is shared by the seats, tracks and preview eye.
+# The Render cockpit camera uses the corresponding GLB +Z offset.
+FRONT_SEAT_ADVANCE = .20
+COCKPIT_EYE = (-.39, -.30-FRONT_SEAT_ADVANCE, 1.93)
 # Use an original utilitarian expedition colour scheme, no manufacturer's livery.
 def rgb(hexcode):
     h = hexcode.strip("#")
@@ -235,7 +239,7 @@ cube("Rear cargo floor",(0,.72,1.59),(1.34,1.47,.075),black,.02)
 cube("Front to rear floor riser",(0,-.015,1.315),(1.22,.065,.51),hullmat,.012)
 for side in [-1,1]:
     cube("Footwell inner wall",(side*.62,-.80,1.32),(.045,1.25,.58),lining,.012)
-    cube("Front seat rail",(side*.43,-.32,1.115),(.31,.44,.12),black,.014)
+    cube("Front seat rail",(side*.43,-.32-FRONT_SEAT_ADVANCE,1.115),(.31,.44,.12),black,.014)
 # Mudguards: profiled plate drops into a step in the gap between the wheels.
 for side in [-1,1]:
     profile=[(-1.65,1.58),(-1.42,1.72),(-.42,1.72),(-.25,1.49),
@@ -322,15 +326,14 @@ for side in [-1,1]:
     tube("Hinge pin",(side*.29-.085,fy(1.09)-.108,1.09),(side*.29+.085,fy(1.09)-.108,1.09),.015,black)
 polyline("Hatch handle",[(.0,fy(1.43)-.08,1.50),(.0,fy(1.43)-.14,1.50),(.0,fy(1.35)-.14,1.34),(.0,fy(1.35)-.08,1.34)],.017,black)
 # The inner face of the lowered front hatch doubles as a boarding step.
-# In the closed position the ribbed treads and compact side rails fold
+# In the closed position the plain steel treads and compact side rails fold
 # with the existing door assembly; no geometry spans the central aisle.
 frontplate("Inner hatch liner",[(-.58,1.10),(.58,1.10),(.58,1.53),(-.58,1.53)],black,-.023,.024,.004)
 for x in [-.27,.27]:
     tube("Door ladder side rail",(x,fy(1.13)+.061,1.13),(x,fy(1.51)+.061,1.51),.019,steel)
 for z in [1.18,1.33,1.48]:
-    cube("Folded boarding tread",(0,fy(z)+.085,z),(.51,.105,.032),black,.007)
-    for x in np.linspace(-.21,.21,9):
-        cube("Tread traction ridge",(float(x),fy(z)+.09,z+.020),(.023,.078,.008),steel,.002)
+    # One uninterrupted textured metal tread, not a row of separate keys.
+    cube("Folded boarding tread",(0,fy(z)+.085,z),(.51,.105,.032),steel,.007)
 for x in [-.52,.52]:
     cube("Interior door latch",(x,fy(1.49)+.047,1.49),(.07,.06,.045),steel,.006)
 assembly("door_front_lower",before,(0,fy(1.09)-.065,1.09))
@@ -392,6 +395,7 @@ assembly("exterior_fittings",before)
 # Cab: two separate seats, low driver-side dashboard, clear centre
 # entrance and realistic-scale hand and foot controls.
 before=snapshot()
+seat_objects_before=snapshot()
 for side in [-1,1]:
     x=side*.39
     cube("Seat pedestal",(x,-.32,1.145),(.30,.35,.15),black,.022)
@@ -410,6 +414,10 @@ for side in [-1,1]:
           (x+side*.13,-.17,1.32),(x+side*.173,-.17,1.32)],(0,-1,0),.005,beltmat,.001)
     cube("Seat belt buckle",(x-side*.19,-.21,1.34),(.04,.04,.065),black,.006)
     cube("Buckle release",(x-side*.19,-.21,1.376),(.027,.027,.009),red,.002)
+# Translate the entire front seat assemblies (including belts and rails)
+# forward as a unit. The rear benches and foot pedals remain unchanged.
+for o in snapshot()-seat_objects_before:
+    o.location.y -= FRONT_SEAT_ADVANCE
 # No dashboard or controls across the access hatch. Driver can see over
 # the console and between the levers; passenger can reach a small grab bar.
 cube("Driver console body",(-.425,-1.205,1.515),(.37,.23,.22),dashmat,.024)
@@ -433,6 +441,7 @@ cube("Passenger small utility shelf",(.43,-1.23,1.54),(.36,.20,.060),dashmat,.01
 polyline("Passenger grab handle",[(.24,-1.26,1.63),(.24,-1.19,1.63),(.59,-1.19,1.63),(.59,-1.26,1.63)],.012,gripmat)
 # Hand levers: shafts roughly 14 mm diameter, 90 mm grips. Place their
 # pivots ahead of the driver, with the grips near lap/waist level.
+lever_objects_before=snapshot()
 for x in [-.505,-.285]:
     cube("Steering lever pedestal",(x,-.775,1.125),(.105,.14,.14),black,.012)
     cylinder("Steering lever pivot",(x,-.775,1.205),.036,.025,gripmat,(0,0,1),20,.004)
@@ -442,10 +451,15 @@ for x in [-.505,-.285]:
     joint("Steering grip rounded end",c,.016,gripmat)
     for z in np.linspace(1.60,1.655,4):
         cylinder("Grip rib",(x,-.82-(float(z)-1.585)*.22,float(z)),.017,.006,trim,(0,-.22,1),16,.001)
+# Keep the hand levers ahead of the moved seat cushions, with clearance
+# from the fixed dashboard and pedals.
+for o in snapshot()-lever_objects_before:
+    o.location.y -= .14
 # Manual gearbox selector, low and immediately inboard of the driver seat.
-cube("Gear selector base",(-.20,-.56,1.12),(.11,.14,.12),black,.012)
-tube("Transmission lever",(-.20,-.56,1.18),(-.19,-.56,1.49),.008,steel)
-joint("Gear selector knob",(-.19,-.56,1.49),.024,gripmat)
+gear_y = -.56-FRONT_SEAT_ADVANCE
+cube("Gear selector base",(-.20,gear_y,1.12),(.11,.14,.12),black,.012)
+tube("Transmission lever",(-.20,gear_y,1.18),(-.19,gear_y,1.49),.008,steel)
+joint("Gear selector knob",(-.19,gear_y,1.49),.024,gripmat)
 for x,label in [(-.54,"Clutch"),(-.32,"Accelerator")]:
     tube(label+" pedal arm",(x,-1.23,1.075),(x,-1.11,1.175),.012,steel)
     cube(label+" pedal",(x,-1.10,1.185),(.075,.025,.13),gripmat,.006,(math.radians(-25),0,0))
@@ -562,7 +576,7 @@ if args.preview:
 
     cam.data.type="PERSP"; cam.data.lens=18
     scene.render.resolution_y=562
-    cam.location=(-.39,-.30,1.93)
-    look(cam,(-.39,-2.30,1.93))
+    cam.location=COCKPIT_EYE
+    look(cam,(COCKPIT_EYE[0],COCKPIT_EYE[1]-2,COCKPIT_EYE[2]))
     scene.render.filepath=str((args.preview/"cockpit.png").resolve())
     bpy.ops.render.render(write_still=True)
