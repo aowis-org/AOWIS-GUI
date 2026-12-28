@@ -11555,6 +11555,10 @@ Los ajustes de las válvulas usan unidades físicas diferentes. La ordenación a
       <translation>Reintentar</translation>
     </message>
     <message>
+      <source>Preparing rivers: %1%</source>
+      <translation>Preparando los ríos: %1 %</translation>
+    </message>
+    <message>
       <source>Receiving rivers: %1%</source>
       <translation>Recibiendo ríos: %1 %</translation>
     </message>

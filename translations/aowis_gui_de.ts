@@ -11555,6 +11555,10 @@ Ventileinstellungen haben unterschiedliche physikalische Einheiten. Beim Sortier
       <translation>Erneut versuchen</translation>
     </message>
     <message>
+      <source>Preparing rivers: %1%</source>
+      <translation>Flüsse werden vorbereitet: %1 %</translation>
+    </message>
+    <message>
       <source>Receiving rivers: %1%</source>
       <translation>Flüsse werden empfangen: %1 %</translation>
     </message>

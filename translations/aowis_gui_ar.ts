@@ -11643,6 +11643,10 @@ Valve settings have different physical units. Sorting groups compatible quantiti
       <translation>إعادة المحاولة</translation>
     </message>
     <message>
+      <source>Preparing rivers: %1%</source>
+      <translation>جارٍ تجهيز الأنهار: %1%</translation>
+    </message>
+    <message>
       <source>Receiving rivers: %1%</source>
       <translation>جارٍ استلام الأنهار: %1%</translation>
     </message>

@@ -800,9 +800,8 @@ int main(int argc, char **argv)
         fine.setTerrain(view.result().job_id, {3600, 3600, 7.9, 51.1, 1.0 / 3600.0, 1.0 / 3600.0, true});
         const auto smallest = [&](double zoom)
         {
-            const int before = reads();
             fine.follow(RainfallWaterwayOverlay::viewOf(camera(8.4, zoom), 8.4));
-            return waitFor([&] { return reads() > before && !fine.lines().empty(); }) ? (waitFor([] { return false; }, 100), fine.minimumArea()) : 0.0;
+            return waitFor([&] { return fine.upToDate() && !fine.lines().empty(); }) ? fine.minimumArea() : 0.0;
         };
         const double far = smallest(9.0), near = smallest(12.0), closest = smallest(17.0);
         check(far > 20.0 * near && near > closest && closest == 0.05, "the farther away, the larger the waterways");
@@ -822,32 +821,35 @@ int main(int argc, char **argv)
         // More than the map can draw: six more streams of 1000 points, of which
         // four are smaller than the usual ones.
         server.brook_points = 1000;
+        StormWaterways many(&client, &store);
+        many.setTerrain(view.result().job_id, {3600, 3600, 7.9, 51.1, 1.0 / 3600.0, 1.0 / 3600.0, true});
         const auto shown = [&](int detail, std::size_t additional)
         {
             StormWaterways::View full = RainfallWaterwayOverlay::viewOf(camera(8.4, 9.0), 8.4);
             full.additional_points = additional;
-            fine.setDetail(detail);
-            fine.follow(full);
+            many.setDetail(detail);
+            many.follow(full);
             waitFor([] { return false; }, 500);
-            return std::round(fine.minimumArea() / far * 1000.0) / 1000.0;
+            return std::round(many.minimumArea() / far * 1000.0) / 1000.0;
         };
         const int limited_before = reads();
         // Room for two of the four.
         const double fitting = shown(DrainageStyle::MaximumWaterwayDetail, 2500);
-        check(fitting > 0.12 && fitting < 0.18 && fine.lines().size() == 5
-                  && std::all_of(fine.lines().cbegin(), fine.lines().cend(), [&](const StormWaterways::Line &line)
-                         { return line.upstream_area.front() >= fine.minimumArea(); }),
+        check(fitting > 0.12 && fitting < 0.18 && many.lines().size() == 5
+                  && std::all_of(many.lines().cbegin(), many.lines().cend(), [&](const StormWaterways::Line &line)
+                         { return line.upstream_area.front() >= many.minimumArea(); }),
               "leaves out the smallest, and says so");
         check(shown(DrainageStyle::MaximumWaterwayDetail, 1500) == fitting && reads() == limited_before + 1,
               "no need to read fewer");
-        check(shown(DrainageStyle::MaximumWaterwayDetail, 5000) == 0.063 && fine.lines().size() == 8,
+        check(shown(DrainageStyle::MaximumWaterwayDetail, 5000) == 0.063 && many.lines().size() == 8,
               "but more, where they can be drawn");
-        check(shown(DrainageStyle::MaximumWaterwayDetail - 2, 0) <= 1.0 && fine.lines().size() == 4, "never fewer than usual");
+        check(shown(DrainageStyle::MaximumWaterwayDetail - 2, 0) <= 1.0 && many.lines().size() == 4, "never fewer than usual");
         server.brook_points = 0;
         fine.setDetail(2);
         smallest(9.0);
         fine.setDetail(DrainageStyle::DefaultWaterwayDetail);
-        check(smallest(9.0) == far, "the usual ones again");
+        const int before_return = reads();
+        check(smallest(9.0) == far && reads() == before_return, "the usual ones again, from memory");
     }
     {
         QSlider *detail = monitor.findChild<QSlider *>(QStringLiteral("rainfallRiverDetail"));
@@ -984,18 +986,22 @@ int main(int argc, char **argv)
     QCheckBox *below = monitor.findChild<QCheckBox *>(QStringLiteral("rainfallShowGrid"));
     const auto upToDate = [&]
     { return river_progress->isHidden() && river_status->text() == QStringLiteral("Rivers are up to date."); };
+    // Close up and each time elsewhere, so that nothing is remembered.
+    int places = 0;
+    const auto lookElsewhere = [&] { look(camera(8.1 + 0.1 * places++, 14.0)); };
     look(camera(8.4, 10.0));
     check(waitFor([&] { return view.waterways().upToDate() && upToDate(); }) && river_status->isVisible(),
           "the rivers are complete");
     bool flashed = false;
-    look(camera(8.4, 12.0));
+    lookElsewhere();
     waitFor([&] { flashed = flashed || !river_progress->isHidden(); return false; }, 700);
     check(!flashed && upToDate() && view.waterways().upToDate(), "a short wait shows nothing");
     QCoreApplication::processEvents();
     const int place = below->y();
+    const int one_line = river_status->height();
     server.waterways_delay_ms = 1000;
     server.waterways_pause_ms = 500;
-    look(camera(8.4, 10.0));
+    lookElsewhere();
     check(waitFor([&] { return !river_progress->isHidden(); }) && river_progress->maximum() == 0
               && river_status->text() == QStringLiteral("Server is finding rivers…"), "the server is looking for them");
     check(waitFor([&] { return river_progress->maximum() == 100; }) && river_progress->value() > 30
@@ -1006,7 +1012,7 @@ int main(int argc, char **argv)
     check(below->y() == place, "nothing below moves");
     check(waitFor([&] { return !view.waterways().loading(); }) && !river_progress->isHidden()
               && waitFor(upToDate), "shown a moment longer, then complete");
-    look(camera(8.4, 12.0));
+    lookElsewhere();
     check(waitFor([&] { return !river_progress->isHidden(); }), "another wait");
     waterways->setValue(0);
     check(river_progress->isHidden() && river_status->isHidden(), "no rivers, no wait");
@@ -1016,14 +1022,90 @@ int main(int argc, char **argv)
     check(waitFor(upToDate) && river_status->isVisible(), "rivers again, complete");
     server.refuse_method = QStringLiteral("GET");
     server.refuse_status = 429;
-    look(camera(8.4, 10.0));
+    const MapBgfx2d::Camera refused = camera(8.7, 14.0);
+    look(refused);
     check(waitFor([&] { return !view.waterways().error().isEmpty(); }) && !view.waterways().lines().empty(),
           "a busy server keeps the old ones");
     check(river_progress->isHidden() && river_status->text().contains(QStringLiteral("refused by the fixture"))
               && river_status->text().contains(QStringLiteral("Trying again")), "a failure is no endless wait");
-    look(camera(8.4, 10.0));
+    look(refused);
     check(waitFor([&] { return view.waterways().error().isEmpty(); }), "and is asked again");
     check(waitFor(upToDate), "complete after the failure");
+    // --- What was read before is remembered ---------------------------------------------
+    {
+        const int before = reads();
+        const quint64 last = view.waterways().revision();
+        look(camera(8.1, 14.0));
+        check(view.waterways().upToDate() && view.waterways().revision() != last && !view.waterways().loading(),
+              "back at once");
+        look(camera(8.4, 10.0));
+        check(view.waterways().upToDate() && view.waterways().usualArea() > 1.0, "also at another scale");
+        look(refused);
+        waitFor([] { return false; }, 300);
+        check(view.waterways().revision() == last && reads() == before, "without the server");
+
+        // The map returns while another view is being read.
+        server.waterways_delay_ms = 200;
+        look(camera(8.65, 14.0));
+        check(waitFor([&] { return view.waterways().loading(); }), "something new");
+        look(refused);
+        check(waitFor([&] { return !view.waterways().loading(); }) && view.waterways().revision() == last,
+              "what arrives late does not replace it");
+        server.waterways_delay_ms = 0;
+        look(camera(8.65, 14.0));
+        check(view.waterways().upToDate() && reads() == before + 1, "but is remembered, too");
+
+        StormWaterways other(&client, &store);
+        const Rainfall::DepthGeometry nodes{3600, 3600, 7.9, 51.1, 1.0 / 3600.0, 1.0 / 3600.0, true};
+        const StormWaterways::View around = RainfallWaterwayOverlay::viewOf(camera(8.4, 10.0), 8.4);
+        const auto loads = [&](const QString &job)
+        {
+            const int asked = reads();
+            other.setTerrain(job, nodes);
+            const bool empty = other.lines().empty() && !other.upToDate();
+            other.follow(around);
+            return empty && waitFor([&] { return other.upToDate(); }) ? reads() - asked : -1;
+        };
+        check(loads(QStringLiteral("one")) == 1 && loads(QStringLiteral("two")) == 1
+                  && loads(QStringLiteral("one")) == 0, "every terrain has its own rivers");
+        for (std::size_t i = 0; i < StormWaterways::RememberedViews; ++i)
+        {
+            other.follow(RainfallWaterwayOverlay::viewOf(camera(8.0 + 0.06 * double(i), 15.0), 8.4));
+            check(waitFor([&] { return other.upToDate(); }), "read");
+        }
+        check(loads(QStringLiteral("two")) == 1, "the oldest are forgotten");
+    }
+
+    // --- A terrain from before servers had an index -------------------------------------
+    const auto indexCalls = [&](const char *method) { return count(method, "/waterways/index"); };
+    check(indexCalls("POST") == 0, "a server without an index is not asked for one");
+    server.waterway_index = 0.42;
+    client.start();
+    check(waitFor(heatmapShown), "a newer server");
+    const int unprepared = reads();
+    look(camera(8.4, 10.0));
+    check(waitFor([&] { return !river_progress->isHidden(); }) && river_progress->maximum() == 100
+              && river_progress->value() == 42
+              && river_status->text() == QStringLiteral("Preparing rivers: %1%").arg(42),
+          "how far the preparation is");
+    QCoreApplication::processEvents();
+    check(river_status->height() == one_line, "in one line");
+    check(reads() == unprepared && indexCalls("POST") == 1 && waitFor([&] { return indexCalls("GET") > 2; }),
+          "the rivers wait for it");
+    server.waterway_index = 1.0;
+    check(waitFor([&] { return view.waterways().upToDate(); }) && waitFor(upToDate) && reads() == unprepared + 1,
+          "then they are read");
+    look(camera(8.1, 14.0));
+    check(waitFor([&] { return view.waterways().upToDate(); }) && indexCalls("POST") == 1, "prepared only once");
+    server.waterway_index = 0.5;
+    server.waterway_index_fails = true;
+    client.start();
+    check(waitFor(heatmapShown), "connected again");
+    look(camera(8.4, 10.0));
+    check(waitFor([&] { return view.waterways().upToDate(); }) && indexCalls("POST") == 2
+              && view.waterways().error().isEmpty(), "it also works without");
+    server.waterway_index_fails = false;
+    server.waterway_index.reset();
     server.waterways = false;
     client.start();
     check(waitFor(heatmapShown) && !waterways->isEnabled() && !view.showWaterways(), "an older server has none");

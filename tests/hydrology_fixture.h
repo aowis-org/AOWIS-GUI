@@ -70,6 +70,10 @@ public:
     // Without it, an older server.
     bool storm_flow = true;
     bool waterways = true;
+    // Without it, a server that has no index of the streams. This is how far one
+    // is that has to be made; 1 means that it is there.
+    std::optional<double> waterway_index;
+    bool waterway_index_fails = false;
     // Further streams, each half as large as the one before, with this many points.
     int brook_points = 0;
     // Volume and speed stay in the works while false.
@@ -200,6 +204,8 @@ private:
                 status.insert(QStringLiteral("storm_flow"), true);
             if (this->waterways)
                 status.insert(QStringLiteral("waterways"), true);
+            if (this->waterway_index)
+                status.insert(QStringLiteral("waterway_index"), true);
             if (this->estimate)
                 status.insert(QStringLiteral("storm_estimates"), true);
             return json(status);
@@ -214,6 +220,14 @@ private:
             return basin(call.method, path);
         if (path.contains(QStringLiteral("/waterways?")))
             return streams(path);
+        if (path.endsWith(QStringLiteral("/waterways/index")))
+        {
+            const double progress = this->waterway_index.value_or(0.0);
+            return json({{QStringLiteral("state"), this->waterway_index_fails ? QStringLiteral("failed")
+                              : progress < 1.0 ? QStringLiteral("running") : QStringLiteral("completed")},
+                         {QStringLiteral("error"), QString()}, {QStringLiteral("progress"), progress}},
+                        progress < 1.0 ? 202 : 200);
+        }
         if (path.endsWith(QStringLiteral("/flow")))
             return json({{QStringLiteral("state"), call.method == QStringLiteral("GET") && this->finish_flow
                               ? QStringLiteral("completed") : QStringLiteral("running")},

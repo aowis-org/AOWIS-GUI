@@ -153,6 +153,13 @@ Regression tests: `aowis-storms` and `aowis-storm-panels`.
 - Below the river sliders the sidebar says whether the rivers for the shown part of the map are
   up to date, awaited from the server, arriving (with a percentage and a bar), or failed. Waits
   below 0.4 s show nothing, so that short pans do not flash (`StormMonitorPanel::refreshRiverProgress()`).
+- `StormWaterways` remembers the last 12 views it has read (at most 1.5 million points, 36 MB),
+  also those of other storms on the same or another terrain. Going back to one of them, or
+  moving River detail back, shows the rivers at once without asking the server. A changed
+  connection forgets them.
+- The server reads rivers from an index of the terrain (`waterway_index` in its `/status`).
+  Terrains calculated before it had one get theirs when their rivers are first wanted; the
+  sidebar shows how far that is. If it fails, the server searches the terrain as before.
 - Storm water volume is the runoff of the whole storm that passes a cell (m³). Flow speed is
   an estimate for streams (m/s). The server calculates both when one of them is chosen or
   a cell is clicked; the drop-down shows "Calculating…" meanwhile. How they are calculated is

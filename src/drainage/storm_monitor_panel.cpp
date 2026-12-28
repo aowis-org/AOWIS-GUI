@@ -271,8 +271,10 @@ void StormMonitorPanel::refreshRiverProgress()
 void StormMonitorPanel::showRiverProgress()
 {
     const StormWaterways &waterways = this->view->waterways();
-    const std::optional<int> percent = waterways.loadedPercent();
-    this->river_status->setText(!waterways.receiving() ? tr("Server is finding rivers…")
+    const std::optional<int> prepared = waterways.preparedPercent();
+    const std::optional<int> percent = prepared ? prepared : waterways.loadedPercent();
+    this->river_status->setText(prepared ? tr("Preparing rivers: %1%").arg(*prepared)
+        : !waterways.receiving() ? tr("Server is finding rivers…")
         : percent ? tr("Receiving rivers: %1%").arg(*percent) : tr("Receiving rivers…"));
     // Without a percentage the bar only shows that something is going on.
     this->river_progress->setRange(0, percent ? 100 : 0);

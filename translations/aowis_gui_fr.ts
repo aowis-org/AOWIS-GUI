@@ -11555,6 +11555,10 @@ Les réglages des vannes utilisent des unités physiques différentes. Le tri re
       <translation>Réessayer</translation>
     </message>
     <message>
+      <source>Preparing rivers: %1%</source>
+      <translation>Préparation des rivières : %1 %</translation>
+    </message>
+    <message>
       <source>Receiving rivers: %1%</source>
       <translation>Réception des rivières : %1 %</translation>
     </message>
