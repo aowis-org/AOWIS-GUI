@@ -25,15 +25,15 @@ artwork, photographs, logos or texture files are incorporated.
 - `wheel_FL`, `wheel_FR`, `wheel_RL`, `wheel_RR` are independent
   nodes sharing one mesh, with axle-centred origins. Their local X axis
   is outward; transform or spin about this axis as appropriate for the side.
-- `door_front_lower`, `door_front_upper`, `door_rear` have independent
+- `door_front_lower`, `door_front_upper`, `door_rear_entry` have independent
   hinge-centred origins. The front entrance includes two separately
   pivoted ladder sections and four windscreen strut parts (see below).
   The exported GLB is in the closed, stowed driving pose; it contains
   no animation tracks.
-- `chassis`, `cabin_shell`, `interior`, and `exterior_fittings` are static
+- `chassis`, `cabin_shell`, `interior`, `rear_entry_steps`, and `exterior_fittings` are static
   assemblies. Ground, cameras, lighting and the optional ergonomic reference are
   preview-only and are not present in the GLB.
-- 59,686 unique mesh triangles; 93,406 triangles when all wheel instances
+- 64,318 unique mesh triangles; 98,038 triangles when all wheel instances
   are counted. No required glTF extensions; embedded PNGs, metallic/roughness
   materials and alpha-blended glazing.
 
@@ -61,8 +61,9 @@ pp. 17 (front door), 25 (seats and shelves), 38 (interior panels) and
   panel carries the gearbox selector, parking brake and other controls.
 - Flat brushed-metal inner front hatch with perimeter seals, a recessed
   handle, latch hardware and a compact two-section folding ladder.
-- A lowered rear aisle, longer paired storage benches and a compact
-  service cover behind the front seats. Two large rear passenger
+- A lowered rear aisle, paired storage benches and a flush engine service
+  hatch. The narrower front backrests and compact driver-side control pod
+  leave the central route clear for crouched boarding. Two large rear passenger
   panes per side have actual apertures in both shell and lining,
   with solid headers, sills, pillars, gaskets and thin clear glazing.
   The rear grab rail and ventilation slots sit below the glass.
@@ -70,7 +71,7 @@ pp. 17 (front door), 25 (seats and shelves), 38 (interior panels) and
 The default cockpit eye is at glTF metres (-0.36, 1.87, 0.98), matched
 to the shared boarding and driving anchor in AOWIS-GUI-Render. Compared
 with the preceding cabin, the eye moves 0.27 m forward and 0.16 m down.
-The seat cushion is approximately 0.45 m wide and 0.45 m deep, its top
+The seat cushion is approximately 0.40 m wide and 0.45 m deep, its top
 1.24 m above the model ground and 0.185 m above the footwell. The eye
 is 0.63 m above the cushion. A simplified seated adult reference defines the eye, hip,
 knee, ankle, shoulder, hand and foot positions used during modeling.
@@ -123,8 +124,25 @@ the complete moving rig: approach a stopped SHERP in walking mode,
 open the Tab vehicle menu, and press 2. Repeat to close or reverse.
 Enter from the front of a stopped SHERP starts scripted first-person
 boarding: align, unfold, climb, duck, turn to the driver’s seat, and close.
-Enter cancels while boarding; side/rear entry and exit retain their
-immediate behavior. Render owns the timeline and handoff. Full-body
+Enter cancels while boarding. Side entry remains immediate. Enter in
+the driver's seat opens the front entrance and exits through it, looking
+toward the hatch while it opens. Render owns the timeline and handoff.
+
+## Rear entrance rig
+
+The rear glazed cargo door swings outward on its left vertical hinge.
+The versioned `door_rear_entry` node has a rest pivot at glTF metres
+(-0.635, 1.12, -1.635) and a +105 degree local glTF Y rotation at full
+opening. `rear_entry_steps` is stationary and includes three metal
+treads (0.37, 0.68, 0.99 m high), fixed hinge hardware and grab rails.
+The exported model remains closed. The generator checks the opened rear
+aperture and the central aisle with mesh ray casts.
+
+Enter behind a stopped SHERP starts the scripted rear boarding:
+align outside the door's swing, open, climb, crouch through the aisle,
+close the rear door behind the player and take the driver's seat.
+The existing cockpit eye remains unchanged. This is a fitted virtual
+layout, not a measured factory rear ladder or engine layout. Full-body
 actor animation and moving entrance collision remain separate work.
 
 ## Regeneration
