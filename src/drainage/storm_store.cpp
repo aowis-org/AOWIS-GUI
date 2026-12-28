@@ -110,7 +110,7 @@ QString StormStore::unavailableText() const
     if (this->client->state() == State::Checking || !this->started)
         return tr("Checking Hydrology connection.");
     if (this->client->state() != State::Healthy || this->client->endpoint().isEmpty())
-        return tr("Hydrology server unavailable: %1").arg(this->client->error());
+        return tr("Hydrology is unavailable: %1").arg(this->client->error());
     const QJsonObject capabilities = this->client->capabilities();
     if (capabilities.value(QStringLiteral("authentication_required")).toBool())
         return tr("The server requires authentication; this GUI does not support it yet.");
@@ -150,7 +150,7 @@ void StormStore::sendNext()
         return;
     this->request_running = false;
     Reply reply;
-    reply.error = tr("Could not send the request to the Hydrology server.");
+    reply.error = tr("Could not send the request to Hydrology.");
     request.callback(reply);
 }
 

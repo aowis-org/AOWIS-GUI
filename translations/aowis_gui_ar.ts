@@ -10854,6 +10854,28 @@ Valve settings have different physical units. Sorting groups compatible quantiti
       <source>Server terrain cell limit: %1</source>
       <translation>الحد الأقصى لخلايا التضاريس في الخادم: %1</translation>
     </message>
+    <message>
+      <source>Hydrology</source>
+      <translation>الهيدرولوجيا</translation>
+    </message>
+    <message>
+      <source>Opening the saved storms…</source>
+      <translation>جارٍ فتح العواصف المطرية المحفوظة…</translation>
+    </message>
+    <message>
+      <source>Built into this application. No server is needed.</source>
+      <translation>مدمجة في هذا التطبيق. لا حاجة إلى خادم.</translation>
+    </message>
+    <message>
+      <source>Hydrology is unavailable: %1</source>
+      <translation>الهيدرولوجيا غير متاحة: %1</translation>
+    </message>
+    <message>
+      <source>Terrain cell limit: %1
+Storms are saved in: %2</source>
+      <translation>حد خلايا التضاريس: %1
+تُحفظ العواصف المطرية في: %2</translation>
+    </message>
   </context>
   <context>
     <name>HydrologyServerClient</name>
@@ -11099,8 +11121,8 @@ Valve settings have different physical units. Sorting groups compatible quantiti
       <translation>منطقة الأمطار كبيرة جدًا لعملية حساب واحدة. اختر حجم خلية أكبر أو منطقة أصغر.</translation>
     </message>
     <message>
-      <source>This is a rough guess until this server has finished a calculation.</source>
-      <translation>هذا تقدير تقريبي إلى أن يُكمل هذا الخادم عملية حساب.</translation>
+      <source>This is a rough guess until a first calculation has finished.</source>
+      <translation>هذا تقدير تقريبي إلى أن تكتمل أول عملية حساب.</translation>
     </message>
     <message>
       <source>Too large for the server's free disk space.</source>
@@ -11138,12 +11160,12 @@ Valve settings have different physical units. Sorting groups compatible quantiti
       <translation>جارٍ التحقق من اتصال الهيدرولوجيا.</translation>
     </message>
     <message>
-      <source>Could not send the request to the Hydrology server.</source>
-      <translation>تعذر إرسال الطلب إلى خادم Hydrology.</translation>
+      <source>Could not send the request to Hydrology.</source>
+      <translation>تعذر إرسال الطلب إلى الهيدرولوجيا.</translation>
     </message>
     <message>
-      <source>Hydrology server unavailable: %1</source>
-      <translation>خادم الهيدرولوجيا غير متاح: %1</translation>
+      <source>Hydrology is unavailable: %1</source>
+      <translation>الهيدرولوجيا غير متاحة: %1</translation>
     </message>
     <message>
       <source>Not saved yet, trying again: %1</source>
@@ -11219,8 +11241,8 @@ Valve settings have different physical units. Sorting groups compatible quantiti
       <translation>عاصفة مطرية</translation>
     </message>
     <message>
-      <source>“%1” and its calculated result will be deleted from the Hydrology server. This cannot be undone.</source>
-      <translation>سيتم حذف «%1» ونتيجتها المحسوبة من خادم Hydrology. لا يمكن التراجع عن ذلك.</translation>
+      <source>“%1” and its calculated result will be deleted. This cannot be undone.</source>
+      <translation>سيتم حذف «%1» ونتيجتها المحسوبة. لا يمكن التراجع عن ذلك.</translation>
     </message>
   </context>
   <context>
@@ -11943,6 +11965,21 @@ Valve settings have different physical units. Sorting groups compatible quantiti
     <message>
       <source>Right-click elsewhere to move the marker.</source>
       <translation>انقر بزر الفأرة الأيمن في موضع آخر لنقل العلامة.</translation>
+    </message>
+  </context>
+  <context>
+    <name>EmbeddedHydrology</name>
+    <message>
+      <source>Cannot create the folder for storms: %1</source>
+      <translation>تعذر إنشاء مجلد العواصف المطرية: %1</translation>
+    </message>
+    <message>
+      <source>The storms are in use by another AOWIS application on this computer.</source>
+      <translation>العواصف المطرية قيد الاستخدام من تطبيق AOWIS آخر على هذا الحاسوب.</translation>
+    </message>
+    <message>
+      <source>Cannot write to the folder for storms: %1</source>
+      <translation>تعذرت الكتابة في مجلد العواصف المطرية: %1</translation>
     </message>
   </context>
 </TS>

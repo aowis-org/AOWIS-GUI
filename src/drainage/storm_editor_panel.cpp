@@ -99,7 +99,7 @@ void StormEditorPanel::askToDelete()
     if (storm == nullptr)
         return;
     QMessageBox *box = new QMessageBox(QMessageBox::Warning, tr("Delete storm?"),
-        tr("“%1” and its calculated result will be deleted from the Hydrology server. This cannot be undone.")
+        tr("“%1” and its calculated result will be deleted. This cannot be undone.")
             .arg(storm->name), QMessageBox::NoButton, this);
     box->setAttribute(Qt::WA_DeleteOnClose);
     box->setTextFormat(Qt::PlainText);

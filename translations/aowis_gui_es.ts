@@ -10766,6 +10766,28 @@ Los ajustes de las válvulas usan unidades físicas diferentes. La ordenación a
       <source>Server terrain cell limit: %1</source>
       <translation>Límite de celdas de terreno del servidor: %1</translation>
     </message>
+    <message>
+      <source>Hydrology</source>
+      <translation>Hidrología</translation>
+    </message>
+    <message>
+      <source>Opening the saved storms…</source>
+      <translation>Abriendo las tormentas guardadas…</translation>
+    </message>
+    <message>
+      <source>Built into this application. No server is needed.</source>
+      <translation>Integrada en esta aplicación. No se necesita ningún servidor.</translation>
+    </message>
+    <message>
+      <source>Hydrology is unavailable: %1</source>
+      <translation>La hidrología no está disponible: %1</translation>
+    </message>
+    <message>
+      <source>Terrain cell limit: %1
+Storms are saved in: %2</source>
+      <translation>Límite de celdas de terreno: %1
+Las tormentas se guardan en: %2</translation>
+    </message>
   </context>
   <context>
     <name>HydrologyServerClient</name>
@@ -11011,8 +11033,8 @@ Los ajustes de las válvulas usan unidades físicas diferentes. La ordenación a
       <translation>El área de lluvia es demasiado grande para un solo cálculo. Elija celdas más grandes o un área más pequeña.</translation>
     </message>
     <message>
-      <source>This is a rough guess until this server has finished a calculation.</source>
-      <translation>Es una estimación aproximada hasta que este servidor termine un cálculo.</translation>
+      <source>This is a rough guess until a first calculation has finished.</source>
+      <translation>Es una estimación aproximada hasta que termine un primer cálculo.</translation>
     </message>
     <message>
       <source>Too large for the server's free disk space.</source>
@@ -11050,12 +11072,12 @@ Los ajustes de las válvulas usan unidades físicas diferentes. La ordenación a
       <translation>Comprobando conexión a Hydrology.</translation>
     </message>
     <message>
-      <source>Could not send the request to the Hydrology server.</source>
-      <translation>No se pudo enviar la solicitud al servidor Hydrology.</translation>
+      <source>Could not send the request to Hydrology.</source>
+      <translation>No se pudo enviar la solicitud a la hidrología.</translation>
     </message>
     <message>
-      <source>Hydrology server unavailable: %1</source>
-      <translation>Servidor Hydrology no disponible: %1</translation>
+      <source>Hydrology is unavailable: %1</source>
+      <translation>La hidrología no está disponible: %1</translation>
     </message>
     <message>
       <source>Not saved yet, trying again: %1</source>
@@ -11131,8 +11153,8 @@ Los ajustes de las válvulas usan unidades físicas diferentes. La ordenación a
       <translation>Tormenta</translation>
     </message>
     <message>
-      <source>“%1” and its calculated result will be deleted from the Hydrology server. This cannot be undone.</source>
-      <translation>«%1» y su resultado calculado se eliminarán del servidor Hydrology. Esta acción no se puede deshacer.</translation>
+      <source>“%1” and its calculated result will be deleted. This cannot be undone.</source>
+      <translation>«%1» y su resultado calculado se eliminarán. Esta acción no se puede deshacer.</translation>
     </message>
   </context>
   <context>
@@ -11855,6 +11877,21 @@ Los ajustes de las válvulas usan unidades físicas diferentes. La ordenación a
     <message>
       <source>Right-click elsewhere to move the marker.</source>
       <translation>Haga clic derecho en otro lugar para mover el marcador.</translation>
+    </message>
+  </context>
+  <context>
+    <name>EmbeddedHydrology</name>
+    <message>
+      <source>Cannot create the folder for storms: %1</source>
+      <translation>No se puede crear la carpeta para las tormentas: %1</translation>
+    </message>
+    <message>
+      <source>The storms are in use by another AOWIS application on this computer.</source>
+      <translation>Otra aplicación AOWIS de este equipo está usando las tormentas.</translation>
+    </message>
+    <message>
+      <source>Cannot write to the folder for storms: %1</source>
+      <translation>No se puede escribir en la carpeta de las tormentas: %1</translation>
     </message>
   </context>
 </TS>

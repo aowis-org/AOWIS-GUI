@@ -10766,6 +10766,28 @@ Les réglages des vannes utilisent des unités physiques différentes. Le tri re
       <source>Server terrain cell limit: %1</source>
       <translation>Limite de cellules de terrain du serveur : %1</translation>
     </message>
+    <message>
+      <source>Hydrology</source>
+      <translation>Hydrologie</translation>
+    </message>
+    <message>
+      <source>Opening the saved storms…</source>
+      <translation>Ouverture des pluies enregistrées…</translation>
+    </message>
+    <message>
+      <source>Built into this application. No server is needed.</source>
+      <translation>Intégrée à cette application. Aucun serveur n’est nécessaire.</translation>
+    </message>
+    <message>
+      <source>Hydrology is unavailable: %1</source>
+      <translation>L’hydrologie est indisponible : %1</translation>
+    </message>
+    <message>
+      <source>Terrain cell limit: %1
+Storms are saved in: %2</source>
+      <translation>Limite de cellules de terrain : %1
+Les pluies sont enregistrées dans : %2</translation>
+    </message>
   </context>
   <context>
     <name>HydrologyServerClient</name>
@@ -11011,8 +11033,8 @@ Les réglages des vannes utilisent des unités physiques différentes. Le tri re
       <translation>La zone de pluie est trop grande pour un seul calcul. Choisissez des cellules plus grandes ou une zone plus petite.</translation>
     </message>
     <message>
-      <source>This is a rough guess until this server has finished a calculation.</source>
-      <translation>Estimation approximative tant que ce serveur n'a pas terminé un calcul.</translation>
+      <source>This is a rough guess until a first calculation has finished.</source>
+      <translation>Estimation approximative tant qu’un premier calcul n’est pas terminé.</translation>
     </message>
     <message>
       <source>Too large for the server's free disk space.</source>
@@ -11050,12 +11072,12 @@ Les réglages des vannes utilisent des unités physiques différentes. Le tri re
       <translation>Vérification de la connexion Hydrology.</translation>
     </message>
     <message>
-      <source>Could not send the request to the Hydrology server.</source>
-      <translation>Impossible d’envoyer la requête au serveur Hydrology.</translation>
+      <source>Could not send the request to Hydrology.</source>
+      <translation>Impossible d’envoyer la requête à l’hydrologie.</translation>
     </message>
     <message>
-      <source>Hydrology server unavailable: %1</source>
-      <translation>Serveur Hydrology indisponible : %1</translation>
+      <source>Hydrology is unavailable: %1</source>
+      <translation>L’hydrologie est indisponible : %1</translation>
     </message>
     <message>
       <source>Not saved yet, trying again: %1</source>
@@ -11131,8 +11153,8 @@ Les réglages des vannes utilisent des unités physiques différentes. Le tri re
       <translation>Pluie</translation>
     </message>
     <message>
-      <source>“%1” and its calculated result will be deleted from the Hydrology server. This cannot be undone.</source>
-      <translation>« %1 » et son résultat calculé seront supprimés du serveur Hydrology. Cette action est irréversible.</translation>
+      <source>“%1” and its calculated result will be deleted. This cannot be undone.</source>
+      <translation>« %1 » et son résultat calculé seront supprimés. Cette action est irréversible.</translation>
     </message>
   </context>
   <context>
@@ -11855,6 +11877,21 @@ Les réglages des vannes utilisent des unités physiques différentes. Le tri re
     <message>
       <source>Right-click elsewhere to move the marker.</source>
       <translation>Faites un clic droit ailleurs pour déplacer le repère.</translation>
+    </message>
+  </context>
+  <context>
+    <name>EmbeddedHydrology</name>
+    <message>
+      <source>Cannot create the folder for storms: %1</source>
+      <translation>Impossible de créer le dossier des pluies : %1</translation>
+    </message>
+    <message>
+      <source>The storms are in use by another AOWIS application on this computer.</source>
+      <translation>Les pluies sont utilisées par une autre application AOWIS sur cet ordinateur.</translation>
+    </message>
+    <message>
+      <source>Cannot write to the folder for storms: %1</source>
+      <translation>Impossible d’écrire dans le dossier des pluies : %1</translation>
     </message>
   </context>
 </TS>

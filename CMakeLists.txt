@@ -551,6 +551,7 @@ qt_add_executable(aowis-server-gui
 
     # Services
     src/services/map_server_transport_factory.cpp
+    src/services/hydrology_request.h
     src/services/hydrology_server_client.cpp
     src/services/hydrology_server_client.h
     src/services/map_server_transport_factory.h
@@ -657,6 +658,7 @@ if(AOWIS_STANDALONE_BUILD)
             src/services/interface_server_map_standalone.cpp
             src/services/standalone_map_provider_catalog.h
             src/services/standalone_map_provider_catalog.cpp
+            src/services/standalone_terrain_config.h
             src/map/core/gui_local_map_provider_catalog.h
             src/map/core/gui_local_map_provider_catalog.cpp
             src/services/map_upstream_tunnels.h

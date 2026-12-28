@@ -27,8 +27,20 @@ proxy URL (the Hydrology server does not currently implement configurable
 CORS). The optional setting does not affect GUI startup when empty.
 
 The Drainage Editor and Drainage Monitor use this connection for saved storms,
-see [Rainfall areas and storms](RAINFALL_AREA_SELECTION.md). The Standalone GUI
-may use a remote Hydrology server until the in-process service is integrated.
+see [Rainfall areas and storms](RAINFALL_AREA_SELECTION.md).
+
+## Standalone
+
+AOWIS-SERVER-Standalone links the Hydrology library into the application and
+defines `AOWIS_STANDALONE_HYDROLOGY_ENABLED`. `HydrologyServerClient` then has
+the same interface, but its requests are calls of the library on worker threads
+(`EmbeddedHydrology`): there is no server, no socket and no connection to
+configure. A URL that was stored earlier is kept, but not used. Terrain comes
+from the embedded Map library, with the elevation settings of the application.
+
+The storms are in `aowis-standalone-hydrology` below the platform's generic
+data location; the settings page shows the path. Only one running application
+can use this folder at a time.
 
 Regression test: `aowis-hydrology-server-client` (configuration, mock REST
 identity, reverse-proxy prefix, live reconnection and no direct fallback).

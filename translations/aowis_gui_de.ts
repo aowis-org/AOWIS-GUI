@@ -10766,6 +10766,28 @@ Ventileinstellungen haben unterschiedliche physikalische Einheiten. Beim Sortier
       <source>Server terrain cell limit: %1</source>
       <translation>Serverlimit für Geländezellen: %1</translation>
     </message>
+    <message>
+      <source>Hydrology</source>
+      <translation>Hydrologie</translation>
+    </message>
+    <message>
+      <source>Opening the saved storms…</source>
+      <translation>Gespeicherte Regenereignisse werden geöffnet…</translation>
+    </message>
+    <message>
+      <source>Built into this application. No server is needed.</source>
+      <translation>In diese Anwendung eingebaut. Es wird kein Server benötigt.</translation>
+    </message>
+    <message>
+      <source>Hydrology is unavailable: %1</source>
+      <translation>Hydrologie ist nicht verfügbar: %1</translation>
+    </message>
+    <message>
+      <source>Terrain cell limit: %1
+Storms are saved in: %2</source>
+      <translation>Höchstzahl der Geländezellen: %1
+Regenereignisse werden gespeichert in: %2</translation>
+    </message>
   </context>
   <context>
     <name>HydrologyServerClient</name>
@@ -11011,8 +11033,8 @@ Ventileinstellungen haben unterschiedliche physikalische Einheiten. Beim Sortier
       <translation>Das Regengebiet ist zu groß für eine Berechnung. Wählen Sie eine größere Zellgröße oder ein kleineres Gebiet.</translation>
     </message>
     <message>
-      <source>This is a rough guess until this server has finished a calculation.</source>
-      <translation>Dies ist eine grobe Schätzung, bis dieser Server eine Berechnung abgeschlossen hat.</translation>
+      <source>This is a rough guess until a first calculation has finished.</source>
+      <translation>Dies ist eine grobe Schätzung, bis eine erste Berechnung abgeschlossen ist.</translation>
     </message>
     <message>
       <source>Too large for the server's free disk space.</source>
@@ -11050,12 +11072,12 @@ Ventileinstellungen haben unterschiedliche physikalische Einheiten. Beim Sortier
       <translation>Hydrologie-Verbindung wird geprüft.</translation>
     </message>
     <message>
-      <source>Could not send the request to the Hydrology server.</source>
-      <translation>Die Anfrage konnte nicht an den Hydrology-Server gesendet werden.</translation>
+      <source>Could not send the request to Hydrology.</source>
+      <translation>Die Anfrage konnte nicht an die Hydrologie gesendet werden.</translation>
     </message>
     <message>
-      <source>Hydrology server unavailable: %1</source>
-      <translation>Hydrologie-Server nicht erreichbar: %1</translation>
+      <source>Hydrology is unavailable: %1</source>
+      <translation>Hydrologie ist nicht verfügbar: %1</translation>
     </message>
     <message>
       <source>Not saved yet, trying again: %1</source>
@@ -11131,8 +11153,8 @@ Ventileinstellungen haben unterschiedliche physikalische Einheiten. Beim Sortier
       <translation>Regenereignis</translation>
     </message>
     <message>
-      <source>“%1” and its calculated result will be deleted from the Hydrology server. This cannot be undone.</source>
-      <translation>„%1“ und das berechnete Ergebnis werden vom Hydrology-Server gelöscht. Dies kann nicht rückgängig gemacht werden.</translation>
+      <source>“%1” and its calculated result will be deleted. This cannot be undone.</source>
+      <translation>„%1“ und das berechnete Ergebnis werden gelöscht. Dies kann nicht rückgängig gemacht werden.</translation>
     </message>
   </context>
   <context>
@@ -11855,6 +11877,21 @@ Ventileinstellungen haben unterschiedliche physikalische Einheiten. Beim Sortier
     <message>
       <source>Right-click elsewhere to move the marker.</source>
       <translation>Rechtsklick an eine andere Stelle versetzt die Markierung.</translation>
+    </message>
+  </context>
+  <context>
+    <name>EmbeddedHydrology</name>
+    <message>
+      <source>Cannot create the folder for storms: %1</source>
+      <translation>Der Ordner für Regenereignisse kann nicht angelegt werden: %1</translation>
+    </message>
+    <message>
+      <source>The storms are in use by another AOWIS application on this computer.</source>
+      <translation>Die Regenereignisse werden gerade von einer anderen AOWIS-Anwendung auf diesem Computer benutzt.</translation>
+    </message>
+    <message>
+      <source>Cannot write to the folder for storms: %1</source>
+      <translation>In den Ordner für Regenereignisse kann nicht geschrieben werden: %1</translation>
     </message>
   </context>
 </TS>

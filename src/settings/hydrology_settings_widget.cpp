@@ -6,6 +6,7 @@
 #endif
 
 #include <QComboBox>
+#include <QDir>
 #include <QEvent>
 #include <QFormLayout>
 #include <QGroupBox>
@@ -68,8 +69,19 @@ HydrologySettingsWidget::HydrologySettingsWidget(QWidget *parent)
     save_button->hide();
     manage_button->hide();
 #endif
+#ifdef AOWIS_STANDALONE_HYDROLOGY_ENABLED
+    // Hydrology is part of this application: there is nothing to connect to.
+    for (QWidget *widget : {static_cast<QWidget *>(this->url_label), static_cast<QWidget *>(this->url_edit),
+                            static_cast<QWidget *>(this->transport_label), static_cast<QWidget *>(this->transport),
+                            static_cast<QWidget *>(this->save_button), static_cast<QWidget *>(this->check_button),
+                            static_cast<QWidget *>(this->manage_button), static_cast<QWidget *>(this->save_status)})
+        widget->hide();
+    this->capabilities->setTextInteractionFlags(Qt::TextSelectableByMouse);
+    retranslate();
+#else
     retranslate();
     reload();
+#endif
 }
 
 void HydrologySettingsWidget::fillProfiles(const QString &profile_id)
@@ -124,8 +136,10 @@ void HydrologySettingsWidget::save()
 void HydrologySettingsWidget::showEvent(QShowEvent *event)
 {
     QWidget::showEvent(event);
+#ifndef AOWIS_STANDALONE_HYDROLOGY_ENABLED
     reload();
     save_status->clear();
+#endif
     client->start();
 }
 
@@ -140,6 +154,20 @@ void HydrologySettingsWidget::updateStatus()
     using State = HydrologyServerClient::State;
     const auto state = client->state();
     const auto data = client->capabilities();
+#ifdef AOWIS_STANDALONE_HYDROLOGY_ENABLED
+    if (state == State::Checking)
+        this->connection_status->setText(tr("Opening the saved storms…"));
+    else if (state == State::Healthy)
+        this->connection_status->setText(tr("Built into this application. No server is needed."));
+    else
+        this->connection_status->setText(tr("Hydrology is unavailable: %1").arg(this->client->error()));
+    if (state != State::Healthy)
+        this->capabilities->clear();
+    else
+        this->capabilities->setText(tr("Terrain cell limit: %1\nStorms are saved in: %2")
+            .arg(QLocale().toString(data.value(QStringLiteral("max_cells")).toDouble(), 'f', 0),
+                 QDir::toNativeSeparators(data.value(QStringLiteral("storage_directory")).toString())));
+#else
     if (state == State::Checking)
         connection_status->setText(tr("Checking Hydrology server…"));
     else if (state == State::Healthy)
@@ -153,11 +181,16 @@ void HydrologySettingsWidget::updateStatus()
             .arg(QLocale().toString(data.value(QStringLiteral("max_cells")).toDouble(), 'f', 0)));
     else
         capabilities->clear();
+#endif
 }
 
 void HydrologySettingsWidget::retranslate()
 {
+#ifdef AOWIS_STANDALONE_HYDROLOGY_ENABLED
+    this->connection_group->setTitle(tr("Hydrology"));
+#else
     connection_group->setTitle(tr("Hydrology server connection"));
+#endif
     url_label->setText(tr("Server URL"));
     transport_label->setText(tr("Transport"));
     save_button->setText(tr("Save"));

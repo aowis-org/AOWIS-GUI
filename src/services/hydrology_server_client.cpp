@@ -1,29 +1,14 @@
 #include "services/hydrology_server_client.h"
+#include "services/hydrology_request.h"
+#ifndef AOWIS_STANDALONE_HYDROLOGY_ENABLED
 #include "config/hydrology_server_client_configuration.h"
 
 #include <QJsonDocument>
 #include <QNetworkProxy>
 #include <QPointer>
 #include <QTimer>
-#include <QUrlQuery>
-#include <QUuid>
 #include <algorithm>
-
-HydrologyServerClient::HydrologyServerClient(QObject *parent)
-    : QObject(parent), health(nullptr, [this](const QNetworkRequest &request) {
-          return manager.get(request);
-      })
-{
-    onHydrologyServerClientConfigurationChanged(this, [this] {
-        if (active) reconnect();
-    });
-#ifdef AOWIS_GUI_WIREGUARD_PROBE
-    onWireGuardTunnelRestart(this, [this](const QString &profile_id) {
-        if (active && profile_id == hydrologyServerClientConfiguration().wireguard_profile_id)
-            reconnect();
-    });
 #endif
-}
 
 HydrologyServerClient::~HydrologyServerClient()
 {
@@ -49,6 +34,32 @@ void HydrologyServerClient::start()
     reconnect();
 }
 
+void HydrologyServerClient::report(State state, const QString &error)
+{
+    current_state = state;
+    current_error = error;
+    if (state != State::Healthy) current_capabilities = {};
+    emit statusChanged();
+}
+
+// Standalone: see hydrology_server_client_embedded.cpp.
+#ifndef AOWIS_STANDALONE_HYDROLOGY_ENABLED
+HydrologyServerClient::HydrologyServerClient(QObject *parent)
+    : QObject(parent), health(nullptr, [this](const QNetworkRequest &request) {
+          return manager.get(request);
+      })
+{
+    onHydrologyServerClientConfigurationChanged(this, [this] {
+        if (active) reconnect();
+    });
+#ifdef AOWIS_GUI_WIREGUARD_PROBE
+    onWireGuardTunnelRestart(this, [this](const QString &profile_id) {
+        if (active && profile_id == hydrologyServerClientConfiguration().wireguard_profile_id)
+            reconnect();
+    });
+#endif
+}
+
 void HydrologyServerClient::stop()
 {
     active = false;
@@ -59,14 +70,6 @@ void HydrologyServerClient::stop()
     lease = {};
     WireGuardRuntimeStatus::instance().stopped(this);
 #endif
-}
-
-void HydrologyServerClient::report(State state, const QString &error)
-{
-    current_state = state;
-    current_error = error;
-    if (state != State::Healthy) current_capabilities = {};
-    emit statusChanged();
 }
 
 void HydrologyServerClient::reconnect()
@@ -165,9 +168,7 @@ bool HydrologyServerClient::requestJson(Method method, const QString &path,
                                        ProgressCallback progress)
 {
     const QString resource = path.section(QLatin1Char('?'), 0, 0);
-    if (!active || api_endpoint.isEmpty() || json_reply ||
-        !path.startsWith(QStringLiteral("/v1/")) || path.count(QLatin1Char('?')) > 1 ||
-        path.contains(QLatin1Char('#')) || path.contains(QStringLiteral("..")))
+    if (!active || api_endpoint.isEmpty() || json_reply || !HydrologyRequest::validPath(path))
         return false;
     QUrl url = api_endpoint;
     url.setPath(url.path() + resource);
@@ -234,46 +235,15 @@ bool HydrologyServerClient::requestRasterWindow(Rainfall::RasterMetric metric,
     const QString &job, const QString &scenario,
     int x, int y, int width, int height, RasterCallback callback, int stride)
 {
-    if (stride < 1) return false;
-    const qint64 columns = (qint64(width) + stride - 1) / stride;
-    const qint64 rows = (qint64(height) + stride - 1) / stride;
-    const QUuid job_uuid(job), scenario_uuid(scenario);
-    if (!active || api_endpoint.isEmpty() || raster_reply || job_uuid.isNull() ||
-        (metric != Rainfall::RasterMetric::ContributingArea && metric != Rainfall::RasterMetric::Downstream &&
-         !Rainfall::isElevationMetric(metric) && scenario_uuid.isNull()) ||
-        x < 0 || y < 0 || width <= 0 || height <= 0 || columns > 512 || rows > 512)
+    const std::optional<HydrologyRequest::RasterWindow> window =
+        HydrologyRequest::rasterWindow(metric, job, scenario, x, y, width, height, stride);
+    if (!active || api_endpoint.isEmpty() || raster_reply || !window)
         return false;
 
+    const QByteArray mime = window->mime;
     QUrl url = api_endpoint;
-    QString path = url.path() + QStringLiteral("/v1/jobs/") + job_uuid.toString(QUuid::WithoutBraces);
-    using Metric = Rainfall::RasterMetric;
-    if (metric == Metric::ContributingArea) {
-        path += QStringLiteral("/raster/upstream-area");
-    } else if (metric == Metric::Downstream) {
-        path += QStringLiteral("/raster/downstream");
-    } else if (Rainfall::isElevationMetric(metric)) {
-        path += metric == Metric::OriginalElevation
-            ? QStringLiteral("/raster/elevation") : QStringLiteral("/raster/conditioned");
-    } else {
-        path += QStringLiteral("/rainfall-scenarios/") + scenario_uuid.toString(QUuid::WithoutBraces)
-            + (metric == Metric::StandingDepth ? QStringLiteral("/inundation/depth")
-               : metric == Metric::StormVolume ? QStringLiteral("/flow/volume")
-               : metric == Metric::FlowSpeed ? QStringLiteral("/flow/speed")
-                                             : QStringLiteral("/runoff"));
-    }
-    const QByteArray mime = Rainfall::sampleBytes(metric) == 4
-        ? QByteArrayLiteral("application/vnd.aowis.raster-f32le")
-        : metric == Metric::Downstream ? QByteArrayLiteral("application/vnd.aowis.raster-i64le")
-                                       : QByteArrayLiteral("application/vnd.aowis.raster-f64le");
-    url.setPath(path);
-    QUrlQuery query;
-    query.addQueryItem(QStringLiteral("x"), QString::number(x));
-    query.addQueryItem(QStringLiteral("y"), QString::number(y));
-    query.addQueryItem(QStringLiteral("width"), QString::number(width));
-    query.addQueryItem(QStringLiteral("height"), QString::number(height));
-    if (stride > 1)
-        query.addQueryItem(QStringLiteral("stride"), QString::number(stride));
-    url.setQuery(query);
+    url.setPath(url.path() + window->path);
+    url.setQuery(window->query);
     QNetworkRequest request(url);
     request.setRawHeader("Accept", mime);
     request.setAttribute(QNetworkRequest::RedirectPolicyAttribute, QNetworkRequest::ManualRedirectPolicy);
@@ -281,7 +251,7 @@ bool HydrologyServerClient::requestRasterWindow(Rainfall::RasterMetric metric,
     auto *reply = manager.get(request);
     raster_reply = reply;
     const auto attempt = generation;
-    const qint64 expected = columns * rows * Rainfall::sampleBytes(metric);
+    const qint64 expected = window->bytes;
     // Allow a small JSON error body too. Do not accumulate an unbounded reply.
     const qint64 buffer_limit = std::max<qint64>(expected, 65536) + 1;
     reply->setReadBufferSize(buffer_limit);
@@ -326,3 +296,4 @@ void HydrologyServerClient::cancelRasterWindow()
     this->raster_reply.clear();
     reply->abort();
 }
+#endif

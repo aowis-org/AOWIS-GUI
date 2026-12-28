@@ -284,7 +284,7 @@ QString stormEstimateText(const StormEstimate &estimate)
         lines << QCoreApplication::translate("Storm", "Estimated time: %1").arg(durationText(estimate.seconds));
         if (!estimate.measured)
             lines << QCoreApplication::translate(
-                "Storm", "This is a rough guess until this server has finished a calculation.");
+                "Storm", "This is a rough guess until a first calculation has finished.");
         lines << cells << memory << disk;
         return lines.join(QLatin1Char('\n'));
     }

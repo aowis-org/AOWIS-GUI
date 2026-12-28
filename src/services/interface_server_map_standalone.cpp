@@ -1,6 +1,7 @@
 #include "services/interface_server_map_standalone.h"
 
 #include "services/standalone_map_provider_catalog.h"
+#include "services/standalone_terrain_config.h"
 
 #include <aowis/map/terrain_dataset.h>
 #include <aowis/map/terrain_tile.h>
@@ -11,7 +12,6 @@
 #include <QMetaObject>
 #ifdef Q_OS_WIN
 #include <QPointer>
-#include <QStandardPaths>
 #endif
 #include <QRunnable>
 #include <QThread>
@@ -194,18 +194,7 @@ InterfaceServerMapStandalone::InterfaceServerMapStandalone(QObject *parent)
     this->terrain_request_pool.setMaxThreadCount(terrain_thread_count);
     this->terrain_request_pool.setExpiryTimeout(30000);
 
-    Aowis::Map::TerrainData::Config terrain_config;
-    terrain_config.enabled = true;
-    terrain_config.remote_fetch_enabled = true;
-    terrain_config.cascade = cascade;
-#ifdef Q_OS_WIN
-    // Terrain is disposable cache data. Do not put large Copernicus source and
-    // normalized tile caches into Windows Roaming AppData. Qt's CacheLocation
-    // resolves below AppData/Local and is the correct per-user storage class.
-    terrain_config.cache_base_directory =
-        QStandardPaths::writableLocation(QStandardPaths::CacheLocation);
-#endif
-    this->terrain_data = new Aowis::Map::TerrainData(terrain_config, this);
+    this->terrain_data = new Aowis::Map::TerrainData(standaloneTerrainConfig(), this);
     this->terrain_data->setCascadeInstanceId(cascade_instance_id);
     this->terrain_data_initialized =
         this->terrain_data->initialize(&this->terrain_initialization_error);
