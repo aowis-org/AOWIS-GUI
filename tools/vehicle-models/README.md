@@ -18,22 +18,22 @@ artwork, photographs, logos or texture files are incorporated.
 - Metres, glTF right-handed convention: +Y up, +Z forward, +X vehicle right.
 - Root `sherp`: origin at ground level midway between the two axles.
 - Actual exported maximum bounds, including guards and accessories:
-  approx. 3.45 m long, 2.52 m wide, 2.52 m high.
+  approx. 3.45 m long, 2.52 m wide, 2.52 m high (closed).
 - Nominal dimensions of the classic reference vehicle: length 3.40 m,
   width 2.52 m, height 2.52 m, wheelbase 1.80 m, track 1.90 m,
   radius 0.80 m.
 - `wheel_FL`, `wheel_FR`, `wheel_RL`, `wheel_RR` are independent
   nodes sharing one mesh, with axle-centred origins. Their local X axis
   is outward; transform or spin about this axis as appropriate for the side.
-- `door_front_lower`, `door_front_upper`, `door_rear_entry` have independent
-  hinge-centred origins. The front entrance includes two separately
-  pivoted ladder sections and four windscreen strut parts (see below).
+- The independently hinged front and rear upper and lower doors each
+  include nested folding ladder sections and two pairs of strut parts.
+  The rear additionally has two pairs of support cable segments.
   The exported GLB is in the closed, stowed driving pose; it contains
   no animation tracks.
-- `chassis`, `cabin_shell`, `interior`, `rear_entry_steps`, and `exterior_fittings` are static
+- `chassis`, `cabin_shell`, `interior`, and `exterior_fittings` are static
   assemblies. Ground, cameras, lighting and the optional ergonomic reference are
   preview-only and are not present in the GLB.
-- 64,318 unique mesh triangles; 98,038 triangles when all wheel instances
+- 70,070 unique mesh triangles; 103,790 triangles when all wheel instances
   are counted. No required glTF extensions; embedded PNGs, metallic/roughness
   materials and alpha-blended glazing.
 
@@ -61,8 +61,9 @@ pp. 17 (front door), 25 (seats and shelves), 38 (interior panels) and
   panel carries the gearbox selector, parking brake and other controls.
 - Flat brushed-metal inner front hatch with perimeter seals, a recessed
   handle, latch hardware and a compact two-section folding ladder.
-- A lowered rear aisle, paired storage benches and a flush engine service
-  hatch. The narrower front backrests and compact driver-side control pod
+- A raised rear cargo floor (1.31 m above ground, versus the 1.055 m
+  front floor), raised storage benches and a central engine enclosure
+  with service cover at 1.594 m above ground. The narrower front backrests and compact driver-side control pod
   leave the central route clear for crouched boarding. Two large rear passenger
   panes per side have actual apertures in both shell and lining,
   with solid headers, sills, pillars, gaskets and thin clear glazing.
@@ -79,8 +80,8 @@ The generator checks reference segment lengths, knee and roof
 clearance, 9 actual closed-windscreen sightlines from the driver's eye,
 and 24 rear-window sightlines. These are geometric
 fit estimates, not measured production specifications or formal
-ergonomic certification. The physics collision proxies and tyre and
-mudguard geometry are unchanged; the GLB does not contain physics
+ergonomic certification. The physics collision proxy types and tyre and
+mudguard geometry are unchanged; closed bounds are derived from the GLB; the GLB does not contain physics
 objects or any part of the mannequin.
 
 ## Front entrance rig
@@ -130,19 +131,32 @@ toward the hatch while it opens. Render owns the timeline and handoff.
 
 ## Rear entrance rig
 
-The rear glazed cargo door swings outward on its left vertical hinge.
-The versioned `door_rear_entry` node has a rest pivot at glTF metres
-(-0.635, 1.12, -1.635) and a +105 degree local glTF Y rotation at full
-opening. `rear_entry_steps` is stationary and includes three metal
-treads (0.37, 0.68, 0.99 m high), fixed hinge hardware and grab rails.
-The exported model remains closed. The generator checks the opened rear
-aperture and the central aisle with mesh ray casts.
+The classic Pro parts catalogue lists separate rear window hinges and
+lift stays, and steel support cables for the lower rear door. The
+operator's manual describes passage over the engine compartment.
+The virtual rear hatch follows that split layout; the fitted dimensions
+and folding ladder are original adaptations, not factory measurements.
 
-Enter behind a stopped SHERP starts the scripted rear boarding:
-align outside the door's swing, open, climb, crouch through the aisle,
-close the rear door behind the player and take the driver's seat.
-The existing cockpit eye remains unchanged. This is a fitted virtual
-layout, not a measured factory rear ladder or engine layout. Full-body
+| Node | Parent | Open local glTF X rotation |
+| --- | --- | ---: |
+| `door_rear_upper` | `sherp` | +88° |
+| `door_rear_lower` | `sherp` | -90° |
+| `door_rear_ladder` | `door_rear_lower` | +100° |
+| `door_rear_ladder_extension` | `door_rear_ladder` | -180° |
+
+The window lifts overhead on two telescoping stays. The lower gate
+folds out to form a loading platform supported by two steel cables.
+Each cable is represented by fixed-length segments which unfold and
+become taut; the nested ladder deploys from the lower gate, with treads
+approximately 0.425 m and 0.860 m above ground. Close in reverse order.
+The exported model remains closed and all hinges are pivot-centred.
+
+Enter behind a stopped SHERP starts scripted rear boarding:
+align outside the platform sweep, open, climb, duck under the window,
+step onto the raised cargo floor and over the engine cover, then turn
+into the driver's seat while the rear entrance closes behind the player.
+The cockpit eye remains unchanged. The generator checks the deployed
+rungs, rear aperture and overhead passage through the cabin. Full-body
 actor animation and moving entrance collision remain separate work.
 
 ## Regeneration
@@ -180,3 +194,6 @@ graphics are not redistributed in the asset):
 - [SHERP Pro parts catalogue, steering controls](https://sherpatvsales.com/wp-content/uploads/2021/08/Sherp-Pro-Parts-Catalog_a5-eng_original.pdf#page=54)
 - [SHERP Pro parts catalogue, front door](https://sherpatvsales.com/wp-content/uploads/2021/08/Sherp-Pro-Parts-Catalog_a5-eng_original.pdf#page=19).
 
+
+- [SHERP Pro parts catalogue, rear door and rear window](https://sherpatvsales.com/wp-content/uploads/2021/08/Sherp-Pro-Parts-Catalog_a5-eng_original.pdf#page=24).
+- [SHERP Pro operator's manual, boarding through the engine compartment](https://sherpatvsales.com/wp-content/uploads/2021/08/Sherp-Pro-Manual.pdf#page=50).

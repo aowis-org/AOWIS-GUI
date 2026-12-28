@@ -305,11 +305,11 @@ for y in [-.90,.90]:
 # Front footwell and rear passenger/cargo aisle. Keep the floor inside
 # the central lower hull; do not lower or alter the exterior chassis.
 cube("Front footwell floor",(0,-.84,1.02),(1.22,1.34,.070),black,.014)
-cube("Rear cargo floor",(0,.72,1.095),(1.22,1.47,.07),black,.016)
-cube("Front to rear floor riser",(0,-.015,1.076),(1.22,.065,.09),hullmat,.008)
+cube("Rear cargo floor",(0,.765,1.275),(1.22,1.56,.07),black,.016)
+cube("Front to rear floor riser",(0,-.015,1.18),(1.22,.065,.25),hullmat,.008)
 for side in [-1,1]:
     cube("Footwell inner wall",(side*.62,-.80,1.32),(.045,1.25,.58),lining,.012)
-    cube("Rear lower inner wall",(side*.62,.72,1.36),(.045,1.47,.50),lining,.012)
+    cube("Rear lower inner wall",(side*.62,.765,1.45),(.045,1.56,.27),lining,.012)
 # Mudguards: profiled plate drops into a step in the gap between the wheels.
 for side in [-1,1]:
     profile=[(-1.65,1.58),(-1.42,1.72),(-.42,1.72),(-.25,1.49),
@@ -445,7 +445,8 @@ for x in [-.43,.43]:
 for x in [-.687,.687]:
     polyline("Front boarding grab handle",[(x,fy(1.63)-.006,1.63),(x,fy(1.63)-.068,1.63),
       (x,fy(1.89)-.068,1.89),(x,fy(1.89)-.006,1.89)],.012,gripmat)
-cube("Rear threshold",(0,1.60,1.065),(1.34,.09,.13),black)
+cube("Rear lower fixed fascia",(0,1.59,1.185),(1.34,.075,.22),paint_dark,.009)
+cube("Rear threshold",(0,1.59,1.285),(1.34,.10,.045),black,.005)
 cube("Rear header",(0,1.57,2.30),(1.35,.075,.14),paint)
 assembly("cabin_shell",before)
 
@@ -573,48 +574,133 @@ for side,(a,b) in STRUT_MOUNTS.items():
     barrel["barrel_length_m"]=.265
     rod["rod_length_m"]=.305
 
-# Rear access: the existing full-height glazed cargo door swings outward
-# on a vertical left-side hinge. Fixed metal steps and grab rails stay
-# with the chassis; no solid panel spans the doorway when open.
-REAR_DOOR_PIVOT = (-.635,1.635,1.12)
-REAR_OPEN_DEG = 105.0
-before=snapshot()
+# Classic Pro-style split rear entrance: the upper glazing raises on
+# horizontal hinges and telescoping stays; the lower gate folds down to
+# a level boarding platform on steel support cables. The optional
+# two-section folding ladder is fitted to our model's dimensions.
+REAR_UPPER_PIVOT = (0,1.625,2.273)
+REAR_LOWER_PIVOT = (0,1.635,1.300)
+REAR_LADDER_PIVOT = (0,1.680,1.815)
+REAR_EXT_PIVOT = (0,1.735,1.355)
+REAR_UPPER_DEG, REAR_LOWER_DEG, REAR_LADDER_DEG, REAR_EXT_DEG = 88., -90., 100., -180.
+REAR_STRUTS = {}
+REAR_CABLES = {}
 def rearplate(name,xz,mat,offset=.025,thick=.027):
     return plate(name,[(x,1.57+offset,z) for x,z in xz],(0,1,0),thick,mat,.005)
-rearplate("Rear lower door",[(-.62,1.12),(.62,1.12),(.62,1.82),(-.62,1.82)],paint_dark)
-for x in [-.38,0,.38]:
-    cube("Pressed rear reinforcement",(x,1.625,1.47),(.045,.037,.58),paint,.011)
-rearplate("Rear glazing bottom rail",[(-.62,1.82),(.62,1.82),(.62,1.87),(-.62,1.87)],black)
-rearplate("Rear glazing top rail",[(-.62,2.23),(.62,2.23),(.62,2.28),(-.62,2.28)],black)
-for x0,x1 in [(-.62,-.565),(.565,.62)]:
-    rearplate("Rear glazing side rail",[(x0,1.85),(x1,1.85),(x1,2.25),(x0,2.25)],black)
-rearplate("Clear rear window",[(-.565,1.87),(.565,1.87),(.565,2.23),(-.565,2.23)],glass,.033,.009)
-for z in [1.24,2.13]:
-    cylinder("Rear moving hinge knuckle",(-.635,1.635,z),.021,.067,steel,(0,0,1),16,.003)
-    cube("Rear moving hinge leaf",(-.584,1.62,z),(.105,.029,.045),steel,.005)
-polyline("Rear pull handle",[(.50,1.63,1.55),(.50,1.70,1.55),(.50,1.70,1.69),(.50,1.63,1.69)],.014,black)
-polyline("Rear interior latch",[(.50,1.55,1.55),(.50,1.49,1.55),(.50,1.49,1.65),(.50,1.55,1.65)],.012,black)
-rear_door=assembly("door_rear_entry",before,REAR_DOOR_PIVOT)
-rear_door["open_angle_deg"]=REAR_OPEN_DEG
+def rotated_x(point,pivot,angle):
+    return Vector(pivot)+Matrix.Rotation(math.radians(angle),3,"X")@(Vector(point)-Vector(pivot))
+def cable_mid(a,b,total):
+    a,b=Vector(a),Vector(b)
+    d=b-a
+    l=d.length
+    sag=math.sqrt(max(0,(total*.5)**2-(l*.5)**2))
+    perpendicular=Vector((0,d.z,-d.y)).normalized()
+    return (a+b)*.5+perpendicular*sag
 
+# Fixed hinge leaves and grab handles remain attached to the main body.
 before=snapshot()
-for z in [1.24,2.13]:
-    cylinder("Rear fixed hinge pin",(-.635,1.635,z),.011,.124,steel,(0,0,1),16,.002)
-    for dz in [-.046,.046]:
-        cylinder("Rear fixed hinge knuckle",(-.635,1.635,z+dz),.021,.024,steel,(0,0,1),16,.002)
-        cube("Rear fixed hinge leaf",(-.671,1.605,z+dz),(.078,.06,.025),steel,.004)
-cube("Rear latch receiver",(.636,1.59,1.60),(.032,.035,.060),steel,.004)
-# Low fixed step ladder between the rear tires. Broad continuous steel
-# treads, no decorative slats. Top tread meets the existing bumper/sill.
+for x in [-.46,.46]:
+    for pivot in [REAR_UPPER_PIVOT,REAR_LOWER_PIVOT]:
+        y,z=pivot[1],pivot[2]
+        cube("Rear fixed hinge leaf",(x,y-.025,z),(.105,.058,.045),steel,.005)
+        for dx in [-.040,.040]:
+            cylinder("Rear fixed hinge barrel",(x+dx,y,z),.018,.032,steel,(1,0,0),16,.002)
+        cylinder("Rear hinge pin",(x,y,z),.010,.12,black,(1,0,0),16,.002)
 for side in [-1,1]:
-    x=side*.29
-    oriented_bar("Rear step stringer",(x,1.68,.37),(x,1.63,1.02),.037,.041,steel)
-    tube("Rear step chassis mount",(x,1.48,.65),(x,1.68,.65),.027,black)
-    polyline("Rear boarding grab rail",[(side*.64,1.62,1.34),(side*.64,1.70,1.34),
-             (side*.64,1.70,1.82),(side*.64,1.62,1.82)],.014,black)
-for z,y in [(.37,1.69),(.68,1.67),(.99,1.65)]:
-    cube("Rear steel tread",(0,y,z),(.56,.145,.035),steel,.006)
-assembly("rear_entry_steps",before)
+    x=side*.645
+    polyline("Rear boarding grip",[(x,1.60,1.42),(x,1.67,1.42),(x,1.67,1.77),(x,1.60,1.77)],.012,black)
+    cube("Rear hatch latch receiver",(x,1.59,1.81),(.032,.035,.060),steel,.004)
+assembly("rear_entrance_fixed",before)
+
+# Lower metal gate, with a flat nonslip interior surface and perimeter
+# gasket. The top plane becomes the rear threshold after a quarter turn.
+before=snapshot()
+z0,z1=1.31,1.82
+rearplate("Rear tailgate outer skin",[(-.62,z0),(.62,z0),(.62,z1),(-.62,z1)],paint_dark,.027,.030)
+rearplate("Rear tailgate inner platform",[(-.59,z0+.014),(.59,z0+.014),(.59,z1-.014),(-.59,z1-.014)],steel,.004,.018)
+for x0,x1 in [(-.62,-.592),(.592,.62)]:
+    rearplate("Tailgate side edge",[(x0,z0),(x1,z0),(x1,z1),(x0,z1)],black,.016,.034)
+    rearplate("Tailgate side rubber",[(x0,z0),(x1,z0),(x1,z1),(x0,z1)],trim,-.009,.014)
+for z in [z0+.013,z1-.013]:
+    rearplate("Tailgate horizontal edge",[(-.62,z-.012),(.62,z-.012),(.62,z+.012),(-.62,z+.012)],black,.014,.032)
+for x in [-.38,.38]:
+    cube("Tailgate pressed reinforcement",(x,1.626,1.56),(.037,.022,.40),paint,.006)
+for x in [-.46,.46]:
+    cylinder("Rear moving lower hinge",(x,REAR_LOWER_PIVOT[1],REAR_LOWER_PIVOT[2]),.018,.050,steel,(1,0,0),16,.002)
+    cube("Rear moving hinge bridge",(x,1.613,1.332),(.080,.041,.045),steel,.004)
+polyline("Tailgate release handle",[(-.075,1.628,1.78),(-.075,1.663,1.78),(.075,1.663,1.78),(.075,1.628,1.78)],.010,black)
+for side in [-1,1]:
+    x=side*.565
+    a=Vector((x,1.53,1.805))
+    b=Vector((x,1.57,1.805))
+    joint("Tailgate support cable eye",b,.013,steel)
+    REAR_CABLES["left" if side<0 else "right"]=(a,b)
+for x in [-.245,.245]:
+    cylinder("Rear ladder anchor",(x,REAR_LADDER_PIVOT[1],REAR_LADDER_PIVOT[2]),.016,.055,steel,(1,0,0),16,.002)
+    cube("Rear ladder mounting cheek",(x,1.646,1.782),(.055,.078,.073),black,.006)
+rear_lower=assembly("door_rear_lower",before,REAR_LOWER_PIVOT)
+
+# Top hinged rear windshield; keep the window unobstructed when raised.
+before=snapshot()
+zl,zh=1.845,2.266
+rearplate("Rear glazing bottom rail",[(-.62,zl),(.62,zl),(.62,zl+.029),(-.62,zl+.029)],black)
+rearplate("Rear glazing top rail",[(-.62,zh-.026),(.62,zh-.026),(.62,zh),(-.62,zh)],black)
+for x0,x1 in [(-.62,-.585),(.585,.62)]:
+    rearplate("Rear glazing side rail",[(x0,zl),(x1,zl),(x1,zh),(x0,zh)],black)
+rearplate("Clear rear windshield",[(-.585,zl+.029),(.585,zl+.029),(.585,zh-.026),(-.585,zh-.026)],glass,.033,.007)
+for x in [-.46,.46]:
+    cylinder("Rear moving upper hinge",(x,REAR_UPPER_PIVOT[1],REAR_UPPER_PIVOT[2]),.018,.050,steel,(1,0,0),16,.002)
+    cube("Rear upper hinge bridge",(x,1.610,2.245),(.080,.035,.049),steel,.004)
+polyline("Rear windshield pull",[(-.07,1.584,1.87),(-.07,1.541,1.87),(.07,1.541,1.87),(.07,1.584,1.87)],.009,black)
+for side in [-1,1]:
+    x=side*.603
+    a=Vector((x,1.52,1.86));b=Vector((x,1.585,2.11))
+    joint("Rear upper stay ball stud",b,.012,steel)
+    REAR_STRUTS["left" if side<0 else "right"]=(a,b)
+rear_upper=assembly("door_rear_upper",before,REAR_UPPER_PIVOT)
+
+# Two ladder sections stowed on the outer face of the gate. When the
+# horizontal gate deploys, the ladder turns down from its outboard edge.
+before=snapshot()
+for x in [-.245,.245]:
+    oriented_bar("Rear main ladder rail",(x,1.68,1.797),(x,1.68,1.355),.032,.032,steel)
+    oriented_bar("Rear extension hinge bridge",(x,1.68,1.355),(x,1.735,1.355),.032,.027,steel)
+    cylinder("Rear extension hinge",(x,1.735,1.355),.014,.054,steel,(1,0,0),16,.002)
+cube("Rear main tread",(0,1.68,1.414),(.49,.075,.034),steel,.006)
+rear_ladder=assembly("door_rear_ladder",before,REAR_LADDER_PIVOT)
+before=snapshot()
+for x in [-.197,.197]:
+    oriented_bar("Rear lower ladder rail",(x,1.735,1.367),(x,1.735,1.802),.030,.025,steel)
+    cylinder("Rear lower ladder hinge",(x,1.735,1.355),.014,.041,steel,(1,0,0),16,.002)
+cube("Rear lower tread",(0,1.735,1.747),(.40,.070,.031),steel,.005)
+rear_extension=assembly("door_rear_ladder_extension",before,REAR_EXT_PIVOT)
+
+# Separate rigid stay segments; the polished rod follows the window
+# while the barrel remains at its stationary ball.
+for side,(a,b) in REAR_STRUTS.items():
+    direction=(b-a).normalized()
+    before=snapshot()
+    joint("Rear fixed stay ball",a,.012,steel)
+    tube("Rear gas stay barrel",a,a+direction*.22,.013,black,20)
+    assembly("door_rear_strut_"+side+"_body",before,a)
+    before=snapshot()
+    tube("Rear gas stay piston",b-direction*.26,b,.0075,steel,16)
+    joint("Rear stay socket",b,.011,black)
+    assembly("door_rear_strut_"+side+"_rod",before,b)
+
+# Folding steel support cables: two fixed-length segments per side.
+# Endpoints never detach; slack is represented by a folded midpoint in
+# the jamb and becomes nearly straight as the tailgate reaches level.
+for side,(a,b) in REAR_CABLES.items():
+    total=(rotated_x(b,REAR_LOWER_PIVOT,REAR_LOWER_DEG)-a).length+.004
+    mid=cable_mid(a,b,total)
+    before=snapshot()
+    joint("Fixed rear cable eye",a,.012,steel)
+    tube("Rear upper support cable",a,mid,.005,steel,12)
+    assembly("door_rear_cable_"+side+"_fixed",before,a)
+    before=snapshot()
+    tube("Rear lower support cable",b,mid,.005,steel,12)
+    assembly("door_rear_cable_"+side+"_moving",before,b)
 
 # Guard tubes, foot step, lighting, roof fittings.
 before=snapshot()
@@ -796,20 +882,23 @@ for side in [-1,1]:
     # Extend the facing benches into the recovered space behind the
     # shifted front seats. Their tops and back pads stay below glass.
     x=side*.448
-    cube("Rear storage bench base",(x,.685,1.237),(.342,1.51,.214),dashmat,.010)
-    cube("Rear shelf aluminium frame",(x,.685,1.353),(.360,1.54,.035),steel,.006)
-    cube("Rear bench cushion",(x,.685,1.398),(.324,1.49,.066),seatmat,.019)
+    cube("Rear storage bench base",(x,.685,1.437),(.342,1.51,.254),dashmat,.010)
+    cube("Rear shelf aluminium frame",(x,.685,1.573),(.360,1.54,.035),steel,.006)
+    cube("Rear bench cushion",(x,.685,1.618),(.324,1.49,.066),seatmat,.019)
     for y in [-.02,1.36]:
-        cube("Rear storage latch",(x-side*.184,y,1.312),(.022,.050,.035),black,.004)
-    cube("Rear padded side bolster",(side*.662,.685,1.60),(.075,1.49,.25),seatmat,.023)
+        cube("Rear storage latch",(x-side*.184,y,1.512),(.022,.050,.035),black,.004)
+    cube("Rear padded side bolster",(side*.662,.685,1.731),(.075,1.49,.18),seatmat,.023)
     tube("Rear side grab rail",(side*.687,-.03,1.756),(side*.687,1.40,1.756),.012,black)
-# The service hatch is flush with the aisle floor; the power unit is
-# packaged below floor level in this design rather than a box across
-# the walking route. Recessed fasteners and a single steel access plate.
-cube("Flush engine service hatch",(0,.135,1.132),(.49,.36,.006),hullmat,.002)
-for x in [-.19,.19]:
-    for y in [-.01,.28]:
-        cylinder("Recessed service fastener",(x,y,1.136),.008,.003,steel,(0,0,1),12,.001)
+# A transverse insulated engine enclosure directly behind the front
+# seats, above the lower footwell and the raised cargo floor. It is a
+# real step-over surface, with a removable non-slip access lid.
+cube("Engine compartment housing",(0,.125,1.425),(.58,.60,.29),dashmat,.016)
+cube("Raised engine service cover",(0,.125,1.582),(.56,.58,.024),hullmat,.007)
+for x in [-.21,.21]:
+    for y in [-.12,.37]:
+        cylinder("Engine cover flush fastener",(x,y,1.596),.008,.003,steel,(0,0,1),12,.001)
+for x in [-.20,.20]:
+    cube("Recessed engine cover latch",(x,.414,1.535),(.06,.018,.036),black,.003)
 assembly("interior",before)
 
 # Ray-check each new rear pane at multiple y/z positions: from inside,
@@ -828,12 +917,12 @@ for side in [-1,1]:
                 assert hit and shell.data.materials[shell.data.polygons[face].material_index]==glass, (side,y,z)
                 assert not interior.ray_cast(ray_origin,ray_direction,distance=.46)[0], (side,y,z)
 print("Rear window aperture and lining ray checks passed (24 sightlines).")
-# Crouched aisle: continuous floor corridor from the cargo door to
-# the space between the seat backs; the equipment does not span it.
+# Crouched traversal: head/shoulder corridor is clear ABOVE the
+# raised engine cover. The cover deliberately obstructs the lower aisle.
 for x in [-.12,0,.12]:
-    for z in [1.20,1.50,1.80,2.02]:
+    for z in [1.75,1.90,2.02]:
         assert not interior.ray_cast(Vector((x,1.49,z)),Vector((0,-1,0)),distance=2.19)[0], (x,z)
-print("Central rear-to-seat aisle checked (12 longitudinal sightlines).")
+print("Raised engine cover: overhead passage checked (9 longitudinal sightlines).")
 
 
 # Wheel: custom radial carcass and broad curved paddle lugs, not a generic car tyre.
@@ -910,6 +999,35 @@ def attach_preserving_world(obj,parent):
     bpy.context.view_layer.update()
 attach_preserving_world(ladder,lower)
 attach_preserving_world(extension,ladder)
+attach_preserving_world(rear_ladder,rear_lower)
+attach_preserving_world(rear_extension,rear_ladder)
+
+def set_rear_pose(upper_deg,lower_deg,ladder_deg,ext_deg):
+    rear_upper.rotation_euler.x=math.radians(upper_deg)
+    rear_lower.rotation_euler.x=math.radians(lower_deg)
+    rear_ladder.rotation_euler.x=math.radians(ladder_deg)
+    rear_extension.rotation_euler.x=math.radians(ext_deg)
+    bpy.context.view_layer.update()
+    for side,(a,b) in REAR_STRUTS.items():
+        end=rear_upper.matrix_world@(b-Vector(REAR_UPPER_PIVOT))
+        rotation=(b-a).normalized().rotation_difference((end-a).normalized()).to_euler()
+        barrel=bpy.data.objects["door_rear_strut_"+side+"_body"]
+        rod=bpy.data.objects["door_rear_strut_"+side+"_rod"]
+        barrel.rotation_euler=rotation;rod.rotation_euler=rotation;rod.location=end
+        assert .20 < (end-a).length < .48
+    for side,(a,b) in REAR_CABLES.items():
+        end=rear_lower.matrix_world@(b-Vector(REAR_LOWER_PIVOT))
+        total=(rotated_x(b,REAR_LOWER_PIVOT,REAR_LOWER_DEG)-a).length+.004
+        rest_mid=cable_mid(a,b,total)
+        mid=cable_mid(a,end,total)
+        first=bpy.data.objects["door_rear_cable_"+side+"_fixed"]
+        second=bpy.data.objects["door_rear_cable_"+side+"_moving"]
+        first.rotation_euler=(rest_mid-a).normalized().rotation_difference((mid-a).normalized()).to_euler()
+        second.rotation_euler=(rest_mid-b).normalized().rotation_difference((mid-end).normalized()).to_euler()
+        second.location=end
+        assert abs((mid-a).length-total*.5)<1e-5 and abs((mid-end).length-total*.5)<1e-5
+    bpy.context.view_layer.update()
+
 # Record rest pivots and validate both poses before exporting the closed
 # runtime asset. Poses are preview-only; the current renderer stays static.
 def set_entry_pose(opened):
@@ -949,17 +1067,20 @@ for x in [ENTRY_X-.17,ENTRY_X,ENTRY_X+.17]:
             assert not obj.ray_cast(origin,direction,distance=.97)[0], (obj.name,x,z)
 print("Entrance rig open pose checked: ladder rungs %.3f m / %.3f m; clear hatch aperture." % (lower_step.z,upper_step.z))
 set_entry_pose(False)
-rear_door.rotation_euler.z=math.radians(REAR_OPEN_DEG)
-bpy.context.view_layer.update()
+set_rear_pose(REAR_UPPER_DEG,REAR_LOWER_DEG,REAR_LADDER_DEG,REAR_EXT_DEG)
+# Platform should meet the higher rear floor, and the rungs descend
+# into the space behind the vehicle without touching the tyres.
+main_step=rear_ladder.matrix_world@(Vector((0,1.68,1.414))-Vector(REAR_LADDER_PIVOT))
+bottom_step=rear_extension.matrix_world@(Vector((0,1.735,1.747))-Vector(REAR_EXT_PIVOT))
+assert .25 < bottom_step.z < .55 and .70 < main_step.z < 1.00, (main_step,bottom_step)
 for x in [-.20,0,.20]:
-    for z in [1.25,1.50,1.80,2.05]:
-        for obj in (bpy.data.objects["cabin_shell"],rear_door):
+    for z in [1.48,1.72,1.95,2.08]:
+        for obj in (bpy.data.objects["cabin_shell"],rear_lower,rear_upper,rear_ladder,rear_extension):
             inv=obj.matrix_world.inverted()
-            assert not obj.ray_cast(inv@Vector((x,2.95,z)),inv.to_3x3()@Vector((0,-1,0)),
-                                    distance=1.48)[0], (obj.name,x,z)
-rear_door.rotation_euler.z=0
-bpy.context.view_layer.update()
-print("Rear cargo door open aperture validated.")
+            assert not obj.ray_cast(inv@Vector((x,3.15,z)),inv.to_3x3()@Vector((0,-1,0)),
+                                    distance=1.65)[0], (obj.name,x,z)
+print("Rear split entrance checked: %.3f m / %.3f m rungs and clear aperture."%(bottom_step.z,main_step.z))
+set_rear_pose(0,0,0,0)
 # In the CLOSED driving pose, check actual first-hit materials along
 # a small forward viewing cone from the same eye supplied to Render.
 # An opaque dashboard, roof pod, or door panel cannot silently
@@ -1136,7 +1257,7 @@ if args.preview:
         ref=add_ergonomic_reference()
     ref.hide_render=False
     for name in ("chassis","cabin_shell","door_front_lower","door_front_upper",
-                 "door_rear_entry","exterior_fittings","wheel_FL","wheel_FR","wheel_RL","wheel_RR"):
+                 "door_rear_upper","door_rear_lower","door_rear_ladder","door_rear_ladder_extension","exterior_fittings","wheel_FL","wheel_FR","wheel_RL","wheel_RR"):
         bpy.data.objects[name].hide_render=True
     cam.data.type="ORTHO";cam.data.ortho_scale=2.12
     cam.location=(-4,-.79,1.60)
