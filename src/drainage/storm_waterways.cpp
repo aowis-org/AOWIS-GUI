@@ -66,6 +66,7 @@ void StormWaterways::clear()
     this->reading = false;
     this->job_id.clear();
     this->found.clear();
+    ++this->found_revision;
     this->loaded.reset();
     this->wanted.reset();
     this->failure.clear();
@@ -142,6 +143,7 @@ void StormWaterways::receive(const QJsonObject &answer, const View &asked)
     this->loaded = asked;
     this->minimum_area = answer.value(QStringLiteral("min_upstream_area_km2")).toDouble();
     this->found.clear();
+    ++this->found_revision;
     const QJsonArray lines = answer.value(QStringLiteral("lines")).toArray();
     this->found.reserve(std::size_t(lines.size()));
     for (const QJsonValue &value : lines)

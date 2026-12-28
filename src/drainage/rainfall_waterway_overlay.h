@@ -2,6 +2,7 @@
 
 #include "drainage/rainfall_depth_view.h"
 #include "drainage/rainfall_selection_overlay.h"
+#include "drainage/rainfall_waterway_arrows.h"
 #include "drainage/storm_waterways.h"
 
 #include <QRectF>
@@ -16,8 +17,9 @@ namespace RainfallWaterwayOverlay
 {
 inline constexpr quint32 Blue = 0xff0a4fa8;
 inline constexpr quint32 White = 0xffffffff;
-inline constexpr double ArrowSpacingPixels = 75.0;
-inline constexpr double SlotPixels = 28.0;
+// Only a tilted globe pushes arrows closer together than this; those with less
+// upstream land are left out there.
+inline constexpr double ArrowDistancePixels = 22.0;
 
 // Grows with every tenfold area, so that rivers stand out from brooks.
 inline double arrowLength(double area, double minimum_area)
@@ -64,6 +66,7 @@ inline double bendExtension(const QPointF &a, const QPointF &b)
 // line_scale widens the lines. The arrows hardly grow with it, just enough to
 // stand out from a wide line.
 inline void draw(MapBgfxHudCanvas *canvas, const std::vector<StormWaterways::Line> &waterways,
+                 const std::vector<RainfallWaterwayArrows::Arrow> &arrows,
                  double minimum_area, double line_scale, const QSizeF &viewport,
                  const RainfallSelectionOverlay::Project &project)
 {
@@ -72,22 +75,9 @@ inline void draw(MapBgfxHudCanvas *canvas, const std::vector<StormWaterways::Lin
     {
         QPointF from;
         QPointF to;
-        // Along the whole line, up to from.
-        double travelled = 0.0;
         double area = 0.0;
     };
-    struct Arrow
-    {
-        QPointF centre;
-        QPointF direction;
-        double length = 0.0;
-    };
-    const int columns = std::max(1, int(std::ceil(viewport.width() / SlotPixels)));
-    const int rows = std::max(1, int(std::ceil(viewport.height() / SlotPixels)));
-    std::vector<bool> used(std::size_t(columns) * std::size_t(rows), false);
-    const QRectF screen(QPointF(), viewport);
     std::vector<Step> steps;
-    std::vector<Arrow> arrows;
     struct Piece
     {
         QPointF from;
@@ -101,7 +91,6 @@ inline void draw(MapBgfxHudCanvas *canvas, const std::vector<StormWaterways::Lin
     for (const StormWaterways::Line &waterway : waterways)
     {
         steps.clear();
-        double travelled = 0.0;
         QPointF previous;
         bool previous_valid = false;
         for (std::size_t i = 0; i < waterway.points.size(); ++i)
@@ -115,8 +104,7 @@ inline void draw(MapBgfxHudCanvas *canvas, const std::vector<StormWaterways::Lin
                 // Shorter than a pixel says nothing about the direction.
                 if (length < 1.0 && i + 1 < waterway.points.size()) continue;
                 if (length > 0.0)
-                    steps.push_back({previous, next, travelled, waterway.upstream_area[i]});
-                travelled += length;
+                    steps.push_back({previous, next, waterway.upstream_area[i]});
             }
             previous = next;
             previous_valid = valid;
@@ -133,53 +121,28 @@ inline void draw(MapBgfxHudCanvas *canvas, const std::vector<StormWaterways::Lin
             piece.width = arrowLength(step.area, minimum_area) * 0.16 * line_scale;
             pieces.push_back(piece);
         }
-        for (std::size_t i = 0; i < steps.size(); ++i)
-        {
-            const Step &step = steps[i];
-            QPointF a = step.from, b = step.to;
-            if (!RainfallSelectionOverlay::clip(a, b, viewport)) continue;
-            const QPointF along = step.to - step.from;
-            const double length = std::hypot(along.x(), along.y());
-            // Counted from the source, so that the arrows stay put while panning.
-            const double first = step.travelled + RainfallAreaPicking::distance(step.from, a);
-            const double last = step.travelled + RainfallAreaPicking::distance(step.from, b);
-            for (double at = (std::ceil(first / ArrowSpacingPixels - 0.5) + 0.5) * ArrowSpacingPixels;
-                 at < last; at += ArrowSpacingPixels)
-            {
-                const QPointF centre = step.from + along * ((at - step.travelled) / length);
-                if (!screen.contains(centre)) continue;
-                const int column = std::clamp(int(centre.x() / SlotPixels), 0, columns - 1);
-                const int row = std::clamp(int(centre.y() / SlotPixels), 0, rows - 1);
-                bool free = true;
-                for (int y = std::max(0, row - 1); y <= std::min(rows - 1, row + 1); ++y)
-                    for (int x = std::max(0, column - 1); x <= std::min(columns - 1, column + 1); ++x)
-                        free = free && !used[std::size_t(y) * std::size_t(columns) + std::size_t(x)];
-                // The largest waterways come first and keep their arrows.
-                if (!free) continue;
-                used[std::size_t(row) * std::size_t(columns) + std::size_t(column)] = true;
-                // Over its own length the arrow follows the stream, not one short piece of it.
-                const double size = arrowLength(step.area, minimum_area) * arrow_scale;
-                std::size_t behind = i, ahead = i;
-                while (behind > 0 && steps[behind].travelled > at - size * 0.5) --behind;
-                while (ahead + 1 < steps.size() && steps[ahead + 1].travelled < at + size * 0.5) ++ahead;
-                QPointF direction = steps[ahead].to - steps[behind].from;
-                double distance = std::hypot(direction.x(), direction.y());
-                if (distance < 1.0)
-                {
-                    direction = along;
-                    distance = length;
-                }
-                arrows.push_back({centre, direction / distance, size});
-            }
-        }
     }
     // All edges first, so that none crosses the water where waterways meet.
     for (const Piece &piece : pieces)
         drawPiece(canvas, piece.from, piece.to, piece.before, piece.after, piece.width + 1.4, 0x90ffffff);
     for (const Piece &piece : pieces)
         drawPiece(canvas, piece.from, piece.to, piece.before, piece.after, piece.width, Blue);
-    for (const Arrow &arrow : arrows)
-        drawArrow(canvas, arrow.centre, arrow.direction, arrow.length);
+    const QRectF screen(QPointF(), viewport);
+    SpacedPoints spaced(ArrowDistancePixels);
+    for (const RainfallWaterwayArrows::Arrow &arrow : arrows)
+    {
+        QPointF centre, behind, ahead;
+        if (!project(arrow.centre, &centre) || !project(arrow.behind, &behind) || !project(arrow.ahead, &ahead))
+            continue;
+        // On the globe, points beside the screen can be anywhere.
+        if (!screen.adjusted(-100.0, -100.0, 100.0, 100.0).contains(centre)) continue;
+        const QPointF direction = ahead - behind;
+        const double distance = std::hypot(direction.x(), direction.y());
+        if (!std::isfinite(distance) || distance < 0.5) continue;
+        // Also those just outside, so that nothing changes at the edge.
+        if (!spaced.add(centre) || !screen.contains(centre)) continue;
+        drawArrow(canvas, centre, direction / distance, arrowLength(arrow.area, minimum_area) * arrow_scale);
+    }
 }
 
 // What the map shows, for reading the waterways there.

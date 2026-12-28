@@ -37,6 +37,7 @@
 #include <optional>
 
 #include "drainage/rainfall_area_picking.h"
+#include "drainage/rainfall_waterway_arrows.h"
 #include "common/_enums_structs.h"
 #include "network/network_symbology.h"
 #include "map/render/map_network_symbology_resolver.h"
@@ -249,6 +250,7 @@ private:
                                 const QSizeF &viewport) const;
     // The calculated area, where the editable one does not already show it.
     const RainfallArea::Ring *simulatedAreaToDraw() const;
+    RainfallWaterwayArrows waterway_arrows;
     // Also has the waterways of the visible part read.
     void drawWaterways(MapBgfxHudCanvas *canvas, const MapBgfx2d::Camera &camera, const QSizeF &viewport,
                        const RainfallAreaPicking::Project &project);

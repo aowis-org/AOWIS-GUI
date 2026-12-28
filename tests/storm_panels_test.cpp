@@ -6,6 +6,7 @@
 #include "drainage/drainage_marker_hint.h"
 #include "drainage/drainage_style.h"
 #include "drainage/rainfall_depth_overlay.h"
+#include "drainage/rainfall_direction_overlay.h"
 #include "drainage/rainfall_legend_content.h"
 #include "drainage/rainfall_selection_overlay.h"
 #include "drainage/rainfall_selection_panel.h"
@@ -51,6 +52,45 @@ using HydrologyFixture::waitFor;
 
 namespace
 {
+// Whether what is drawn on the map only moves along with it when the
+// map is panned, except near the edges. Compares points of the given colour.
+bool onlyMoves(const std::function<void(MapBgfxHudCanvas *, const MapBgfx2d::Camera &)> &draw,
+               const MapBgfx2d::Camera &start, quint32 argb)
+{
+    const auto points = [&](double x, double y)
+    {
+        MapBgfx2d::Camera camera = start;
+        camera.center.x += x / start.world_pixels;
+        camera.center.y += y / start.world_pixels;
+        MapBgfxHudCanvas canvas;
+        draw(&canvas, camera);
+        std::vector<QPointF> found;
+        for (const MapBgfxHudVertex &vertex : canvas.vertices())
+            if (vertex.abgr == MapBgfxHudCanvas::premultipliedAbgr(argb))
+                found.push_back(QPointF(vertex.x + x, vertex.y + y));
+        return found;
+    };
+    const auto contained = [&start](const std::vector<QPointF> &some, const std::vector<QPointF> &all)
+    {
+        const QRectF inner(start.viewport_width * 0.25, start.viewport_height * 0.25,
+                           start.viewport_width * 0.5, start.viewport_height * 0.5);
+        return std::all_of(some.begin(), some.end(), [&](const QPointF &point)
+        {
+            return !inner.contains(point) || std::any_of(all.begin(), all.end(), [&](const QPointF &other)
+                { return (point - other).manhattanLength() < 0.1; });
+        });
+    };
+    const std::vector<QPointF> first = points(0.0, 0.0);
+    bool same = first.size() > 20;
+    for (int step = 1; step <= 40; ++step)
+    {
+        const double part = start.viewport_width * 0.005 * step;
+        const std::vector<QPointF> next = points(part, -0.5 * part);
+        same = same && contained(first, next) && contained(next, first);
+    }
+    return same;
+}
+
 // The HUD as the map shows it, clicked like a user would.
 class HudProbe
 {
@@ -376,6 +416,36 @@ int main(int argc, char **argv)
               && waitFor([&] { return cell->text().contains(QStringLiteral("125.25")); }),
           "a click during a download is answered after it");
     check(waitFor([&] { return view.showDirections(); }) && directions->isChecked(), "flow directions");
+    // Panning must not choose other cells.
+    for (const double zoom : {9.0, 10.3, 11.6, 13.0})
+    {
+        const Rainfall::DepthGeometry grid{3600, 3600, 7.9, 51.1, 1.0 / 3600.0, 1.0 / 3600.0, true};
+        const MapBgfx2d::Camera start = MapBgfx2d::cameraFor(8.4, 50.6, zoom, 800.0, 600.0);
+        const auto around = [&](double x, double y)
+        {
+            MapBgfx2d::Camera at = start;
+            at.center.x += x / at.world_pixels;
+            at.center.y += y / at.world_pixels;
+            std::vector<std::pair<int, int>> cells;
+            for (const Rainfall::Cell &cell : RainfallDirectionOverlay::sampledCells(grid, &at, false))
+            {
+                const MapBgfx2d::WorldPoint world = MapBgfx2d::worldFromWgs84(
+                    grid.west + (cell.x + 0.5) * grid.step_lon, grid.north - (cell.y + 0.5) * grid.step_lat);
+                const MapBgfx2d::ScreenPoint point = MapBgfx2d::screenFromWorld(start, world);
+                if (std::abs(point.x - 400.0) < 200.0 && std::abs(point.y - 300.0) < 200.0)
+                    cells.push_back({cell.y, cell.x});
+            }
+            return cells;
+        };
+        const std::vector<std::pair<int, int>> first = around(0.0, 0.0);
+        bool same = first.size() > 30;
+        for (int step = 1; step <= 30; ++step)
+            same = same && around(step * 3.3, step * -1.7) == first;
+        check(same, "panning keeps the flow directions");
+    }
+    check(RainfallDirectionOverlay::firstSample(0, 8) == 0 && RainfallDirectionOverlay::firstSample(9, 8) == 16
+              && RainfallDirectionOverlay::sampleStride(3.0, 1000) == 16 && RainfallDirectionOverlay::sampleStride(40.0, 1000) == 1,
+          "which cells have a direction");
 
     // --- Drainage basin of a cell ------------------------------------------------------
     using Basin = DrainageBasin::State;
@@ -715,7 +785,10 @@ int main(int argc, char **argv)
     const auto drawn = [&](double line_scale)
     {
         MapBgfxHudCanvas canvas;
-        RainfallWaterwayOverlay::draw(&canvas, view.waterways().lines(), view.waterways().minimumArea(), line_scale,
+        RainfallWaterwayArrows arrows;
+        const MapBgfx2d::Camera at = camera(8.4, 10.0);
+        RainfallWaterwayOverlay::draw(&canvas, view.waterways().lines(),
+            arrows.follow(view.waterways().lines(), view.waterways().revision(), at.world_pixels), view.waterways().minimumArea(), line_scale,
             QSizeF(800.0, 600.0), RainfallSelectionOverlay::projector2d({{8.4, 50.6}}, camera(8.4, 10.0)));
         double sum = 0.0;
         for (qsizetype i = 0; i + 2 < canvas.indices().size(); i += 3)
@@ -727,6 +800,55 @@ int main(int argc, char **argv)
         return sum;
     };
     check(drawn(0.25) > 0.0 && drawn(1.0) > 1.2 * drawn(0.25) && drawn(5.0) > 2.0 * drawn(1.0), "wider rivers");
+    {
+        // A winding river and its tributaries, read for two parts of the map.
+        const auto read = [](double west, double east)
+        {
+            const auto cut = [&](int points, double area, const std::function<RainfallArea::Point(double)> &at)
+            {
+                StormWaterways::Line line;
+                for (int i = 0; i <= points; ++i)
+                {
+                    const RainfallArea::Point point = at(double(i) / points);
+                    if (point.longitude < west || point.longitude > east) continue;
+                    line.points.push_back(point);
+                    line.upstream_area.push_back(area * (1.0 + double(i) / points));
+                }
+                return line;
+            };
+            std::vector<StormWaterways::Line> lines{cut(900, 50.0, [](double t)
+                { return RainfallArea::Point{8.0 + t, 50.6 + 0.02 * std::sin(40.0 * t)}; })};
+            for (int i = 0; i < 9; ++i)
+                lines.push_back(cut(60, 1.0 + i, [i](double t)
+                    { return RainfallArea::Point{8.05 + 0.1 * i + 0.03 * t, 50.72 - 0.12 * t}; }));
+            std::erase_if(lines, [](const StormWaterways::Line &line) { return line.points.size() < 2; });
+            return lines;
+        };
+        const std::vector<StormWaterways::Line> west = read(8.0, 8.7), east = read(8.237, 9.0);
+        RainfallWaterwayArrows arrows;
+        const auto draw = [&](MapBgfxHudCanvas *canvas, const MapBgfx2d::Camera &at)
+        {
+            // Read again on the way.
+            const bool moved = at.center.x > camera(8.5, 11.0).center.x + 100.0 / at.world_pixels;
+            const std::vector<StormWaterways::Line> &lines = moved ? east : west;
+            const auto &placed = arrows.follow(lines, moved ? 2 : 1, at.world_pixels);
+            // Arrows only.
+            RainfallWaterwayOverlay::draw(canvas, {}, placed, 1.0, 1.0, QSizeF(800.0, 600.0),
+                                          RainfallSelectionOverlay::projector2d({{8.5, 50.6}}, at));
+        };
+        check(onlyMoves(draw, camera(8.5, 11.0), RainfallWaterwayOverlay::Blue), "panning and reading keep the arrows");
+        const RainfallWaterwayArrows::Arrow *chosen = arrows.follow(west, 3, std::exp2(19.0)).data();
+        const std::size_t count = arrows.follow(west, 3, std::exp2(19.0)).size();
+        check(arrows.follow(west, 3, std::exp2(19.55)).data() == chosen, "the same arrows within a zoom step");
+        check(arrows.follow(west, 3, std::exp2(20.0)).size() > count, "more after it");
+        bool downstream = count > 10;
+        for (const RainfallWaterwayArrows::Arrow &arrow : arrows.follow({west.front()}, 4, std::exp2(19.0)))
+            downstream = downstream && arrow.behind.longitude < arrow.ahead.longitude;
+        check(downstream, "arrows point downstream");
+        check(arrows.follow({}, 5, std::exp2(19.0)).empty(), "no waterways, no arrows");
+        // Still those of a wide view: must not take forever.
+        check(arrows.follow(west, 6, std::exp2(32.0)).size() < 30000, "zoomed in far before the server answers");
+    }
     waterways->setActiveValue(DrainageStyle::MaximumWaterwayWidth);
     check(view.waterwayWidth() == 500 && waterways->value() == waterways->maximum(), "the widest rivers");
     waterways->setValue(10);

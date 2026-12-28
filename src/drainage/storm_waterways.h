@@ -51,6 +51,8 @@ public:
 
     // Largest first. Those of the previous view stay until the next arrive.
     const std::vector<Line> &lines() const { return this->found; }
+    // Another one whenever the lines are.
+    quint64 revision() const { return this->found_revision; }
     // Streams with less upstream area are not among them, in km².
     double minimumArea() const { return this->minimum_area; }
     // The last attempt failed; it is repeated.
@@ -69,6 +71,7 @@ private:
     QString job_id;
     Rainfall::DepthGeometry grid;
     std::vector<Line> found;
+    quint64 found_revision = 0;
     double minimum_area = 0.0;
     // What the lines were read for, with a margin around the map.
     std::optional<View> loaded;

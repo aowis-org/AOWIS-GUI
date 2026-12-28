@@ -1752,7 +1752,9 @@ void MapMonitorContainer::drawWaterways(MapBgfxHudCanvas *canvas, const MapBgfx2
     this->storm_result->followMap(
         RainfallWaterwayOverlay::viewOf(camera, grid.west + grid.columns * grid.step_lon * 0.5));
     const StormWaterways &waterways = this->storm_result->waterways();
-    RainfallWaterwayOverlay::draw(canvas, waterways.lines(), waterways.minimumArea(),
+    const std::vector<RainfallWaterwayArrows::Arrow> &arrows = this->waterway_arrows.follow(
+        waterways.lines(), waterways.revision(), camera.world_pixels);
+    RainfallWaterwayOverlay::draw(canvas, waterways.lines(), arrows, waterways.minimumArea(),
                                   this->storm_result->waterwayWidth() / 100.0, viewport, project);
 }
 

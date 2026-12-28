@@ -124,6 +124,9 @@ time-dependent flow simulation.
   are first wanted (`flow`, needs `storm_flow` in `/status`).
 - `StormWaterways` and `RainfallWaterwayOverlay`: read the waterways for the visible part
   of the map (`waterways` in `/status`) and draw their arrows.
+- `RainfallWaterwayArrows`: where these arrows are. Chosen on a grid fixed to the map, once
+  per zoom step, so that they do not change while panning. The D8 directions likewise
+  sample cells whose column and row are multiples of a power of two.
 - `rainfall_reliability.h`: what every quantity is worth, in words. All texts about that
   come from there.
 - `StormEditorPanel` and `StormMonitorPanel`: the two left sidebars.
