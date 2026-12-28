@@ -118,9 +118,11 @@ geometry checks, not a full moving collision qualification. The accompanying
 Render entrance mechanism now supports previewing
 the complete moving rig: approach a stopped SHERP in walking mode,
 open the Tab vehicle menu, and press 2. Repeat to close or reverse.
-The preview does not animate the player or change collision proxies;
-automated boarding/exit and moving collision qualification remain
-separate work.
+Enter from the front of a stopped SHERP starts scripted first-person
+boarding: align, unfold, climb, duck, turn to the driver’s seat, and close.
+Enter cancels while boarding; side/rear entry and exit retain their
+immediate behavior. Render owns the timeline and handoff. Full-body
+actor animation and moving entrance collision remain separate work.
 
 ## Regeneration
 

@@ -601,7 +601,8 @@ void MapWidget::advanceWalking(qreal elapsed_seconds)
         stopWalkingMode(false);
         return;
     }
-    const QPointF direction = this->vehicle_menu_open ? QPointF() : keyboardPanDirection();
+    const QPointF direction = (this->vehicle_menu_open || this->walking->boardingVehicle())
+        ? QPointF() : keyboardPanDirection();
     const bool running = hasFastKeyboardPanInput();
     if (this->walking_physics_stepper)
     {
@@ -628,7 +629,7 @@ void MapWidget::advanceWalking(qreal elapsed_seconds)
     }
 
     // A seated camera must never fall back to a floating walking controller.
-    if (this->walking->drivingVehicle())
+    if (this->walking->drivingVehicle() || this->walking->boardingVehicle())
         return;
 
     // Hosts/builds without physics continue to use the kinematic controller.
@@ -1029,7 +1030,7 @@ bool MapWidget::handleKeyPressEvent(QKeyEvent *event)
         switch (action(true, this->vehicle_menu_open,
                        bool(this->vehicle_menu_handler), key, event->isAutoRepeat(),
                        this->walking->drivingVehicle(), bool(this->vehicle_access_handler),
-                       bool(this->vehicle_entrance_handler)))
+                       bool(this->vehicle_entrance_handler), this->walking->boardingVehicle()))
         {
         case Action::Open: setVehicleMenuOpen(true); break;
         case Action::Close: setVehicleMenuOpen(false); break;
@@ -1684,7 +1685,7 @@ bool MapWidget::eventFilter(QObject *watched, QEvent *event)
             return true;
         }
         if (event->type() == QEvent::KeyPress
-            && (this->vehicle_menu_open
+            && (this->vehicle_menu_open || this->walking->boardingVehicle()
                 || static_cast<QKeyEvent *>(event)->key() == Qt::Key_Escape
                 || static_cast<QKeyEvent *>(event)->key() == Qt::Key_Space
                 || static_cast<QKeyEvent *>(event)->key() == Qt::Key_Tab

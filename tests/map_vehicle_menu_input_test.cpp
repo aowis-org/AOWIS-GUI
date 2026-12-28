@@ -33,4 +33,11 @@ static_assert(action(true, true, true, Key::Two, false, true, true, true) == Act
 static_assert(action(true, false, true, Key::Two, false, false, true, true) == Action::Pass);
 static_assert(action(false, false, true, Key::Two, false, false, true, true) == Action::Pass);
 
+static_assert(action(true,false,true,Key::Enter,false,false,true,true,true)==Action::ToggleVehicle);
+static_assert(action(true,false,true,Key::Enter,true,false,true,true,true)==Action::Consume);
+static_assert(action(true,false,true,Key::Escape,false,false,true,true,true)==Action::StopWalking);
+static_assert(action(true,false,true,Key::Tab,false,false,true,true,true)==Action::Consume);
+static_assert(action(true,false,true,Key::Other,false,false,true,true,true)==Action::Consume);
+static_assert(action(false,false,true,Key::Other,false,false,true,true,true)==Action::Pass);
+
 int main() { return 0; }
