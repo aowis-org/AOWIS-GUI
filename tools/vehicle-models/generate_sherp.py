@@ -767,18 +767,37 @@ for side in [-1,1]:
          (.34,.41,pedestal_height),black,.009)
 
 # Four small round instruments on the overhead driver's pod (manual p.20).
-# The previous pod faced aft from just behind the seated eye. Mount the
-# shallower replacement at the fixed front roof header, just inside the
-# windshield, with its face tilted down towards the driver. This keeps
-# the whole row visible at the normal 45-degree vertical cockpit FOV.
-POD_ORIGIN = (-SEAT_X,-1.313,1.971)
+# Keep them flush to the sloping front headliner, as far forward as its
+# fixed roof allows. The case itself follows the roof, with no hanging
+# arms and no artificial lowering into the windshield sightline.
+POD_Y = -1.270
 POD_TILT = math.radians(-12)
 POD_RADIUS = .027
 POD_DIAL_X = [-.129,-.043,.043,.129]
+POD_TOP = .037
+pod_sin,pod_cos = math.sin(POD_TILT),math.cos(POD_TILT)
+# Top of the instrument face meets the inner roof surface. The shallow
+# case tapers at its forward edge to follow the same roof slope.
+POD_ORIGIN = (-SEAT_X,POD_Y,
+              front_headliner_z(POD_Y-pod_sin*POD_TOP)-.003-pod_cos*POD_TOP)
 pod_pose = Matrix.Translation(Vector(POD_ORIGIN)) @ Matrix.Rotation(POD_TILT,4,"X")
 pod_before = snapshot()
-cube("Overhead instrument enclosure",(0,-.020,0),(.365,.042,.073),dashmat,.008)
-cube("Overhead instrument face",(0,-.004,0),(.353,.012,.071),black,.004)
+def pod_roof_z(y):
+    slope=.302/1.01
+    return (front_headliner_z(POD_Y+pod_cos*y)-.003-POD_ORIGIN[2]-pod_sin*y)/(pod_cos+slope*pod_sin)
+case_front,case_back=-.024,.002
+case_width,case_bottom=.1825,-.0365
+case_verts=[(-case_width,case_front,case_bottom),(case_width,case_front,case_bottom),
+            (case_width,case_back,case_bottom),(-case_width,case_back,case_bottom),
+            (-case_width,case_front,pod_roof_z(case_front)),(case_width,case_front,pod_roof_z(case_front)),
+            (case_width,case_back,pod_roof_z(case_back)),(-case_width,case_back,pod_roof_z(case_back))]
+for point in case_verts[4:]:
+    roof_point=pod_pose@Vector(point)
+    assert -1.29<=roof_point.y<=-.28 and abs(roof_point.z-front_headliner_z(roof_point.y)+.003)<1e-5, (
+        "Instrument enclosure must meet the fixed headliner",roof_point)
+mesh("Overhead instrument enclosure",case_verts,[(0,1,2,3),(4,7,6,5),(0,4,5,1),
+     (1,5,6,2),(2,6,7,3),(3,7,4,0)],dashmat,radius=.004)
+cube("Overhead instrument face",(0,-.002,0),(.353,.008,.064),black,.003)
 def dial(name,x,y,z,r):
     cylinder(name+" bezel",(x,y,z),r+.003,.010,steel,(0,1,0),32,.002)
     cylinder(name+" face",(x,y+.006,z),r,.006,dialmat,(0,1,0),32,.001)
@@ -794,13 +813,6 @@ for x,name in zip(POD_DIAL_X,["Hour meter","Voltmeter","Fuel","Temperature"]):
 bpy.context.view_layer.update()
 for obj in snapshot()-pod_before:
     obj.matrix_world = pod_pose @ obj.matrix_world
-# Two narrow supports connect to the fixed headliner, not the moving
-# windscreen. The pod hangs only over the driver's upper glazing strip.
-for x in [-.145,.145]:
-    lower_mount = pod_pose @ Vector((x,-.014,.033))
-    y = -1.265
-    upper_mount = Vector((POD_ORIGIN[0]+x,y,front_headliner_z(y)-.003))
-    tube("Overhead instrument roof support",lower_mount,upper_mount,.012,dashmat,12)
 # One separately mounted tyre pressure dial on the left windscreen pillar.
 dial("Tyre pressure",-.649,-1.304,1.866,.025)
 # Compact low switch panel below windscreen, on the driver side only.
@@ -1133,27 +1145,30 @@ for yaw_deg in (-20,0,20):
             yaw_deg,pitch_deg,nearest_object,nearest_material)
 print("Closed cockpit field of view checked (9 windshield sightlines).")
 
-# Match MapModel::GlobeFieldOfViewDeg (45 degrees vertical at magnification
-# 1) and verify the whole bezel fits even at a 4:3 reference aspect.
-# Then actually ray-test the middle and four points of each dial face;
-# framing/glazing/other components must not cover an instrument.
+# The ceiling-mounted gauges are intentionally above the default
+# forward viewing cone. Verify the whole row fits when the driver looks
+# up (45-degree vertical FOV, 4:3 reference aspect), and ray-test the
+# actual dial faces from the unchanged eye instead of lowering the case.
 tan_half_vertical=math.tan(math.radians(45/2))
+look_up=math.radians(28)
+look_forward=Vector((0,-math.cos(look_up),math.sin(look_up)))
+look_vertical=Vector((0,math.sin(look_up),math.cos(look_up)))
 for x in POD_DIAL_X:
     for k in range(32):
         angle=2*math.pi*k/32
         target=pod_pose@Vector((x+(POD_RADIUS+.003)*math.cos(angle),.005,
                                 (POD_RADIUS+.003)*math.sin(angle)))
         delta=target-eye
-        depth=-delta.y
-        assert depth>0 and abs(delta.z)<depth*tan_half_vertical and abs(delta.x)<depth*tan_half_vertical*4/3, (
-            "Overhead gauge outside cockpit view",x,target)
+        depth=delta.dot(look_forward)
+        assert depth>0 and abs(delta.dot(look_vertical))<depth*tan_half_vertical and abs(delta.x)<depth*tan_half_vertical*4/3, (
+            "Overhead gauge outside upward cockpit view",x,target)
     for dx,dz in [(0,0),(.014,0),(-.014,0),(0,.014),(0,-.014)]:
         target=pod_pose@Vector((x+dx,.009,dz))
         delta=target-eye
         d,obj,mat=cockpit_first_hit(delta.normalized())
         assert obj=="interior" and mat in (dialmat,markmat,accent,steel) and abs(d-delta.length)<.015, (
             "Obstructed overhead gauge",x,dx,dz,obj,mat,d)
-print("All four overhead gauges fit the 45-degree cockpit view; 20 actual dial sightlines passed.")
+print("Ceiling-mounted gauges fit the upward cockpit view; 20 actual dial sightlines passed.")
 bpy.ops.object.select_all(action="SELECT")
 bpy.context.view_layer.objects.active=root
 args.output.parent.mkdir(parents=True,exist_ok=True)

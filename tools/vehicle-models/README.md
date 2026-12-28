@@ -33,7 +33,7 @@ artwork, photographs, logos or texture files are incorporated.
 - `chassis`, `cabin_shell`, `interior`, and `exterior_fittings` are static
   assemblies. Ground, cameras, lighting and the optional ergonomic reference are
   preview-only and are not present in the GLB.
-- 70,350 unique mesh triangles; 104,070 triangles when all wheel instances
+- 70,070 unique mesh triangles; 103,790 triangles when all wheel instances
   are counted. No required glTF extensions; embedded PNGs, metallic/roughness
   materials and alpha-blended glazing.
 
@@ -50,13 +50,12 @@ pp. 17 (front door), 25 (seats and shelves), 38 (interior panels) and
 - Two adjacent bent steering arms at the driver's left sill, with
   short transverse rubber handles; clutch and accelerator in the
   driver's footwell.
-- Four overhead gauges in a shallow roof-header pod, about 0.35 m
-  farther forward and 0.17 m lower than the preceding layout. The
-  driver-facing panel is tilted 12 degrees down and supported by two
-  narrow fixed headliner mounts. The full row fits the normal
-  45-degree vertical cockpit view, even at a 4:3 aspect ratio.
-  The separate tyre pressure gauge remains by the left windscreen pillar.
-  Main forward glazing sightlines and the low switch panel are preserved.
+- Four overhead gauges in a shallow, flush-mounted front headliner
+  pod. Its tapered top follows the roof slope and the face is tilted
+  12 degrees down; no hanging brackets or lowered instrument panel.
+  The row is visible from the original driver's eye when looking up,
+  while the normal forward view remains clear. The separate tyre
+  pressure gauge remains by the left windscreen pillar.
 - Two low-mounted padded front seats, with their rails, belt fittings
   and centre console moved 0.12 m forward and 0.10 m down from the
   previous cabin. The revised short pedestals meet the floor without
@@ -82,8 +81,8 @@ is 0.63 m above the cushion. A simplified seated adult reference defines the eye
 knee, ankle, shoulder, hand and foot positions used during modeling.
 The generator checks reference segment lengths, knee and roof
 clearance, 9 actual closed-windscreen sightlines from the driver's eye,
-the projected perimeter of all four overhead gauges and 20 actual
-instrument-face sightlines, and 24 rear-window sightlines. These are geometric
+the headliner mounting geometry, projected perimeter of all four overhead
+gauges when looking up, and 20 actual instrument-face sightlines, and 24 rear-window sightlines. These are geometric
 fit estimates, not measured production specifications or formal
 ergonomic certification. The physics collision proxy types and tyre and
 mudguard geometry are unchanged; closed bounds are derived from the GLB; the GLB does not contain physics
