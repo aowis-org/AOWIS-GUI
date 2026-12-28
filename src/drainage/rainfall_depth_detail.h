@@ -64,6 +64,8 @@ public:
     // The finer part, or null. The previous one stays until the next has been
     // read. Its maximum is not that of the result.
     const Rainfall::DepthRaster *raster() const { return this->shown.get(); }
+    // For other threads: stays as it is when another part is read.
+    std::shared_ptr<const Rainfall::DepthRaster> sharedRaster() const { return this->shown; }
     // Cells of the result per cell of the raster, in each direction.
     int stride() const { return this->shown ? this->shown_window.stride : 0; }
     // The last attempt failed; it is repeated.
@@ -102,7 +104,7 @@ private:
     };
     std::optional<Wanted> wanted;
 
-    std::unique_ptr<Rainfall::DepthRaster> shown;
+    std::shared_ptr<const Rainfall::DepthRaster> shown;
     Rainfall::DetailWindow shown_window;
     std::unique_ptr<Rainfall::DepthRaster> reading;
     Rainfall::DetailWindow reading_window;

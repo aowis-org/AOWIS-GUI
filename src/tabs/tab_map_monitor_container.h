@@ -39,6 +39,7 @@
 #include "drainage/drainage_overlay_cache.h"
 #include "drainage/rainfall_area_picking.h"
 #include "drainage/rainfall_waterway_arrows.h"
+#include "drainage/rainfall_waterway_sight.h"
 #include "common/_enums_structs.h"
 #include "network/network_symbology.h"
 #include "map/render/map_network_symbology_resolver.h"
@@ -252,6 +253,7 @@ private:
     // The calculated area, where the editable one does not already show it.
     const RainfallArea::Ring *simulatedAreaToDraw() const;
     RainfallWaterwayArrows waterway_arrows;
+    RainfallWaterwaySight waterway_sight;
     // Has the heatmap and the waterways of the visible part read.
     void followDrainageMap(const MapBgfx2d::Camera &camera, const QSizeF &viewport);
     void followWaterways(const MapBgfx2d::Camera &camera);
@@ -263,7 +265,8 @@ private:
     void drawDrainageMap(MapBgfxHudCanvas *canvas, MapBgfxHudTextCache *cache, const MapBgfx2d::Camera &camera,
                          const QSizeF &viewport, const QSizeF &screen);
     void drawWaterways(MapBgfxHudCanvas *canvas, const MapBgfx2d::Camera &camera, const QSizeF &viewport,
-                       const RainfallAreaPicking::Project &project);
+                       const RainfallAreaPicking::Project &project,
+                       const MapBgfxGlobeIconIndex::Frustum *frustum = nullptr);
     // HUD legend of the drainage modes: its content, and an entry of one of
     // its drop-downs (Rainfall::LegendQuantityGroup / LegendDisplayModeGroup).
     void refreshRainfallLegend();

@@ -1,6 +1,7 @@
 #include "drainage/storm_result_view.h"
 
 #include "config/gui_configuration.h"
+#include "drainage/rainfall_depth_overlay.h"
 #include "drainage/rainfall_result_geometry.h"
 #include "drainage/storm_store.h"
 
@@ -255,6 +256,17 @@ const Rainfall::DepthRaster *StormResultView::heatmapRaster() const
 const Rainfall::DepthRaster *StormResultView::heatmapDetail() const
 {
     return heatmapRaster() != nullptr ? this->detail_part.raster() : nullptr;
+}
+
+StormResultView::TileMaker StormResultView::heatmapTiles() const
+{
+    if (heatmapRaster() == nullptr)
+        return {};
+    return [raster = this->depth.sharedRaster(), detail = this->detail_part.sharedRaster(),
+            style = heatmapStyle()](int zoom, int x, int y)
+    {
+        return RainfallDepthOverlay::tileImage(*raster, zoom, x, y, style, detail.get());
+    };
 }
 
 Rainfall::HeatmapStyle StormResultView::heatmapStyle() const

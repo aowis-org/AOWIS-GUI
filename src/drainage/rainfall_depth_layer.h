@@ -29,6 +29,10 @@ public:
     const Rainfall::DepthRaster *raster() const {
         return current_state == State::Ready ? data.get() : nullptr;
     }
+    // For other threads: stays as it is after the next load().
+    std::shared_ptr<const Rainfall::DepthRaster> sharedRaster() const {
+        return current_state == State::Ready ? data : nullptr;
+    }
 signals:
     void changed();
 private:
@@ -39,7 +43,7 @@ private:
     Rainfall::RasterMetric current_metric = Rainfall::RasterMetric::StandingDepth;
     QUrl endpoint;
     QString job, scenario, failure;
-    std::unique_ptr<Rainfall::DepthRaster> data;
+    std::shared_ptr<Rainfall::DepthRaster> data;
     // The grid of the result; the raster can be an overview of it.
     Rainfall::DepthGeometry source;
     int block = 1;

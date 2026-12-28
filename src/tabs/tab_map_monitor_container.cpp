@@ -1755,15 +1755,20 @@ void MapMonitorContainer::followWaterways(const MapBgfx2d::Camera &camera)
 }
 
 void MapMonitorContainer::drawWaterways(MapBgfxHudCanvas *canvas, const MapBgfx2d::Camera &camera,
-                                        const QSizeF &viewport, const RainfallAreaPicking::Project &project)
+                                        const QSizeF &viewport, const RainfallAreaPicking::Project &project,
+                                        const MapBgfxGlobeIconIndex::Frustum *frustum)
 {
     if (!this->storm_result->showWaterways())
         return;
     const StormWaterways &waterways = this->storm_result->waterways();
     const std::vector<RainfallWaterwayArrows::Arrow> &arrows = this->waterway_arrows.follow(
         waterways.lines(), waterways.revision(), camera.world_pixels);
+    if (frustum != nullptr)
+        this->waterway_sight.look(waterways.lines(), waterways.revision(),
+                                  arrows, this->waterway_arrows.arrowsRevision(), *frustum);
     RainfallWaterwayOverlay::draw(canvas, waterways.lines(), arrows, waterways.minimumArea(),
-                                  this->storm_result->waterwayWidth() / 100.0, viewport, project);
+                                  this->storm_result->waterwayWidth() / 100.0, viewport, project,
+                                  frustum != nullptr ? &this->waterway_sight : nullptr);
 }
 
 void MapMonitorContainer::followDrainageMap(const MapBgfx2d::Camera &camera, const QSizeF &viewport)
@@ -1839,18 +1844,13 @@ void MapMonitorContainer::applyStormHeatmap()
     this->drainage_overlay.invalidate();
     if (!this->bgfx_surface) return;
     const QPointer<StormResultView> view = this->storm_result;
+    // Called on worker threads, so everything in it is a copy or never changes.
     MapBgfxGlobeSurface::RasterTileProvider provider;
     double opacity = 0;
     if (view && view->heatmapRaster() != nullptr)
     {
         opacity = view->heatmapStyle().opacity_percent / 100.0;
-        provider = [view](int zoom, int x, int y) -> QImage
-        {
-            const Rainfall::DepthRaster *raster = view ? view->heatmapRaster() : nullptr;
-            return raster != nullptr
-                ? RainfallDepthOverlay::tileImage(*raster, zoom, x, y, view->heatmapStyle(), view->heatmapDetail())
-                : QImage();
-        };
+        provider = view->heatmapTiles();
     }
     if (view && view->showBasin())
     {
@@ -2410,7 +2410,7 @@ void MapMonitorContainer::activateMonitorSurface()
                     nearby.viewport_width = viewport.width() * 2.0;
                     nearby.viewport_height = viewport.height() * 2.0;
                     followWaterways(nearby);
-                    drawWaterways(canvas, nearby, viewport, project);
+                    drawWaterways(canvas, nearby, viewport, project, &frustum);
                     if (view->heatmapRaster() != nullptr)
                         this->storm_result->followHeatmap(
                             RainfallDepthOverlay::viewOf(nearby, viewport * 2.0), Rainfall::MaximumGlobeCells);

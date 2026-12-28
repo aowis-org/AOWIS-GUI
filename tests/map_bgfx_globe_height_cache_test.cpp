@@ -119,6 +119,36 @@ int main()
     cache.clear();
     require(cache.size() == 0, "clear releases all stored heights and missing entries");
 
+    // Heights of tiles that stay outlive a terrain revision.
+    using Source = MapBgfxGlobeHeightCache::Source;
+    std::uint64_t drawn_revision = 5;
+    int tile_samples = 0;
+    const std::function<bool(double *, Source *)> from_tile = [&](double *value, Source *source)
+    {
+        ++tile_samples;
+        *value = 100.0 + double(drawn_revision);
+        *source = {77, drawn_revision};
+        return true;
+    };
+    const std::function<bool(const Source &)> unchanged = [&](const Source &source)
+    {
+        return source.tile == 77 && source.revision == drawn_revision;
+    };
+    cache.synchronize(20, 1.0);
+    require(cache.height(9.0, 47.0, &height, from_tile, unchanged) && height == 105.0, "height of a tile");
+    cache.synchronize(21, 1.0);
+    require(cache.height(9.0, 47.0, &height, from_tile, unchanged) && height == 105.0 && tile_samples == 1,
+            "another tile changed");
+    drawn_revision = 6;
+    require(cache.height(9.0, 47.0, &height, from_tile, unchanged) && height == 105.0 && tile_samples == 1,
+            "asked only once per terrain revision");
+    cache.synchronize(22, 1.0);
+    require(cache.height(9.0, 47.0, &height, from_tile, unchanged) && height == 106.0 && tile_samples == 2,
+            "this tile changed");
+    cache.synchronize(22, 2.0);
+    require(cache.height(9.0, 47.0, &height, from_tile, unchanged) && tile_samples == 3,
+            "vertical exaggeration changes every tile");
+
     if (failures == 0)
         std::puts("All globe terrain-height cache tests passed.");
     return failures == 0 ? 0 : 1;

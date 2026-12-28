@@ -12,6 +12,7 @@
 #include "drainage/rainfall_selection_overlay.h"
 #include "drainage/rainfall_selection_panel.h"
 #include "drainage/rainfall_waterway_overlay.h"
+#include "drainage/rainfall_waterway_sight.h"
 #include "drainage/storm_editor_panel.h"
 #include "drainage/storm_inspector.h"
 #include "drainage/storm_inspector_dock.h"
@@ -34,6 +35,7 @@
 #include <QPushButton>
 #include <QSlider>
 #include <QTemporaryDir>
+#include <QThread>
 
 #include <QSet>
 
@@ -852,6 +854,32 @@ int main(int argc, char **argv)
         for (const RainfallWaterwayArrows::Arrow &arrow : arrows.follow({west.front()}, 4, std::exp2(19.0)))
             downstream = downstream && arrow.behind.longitude < arrow.ahead.longitude;
         check(downstream, "arrows point downstream");
+        // The globe leaves out what is beyond the screen, here between two
+        // meridians. That must not change the picture.
+        const MapBgfx2d::Camera at = camera(8.5, 13.0);
+        const RainfallAreaPicking::Project flat = RainfallSelectionOverlay::projector2d({{8.5, 50.6}}, at);
+        MapBgfxGlobeIconIndex::Frustum frustum;
+        frustum.valid = true;
+        const double reach = (400.0 + MapBgfxGlobeIconIndex::Frustum::ScreenMarginPixels) / at.world_pixels * 2.0 * M_PI;
+        const double from = qDegreesToRadians(8.5) - reach, to = qDegreesToRadians(8.5) + reach;
+        frustum.screen_sides = {{{-std::sin(from), std::cos(from), 0.0, 0.0}, {std::sin(to), -std::cos(to), 0.0, 0.0},
+                                 {0.0, 0.0, 0.0, 1.0}, {0.0, 0.0, 0.0, 1.0}}};
+        const std::vector<RainfallWaterwayArrows::Arrow> &placed = arrows.follow(west, 7, at.world_pixels);
+        RainfallWaterwaySight sight;
+        sight.look(west, 7, placed, arrows.arrowsRevision(), frustum);
+        int all_points = 0, near_points = 0;
+        const auto drawing = [&](const RainfallWaterwaySight *used, int *projected)
+        {
+            MapBgfxHudCanvas canvas;
+            RainfallWaterwayOverlay::draw(&canvas, west, placed, 1.0, 1.0, QSizeF(800.0, 600.0),
+                [&flat, projected](RainfallArea::Point point, QPointF *out) { ++*projected; return flat(point, out); }, used);
+            QVector<float> positions;
+            for (const auto &vertex : canvas.vertices()) positions << vertex.x << vertex.y;
+            return positions;
+        };
+        const QVector<float> whole = drawing(nullptr, &all_points), part = drawing(&sight, &near_points);
+        check(!whole.isEmpty() && whole == part && near_points > 0 && near_points < all_points / 2,
+              "the globe skips waterways out of sight, the picture stays");
         check(arrows.follow({}, 5, std::exp2(19.0)).empty(), "no waterways, no arrows");
         // Still those of a wide view: must not take forever.
         check(arrows.follow(west, 6, std::exp2(32.0)).size() < 30000, "zoomed in far before the server answers");
@@ -1050,6 +1078,29 @@ int main(int argc, char **argv)
             for (int column = 0; column < detailed.width(); ++column)
                 tile_colors.insert(detailed.pixel(column, row));
         check(!plain.isNull() && plain != detailed && tile_colors.size() == 3, "the globe has it too: both and dry");
+    }
+
+    // --- Tiles for the globe --------------------------------------------------------
+    {
+        const Rainfall::HeatmapStyle style = view.heatmapStyle();
+        const QImage expected = RainfallDepthOverlay::tileImage(*view.heatmapRaster(), 5, 16, 10, style);
+        const StormResultView::TileMaker tiles = view.heatmapTiles();
+        const int opacity = style.opacity_percent;
+        view.setOpacityPercent(0);
+        check(!view.heatmapTiles(), "no tiles without a heatmap");
+        view.setOpacityPercent(opacity);
+        // Another quantity takes the place of the raster the tiles are made of.
+        const std::optional<Metric> quantity = view.heatmapQuantity();
+        view.setHeatmapQuantity(Metric::GeneratedRunoff);
+        check(waitFor([&] { return view.heatmapRaster() != nullptr; }), "another raster downloaded");
+        QImage late;
+        QThread *thread = QThread::create([&] { late = tiles(5, 16, 10); });
+        thread->start();
+        thread->wait();
+        delete thread;
+        check(!expected.isNull() && late == expected, "tiles are made on other threads, from what they began with");
+        view.setHeatmapQuantity(quantity);
+        check(waitFor([&] { return view.heatmapRaster() != nullptr; }), "back to the former quantity");
     }
 
     // --- Colours ------------------------------------------------------------------

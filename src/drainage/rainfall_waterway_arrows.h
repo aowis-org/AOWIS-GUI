@@ -87,8 +87,11 @@ public:
         this->revision = revision;
         this->valid = true;
         this->arrows = place(lines, std::exp2(this->step));
+        ++this->arrows_revision;
         return this->arrows;
     }
+    // Another one whenever follow() has chosen again.
+    quint64 arrowsRevision() const { return this->arrows_revision; }
 
     static std::vector<Arrow> place(const std::vector<StormWaterways::Line> &lines, double world_pixels)
     {
@@ -232,5 +235,6 @@ private:
     std::vector<Arrow> arrows;
     double step = 0.0;
     quint64 revision = 0;
+    quint64 arrows_revision = 0;
     bool valid = false;
 };

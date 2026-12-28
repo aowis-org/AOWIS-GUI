@@ -12,8 +12,10 @@
 #include "drainage/storm_result.h"
 #include "drainage/storm_waterways.h"
 
+#include <QImage>
 #include <QObject>
 
+#include <functional>
 #include <optional>
 
 class StormStore;
@@ -55,6 +57,10 @@ public:
     // A finer part of a very large result, for the map as last told to
     // followHeatmap(); drawn in place of the raster there. Null for none.
     const Rainfall::DepthRaster *heatmapDetail() const;
+    // Draws the heatmap into map tiles for the globe; empty without a heatmap.
+    // It keeps the present raster and style, so other threads can call it.
+    using TileMaker = std::function<QImage(int zoom, int x, int y)>;
+    TileMaker heatmapTiles() const;
     // The visible part of the map, told with every frame while there is a
     // heatmap, and the number of blocks that may be drawn on it.
     void followHeatmap(const Rainfall::DepthView &view, std::int64_t maximum_blocks)

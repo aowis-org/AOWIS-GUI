@@ -234,6 +234,10 @@ the inspector the values of a clicked cell. `Rainfall::legendContent()` builds t
 all use one `Rainfall::HeatmapStyle`.
 
 Globe heatmaps reuse the terrain-draped tile overlay so they
-follow the retained terrain. Time-dependent playback remains
+follow the retained terrain. Render makes these tiles on worker threads:
+`StormResultView::heatmapTiles()` therefore hands out the present raster and
+style, which never change, instead of reading the view later. Rivers and arrows
+out of sight are left out before they need a terrain height
+(`RainfallWaterwaySight`). Time-dependent playback remains
 unavailable with this static solver. Large results need RAM for the source
 grid and maximum-depth overview, limited to 25 million cells.

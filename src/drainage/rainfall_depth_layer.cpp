@@ -48,7 +48,7 @@ void RainfallDepthLayer::load(const StormResult &result, Rainfall::RasterMetric 
     try {
         this->source = *geometry;
         this->block = Rainfall::overviewStride(this->source);
-        data = std::make_unique<Rainfall::DepthRaster>(
+        data = std::make_shared<Rainfall::DepthRaster>(
             Rainfall::overviewGeometry(this->source, this->block));
     } catch (const std::exception &) {
         fail(tr("Not enough memory to display the raster."));

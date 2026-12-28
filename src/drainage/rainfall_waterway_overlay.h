@@ -3,6 +3,7 @@
 #include "drainage/rainfall_depth_view.h"
 #include "drainage/rainfall_selection_overlay.h"
 #include "drainage/rainfall_waterway_arrows.h"
+#include "drainage/rainfall_waterway_sight.h"
 #include "drainage/storm_waterways.h"
 
 #include <QRectF>
@@ -64,11 +65,12 @@ inline double bendExtension(const QPointF &a, const QPointF &b)
 }
 
 // line_scale widens the lines. The arrows hardly grow with it, just enough to
-// stand out from a wide line.
+// stand out from a wide line. On the globe, what is out of sight is left out.
 inline void draw(MapBgfxHudCanvas *canvas, const std::vector<StormWaterways::Line> &waterways,
                  const std::vector<RainfallWaterwayArrows::Arrow> &arrows,
                  double minimum_area, double line_scale, const QSizeF &viewport,
-                 const RainfallSelectionOverlay::Project &project)
+                 const RainfallSelectionOverlay::Project &project,
+                 const RainfallWaterwaySight *sight = nullptr)
 {
     if (!canvas || viewport.isEmpty()) return;
     struct Step
@@ -88,15 +90,17 @@ inline void draw(MapBgfxHudCanvas *canvas, const std::vector<StormWaterways::Lin
     };
     std::vector<Piece> pieces;
     const double arrow_scale = 1.0 + 0.1 * (line_scale - 1.0);
-    for (const StormWaterways::Line &waterway : waterways)
+    for (std::size_t line = 0; line < waterways.size(); ++line)
     {
+        const StormWaterways::Line &waterway = waterways[line];
         steps.clear();
         QPointF previous;
         bool previous_valid = false;
         for (std::size_t i = 0; i < waterway.points.size(); ++i)
         {
             QPointF next;
-            const bool valid = project(waterway.points[i], &next)
+            const bool valid = (sight == nullptr || sight->needsPoint(line, i))
+                && project(waterway.points[i], &next)
                 && std::isfinite(next.x()) && std::isfinite(next.y());
             if (valid && previous_valid)
             {
@@ -129,8 +133,10 @@ inline void draw(MapBgfxHudCanvas *canvas, const std::vector<StormWaterways::Lin
         drawPiece(canvas, piece.from, piece.to, piece.before, piece.after, piece.width, Blue);
     const QRectF screen(QPointF(), viewport);
     SpacedPoints spaced(ArrowDistancePixels);
-    for (const RainfallWaterwayArrows::Arrow &arrow : arrows)
+    for (std::size_t i = 0; i < arrows.size(); ++i)
     {
+        if (sight != nullptr && !sight->needsArrow(i)) continue;
+        const RainfallWaterwayArrows::Arrow &arrow = arrows[i];
         QPointF centre, behind, ahead;
         if (!project(arrow.centre, &centre) || !project(arrow.behind, &behind) || !project(arrow.ahead, &ahead))
             continue;
