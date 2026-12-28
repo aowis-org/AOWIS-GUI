@@ -65,6 +65,11 @@ is detected by its `/status` and named in the sidebar.
 - Drainage Monitor offers the calculated storms and shows the result with
   opacity, grid and flow directions. It changes nothing. A click on the map shows the
   values of that cell in the inspector; Escape or a click beside the result ends that.
+- Show drainage basin, below the values of a cell, outlines everything that drains to it.
+  The outline stays while other cells are inspected and ends with Hide drainage basin,
+  Escape or another storm. The inspector warns when the basin reaches the edge of the
+  calculated terrain, because it may then continue beyond it. Very long outlines are
+  simplified by a few cells for drawing; the area counts every cell.
 - The Storm Inspector is the same in both modes, read-only in the Monitor. There it
   names the settings the shown result was calculated with, also after the storm was edited.
   It can be closed like the Entity Inspector; picking a storm or a cell opens it again.
@@ -100,6 +105,8 @@ time-dependent flow simulation.
   Requests go out one after another, so an edit is always saved before the
   calculation that needs it.
 - `StormResultView`: the picked storm's result on the map, shared by both modes.
+- `DrainageBasin`: asks the server for the outline of a basin (`catchment-tasks`, needs
+  `catchment_outlines` in the server's `/status`), follows and aborts that.
 - `StormEditorPanel` and `StormMonitorPanel`: the two left sidebars.
 - `StormInspector` in its `StormInspectorDock`: the right sidebar of both modes. The main
   window places the dock and hides the Entity Inspector meanwhile.

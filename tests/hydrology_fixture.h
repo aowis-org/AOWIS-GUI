@@ -62,6 +62,10 @@ class Server
 {
 public:
     bool saved_storms = true;
+    bool catchment_outlines = true;
+    // An outline stays in the works while false.
+    bool finish_outlines = true;
+    bool basin_cut_off = false;
     // Of results calculated from now on.
     bool depth_available = true;
     bool truncate_rasters = false;
@@ -171,6 +175,8 @@ private:
                                {QStringLiteral("service"), QStringLiteral("aowis-server-hydrology")}};
             if (this->saved_storms)
                 status.insert(QStringLiteral("saved_storms"), true);
+            if (this->catchment_outlines)
+                status.insert(QStringLiteral("catchment_outlines"), true);
             if (this->estimate)
                 status.insert(QStringLiteral("storm_estimates"), true);
             return json(status);
@@ -181,6 +187,8 @@ private:
             this->refuse_method.clear();
             return error(this->refuse_status, QStringLiteral("refused by the fixture"));
         }
+        if (path.contains(QStringLiteral("/catchment-tasks")))
+            return basin(call.method, path);
         if (path.contains(QStringLiteral("?x=")))
             return raster(path);
         if (path.startsWith(QStringLiteral("/v1/jobs/")))
@@ -328,6 +336,29 @@ private:
         }
         this->storms.insert(id, storm);
         return json(shown(storm, false), create ? 201 : 200);
+    }
+
+    // A square of 4 x 4 cells around the middle of the terrain.
+    Answer basin(const QString &method, const QString &path) const
+    {
+        if (path.endsWith(QStringLiteral("/outline")))
+        {
+            const auto corner = [](double x, double y) { return QJsonArray{7.9 + x, 51.1 - y}; };
+            return json({{QStringLiteral("type"), QStringLiteral("Feature")},
+                {QStringLiteral("geometry"), QJsonObject{
+                    {QStringLiteral("type"), QStringLiteral("Polygon")},
+                    {QStringLiteral("coordinates"), QJsonArray{QJsonArray{
+                        corner(0.3, 0.3), corner(0.7, 0.3), corner(0.7, 0.7), corner(0.3, 0.7), corner(0.3, 0.3)}}}}},
+                {QStringLiteral("properties"), QJsonObject{
+                    {QStringLiteral("contributing_cells"), 16},
+                    {QStringLiteral("contributing_area_m2"), 1234567890.0},
+                    {QStringLiteral("touches_domain_boundary"), this->basin_cut_off},
+                    {QStringLiteral("tolerance_cells"), 0}}}});
+        }
+        const bool finished = method == QStringLiteral("GET") && this->finish_outlines;
+        return json({{QStringLiteral("task_id"), QStringLiteral("20000000-0000-4000-8000-000000000001")},
+                     {QStringLiteral("state"), finished ? QStringLiteral("completed") : QStringLiteral("running")},
+                     {QStringLiteral("error"), QString()}}, method == QStringLiteral("GET") ? 200 : 202);
     }
 
     QJsonObject terrain(const QString &id) const

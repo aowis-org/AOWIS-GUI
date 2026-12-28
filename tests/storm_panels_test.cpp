@@ -4,6 +4,7 @@
 #include "config/hydrology_server_client_configuration.h"
 #include "drainage/rainfall_depth_overlay.h"
 #include "drainage/rainfall_legend_content.h"
+#include "drainage/rainfall_selection_overlay.h"
 #include "drainage/rainfall_selection_panel.h"
 #include "drainage/storm_editor_panel.h"
 #include "drainage/storm_inspector.h"
@@ -306,7 +307,87 @@ int main(int argc, char **argv)
               && waitFor([&] { return cell->text().contains(QStringLiteral("125.25")); }),
           "a click during a download is answered after it");
     check(waitFor([&] { return view.showDirections(); }) && directions->isChecked(), "flow directions");
-    check(!view.inspectAt(0.0, 0.0) && !view.inspecting() && cell->text().contains(QStringLiteral("Click")),
+
+    // --- Drainage basin of a cell ------------------------------------------------------
+    using Basin = DrainageBasin::State;
+    const DrainageBasin &basin = view.drainageBasin();
+    QPushButton *basin_button = viewer.findChild<QPushButton *>(QStringLiteral("stormBasin"));
+    QProgressBar *basin_progress = viewer.findChild<QProgressBar *>(QStringLiteral("stormBasinProgress"));
+    QLabel *basin_text = viewer.findChild<QLabel *>(QStringLiteral("stormBasinText"));
+    const auto deletions = [&] { return server.count(QStringLiteral("DELETE"), QStringLiteral("/catchment-tasks/")); };
+    check(basin_button->isVisible() && basin_button->isEnabled() && basin_progress->isHidden()
+              && basin_text->isHidden(), "a cell with terrain offers its basin");
+    basin_button->click();
+    check(basin.state() == Basin::Running && !basin_progress->isHidden()
+              && basin_button->text() == QStringLiteral("Abort"), "outlining a basin");
+    check(waitFor([&] { return basin.state() == Basin::Shown; }) && basin.rings().size() == 1
+              && basin.rings().front().size() == 4 && basin_progress->isHidden()
+              && basin_text->text()
+                  == QStringLiteral("Drainage basin: %1 km²").arg(QLocale().toString(1234.6, 'f', 1)), "basin outlined");
+    const QJsonObject asked = [&]
+    {
+        for (const HydrologyFixture::Call &call : std::as_const(server.calls))
+            if (call.method == QStringLiteral("POST") && call.path.endsWith(QStringLiteral("/catchment-tasks")))
+                return call.body;
+        return QJsonObject();
+    }();
+    check(asked == QJsonObject({{QStringLiteral("x"), 0}, {QStringLiteral("y"), 0}, {QStringLiteral("outline"), true}}),
+          "the inspected cell is asked for");
+    MapBgfxHudCanvas map;
+    RainfallSelectionOverlay::drawBasin(&map, basin.rings(), QSizeF(800.0, 600.0),
+        RainfallSelectionOverlay::projector2d(basin.rings().front(), MapBgfx2d::cameraFor(8.4, 50.6, 9.0, 800.0, 600.0)),
+        false);
+    check(!map.vertices().isEmpty(), "the basin is drawn");
+
+    const int served = deletions();
+    // The outline stays while its cells are looked at.
+    check(view.inspectAt(8.45, 50.55) && basin.state() == Basin::Shown
+              && waitFor([&] { return view.resultTools().inspected; })
+              && basin_button->text() == QStringLiteral("Show drainage basin") && basin_text->isHidden(),
+          "another cell keeps the outline");
+    check(view.inspectAt(7.95, 51.05) && waitFor([&] { return view.resultTools().inspected; })
+              && basin_button->text() == QStringLiteral("Hide drainage basin") && !basin_text->isHidden(),
+          "back on the outlet");
+    basin_button->click();
+    check(basin.state() == Basin::None && basin.rings().empty() && basin_text->isHidden()
+              && basin_button->text() == QStringLiteral("Show drainage basin"), "basin hidden");
+
+    server.basin_cut_off = true;
+    basin_button->click();
+    check(waitFor([&] { return basin.state() == Basin::Shown; }) && basin.cutOff()
+              && basin_text->text().contains(QStringLiteral("Warning")), "warned at the edge of the terrain");
+    check(deletions() == served, "nothing to abort so far");
+
+    server.finish_outlines = false;
+    const auto running = [&]
+    {
+        view.clearBasin();
+        const int polls = server.count(QStringLiteral("GET"), QStringLiteral("/catchment-tasks/"));
+        basin_button->click();
+        return waitFor([&] { return server.count(QStringLiteral("GET"), QStringLiteral("/catchment-tasks/")) > polls + 1; })
+            && basin.state() == Basin::Running;
+    };
+    check(running(), "a long outline");
+    basin_button->click();
+    check(basin.state() == Basin::None && waitFor([&] { return deletions() == served + 1; }), "aborted on the server");
+    // Before the server has answered with the name of the task.
+    basin_button->click();
+    basin_button->click();
+    check(basin.state() == Basin::None && waitFor([&] { return deletions() == served + 2; }), "aborted at once");
+    check(running() && view.inspectAt(8.45, 50.55) && basin.state() == Basin::None
+              && waitFor([&] { return deletions() == served + 3; }), "another cell ends the wait");
+    check(view.inspectAt(7.95, 51.05) && waitFor([&] { return view.resultTools().inspected; }), "the outlet again");
+    server.finish_outlines = true;
+    server.refuse_method = QStringLiteral("POST");
+    server.refuse_status = 429;
+    basin_button->click();
+    check(waitFor([&] { return basin.state() == Basin::Failed; })
+              && basin_text->text().contains(QStringLiteral("refused by the fixture")) && basin_button->isEnabled()
+              && basin_button->text() == QStringLiteral("Show drainage basin"), "a failure is explained");
+    basin_button->click();
+    check(waitFor([&] { return basin.state() == Basin::Shown; }), "tried again");
+
+    check(!view.inspectAt(0.0, 0.0) && basin.state() == Basin::None && !view.inspecting() && cell->text().contains(QStringLiteral("Click")),
           "a click beside the result ends the inspection");
     view.setDetail(Detail::Heatmap);
     check(!view.inspecting(), "the Editor marks no cell");

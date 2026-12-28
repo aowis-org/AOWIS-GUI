@@ -11,6 +11,7 @@
 
 StormResultView::StormResultView(HydrologyServerClient *client, StormStore *storms, QObject *parent)
     : QObject(parent), client(client), storms(storms), depth(client), tools(client),
+      basin(client, storms),
       palette(guiConfiguration().symbology_palettes.rainfall_palette),
       palette_flipped(guiConfiguration().symbology_palettes.rainfall_palette_flipped)
 {
@@ -26,6 +27,7 @@ StormResultView::StormResultView(HydrologyServerClient *client, StormStore *stor
             loadNext();
         emit heatmapChanged();
     });
+    connect(&this->basin, &DrainageBasin::changed, this, &StormResultView::toolsChanged);
     this->tools.changed = [this]
     {
         if (!this->tools.busy() && !this->tools.error.isEmpty())
@@ -74,6 +76,7 @@ void StormResultView::clear()
     this->simulated_area.clear();
     this->read_error.clear();
     this->inspect_next.reset();
+    this->basin.clear();
     this->tools.clear();
     this->depth.clear();
     emit heatmapChanged();
@@ -313,6 +316,9 @@ bool StormResultView::inspectAt(double lon, double lat)
         clearInspection();
         return false;
     }
+    // Nobody waits any longer for the basin of the previous cell.
+    if (this->basin.state() != DrainageBasin::State::Shown)
+        this->basin.clear();
     this->inspect_next = RainfallArea::Point{lon, lat};
     if (this->tools.work() == RainfallResultTools::Work::Inspect)
         this->tools.clearInspection();
@@ -324,8 +330,15 @@ bool StormResultView::inspectAt(double lon, double lat)
 void StormResultView::clearInspection()
 {
     this->inspect_next.reset();
+    this->basin.clear();
     this->tools.clearInspection();
     emit toolsChanged();
+}
+
+void StormResultView::outlineBasin()
+{
+    if (inspectable() && this->tools.selected)
+        this->basin.outline(this->shown.job_id, *this->tools.selected);
 }
 
 bool StormResultView::inspecting() const

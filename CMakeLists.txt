@@ -472,6 +472,8 @@ qt_add_executable(aowis-server-gui
     src/drainage/storm_store.h
     src/drainage/storm_store.cpp
     src/drainage/storm_result.h
+    src/drainage/drainage_basin.h
+    src/drainage/drainage_basin.cpp
     src/drainage/storm_result_view.h
     src/drainage/storm_result_view.cpp
     src/drainage/storm_selector.h
@@ -1355,6 +1357,8 @@ if(BUILD_TESTING AND NOT EMSCRIPTEN)
         src/drainage/storm.h
         src/drainage/storm_store.cpp
         src/drainage/storm_store.h
+        src/drainage/drainage_basin.cpp
+        src/drainage/drainage_basin.h
         src/drainage/storm_result_view.cpp
         src/drainage/storm_result_view.h
         src/drainage/storm_selector.cpp

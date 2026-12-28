@@ -6,6 +6,9 @@
 #include <QPointF>
 #include <QSizeF>
 
+#include <utility>
+#include <vector>
+
 namespace RainfallSelectionOverlay
 {
 using RainfallAreaPicking::Project;
@@ -58,6 +61,51 @@ inline void drawOutline(MapBgfxHudCanvas *canvas, const RainfallArea::Ring &ring
     for (std::size_t i = 0; i < ring.size(); ++i)
         drawEdge(canvas, ring[i], ring[(i + 1) % ring.size()], viewport, project, globe,
                  Outline, hovered ? Amber : Blue, hovered ? 2.0 : 1.0);
+}
+
+// What drains to a cell: up to some ten thousand corners, so whatever is
+// smaller than a pixel or outside the view is skipped.
+inline void drawBasin(MapBgfxHudCanvas *canvas, const std::vector<RainfallArea::Ring> &rings,
+                      const QSizeF &viewport, const Project &project, bool globe)
+{
+    if (!canvas) return;
+    constexpr quint32 Outline = 0xc0102733;
+    constexpr quint32 Magenta = 0xffff5fd2;
+    std::vector<std::pair<QPointF, QPointF>> lines;
+    for (const RainfallArea::Ring &ring : rings)
+    {
+        QPointF previous;
+        bool previous_valid = false;
+        const auto visit = [&](RainfallArea::Point point, bool last) {
+            QPointF next;
+            const bool valid = project(point, &next);
+            if (valid && previous_valid) {
+                if (!last && RainfallAreaPicking::distance(previous, next) < 1.0) return;
+                QPointF p = previous, q = next;
+                if (clip(p, q, viewport)) lines.push_back({p, q});
+            }
+            previous = next;
+            previous_valid = valid;
+        };
+        if (!ring.empty()) visit(ring.front(), false);
+        for (std::size_t i = 0; i < ring.size(); ++i)
+        {
+            // Long edges, as along the edge of the terrain, follow the globe.
+            const RainfallArea::Point a = ring[i], b = ring[(i + 1) % ring.size()];
+            const double span = std::max(std::abs(a.longitude - b.longitude), std::abs(a.latitude - b.latitude));
+            const int steps = std::clamp(int(std::ceil(span * (globe ? 20 : 4))), 1, 64);
+            for (int step = 1; step <= steps; ++step)
+            {
+                const double t = double(step) / steps;
+                visit({a.longitude + t * (b.longitude - a.longitude),
+                       a.latitude + t * (b.latitude - a.latitude)}, i + 1 == ring.size() && step == steps);
+            }
+        }
+    }
+    for (const std::pair<QPointF, QPointF> &line : lines)
+        canvas->line(line.first.x(), line.first.y(), line.second.x(), line.second.y(), 4.5, Outline);
+    for (const std::pair<QPointF, QPointF> &line : lines)
+        canvas->line(line.first.x(), line.first.y(), line.second.x(), line.second.y(), 2.5, Magenta);
 }
 
 // The area of a run, where the present one differs from it.

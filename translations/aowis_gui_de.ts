@@ -11128,7 +11128,46 @@ Ventileinstellungen haben unterschiedliche physikalische Einheiten. Beim Sortier
     </message>
   </context>
   <context>
+    <name>DrainageBasin</name>
+    <message>
+      <source>The server stopped the calculation.</source>
+      <translation>Der Server hat die Berechnung abgebrochen.</translation>
+    </message>
+    <message>
+      <source>The server sent no outline.</source>
+      <translation>Der Server hat keinen Umriss gesendet.</translation>
+    </message>
+  </context>
+  <context>
     <name>StormInspector</name>
+    <message>
+      <source>Show drainage basin</source>
+      <translation>Einzugsgebiet anzeigen</translation>
+    </message>
+    <message>
+      <source>Hide drainage basin</source>
+      <translation>Einzugsgebiet ausblenden</translation>
+    </message>
+    <message>
+      <source>Outlines everything that drains to this cell.</source>
+      <translation>Umrandet alles, was zu dieser Zelle entwässert.</translation>
+    </message>
+    <message>
+      <source>This Hydrology server is too old to outline basins. Please update AOWIS-SERVER-HYDROLOGY.</source>
+      <translation>Dieser Hydrology-Server ist zu alt, um Einzugsgebiete zu umranden. Bitte aktualisieren Sie AOWIS-SERVER-HYDROLOGY.</translation>
+    </message>
+    <message>
+      <source>The drainage basin could not be outlined: %1</source>
+      <translation>Das Einzugsgebiet konnte nicht umrandet werden: %1</translation>
+    </message>
+    <message>
+      <source>Drainage basin: %1 km²</source>
+      <translation>Einzugsgebiet: %1 km²</translation>
+    </message>
+    <message>
+      <source>Warning: the basin reaches the edge of the calculated terrain and may continue beyond it. Enlarge the rainfall area in that direction and calculate again to see all of it.</source>
+      <translation>Warnung: Das Einzugsgebiet reicht bis an den Rand des berechneten Geländes und geht möglicherweise darüber hinaus. Vergrößern Sie das Niederschlagsgebiet in dieser Richtung und berechnen Sie neu, um es ganz zu sehen.</translation>
+    </message>
     <message>
       <source>%1 (finest)</source>
       <translation>%1 (am feinsten)</translation>

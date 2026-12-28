@@ -38,6 +38,8 @@ private:
     void refreshCalculation(const Storm &storm);
     void refreshGrid(int coarsening);
     void refreshResult();
+    void refreshBasin();
+    void basinClicked();
     void saveName();
     // Why the storm cannot be calculated; empty when it can.
     QString missingText(const Storm &storm) const;
@@ -46,6 +48,7 @@ private:
     QString heatmapText() const;
     QString gridText() const;
     QString cellText() const;
+    QString basinText() const;
 
     StormStore *storms;
     StormResultView *view;
@@ -60,6 +63,9 @@ private:
     QLineEdit *name = nullptr;
     QGroupBox *cell_group = nullptr;
     QLabel *cell = nullptr;
+    QPushButton *basin_button = nullptr;
+    QProgressBar *basin_progress = nullptr;
+    QLabel *basin = nullptr;
     RainfallParametersPanel *rain = nullptr;
     QGroupBox *calculation_group = nullptr;
     QLabel *grid_label = nullptr;

@@ -63,6 +63,12 @@ public:
     void calculate();
     void cancelCalculation();
 
+    using Method = HydrologyServerClient::Method;
+    using Reply = HydrologyServerClient::JsonReply;
+    // Any other request, in turn with those of the storms. The callback is
+    // dropped when the connection is reset.
+    void send(Method method, const QString &path, const QJsonObject &body,
+              HydrologyServerClient::JsonCallback callback);
     // Reads a terrain job for the result view.
     void requestTerrain(const QString &job_id, HydrologyServerClient::JsonCallback callback);
 
@@ -73,8 +79,6 @@ signals:
     void created();
 
 private:
-    using Method = HydrologyServerClient::Method;
-    using Reply = HydrologyServerClient::JsonReply;
     struct Request
     {
         Method method;
@@ -91,8 +95,6 @@ private:
     };
 
     bool ready() const;
-    void send(Method method, const QString &path, const QJsonObject &body,
-              HydrologyServerClient::JsonCallback callback);
     void sendNext();
     void onConnectionReset();
 

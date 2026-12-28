@@ -2294,6 +2294,9 @@ void MapMonitorContainer::activateMonitorSurface()
                 if (const RainfallArea::Ring *simulated = simulatedAreaToDraw())
                     RainfallSelectionOverlay::drawDashed(canvas, *simulated, viewport,
                         RainfallSelectionOverlay::projector2d(*simulated, camera), false);
+                if (const std::vector<RainfallArea::Ring> &basin = view->drainageBasin().rings(); !basin.empty())
+                    RainfallSelectionOverlay::drawBasin(canvas, basin, viewport,
+                        RainfallSelectionOverlay::projector2d(basin.front(), camera), false);
                 if (this->rainfall_panel)
                     RainfallSelectionOverlay::draw2d(canvas, this->rainfall_panel->selection(), camera, viewport);
             }
@@ -2362,6 +2365,7 @@ void MapMonitorContainer::activateMonitorSurface()
                 });
                 if (const RainfallArea::Ring *simulated = simulatedAreaToDraw())
                     RainfallSelectionOverlay::drawDashed(canvas, *simulated, viewport, project, true);
+                RainfallSelectionOverlay::drawBasin(canvas, view->drainageBasin().rings(), viewport, project, true);
                 if (this->rainfall_panel)
                     RainfallSelectionOverlay::draw(canvas, this->rainfall_panel->selection(), viewport, project, true);
                 if (this->bgfx_surface && this->bgfx_surface->mapTilesVisible()) {

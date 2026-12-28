@@ -1,5 +1,6 @@
 #include "drainage/storm_inspector.h"
 
+#include "drainage/drainage_basin.h"
 #include "drainage/rainfall_heatmap.h"
 #include "drainage/rainfall_parameters_panel.h"
 #include "drainage/rainfall_result_geometry.h"
@@ -80,7 +81,17 @@ void StormInspector::buildUi()
     this->cell_group = new QGroupBox(this->content);
     QVBoxLayout *cell_layout = new QVBoxLayout(this->cell_group);
     this->cell = createTextLabel(QStringLiteral("stormCell"), this->cell_group);
+    this->basin_button = new QPushButton(this->cell_group);
+    this->basin_button->setObjectName(QStringLiteral("stormBasin"));
+    this->basin_progress = new QProgressBar(this->cell_group);
+    this->basin_progress->setObjectName(QStringLiteral("stormBasinProgress"));
+    this->basin_progress->setRange(0, 0);
+    this->basin_progress->setTextVisible(false);
+    this->basin = createTextLabel(QStringLiteral("stormBasinText"), this->cell_group);
     cell_layout->addWidget(this->cell);
+    cell_layout->addWidget(this->basin_button);
+    cell_layout->addWidget(this->basin_progress);
+    cell_layout->addWidget(this->basin);
     layout->addWidget(this->cell_group);
 
     this->rain = new RainfallParametersPanel(this->content);
@@ -125,6 +136,7 @@ void StormInspector::connectControls()
     connect(this->name, &QLineEdit::editingFinished, this, &StormInspector::saveName);
     connect(this->calculate_button, &QPushButton::clicked, this->storms, &StormStore::calculate);
     connect(this->abort_button, &QPushButton::clicked, this->storms, &StormStore::cancelCalculation);
+    connect(this->basin_button, &QPushButton::clicked, this, &StormInspector::basinClicked);
     connect(this->grid, &QComboBox::activated, this, [this](int index)
     {
         this->storms->edit(stormGridChange(this->grid->itemData(index).toInt()));
@@ -222,11 +234,45 @@ void StormInspector::refreshResult()
     // Cells and result belong to the Monitor.
     this->cell_group->setVisible(!this->editable && this->view->inspectable());
     if (!this->cell_group->isHidden())
+    {
         this->cell->setText(cellText());
+        refreshBasin();
+    }
     QStringList lines{heatmapText(), gridText()};
     lines.removeAll(QString());
     this->details->setText(lines.join(QLatin1Char('\n')));
     this->result_group->setVisible(!this->editable && this->view->hasResult() && !lines.isEmpty());
+}
+
+void StormInspector::refreshBasin()
+{
+    using State = DrainageBasin::State;
+    const DrainageBasin &shown = this->view->drainageBasin();
+    const RainfallResultTools &tools = this->view->resultTools();
+    const bool terrain = tools.inspected && tools.selected && tools.area.value_or(0.0) > 0.0;
+    const bool own = tools.selected && shown.isOutlet(*tools.selected);
+    const bool running = own && shown.state() == State::Running;
+    this->basin_button->setVisible(terrain);
+    this->basin_button->setEnabled(shown.supported());
+    this->basin_button->setText(running ? tr("Abort")
+        : own && shown.state() == State::Shown ? tr("Hide drainage basin") : tr("Show drainage basin"));
+    this->basin_button->setToolTip(shown.supported()
+        ? tr("Outlines everything that drains to this cell.")
+        : tr("This Hydrology server is too old to outline basins. Please update AOWIS-SERVER-HYDROLOGY."));
+    this->basin_progress->setVisible(terrain && running);
+    setTextOrHide(this->basin, terrain && own ? basinText() : QString());
+}
+
+void StormInspector::basinClicked()
+{
+    using State = DrainageBasin::State;
+    const DrainageBasin &shown = this->view->drainageBasin();
+    const std::optional<Rainfall::Cell> &selected = this->view->resultTools().selected;
+    const bool own = selected && shown.isOutlet(*selected);
+    if (own && (shown.state() == State::Running || shown.state() == State::Shown))
+        this->view->clearBasin();
+    else
+        this->view->outlineBasin();
 }
 
 void StormInspector::refreshCalculation(const Storm &storm)
@@ -429,6 +475,21 @@ QString StormInspector::cellText() const
             ? direction_names.at(*tools.downstream) : tr("Unavailable"))
     };
     return lines.join(QLatin1Char('\n'));
+}
+
+QString StormInspector::basinText() const
+{
+    const DrainageBasin &shown = this->view->drainageBasin();
+    if (shown.state() == DrainageBasin::State::Failed)
+        return tr("The drainage basin could not be outlined: %1").arg(shown.error());
+    if (shown.state() != DrainageBasin::State::Shown)
+        return QString();
+    const double square_kilometres = shown.areaSquareMetres() / 1.0e6;
+    QString text = tr("Drainage basin: %1 km²").arg(
+        locale().toString(square_kilometres, 'f', square_kilometres < 10.0 ? 3 : 1));
+    if (shown.cutOff())
+        text += QLatin1Char('\n') + tr("Warning: the basin reaches the edge of the calculated terrain and may continue beyond it. Enlarge the rainfall area in that direction and calculate again to see all of it.");
+    return text;
 }
 
 void StormInspector::changeEvent(QEvent *event)

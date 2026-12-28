@@ -1,5 +1,6 @@
 #pragma once
 
+#include "drainage/drainage_basin.h"
 #include "drainage/rainfall_area_selection.h"
 #include "drainage/rainfall_depth_layer.h"
 #include "drainage/rainfall_heatmap.h"
@@ -74,6 +75,12 @@ public:
     void clearInspection();
     // A cell is shown, being read or waiting for a download.
     bool inspecting() const;
+    // What drains to a cell. It stays while other cells are inspected and
+    // ends with the inspection.
+    const DrainageBasin &drainageBasin() const { return this->basin; }
+    // Of the inspected cell.
+    void outlineBasin();
+    void clearBasin() { this->basin.clear(); }
 
 signals:
     void heatmapChanged();
@@ -96,6 +103,7 @@ private:
     StormStore *storms;
     RainfallDepthLayer depth;
     RainfallResultTools tools;
+    DrainageBasin basin;
     Detail detail = Detail::Hidden;
 
     // The scenario being shown or read; empty for none.

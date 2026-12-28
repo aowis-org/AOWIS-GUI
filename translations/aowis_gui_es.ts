@@ -11128,7 +11128,46 @@ Los ajustes de las válvulas usan unidades físicas diferentes. La ordenación a
     </message>
   </context>
   <context>
+    <name>DrainageBasin</name>
+    <message>
+      <source>The server stopped the calculation.</source>
+      <translation>El servidor detuvo el cálculo.</translation>
+    </message>
+    <message>
+      <source>The server sent no outline.</source>
+      <translation>El servidor no envió ningún contorno.</translation>
+    </message>
+  </context>
+  <context>
     <name>StormInspector</name>
+    <message>
+      <source>Show drainage basin</source>
+      <translation>Mostrar cuenca de drenaje</translation>
+    </message>
+    <message>
+      <source>Hide drainage basin</source>
+      <translation>Ocultar cuenca de drenaje</translation>
+    </message>
+    <message>
+      <source>Outlines everything that drains to this cell.</source>
+      <translation>Traza el contorno de todo lo que drena hacia esta celda.</translation>
+    </message>
+    <message>
+      <source>This Hydrology server is too old to outline basins. Please update AOWIS-SERVER-HYDROLOGY.</source>
+      <translation>Este servidor Hydrology es demasiado antiguo para trazar cuencas. Actualice AOWIS-SERVER-HYDROLOGY.</translation>
+    </message>
+    <message>
+      <source>The drainage basin could not be outlined: %1</source>
+      <translation>No se pudo trazar la cuenca de drenaje: %1</translation>
+    </message>
+    <message>
+      <source>Drainage basin: %1 km²</source>
+      <translation>Cuenca de drenaje: %1 km²</translation>
+    </message>
+    <message>
+      <source>Warning: the basin reaches the edge of the calculated terrain and may continue beyond it. Enlarge the rainfall area in that direction and calculate again to see all of it.</source>
+      <translation>Advertencia: la cuenca llega al borde del terreno calculado y puede continuar más allá. Amplíe el área de precipitación en esa dirección y vuelva a calcular para verla completa.</translation>
+    </message>
     <message>
       <source>%1 (finest)</source>
       <translation>%1 (más fino)</translation>

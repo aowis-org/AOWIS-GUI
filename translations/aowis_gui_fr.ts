@@ -11128,7 +11128,46 @@ Les réglages des vannes utilisent des unités physiques différentes. Le tri re
     </message>
   </context>
   <context>
+    <name>DrainageBasin</name>
+    <message>
+      <source>The server stopped the calculation.</source>
+      <translation>Le serveur a interrompu le calcul.</translation>
+    </message>
+    <message>
+      <source>The server sent no outline.</source>
+      <translation>Le serveur n’a envoyé aucun contour.</translation>
+    </message>
+  </context>
+  <context>
     <name>StormInspector</name>
+    <message>
+      <source>Show drainage basin</source>
+      <translation>Afficher le bassin versant</translation>
+    </message>
+    <message>
+      <source>Hide drainage basin</source>
+      <translation>Masquer le bassin versant</translation>
+    </message>
+    <message>
+      <source>Outlines everything that drains to this cell.</source>
+      <translation>Trace le contour de tout ce qui s’écoule vers cette cellule.</translation>
+    </message>
+    <message>
+      <source>This Hydrology server is too old to outline basins. Please update AOWIS-SERVER-HYDROLOGY.</source>
+      <translation>Ce serveur Hydrology est trop ancien pour tracer des bassins versants. Veuillez mettre à jour AOWIS-SERVER-HYDROLOGY.</translation>
+    </message>
+    <message>
+      <source>The drainage basin could not be outlined: %1</source>
+      <translation>Le contour du bassin versant n’a pas pu être tracé : %1</translation>
+    </message>
+    <message>
+      <source>Drainage basin: %1 km²</source>
+      <translation>Bassin versant : %1 km²</translation>
+    </message>
+    <message>
+      <source>Warning: the basin reaches the edge of the calculated terrain and may continue beyond it. Enlarge the rainfall area in that direction and calculate again to see all of it.</source>
+      <translation>Attention : le bassin versant atteint le bord du terrain calculé et peut se prolonger au-delà. Agrandissez la zone de précipitations dans cette direction et recalculez pour le voir en entier.</translation>
+    </message>
     <message>
       <source>%1 (finest)</source>
       <translation>%1 (le plus fin)</translation>
