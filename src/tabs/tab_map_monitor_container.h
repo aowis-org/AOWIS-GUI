@@ -67,6 +67,8 @@ class MapModeToolPanel;
 class RainfallSelectionPanel;
 class StormResultView;
 class StormStore;
+class MapBgfxHudCanvas;
+namespace MapBgfx2d { struct Camera; }
 class QKeyEvent;
 
 class MapMonitorMenuWidget : public QWidget
@@ -231,6 +233,9 @@ private:
     void drainageClicked(const QPointF &position, Qt::MouseButton button);
     // The calculated area, where the editable one does not already show it.
     const RainfallArea::Ring *simulatedAreaToDraw() const;
+    // Also has the waterways of the visible part read.
+    void drawWaterways(MapBgfxHudCanvas *canvas, const MapBgfx2d::Camera &camera, const QSizeF &viewport,
+                       const RainfallAreaPicking::Project &project);
     // HUD legend of the drainage modes: its content, and an entry of one of
     // its drop-downs (Rainfall::LegendQuantityGroup / LegendDisplayModeGroup).
     void refreshRainfallLegend();

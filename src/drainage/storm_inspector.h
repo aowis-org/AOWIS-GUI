@@ -48,6 +48,9 @@ private:
     QString heatmapText() const;
     QString gridText() const;
     QString cellText() const;
+    // In place of a volume or speed that is not there.
+    QString missingFlowText() const;
+    QString speedText() const;
     QString basinText() const;
 
     StormStore *storms;

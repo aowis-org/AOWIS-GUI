@@ -12,6 +12,7 @@
 #include "drainage/rainfall_depth_overlay.h"
 #include "drainage/rainfall_grid_overlay.h"
 #include "drainage/rainfall_direction_overlay.h"
+#include "drainage/rainfall_waterway_overlay.h"
 
 #include "network/hydraulic_data.h"
 #include "network/network_symbology_values.h"
@@ -1827,6 +1828,19 @@ const RainfallArea::Ring *MapMonitorContainer::simulatedAreaToDraw() const
             && this->rainfall_panel->selection().ring() == *simulated ? nullptr : simulated;
 }
 
+void MapMonitorContainer::drawWaterways(MapBgfxHudCanvas *canvas, const MapBgfx2d::Camera &camera,
+                                        const QSizeF &viewport, const RainfallAreaPicking::Project &project)
+{
+    if (!this->storm_result->showWaterways())
+        return;
+    const Rainfall::DepthGeometry &grid = this->storm_result->resultTools().geometry();
+    this->storm_result->followMap(
+        RainfallWaterwayOverlay::viewOf(camera, grid.west + grid.columns * grid.step_lon * 0.5));
+    const StormWaterways &waterways = this->storm_result->waterways();
+    RainfallWaterwayOverlay::draw(canvas, waterways.lines(), waterways.minimumArea(),
+                                  this->storm_result->drawWaterwayLines(), viewport, project);
+}
+
 void MapMonitorContainer::refreshStormHeatmap()
 {
     if (!this->bgfx_surface) return;
@@ -2026,7 +2040,23 @@ void MapMonitorContainer::drainageClicked(const QPointF &position, Qt::MouseButt
     if ((button != Qt::LeftButton && button != Qt::RightButton) || !this->storm_result->inspectable())
         return;
     const std::optional<RainfallArea::Point> point = rainfallPointAt(position);
-    if (point && this->storm_result->inspectAt(point->longitude, point->latitude))
+    if (!point)
+        return;
+    // How far the click reaches on the ground, also on a turned and tilted globe.
+    constexpr double SnapPixels = 8.0;
+    double reach_lon = 0.0;
+    double reach_lat = 0.0;
+    for (const QPointF &offset : {QPointF(SnapPixels, 0.0), QPointF(0.0, SnapPixels)})
+    {
+        std::optional<RainfallArea::Point> beside = rainfallPointAt(position + offset);
+        if (!beside)
+            beside = rainfallPointAt(position - offset);
+        if (!beside)
+            continue;
+        reach_lon = std::max(reach_lon, std::abs(beside->longitude - point->longitude));
+        reach_lat = std::max(reach_lat, std::abs(beside->latitude - point->latitude));
+    }
+    if (this->storm_result->inspectAt(point->longitude, point->latitude, reach_lon, reach_lat))
         emit stormCellClicked();
 }
 
@@ -2278,14 +2308,16 @@ void MapMonitorContainer::activateMonitorSurface()
                 if (view->showGrid()) RainfallGridOverlay::draw2d(canvas,g,camera,viewport);
                 const double anchor=(g.west+180+g.columns*g.step_lon*.5)/360;
                 const double reference=MapBgfx2d::wrapNearest(anchor,camera.center.x);
+                const RainfallSelectionOverlay::Project project = [&camera,reference](RainfallArea::Point point,QPointF *out) {
+                    auto world=MapBgfx2d::worldFromWgs84(point.longitude,point.latitude);
+                    world.x=MapBgfx2d::wrapNearest(world.x,reference);
+                    *out=QPointF(camera.viewport_width*.5+(world.x-camera.center.x)*camera.world_pixels,
+                                 camera.viewport_height*.5+(world.y-camera.center.y)*camera.world_pixels);
+                    return true;
+                };
+                drawWaterways(canvas, camera, viewport, project);
                 RainfallDirectionOverlay::draw(canvas, view->resultTools(), view->showDirections(), viewport,
-                    [&](RainfallArea::Point point,QPointF *out) {
-                        auto world=MapBgfx2d::worldFromWgs84(point.longitude,point.latitude);
-                        world.x=MapBgfx2d::wrapNearest(world.x,reference);
-                        *out=QPointF(camera.viewport_width*.5+(world.x-camera.center.x)*camera.world_pixels,
-                                     camera.viewport_height*.5+(world.y-camera.center.y)*camera.world_pixels);
-                        return true;
-                    }, &camera);
+                                               project, &camera);
                 visitStormOutlines([&](const QString &id, const RainfallArea::Ring &ring)
                 {
                     RainfallSelectionOverlay::drawOutline(canvas, ring, viewport,
@@ -2376,6 +2408,10 @@ void MapMonitorContainer::activateMonitorSurface()
                         viewport.width()*4,viewport.height()*4);
                     if (view->showGrid())
                         RainfallGridOverlay::drawGlobe(canvas,view->resultTools().geometry(),vicinity,viewport,project);
+                    MapBgfx2d::Camera nearby = vicinity;
+                    nearby.viewport_width = viewport.width() * 2.0;
+                    nearby.viewport_height = viewport.height() * 2.0;
+                    drawWaterways(canvas, nearby, viewport, project);
                     RainfallDirectionOverlay::draw(canvas, view->resultTools(), view->showDirections(), viewport,
                         project, &vicinity, true);
                 }

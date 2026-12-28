@@ -1,6 +1,7 @@
 #include "drainage/storm_monitor_panel.h"
 
 #include "drainage/rainfall_heatmap.h"
+#include "drainage/rainfall_reliability.h"
 #include "drainage/storm_result_view.h"
 #include "drainage/storm_selector.h"
 #include "drainage/storm_store.h"
@@ -46,12 +47,21 @@ StormMonitorPanel::StormMonitorPanel(StormStore *storms, StormResultView *view, 
     this->opacity->setValue(view->heatmapStyle().opacity_percent);
     this->opacity->setSuffix(QStringLiteral(" %"));
     this->opacity_label->setBuddy(this->opacity);
+    this->reliability = new QLabel(this->result_group);
+    this->reliability->setWordWrap(true);
+    this->reliability->setTextFormat(Qt::PlainText);
+    this->reliability->setObjectName(QStringLiteral("rainfallReliability"));
     this->show_grid = new QCheckBox(this->result_group);
     this->show_grid->setObjectName(QStringLiteral("rainfallShowGrid"));
+    this->show_waterways = new QCheckBox(this->result_group);
+    this->show_waterways->setObjectName(QStringLiteral("rainfallShowWaterways"));
+    this->show_waterways->setChecked(view->waterwaysWanted());
     this->show_directions = new QCheckBox(this->result_group);
     this->show_directions->setObjectName(QStringLiteral("rainfallShowDirections"));
     result_layout->addWidget(this->opacity_label);
     result_layout->addWidget(this->opacity);
+    result_layout->addWidget(this->reliability);
+    result_layout->addWidget(this->show_waterways);
     result_layout->addWidget(this->show_grid);
     result_layout->addWidget(this->show_directions);
     this->directions_status = new QLabel(this->result_group);
@@ -65,6 +75,7 @@ StormMonitorPanel::StormMonitorPanel(StormStore *storms, StormResultView *view, 
     connect(this->retry_button, &QPushButton::clicked, view, &StormResultView::retry);
     connect(this->opacity, &QSpinBox::valueChanged, view, &StormResultView::setOpacityPercent);
     connect(this->show_grid, &QCheckBox::toggled, view, &StormResultView::setShowGrid);
+    connect(this->show_waterways, &QCheckBox::toggled, view, &StormResultView::setShowWaterways);
     connect(this->show_directions, &QCheckBox::toggled, view, &StormResultView::setShowDirections);
     connect(storms, &StormStore::changed, this, &StormMonitorPanel::refresh);
     connect(view, &StormResultView::heatmapChanged, this, &StormMonitorPanel::refresh);
@@ -81,6 +92,7 @@ void StormMonitorPanel::retranslate()
     this->opacity_label->setText(tr("Opacity"));
     this->show_grid->setText(tr("Show simulation grid"));
     this->show_grid->setToolTip(tr("Native DEM cell boundaries, independent of the renderer's terrain wireframe. Zoom in to see individual cells."));
+    this->show_waterways->setText(tr("Show flow direction"));
     this->show_directions->setText(tr("Show D8 flow directions"));
     this->show_directions->setToolTip(tr("Terrain-derived downstream links, not flow velocity. Arrows are sampled for readability."));
 }
@@ -98,16 +110,41 @@ void StormMonitorPanel::refresh()
         const QSignalBlocker blocker(this->show_directions);
         this->show_directions->setChecked(this->view->directionsWanted());
     }
+    const QString reliability_text = reliabilityText();
+    this->reliability->setText(reliability_text);
+    this->reliability->setVisible(!reliability_text.isEmpty());
+    const bool waterways = this->view->waterways().supported();
+    this->show_waterways->setEnabled(waterways);
+    this->show_waterways->setToolTip(waterways
+        ? tr("Arrows along the waterways that matter at this zoom; zoom in to see smaller ones. They follow from the terrain data. Man-made changes such as culverts and canals are not known.")
+        : tr("This Hydrology server is too old to find waterways. Please update AOWIS-SERVER-HYDROLOGY."));
     this->show_grid->setEnabled(this->view->resultTools().geometry().valid());
-    const RainfallResultTools &tools = this->view->resultTools();
-    QString directions_text;
-    if (tools.work() == RainfallResultTools::Work::Directions)
-        directions_text = tr("Downloading directions: %1%").arg(tools.progress());
-    // The inspector names what went wrong with a cell.
-    else if (!tools.error.isEmpty() && !tools.selected)
-        directions_text = tr("Result query failed: %1").arg(tools.error);
+    const QString directions_text = toolsText();
     this->directions_status->setText(directions_text);
     this->directions_status->setVisible(!directions_text.isEmpty());
+}
+
+QString StormMonitorPanel::reliabilityText() const
+{
+    const std::optional<Rainfall::RasterMetric> quantity = this->view->heatmapQuantity();
+    if (!quantity)
+        return QString();
+    return tr("%1: %2.").arg(Rainfall::quantityName(*quantity),
+                             Rainfall::reliabilityName(Rainfall::reliability(*quantity)))
+        + QLatin1Char('\n') + Rainfall::reliabilityNote(*quantity);
+}
+
+QString StormMonitorPanel::toolsText() const
+{
+    const RainfallResultTools &tools = this->view->resultTools();
+    if (tools.work() == RainfallResultTools::Work::Directions)
+        return tr("Downloading directions: %1%").arg(tools.progress());
+    // The inspector names what went wrong with a cell.
+    if (!tools.error.isEmpty() && !tools.selected)
+        return tr("Result query failed: %1").arg(tools.error);
+    if (this->view->showWaterways() && !this->view->waterways().error().isEmpty())
+        return tr("Waterways are not available: %1").arg(this->view->waterways().error());
+    return QString();
 }
 
 QString StormMonitorPanel::statusText() const

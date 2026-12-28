@@ -21,6 +21,7 @@
 #include <functional>
 #include <optional>
 #include <utility>
+#include <vector>
 
 // A small stand-in for AOWIS-SERVER-HYDROLOGY: saved storms as its
 // docs/SAVED_STORMS.md describes them, and 10 x 10 rasters whose first DEM node
@@ -66,6 +67,13 @@ public:
     // An outline stays in the works while false.
     bool finish_outlines = true;
     bool basin_cut_off = false;
+    // Without it, an older server.
+    bool storm_flow = true;
+    bool waterways = true;
+    // Volume and speed stay in the works while false.
+    bool finish_flow = true;
+    // Not negative: nodes of this column have a contributing area of 5 km².
+    int stream_column = -1;
     // Of results calculated from now on.
     bool depth_available = true;
     bool truncate_rasters = false;
@@ -177,6 +185,10 @@ private:
                 status.insert(QStringLiteral("saved_storms"), true);
             if (this->catchment_outlines)
                 status.insert(QStringLiteral("catchment_outlines"), true);
+            if (this->storm_flow)
+                status.insert(QStringLiteral("storm_flow"), true);
+            if (this->waterways)
+                status.insert(QStringLiteral("waterways"), true);
             if (this->estimate)
                 status.insert(QStringLiteral("storm_estimates"), true);
             return json(status);
@@ -189,6 +201,12 @@ private:
         }
         if (path.contains(QStringLiteral("/catchment-tasks")))
             return basin(call.method, path);
+        if (path.contains(QStringLiteral("/waterways?")))
+            return streams(path);
+        if (path.endsWith(QStringLiteral("/flow")))
+            return json({{QStringLiteral("state"), call.method == QStringLiteral("GET") && this->finish_flow
+                              ? QStringLiteral("completed") : QStringLiteral("running")},
+                         {QStringLiteral("error"), QString()}}, call.method == QStringLiteral("GET") ? 200 : 202);
         if (path.contains(QStringLiteral("?x=")))
             return raster(path);
         if (path.startsWith(QStringLiteral("/v1/jobs/")))
@@ -338,6 +356,25 @@ private:
         return json(shown(storm, false), create ? 201 : 200);
     }
 
+    // A river from west to east through the middle of the terrain, and a brook
+    // from the north that ends in it.
+    static Answer streams(const QString &path)
+    {
+        const QUrlQuery query(path.section(QLatin1Char('?'), 1));
+        const double minimum = query.queryItemValue(QStringLiteral("min_upstream_area_km2")).toDouble();
+        const auto line = [](const std::vector<QJsonArray> &points)
+        {
+            QJsonArray line;
+            for (const QJsonArray &point : points)
+                line.append(point);
+            return line;
+        };
+        return json({{QStringLiteral("min_upstream_area_km2"), minimum},
+            {QStringLiteral("lines"), QJsonArray{
+                line({{8.0, 50.6, minimum * 100.0}, {8.4, 50.6, minimum * 110.0}, {8.8, 50.6, minimum * 120.0}}),
+                line({{8.4, 51.0, minimum}, {8.4, 50.6, minimum * 2.0}})}}});
+    }
+
     // A square of 4 x 4 cells around the middle of the terrain.
     Answer basin(const QString &method, const QString &path) const
     {
@@ -387,15 +424,26 @@ private:
         const bool area = path.contains(QStringLiteral("upstream-area"));
         const bool original = path.contains(QStringLiteral("/raster/elevation"));
         const bool conditioned = path.contains(QStringLiteral("/raster/conditioned"));
-        const bool narrow = depth || original || conditioned;
+        const bool volume = path.contains(QStringLiteral("/flow/volume"));
+        const bool speed = path.contains(QStringLiteral("/flow/speed"));
+        const bool narrow = depth || original || conditioned || volume || speed;
         const int sample_bytes = narrow ? 4 : 8;
         // The first node of every window drains east, the others nowhere (-1).
         const std::uint64_t bits = downstream ? std::uint64_t(first + 1)
-            : narrow ? std::bit_cast<std::uint32_t>(depth ? 2.5f : original ? -12.5f : -10.0f)
+            : narrow ? std::bit_cast<std::uint32_t>(depth ? 2.5f : original ? -12.5f
+                : conditioned ? -10.0f : volume ? 4321.0f : 1.23f)
                      : std::bit_cast<std::uint64_t>(area ? 9000000.0 : 125.25);
         QByteArray bytes(samples * sample_bytes, char(downstream ? 255 : 0));
         for (int index = 0; index < sample_bytes; ++index)
             bytes[index] = char((bits >> (8 * index)) & 255);
+        if (area && this->stream_column >= 0)
+            for (int sample = 0; sample < samples; ++sample)
+            {
+                const bool stream = number("x") + sample % number("width") == this->stream_column;
+                const std::uint64_t value = std::bit_cast<std::uint64_t>(stream ? 5.0e6 : 1000.0);
+                for (int index = 0; index < 8; ++index)
+                    bytes[sample * 8 + index] = char((value >> (8 * index)) & 255);
+            }
         if (this->truncate_rasters)
             bytes.chop(1);
         const bool wide_type = narrow == this->wrong_raster_type;

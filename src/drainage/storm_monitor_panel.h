@@ -30,6 +30,9 @@ private:
     void retranslate();
     void refresh();
     QString statusText() const;
+    // How far the values on the map can be trusted.
+    QString reliabilityText() const;
+    QString toolsText() const;
 
     StormStore *storms;
     StormResultView *view;
@@ -40,7 +43,9 @@ private:
     QGroupBox *result_group = nullptr;
     QLabel *opacity_label = nullptr;
     QSpinBox *opacity = nullptr;
+    QLabel *reliability = nullptr;
     QCheckBox *show_grid = nullptr;
+    QCheckBox *show_waterways = nullptr;
     QCheckBox *show_directions = nullptr;
     QLabel *directions_status = nullptr;
 };

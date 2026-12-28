@@ -63,8 +63,12 @@ is detected by its `/status` and named in the sidebar.
   outline picks that storm. A drag that starts there still moves the map, and
   corners of the picked storm come first.
 - Drainage Monitor offers the calculated storms and shows the result with
-  opacity, grid and flow directions. It changes nothing. A click on the map shows the
+  opacity, flow direction, grid and D8 directions. It changes nothing. A click on the map shows the
   values of that cell in the inspector; Escape or a click beside the result ends that.
+- Zoomed out, nobody hits a river that is one cell wide. A click therefore takes the
+  strongest stream within 8 pixels (at least 0.1 km² drains to it), and the inspector
+  says how far away it is. Zoomed in until a cell is that large, and while standing water
+  or generated runoff is shown, the clicked cell itself is taken.
 - Show drainage basin, below the values of a cell, outlines everything that drains to it.
   The outline stays while other cells are inspected and ends with Hide drainage basin,
   Escape or another storm. The inspector warns when the basin reaches the edge of the
@@ -107,11 +111,42 @@ time-dependent flow simulation.
 - `StormResultView`: the picked storm's result on the map, shared by both modes.
 - `DrainageBasin`: asks the server for the outline of a basin (`catchment-tasks`, needs
   `catchment_outlines` in the server's `/status`), follows and aborts that.
+- `StormFlowPreparation`: has the server calculate water volume and flow speed when they
+  are first wanted (`flow`, needs `storm_flow` in `/status`).
+- `StormWaterways` and `RainfallWaterwayOverlay`: read the waterways for the visible part
+  of the map (`waterways` in `/status`) and draw their arrows.
+- `rainfall_reliability.h`: what every quantity is worth, in words. All texts about that
+  come from there.
 - `StormEditorPanel` and `StormMonitorPanel`: the two left sidebars.
 - `StormInspector` in its `StormInspectorDock`: the right sidebar of both modes. The main
   window places the dock and hides the Entity Inspector meanwhile.
 
 Regression tests: `aowis-storms` and `aowis-storm-panels`.
+
+## Flow direction, water volume and flow speed
+
+- Show flow direction draws arrows along the waterways. Zoomed out these are the large
+  rivers, zoomed in also brooks; about one stream per 60 pixels. Larger arrows mean more
+  upstream land. The lines are drawn too where the heatmap does not show them. The D8
+  directions of single cells are independent of this.
+- Storm water volume is the runoff of the whole storm that passes a cell (m³). Flow speed is
+  an estimate for streams (m/s). The server calculates both when one of them is chosen or
+  a cell is clicked; the drop-down shows "Calculating…" meanwhile. How they are calculated is
+  in `docs/STORM_FLOW.md` of AOWIS-SERVER-HYDROLOGY.
+- With an older server the drop-down does not offer them and Show flow direction is off.
+
+### How reliable the values are
+
+The drop-down, the tooltip of the colour ramp, the sidebar and the inspector name one of three levels:
+
+| Level | Quantities | What to expect |
+| --- | --- | --- |
+| From terrain data | Contributing area, flow direction, elevations | Good for valleys and rivers, weak on flat land and in towns; culverts, ditches and sewers are not known |
+| Simplified model | Storm water volume, standing-water depth, generated runoff | The volume is an upper limit; shallow depths are uncertain because heights can be off by a metre or more; runoff is as good as the entered values |
+| Rough estimate | Flow speed | Width, depth and roughness are assumed; a factor of two up or down is normal |
+
+A cell shows the speed as a range, "about 1.2 m/s, likely between 0.6 and 2.5". 0 means no
+estimate, not standing water.
 
 ## Large areas
 
@@ -156,8 +191,8 @@ A zero-depth result is explicitly labeled as no standing water.
 While a result is shown, the map has the same HUD legend as the Distribution
 Monitor (`MapBgfxHud`, bottom right, also in fullscreen):
 
-- The Heatmap drop-down selects contributing area (the default),
-  standing-water depth, generated runoff or None. None hides the heatmap and keeps the raster, so
+- The Heatmap drop-down selects contributing area (the default), storm water volume,
+  flow speed, standing-water depth, generated runoff or None. None hides the heatmap and keeps the raster, so
   switching it back on needs no download. Depth is not offered when the model
   outcome has no depth raster; runoff is shown instead. Download progress and
   failure appear in the drop-down, and choosing the quantity again retries.
@@ -167,12 +202,12 @@ Monitor (`MapBgfxHud`, bottom right, also in fullscreen):
 - For depths on native DEM nodes, the Depth display drop-down selects
   Engineering or Smooth (visual only).
 
-Values stay in SI units. The Drainage Monitor sidebar has opacity, grid and flow directions,
+Values stay in SI units. The Drainage Monitor sidebar has opacity, flow direction, grid and D8 directions,
 the inspector the values of a clicked cell. `Rainfall::legendContent()` builds the legend from
 `StormResultView::legendState()`; the overlay, globe tiles and legend
 all use one `Rainfall::HeatmapStyle`.
 
 Globe heatmaps reuse the terrain-draped tile overlay so they
-follow the retained terrain. Flow velocity and time-dependent playback remain
+follow the retained terrain. Time-dependent playback remains
 unavailable with this static solver. Large results need RAM for the source
 grid and maximum-depth overview; viewport-driven streaming is future work.

@@ -6,7 +6,9 @@
 #include "drainage/rainfall_heatmap.h"
 #include "drainage/rainfall_legend_content.h"
 #include "drainage/rainfall_result_tools.h"
+#include "drainage/storm_flow_preparation.h"
 #include "drainage/storm_result.h"
+#include "drainage/storm_waterways.h"
 
 #include <QObject>
 
@@ -27,7 +29,7 @@ public:
         Hidden,
         // A background behind the Editor's drawing.
         Heatmap,
-        // Also grid, flow directions and cell inspection.
+        // Also grid, waterways, flow directions and cell inspection.
         Full
     };
 
@@ -67,14 +69,29 @@ public:
     void setShowDirections(bool on);
     bool directionsWanted() const { return this->directions_wanted; }
     bool showDirections() const;
+    // Arrows along the streams that matter at the scale of the map. Unlike
+    // the D8 directions they are on by default and read for the visible part.
+    void setShowWaterways(bool on);
+    bool waterwaysWanted() const { return this->waterways_wanted; }
+    bool showWaterways() const;
+    // The heatmap does not show where they are.
+    bool drawWaterwayLines() const;
+    const StormWaterways &waterways() const { return this->streams; }
+    // The visible part of the map, told with every frame while they are shown.
+    void followMap(const StormWaterways::View &map) { this->streams.follow(map); }
     // Cells can be clicked on the map.
     bool inspectable() const;
     // Reads the values of the cell there, after a running download. False
-    // where the result has no cell; that ends the inspection.
-    bool inspectAt(double lon, double lat);
+    // where the result has no cell; that ends the inspection. Within the reach,
+    // in degrees, the strongest stream is taken instead of the exact cell,
+    // because nobody hits a line one cell wide on a small-scale map. Not with
+    // a heatmap whose values are not about streams.
+    bool inspectAt(double lon, double lat, double reach_lon = 0.0, double reach_lat = 0.0);
     void clearInspection();
     // A cell is shown, being read or waiting for a download.
     bool inspecting() const;
+    // Volume and speed of the storm, which the server calculates on request.
+    const StormFlowPreparation &flow() const { return this->flow_result; }
     // What drains to a cell. It stays while other cells are inspected and
     // ends with the inspection.
     const DrainageBasin &drainageBasin() const { return this->basin; }
@@ -98,12 +115,17 @@ private:
     // Results belong to DEM nodes; older jobs reported raster cells.
     bool nodeResults() const;
     bool heatmapLoading() const;
+    // The chosen quantity has yet to be calculated by the server.
+    bool heatmapWaitsForFlow() const;
+    void flowChanged();
 
     HydrologyServerClient *client;
     StormStore *storms;
     RainfallDepthLayer depth;
     RainfallResultTools tools;
     DrainageBasin basin;
+    StormFlowPreparation flow_result;
+    StormWaterways streams;
     Detail detail = Detail::Hidden;
 
     // The scenario being shown or read; empty for none.
@@ -119,6 +141,13 @@ private:
     int opacity_percent = Rainfall::HeatmapStyle().opacity_percent;
     bool grid_wanted = false;
     bool directions_wanted = false;
+    bool waterways_wanted = true;
+    struct Click
+    {
+        double longitude = 0.0;
+        double latitude = 0.0;
+        RainfallResultTools::Reach reach{0.0, 0.0};
+    };
     // The place that was clicked during a download.
-    std::optional<RainfallArea::Point> inspect_next;
+    std::optional<Click> inspect_next;
 };

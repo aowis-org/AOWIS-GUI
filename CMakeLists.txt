@@ -474,6 +474,10 @@ qt_add_executable(aowis-server-gui
     src/drainage/storm_result.h
     src/drainage/drainage_basin.h
     src/drainage/drainage_basin.cpp
+    src/drainage/storm_flow_preparation.cpp
+    src/drainage/storm_flow_preparation.h
+    src/drainage/storm_waterways.cpp
+    src/drainage/storm_waterways.h
     src/drainage/storm_result_view.h
     src/drainage/storm_result_view.cpp
     src/drainage/storm_selector.h
@@ -492,6 +496,8 @@ qt_add_executable(aowis-server-gui
     src/drainage/rainfall_result_geometry.h
     src/drainage/rainfall_depth_overlay.h
     src/drainage/rainfall_heatmap.h
+    src/drainage/rainfall_reliability.h
+    src/drainage/rainfall_waterway_overlay.h
     src/drainage/rainfall_legend_content.h
     src/drainage/rainfall_legend_content.cpp
     src/drainage/rainfall_depth_layer.h
@@ -1359,6 +1365,10 @@ if(BUILD_TESTING AND NOT EMSCRIPTEN)
         src/drainage/storm_store.h
         src/drainage/drainage_basin.cpp
         src/drainage/drainage_basin.h
+        src/drainage/storm_flow_preparation.cpp
+        src/drainage/storm_flow_preparation.h
+        src/drainage/storm_waterways.cpp
+        src/drainage/storm_waterways.h
         src/drainage/storm_result_view.cpp
         src/drainage/storm_result_view.h
         src/drainage/storm_selector.cpp

@@ -28,7 +28,7 @@ public:
     using JsonCallback = std::function<void(JsonReply)>;
     enum class Method { Get, Post, Patch, Delete };
     // One JSON request and, independently, one raster window at a time.
-    // Relative API paths begin with /v1/. Never follows redirects or retries.
+    // Relative API paths begin with /v1/ and can have a query. Never follows redirects or retries.
     // Reset invalidates callbacks.
     bool requestJson(Method method, const QString &path, const QJsonObject &body,
                      JsonCallback callback);

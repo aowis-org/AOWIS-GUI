@@ -11,7 +11,7 @@
 
 StormResultView::StormResultView(HydrologyServerClient *client, StormStore *storms, QObject *parent)
     : QObject(parent), client(client), storms(storms), depth(client), tools(client),
-      basin(client, storms),
+      basin(client, storms), flow_result(client, storms), streams(client, storms),
       palette(guiConfiguration().symbology_palettes.rainfall_palette),
       palette_flipped(guiConfiguration().symbology_palettes.rainfall_palette_flipped)
 {
@@ -28,6 +28,8 @@ StormResultView::StormResultView(HydrologyServerClient *client, StormStore *stor
         emit heatmapChanged();
     });
     connect(&this->basin, &DrainageBasin::changed, this, &StormResultView::toolsChanged);
+    connect(&this->flow_result, &StormFlowPreparation::changed, this, &StormResultView::flowChanged);
+    connect(&this->streams, &StormWaterways::changed, this, &StormResultView::toolsChanged);
     this->tools.changed = [this]
     {
         if (!this->tools.busy() && !this->tools.error.isEmpty())
@@ -77,6 +79,8 @@ void StormResultView::clear()
     this->read_error.clear();
     this->inspect_next.reset();
     this->basin.clear();
+    this->flow_result.clear();
+    this->streams.clear();
     this->tools.clear();
     this->depth.clear();
     emit heatmapChanged();
@@ -112,6 +116,7 @@ void StormResultView::receiveTerrain(const HydrologyServerClient::JsonReply &rep
     this->shown.terrain = reply.object;
     this->shown.scenario_id = this->wanted_scenario;
     this->tools.setResult(this->shown);
+    this->streams.setTerrain(this->shown.job_id, *Rainfall::nativeResultGeometry(this->shown.terrain));
     loadNext();
     // Also shows the legend when no quantity is chosen.
     emit heatmapChanged();
@@ -130,6 +135,8 @@ const RainfallArea::Ring *StormResultView::simulatedArea() const
 
 QString StormResultView::error() const
 {
+    if (heatmapWaitsForFlow() && this->flow_result.state() == StormFlowPreparation::State::Failed)
+        return this->flow_result.error();
     return this->depth.state() == RainfallDepthLayer::State::Failed
         ? this->depth.error() : this->read_error;
 }
@@ -142,8 +149,25 @@ void StormResultView::retry()
         followStorm();
         return;
     }
+    if (this->flow_result.state() == StormFlowPreparation::State::Failed)
+        this->flow_result.clear();
     this->depth.clear();
     loadNext();
+    emit heatmapChanged();
+}
+
+void StormResultView::flowChanged()
+{
+    loadNext();
+    emit heatmapChanged();
+    emit toolsChanged();
+}
+
+bool StormResultView::heatmapWaitsForFlow() const
+{
+    const std::optional<Rainfall::RasterMetric> wanted = heatmapQuantity();
+    return hasResult() && wanted && Rainfall::isFlowMetric(*wanted)
+        && this->flow_result.state() != StormFlowPreparation::State::Ready;
 }
 
 void StormResultView::loadNext()
@@ -152,15 +176,24 @@ void StormResultView::loadNext()
         return;
     if (this->inspect_next && inspectable())
     {
-        const RainfallArea::Point point = *std::exchange(this->inspect_next, std::nullopt);
-        if (this->tools.inspect(this->shown, point.longitude, point.latitude))
+        const Click click = *std::exchange(this->inspect_next, std::nullopt);
+        if (this->tools.inspect(this->shown, click.longitude, click.latitude, click.reach))
             return;
+    }
+    if (heatmapWaitsForFlow() || this->tools.flowMissing())
+    {
+        this->flow_result.prepare(this->shown.job_id, this->shown.scenario_id);
+        if (this->flow_result.state() == StormFlowPreparation::State::Ready)
+        {
+            this->tools.inspectFlow();
+            return;
+        }
     }
     const std::optional<Rainfall::RasterMetric> wanted = heatmapQuantity();
     const bool present = this->depth.state() != RainfallDepthLayer::State::Empty
         && wanted == this->depth.metric() && this->depth.scenarioId() == this->shown.scenario_id;
     // Only one quantity occupies memory; loading replaces the previous one.
-    if (wanted && !present)
+    if (wanted && !present && !heatmapWaitsForFlow())
         this->depth.load(this->shown, *wanted);
     else if (this->detail == Detail::Full && this->directions_wanted && !this->tools.directionsReady())
         this->tools.loadDirections(this->shown);
@@ -184,6 +217,9 @@ std::optional<Rainfall::RasterMetric> StormResultView::heatmapQuantity() const
     if (this->quantity == Rainfall::RasterMetric::StandingDepth && hasResult()
         && !this->shown.depth_available)
         return Rainfall::RasterMetric::GeneratedRunoff;
+    // Chosen with another server.
+    if (this->quantity && Rainfall::isFlowMetric(*this->quantity) && !this->flow_result.supported())
+        return Rainfall::HeatmapQuantities.front();
     return this->quantity;
 }
 
@@ -220,7 +256,11 @@ Rainfall::LegendState StormResultView::legendState() const
     state.raster = quantityRaster();
     state.depth_available = this->shown.depth_available;
     state.per_node = nodeResults();
-    if (state.quantity && state.raster == nullptr)
+    state.flow_available = this->flow_result.supported();
+    if (heatmapWaitsForFlow())
+        state.download = this->flow_result.state() == StormFlowPreparation::State::Failed
+            ? Download::Failed : Download::Preparing;
+    else if (state.quantity && state.raster == nullptr)
     {
         // Before its download starts, the quantity waits for a result tool.
         const bool requested = this->depth.metric() == *state.quantity;
@@ -240,6 +280,8 @@ void StormResultView::setHeatmapQuantity(std::optional<Rainfall::RasterMetric> q
     // download nobody is waiting for. A failed one is requested anew.
     if (heatmapLoading() || this->depth.state() == RainfallDepthLayer::State::Failed)
         this->depth.clear();
+    if (heatmapWaitsForFlow() && this->flow_result.state() == StormFlowPreparation::State::Failed)
+        this->flow_result.clear();
     loadNext();
     emit heatmapChanged();
 }
@@ -302,16 +344,35 @@ bool StormResultView::showDirections() const
         && this->tools.directionsReady();
 }
 
+void StormResultView::setShowWaterways(bool on)
+{
+    if (this->waterways_wanted == on)
+        return;
+    this->waterways_wanted = on;
+    emit toolsChanged();
+}
+
+bool StormResultView::showWaterways() const
+{
+    return hasResult() && this->detail == Detail::Full && this->waterways_wanted && this->streams.supported();
+}
+
+bool StormResultView::drawWaterwayLines() const
+{
+    return heatmapRaster() == nullptr || !Rainfall::isStreamMetric(this->depth.metric());
+}
+
 bool StormResultView::inspectable() const
 {
     return hasResult() && this->detail == Detail::Full && this->tools.geometry().valid();
 }
 
-bool StormResultView::inspectAt(double lon, double lat)
+bool StormResultView::inspectAt(double lon, double lat, double reach_lon, double reach_lat)
 {
     if (!inspectable())
         return false;
-    if (!Rainfall::cellAt(this->tools.geometry(), lon, lat))
+    const Rainfall::DepthGeometry &grid = this->tools.geometry();
+    if (!Rainfall::cellAt(grid, lon, lat))
     {
         clearInspection();
         return false;
@@ -319,7 +380,12 @@ bool StormResultView::inspectAt(double lon, double lat)
     // Nobody waits any longer for the basin of the previous cell.
     if (this->basin.state() != DrainageBasin::State::Shown)
         this->basin.clear();
-    this->inspect_next = RainfallArea::Point{lon, lat};
+    // Standing water and runoff are wanted for exactly the place that was clicked.
+    const std::optional<Rainfall::RasterMetric> shown_quantity = heatmapQuantity();
+    const bool streams_meant = !shown_quantity || Rainfall::isStreamMetric(*shown_quantity);
+    this->inspect_next = Click{lon, lat, streams_meant
+        ? RainfallResultTools::Reach{reach_lon / grid.step_lon, reach_lat / grid.step_lat}
+        : RainfallResultTools::Reach{0.0, 0.0}};
     if (this->tools.work() == RainfallResultTools::Work::Inspect)
         this->tools.clearInspection();
     loadNext();

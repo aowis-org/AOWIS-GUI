@@ -11141,6 +11141,42 @@ Los ajustes de las válvulas usan unidades físicas diferentes. La ordenación a
   <context>
     <name>StormInspector</name>
     <message>
+      <source>Strongest stream near your click, about %1 m away.</source>
+      <translation>Curso de agua más fuerte cerca de su clic, a unos %1 m.</translation>
+    </message>
+    <message>
+      <source>Storm water volume [m³]: %1</source>
+      <translation>Volumen de agua de la tormenta [m³]: %1</translation>
+    </message>
+    <message>
+      <source>Calculating…</source>
+      <translation>Calculando…</translation>
+    </message>
+    <message>
+      <source>Flow speed: %1</source>
+      <translation>Velocidad del flujo: %1</translation>
+    </message>
+    <message>
+      <source>Flow speed: no estimate here (no stream, or no measurable slope)</source>
+      <translation>Velocidad del flujo: sin estimación aquí (sin curso de agua o sin pendiente medible)</translation>
+    </message>
+    <message>
+      <source>Flow speed: about %1 m/s, likely between %2 and %3</source>
+      <translation>Velocidad del flujo: unos %1 m/s, probablemente entre %2 y %3</translation>
+    </message>
+    <message>
+      <source>The server is calculating: %1</source>
+      <translation>El servidor está calculando: %1</translation>
+    </message>
+    <message>
+      <source>How reliable is this?</source>
+      <translation>¿Qué fiabilidad tiene?</translation>
+    </message>
+    <message>
+      <source>This storm uses enlarged cells, so narrow valleys and dams are averaged away.</source>
+      <translation>Esta tormenta usa celdas ampliadas, por lo que valles estrechos y diques se pierden en el promedio.</translation>
+    </message>
+    <message>
       <source>Show drainage basin</source>
       <translation>Mostrar cuenca de drenaje</translation>
     </message>
@@ -11408,6 +11444,26 @@ Los ajustes de las válvulas usan unidades físicas diferentes. La ordenación a
   <context>
     <name>StormMonitorPanel</name>
     <message>
+      <source>Show flow direction</source>
+      <translation>Mostrar dirección del flujo</translation>
+    </message>
+    <message>
+      <source>Arrows along the waterways that matter at this zoom; zoom in to see smaller ones. They follow from the terrain data. Man-made changes such as culverts and canals are not known.</source>
+      <translation>Flechas a lo largo de los cursos de agua relevantes con este zoom; acerque para ver los menores. Se derivan de los datos del terreno. No se conocen obras como alcantarillas y canales.</translation>
+    </message>
+    <message>
+      <source>This Hydrology server is too old to find waterways. Please update AOWIS-SERVER-HYDROLOGY.</source>
+      <translation>Este servidor Hydrology es demasiado antiguo para encontrar cursos de agua. Actualice AOWIS-SERVER-HYDROLOGY.</translation>
+    </message>
+    <message>
+      <source>%1: %2.</source>
+      <translation>%1: %2.</translation>
+    </message>
+    <message>
+      <source>Waterways are not available: %1</source>
+      <translation>Cursos de agua no disponibles: %1</translation>
+    </message>
+    <message>
       <source>Downloading directions: %1%</source>
       <translation>Descargando direcciones: %1 %</translation>
     </message>
@@ -11526,6 +11582,18 @@ Los ajustes de las válvulas usan unidades físicas diferentes. La ordenación a
   <context>
     <name>RainfallDepthOverlay</name>
     <message>
+      <source>Storm water volume</source>
+      <translation>Volumen de agua</translation>
+    </message>
+    <message>
+      <source>Flow speed</source>
+      <translation>Velocidad del flujo</translation>
+    </message>
+    <message>
+      <source>Calculating…</source>
+      <translation>Calculando…</translation>
+    </message>
+    <message>
       <source>No standing water</source>
       <translation>Sin agua estancada</translation>
     </message>
@@ -11635,6 +11703,80 @@ Los ajustes de las válvulas usan unidades físicas diferentes. La ordenación a
     <message>
       <source>Could not request result cell</source>
       <translation>No se pudo solicitar la celda</translation>
+    </message>
+  </context>
+  <context>
+    <name>RainfallReliability</name>
+    <message>
+      <source>from terrain data</source>
+      <translation>terreno</translation>
+    </message>
+    <message>
+      <source>simplified model</source>
+      <translation>modelo</translation>
+    </message>
+    <message>
+      <source>rough estimate</source>
+      <translation>aproximado</translation>
+    </message>
+    <message>
+      <source>From terrain data (fairly reliable)</source>
+      <translation>De datos del terreno (bastante fiable)</translation>
+    </message>
+    <message>
+      <source>Simplified model (use with care)</source>
+      <translation>Modelo simplificado (usar con cautela)</translation>
+    </message>
+    <message>
+      <source>Rough estimate (partly guessed)</source>
+      <translation>Estimación aproximada (en parte supuesta)</translation>
+    </message>
+    <message>
+      <source>Good for valleys and rivers, weak on flat land and in towns.</source>
+      <translation>Bueno en valles y ríos, débil en terreno llano y en poblaciones.</translation>
+    </message>
+    <message>
+      <source>Upper limit: ponds, seepage and sewers hold nothing back.</source>
+      <translation>Límite superior: charcas, infiltración y alcantarillado no retienen nada.</translation>
+    </message>
+    <message>
+      <source>Easily twice as fast or half as fast in reality.</source>
+      <translation>En realidad puede ser fácilmente el doble o la mitad.</translation>
+    </message>
+    <message>
+      <source>Shallow water is uncertain: terrain heights can be off by a metre or more.</source>
+      <translation>El agua poco profunda es incierta: las alturas del terreno pueden desviarse un metro o más.</translation>
+    </message>
+    <message>
+      <source>As good as the rainfall and runoff share you entered.</source>
+      <translation>Tan bueno como la lluvia y la fracción de escorrentía introducidas.</translation>
+    </message>
+    <message>
+      <source>Counts the land that drains to each cell, using satellite heights that include trees and buildings. Culverts, ditches and sewers are not known.</source>
+      <translation>Cuenta el terreno que drena hacia cada celda, con alturas de satélite que incluyen árboles y edificios. No se conocen alcantarillas, zanjas ni colectores.</translation>
+    </message>
+    <message>
+      <source>All runoff of the storm that passes a cell, added up along the terrain. It is a total, not a flow per second. Water from beyond the calculated terrain is missing.</source>
+      <translation>Toda la escorrentía de la tormenta que pasa por una celda, sumada a lo largo del terreno. Es un total, no un caudal por segundo. Falta el agua de fuera del terreno calculado.</translation>
+    </message>
+    <message>
+      <source>The terrain data does not show stream beds, so width, depth and roughness are assumed. Use it to compare places within this storm, not for design or safety decisions. 0 means no estimate.</source>
+      <translation>Los datos del terreno no muestran los cauces, por lo que se suponen anchura, profundidad y rugosidad. Sirve para comparar lugares en esta tormenta, no para diseño ni decisiones de seguridad. 0 significa sin estimación.</translation>
+    </message>
+    <message>
+      <source>Water that would stay in hollows after the storm. Drains, seepage and time are not considered.</source>
+      <translation>Agua que quedaría en las hondonadas tras la tormenta. No se consideran desagües, infiltración ni tiempo.</translation>
+    </message>
+    <message>
+      <source>Rainfall times runoff share, the same share everywhere. Real soils and surfaces differ from place to place.</source>
+      <translation>Lluvia por fracción de escorrentía, igual en todas partes. Los suelos y superficies reales varían de un lugar a otro.</translation>
+    </message>
+  </context>
+  <context>
+    <name>StormFlowPreparation</name>
+    <message>
+      <source>The server stopped the calculation.</source>
+      <translation>El servidor detuvo el cálculo.</translation>
     </message>
   </context>
 </TS>

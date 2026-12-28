@@ -1,5 +1,6 @@
 #include "drainage/rainfall_legend_content.h"
 
+#include "drainage/rainfall_reliability.h"
 #include "map/bgfx/map_bgfx_legend_palettes.h"
 
 #include <QStringList>
@@ -21,6 +22,9 @@ QString downloadSuffix(const LegendState &state)
 {
     switch (state.download)
     {
+    case LegendState::Download::Preparing:
+        return QStringLiteral(" · ")
+            + QCoreApplication::translate("RainfallDepthOverlay", "Calculating…");
     case LegendState::Download::Running:
         return QStringLiteral(" · %1 %").arg(state.download_percent);
     case LegendState::Download::Failed:
@@ -39,16 +43,18 @@ void fillQuantities(const LegendState &state, MapBgfxHud::LegendGroup *group)
     group->values.append(Rainfall::LegendNoQuantity);
     for (const RasterMetric metric : Rainfall::HeatmapQuantities)
     {
-        if (metric == RasterMetric::StandingDepth && !state.depth_available)
+        if ((metric == RasterMetric::StandingDepth && !state.depth_available)
+            || (Rainfall::isFlowMetric(metric) && !state.flow_available))
             continue;
         QString title = MapBgfxLegendPalettes::groupTitle(
             heatmapScope(), Rainfall::quantityName(metric),
             Rainfall::quantityUnit(metric, state.per_node));
-        if (state.quantity == metric)
-        {
+        const bool current = state.quantity == metric;
+        if (current)
             group->current = int(group->items.size());
-            title += downloadSuffix(state);
-        }
+        // Always in sight, also while the list is closed.
+        title += current && state.download != LegendState::Download::Idle ? downloadSuffix(state)
+            : QStringLiteral(" · ") + Rainfall::reliabilityName(Rainfall::reliability(metric));
         group->items.append(title);
         group->values.append(static_cast<int>(metric));
     }
@@ -57,7 +63,7 @@ void fillQuantities(const LegendState &state, MapBgfxHud::LegendGroup *group)
 // How the shown colours relate to the simulation's samples.
 QString samplingNote(const DepthRaster &raster, const HeatmapStyle &style)
 {
-    const bool area = style.metric == RasterMetric::ContributingArea;
+    const bool logarithmic = Rainfall::isLogarithmic(style.metric);
     if (!(raster.maximum() > 0))
         return style.metric == RasterMetric::StandingDepth
             ? QCoreApplication::translate("RainfallDepthOverlay", "No standing water")
@@ -67,10 +73,10 @@ QString samplingNote(const DepthRaster &raster, const HeatmapStyle &style)
             ? QCoreApplication::translate("RainfallDepthOverlay", "Smooth display; overview maxima")
             : QCoreApplication::translate("RainfallDepthOverlay", "Triangle depth; overview maxima");
     if (raster.cornerMaximumDisplay())
-        return area
+        return logarithmic
             ? QCoreApplication::translate("RainfallDepthOverlay", "Max corner value; log scale")
             : QCoreApplication::translate("RainfallDepthOverlay", "Max corner value per quad");
-    return area
+    return logarithmic
         ? QCoreApplication::translate("RainfallDepthOverlay", "Log scale; maxima at this zoom")
         : QCoreApplication::translate("RainfallDepthOverlay", "Zero cells transparent");
 }
@@ -84,6 +90,8 @@ QString rampNote(const DepthRaster &raster, const HeatmapStyle &style)
     else if (style.metric == RasterMetric::ContributingArea)
         lines.append(QCoreApplication::translate(
             "RainfallDepthOverlay", "Terrain-derived, independent of rainfall"));
+    lines.append(Rainfall::reliabilityTitle(Rainfall::reliability(style.metric)));
+    lines.append(Rainfall::reliabilityNote(style.metric));
     return lines.join(QLatin1Char('\n'));
 }
 
@@ -93,7 +101,7 @@ void fillRamp(const LegendState &state, MapBgfxHud::LegendRamp *ramp)
     ramp->minimum = 0.0;
     ramp->maximum = state.raster->maximum();
     ramp->unit = Rainfall::quantityUnit(state.style.metric, state.per_node);
-    ramp->logarithmic = state.style.metric == RasterMetric::ContributingArea;
+    ramp->logarithmic = Rainfall::isLogarithmic(state.style.metric);
     ramp->note = rampNote(*state.raster, state.style);
     MapBgfxLegendPalettes::setPalette(ramp, state.style.palette, state.style.palette_flipped,
                                       NetworkSymbologyDefaultHeatmapPalette);

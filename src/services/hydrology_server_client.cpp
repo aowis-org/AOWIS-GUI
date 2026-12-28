@@ -163,12 +163,15 @@ void HydrologyServerClient::invalidateRequests()
 bool HydrologyServerClient::requestJson(Method method, const QString &path,
                                        const QJsonObject &body, JsonCallback callback)
 {
+    const QString resource = path.section(QLatin1Char('?'), 0, 0);
     if (!active || api_endpoint.isEmpty() || json_reply ||
-        !path.startsWith(QStringLiteral("/v1/")) || path.contains(QLatin1Char('?')) ||
+        !path.startsWith(QStringLiteral("/v1/")) || path.count(QLatin1Char('?')) > 1 ||
         path.contains(QLatin1Char('#')) || path.contains(QStringLiteral("..")))
         return false;
     QUrl url = api_endpoint;
-    url.setPath(url.path() + path);
+    url.setPath(url.path() + resource);
+    if (resource.size() < path.size())
+        url.setQuery(path.sliced(resource.size() + 1));
     QNetworkRequest request(url);
     request.setRawHeader("Accept", "application/json");
     request.setAttribute(QNetworkRequest::RedirectPolicyAttribute,
@@ -247,9 +250,11 @@ bool HydrologyServerClient::requestRasterWindow(Rainfall::RasterMetric metric,
     } else {
         path += QStringLiteral("/rainfall-scenarios/") + scenario_uuid.toString(QUuid::WithoutBraces)
             + (metric == Metric::StandingDepth ? QStringLiteral("/inundation/depth")
-                                               : QStringLiteral("/runoff"));
+               : metric == Metric::StormVolume ? QStringLiteral("/flow/volume")
+               : metric == Metric::FlowSpeed ? QStringLiteral("/flow/speed")
+                                             : QStringLiteral("/runoff"));
     }
-    const QByteArray mime = metric == Metric::StandingDepth || Rainfall::isElevationMetric(metric)
+    const QByteArray mime = Rainfall::sampleBytes(metric) == 4
         ? QByteArrayLiteral("application/vnd.aowis.raster-f32le")
         : metric == Metric::Downstream ? QByteArrayLiteral("application/vnd.aowis.raster-i64le")
                                        : QByteArrayLiteral("application/vnd.aowis.raster-f64le");

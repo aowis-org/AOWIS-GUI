@@ -20,7 +20,14 @@ inline constexpr int LegendNoQuantity = -1;
 
 struct LegendState
 {
-    enum class Download { Idle, Running, Failed };
+    enum class Download
+    {
+        Idle,
+        // The server calculates the quantity first.
+        Preparing,
+        Running,
+        Failed
+    };
 
     // Empty: the heatmap is switched off ("None").
     std::optional<RasterMetric> quantity;
@@ -31,6 +38,8 @@ struct LegendState
     int download_percent = 0;
     // The model outcome has a standing-water depth raster.
     bool depth_available = true;
+    // The server can calculate volume and speed.
+    bool flow_available = false;
     // Results belong to DEM nodes instead of raster cells.
     bool per_node = false;
 };

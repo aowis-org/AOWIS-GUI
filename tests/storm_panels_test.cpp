@@ -6,6 +6,7 @@
 #include "drainage/rainfall_legend_content.h"
 #include "drainage/rainfall_selection_overlay.h"
 #include "drainage/rainfall_selection_panel.h"
+#include "drainage/rainfall_waterway_overlay.h"
 #include "drainage/storm_editor_panel.h"
 #include "drainage/storm_inspector.h"
 #include "drainage/storm_inspector_dock.h"
@@ -402,6 +403,7 @@ int main(int argc, char **argv)
     MapBgfxHud::Legend shown = legend();
     check(shown.visible && quantityGroup(shown).values
               == QVector<int>({Rainfall::LegendNoQuantity, int(Metric::ContributingArea),
+                               int(Metric::StormVolume), int(Metric::FlowSpeed),
                                int(Metric::StandingDepth), int(Metric::GeneratedRunoff)}),
           "None and every quantity are offered");
     check(quantityGroup(shown).current == 1 && quantityGroup(shown).ramp.maximum == 9000000.0
@@ -410,8 +412,8 @@ int main(int argc, char **argv)
     view.setHeatmapQuantity(Metric::StandingDepth);
     check(waitFor([&] { return view.heatmapRaster() != nullptr; }), "depth downloaded");
     shown = legend();
-    check(quantityGroup(shown).current == 2
-              && quantityGroup(shown).items.at(2).contains(QStringLiteral("Standing-water depth [m]")),
+    check(quantityGroup(shown).current == 4
+              && quantityGroup(shown).items.at(4).contains(QStringLiteral("Standing-water depth [m]")),
           "standing water is current, with its unit");
     check(quantityGroup(shown).ramp.visible && quantityGroup(shown).ramp.maximum == 2.5
               && quantityGroup(shown).ramp.unit == QStringLiteral("m") && shown.palettes.size() == 9,
@@ -460,11 +462,141 @@ int main(int argc, char **argv)
     view.setHeatmapQuantity(std::nullopt);
     shown = legend();
     check(view.heatmapRaster() == nullptr && shown.visible && quantityGroup(shown).current == 0
-              && quantityGroup(shown).items.size() == 4 && !quantityGroup(shown).ramp.visible,
+              && quantityGroup(shown).items.size() == 6 && !quantityGroup(shown).ramp.visible,
           "None hides the heatmap but keeps the legend");
     view.setHeatmapQuantity(Metric::ContributingArea);
     check(view.heatmapRaster() != nullptr && server.count(QStringLiteral("GET"), QStringLiteral("?x=")) == requests,
           "switching back on needs no download");
+
+    // --- Water volume and flow speed ------------------------------------------------
+    QLabel *reliability = monitor.findChild<QLabel *>(QStringLiteral("rainfallReliability"));
+    const auto count = [&server](const char *method, const char *part)
+    { return server.count(QLatin1String(method), QLatin1String(part)); };
+    check(quantityGroup(legend()).items.at(1).endsWith(QStringLiteral("from terrain data"))
+              && quantityGroup(legend()).items.at(3).endsWith(QStringLiteral("rough estimate"))
+              && quantityGroup(legend()).items.at(4).endsWith(QStringLiteral("simplified model"))
+              && reliability->text().contains(QStringLiteral("from terrain data")),
+          "every quantity says how reliable it is");
+    // The cells inspected above have already made the server calculate them.
+    client.start();
+    check(waitFor(heatmapShown) && view.flow().state() == StormFlowPreparation::State::None,
+          "nothing is calculated before somebody asks");
+    server.finish_flow = false;
+    const int speed_reads = count("GET", "/flow/speed");
+    const int polls_before = count("GET", "/flow") - count("GET", "/flow/");
+    view.setHeatmapQuantity(Metric::FlowSpeed);
+    check(view.legendState().download == Rainfall::LegendState::Download::Preparing
+              && quantityGroup(legend()).items.at(3).contains(QStringLiteral("Calculating"))
+              && waitFor([&] { return count("GET", "/flow") - count("GET", "/flow/") > polls_before + 1; })
+              && count("GET", "/flow/speed") == speed_reads,
+          "the server is given time to calculate the speed");
+    server.finish_flow = true;
+    check(waitFor(heatmapShown) && view.heatmapStyle().metric == Metric::FlowSpeed
+              && quantityGroup(legend()).ramp.maximum == double(1.23f) && !quantityGroup(legend()).ramp.logarithmic
+              && quantityGroup(legend()).ramp.unit == QStringLiteral("m/s")
+              && quantityGroup(legend()).ramp.note.contains(QStringLiteral("twice as fast")), "speed is shown");
+    check(reliability->text().contains(QStringLiteral("rough estimate"))
+              && details->text().contains(QStringLiteral("not for design")), "and what it is worth");
+    const int prepared = count("POST", "/flow");
+    view.setHeatmapQuantity(Metric::StormVolume);
+    check(waitFor(heatmapShown) && quantityGroup(legend()).ramp.logarithmic
+              && quantityGroup(legend()).ramp.maximum == 4321.0 && count("POST", "/flow") == prepared,
+          "the volume was calculated with it");
+    check(view.inspectAt(7.95, 51.05) && waitFor([&] { return cell->text().contains(QStringLiteral("[m³]: 4320")); })
+              && waitFor([&] { return cell->text().contains(QStringLiteral("about 1.2 m/s, likely between 0.6 and 2.5")); })
+              && cell->text().contains(QStringLiteral("Rough estimate")), "a cell has both, with the range of the speed");
+    client.start();
+    server.refuse_method = QStringLiteral("POST");
+    server.refuse_status = 500;
+    const bool failed = waitFor([&] { return view.legendState().download == Rainfall::LegendState::Download::Failed; });
+    check(failed
+              && monitor_status->text().contains(QStringLiteral("refused by the fixture")), "a failure is explained");
+    view.setHeatmapQuantity(Metric::StormVolume);
+    check(waitFor(heatmapShown), "choosing it again calculates again");
+    server.storm_flow = false;
+    client.start();
+    check(waitFor(heatmapShown) && view.heatmapStyle().metric == Metric::ContributingArea
+              && quantityGroup(legend()).items.size() == 4, "an older server has neither");
+    check(view.inspectAt(7.95, 51.05) && waitFor([&] { return cell->text().contains(QStringLiteral("125.25")); })
+              && !cell->text().contains(QStringLiteral("Flow speed")), "nor the cell");
+    server.storm_flow = true;
+    client.start();
+    view.setHeatmapQuantity(Metric::ContributingArea);
+    check(waitFor(heatmapShown), "the newer server is back");
+
+    // --- A click finds the stream ---------------------------------------------------
+    server.stream_column = 6;
+    const auto clicked = [&](double lon, double reach)
+    {
+        return view.inspectAt(lon, 50.55, reach, reach) && waitFor([&] { return view.resultTools().inspected; })
+            ? view.resultTools().selected->x : -1;
+    };
+    check(clicked(8.35, 0.25) == 6 && view.resultTools().selected->y == 5
+              && cell->text().contains(QStringLiteral("Strongest stream near your click")), "the river beside the click");
+    check(clicked(8.35, 0.15) == 4 && !cell->text().contains(QStringLiteral("Strongest stream")), "too far away");
+    check(clicked(8.45, 0.08) == 5, "large cells are taken as they are");
+    view.setHeatmapQuantity(Metric::StandingDepth);
+    check(waitFor(heatmapShown) && clicked(8.35, 0.25) == 4, "water depth is wanted exactly there");
+    server.stream_column = -1;
+    view.setHeatmapQuantity(Metric::ContributingArea);
+    view.clearInspection();
+    check(waitFor(heatmapShown), "area again");
+
+    // --- Waterways ------------------------------------------------------------------
+    QCheckBox *show_waterways = monitor.findChild<QCheckBox *>(QStringLiteral("rainfallShowWaterways"));
+    const auto camera = [](double longitude, double zoom) { return MapBgfx2d::cameraFor(longitude, 50.6, zoom, 800.0, 600.0); };
+    const auto look = [&](const MapBgfx2d::Camera &at) { view.followMap(RainfallWaterwayOverlay::viewOf(at, 8.4)); };
+    const auto reads = [&] { return count("GET", "/waterways?"); };
+    check(show_waterways->isChecked() && show_waterways->isEnabled() && view.showWaterways() && reads() == 0
+              && !view.drawWaterwayLines(), "waterways are on");
+    look(camera(8.4, 10.0));
+    look(camera(8.4, 10.0));
+    check(waitFor([&] { return !view.waterways().lines().empty(); }) && reads() == 1, "read once");
+    look(camera(8.42, 10.2));
+    waitFor([&] { return false; }, 400);
+    check(reads() == 1, "a small move needs nothing new");
+    look(camera(8.4, 12.0));
+    check(waitFor([&] { return reads() == 2; }), "zoomed in, asked again");
+    look(camera(20.0, 12.0));
+    waitFor([&] { return false; }, 400);
+    check(reads() == 2, "nothing is read beside the result");
+    {
+        // With the usual cells of 30 m.
+        StormWaterways fine(&client, &store);
+        fine.setTerrain(view.result().job_id, {3600, 3600, 7.9, 51.1, 1.0 / 3600.0, 1.0 / 3600.0, true});
+        const auto smallest = [&](double zoom)
+        {
+            const int before = reads();
+            fine.follow(RainfallWaterwayOverlay::viewOf(camera(8.4, zoom), 8.4));
+            return waitFor([&] { return reads() > before && !fine.lines().empty(); }) ? (waitFor([] { return false; }, 100), fine.minimumArea()) : 0.0;
+        };
+        const double far = smallest(9.0), near = smallest(12.0), closest = smallest(17.0);
+        check(far > 20.0 * near && near > closest && closest == 0.05, "the farther away, the larger the waterways");
+    }
+    const auto arrows = [&](bool lines)
+    {
+        MapBgfxHudCanvas canvas;
+        RainfallWaterwayOverlay::draw(&canvas, view.waterways().lines(), view.waterways().minimumArea(), lines,
+            QSizeF(800.0, 600.0), RainfallSelectionOverlay::projector2d({{8.4, 50.6}}, camera(8.4, 10.0)));
+        return canvas.vertices().size();
+    };
+    check(arrows(false) > 0 && arrows(true) > arrows(false), "arrows, and lines where no heatmap shows them");
+    show_waterways->click();
+    check(!view.showWaterways(), "waterways off");
+    show_waterways->click();
+    server.refuse_method = QStringLiteral("GET");
+    server.refuse_status = 429;
+    look(camera(8.4, 10.0));
+    check(waitFor([&] { return !view.waterways().error().isEmpty(); }) && !view.waterways().lines().empty(),
+          "a busy server keeps the old ones");
+    look(camera(8.4, 10.0));
+    check(waitFor([&] { return view.waterways().error().isEmpty(); }), "and is asked again");
+    server.waterways = false;
+    client.start();
+    check(waitFor(heatmapShown) && !show_waterways->isEnabled() && !view.showWaterways(), "an older server has none");
+    server.waterways = true;
+    client.start();
+    check(waitFor(heatmapShown) && show_waterways->isEnabled(), "back again");
 
     // --- Colours ------------------------------------------------------------------
     int redraws = 0;
@@ -498,7 +630,7 @@ int main(int argc, char **argv)
     check(waitFor([&]
           {
               return view.legendState().download == Rainfall::LegendState::Download::Failed;
-          }) && quantityGroup(legend()).items.at(3).contains(QStringLiteral("Download failed"))
+          }) && quantityGroup(legend()).items.at(5).contains(QStringLiteral("Download failed"))
               && !quantityGroup(legend()).ramp.visible, "the drop-down shows a failed download");
     server.truncate_rasters = false;
     view.setHeatmapQuantity(Metric::GeneratedRunoff);

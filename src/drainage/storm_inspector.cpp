@@ -3,6 +3,7 @@
 #include "drainage/drainage_basin.h"
 #include "drainage/rainfall_heatmap.h"
 #include "drainage/rainfall_parameters_panel.h"
+#include "drainage/rainfall_reliability.h"
 #include "drainage/rainfall_result_geometry.h"
 #include "drainage/storm_result_view.h"
 #include "drainage/storm_store.h"
@@ -29,6 +30,7 @@ namespace
 // Finer steps where the difference matters; the server takes 1 to 64.
 constexpr int GridCoarsenings[] = {1, 2, 3, 4, 6, 10, 20, 30, 60};
 constexpr int ProgressSteps = 1000;
+constexpr double MetresPerDegree = 111195.08;
 
 QLabel *createTextLabel(const QString &object_name, QWidget *parent)
 {
@@ -38,6 +40,22 @@ QLabel *createTextLabel(const QString &object_name, QWidget *parent)
     label->setTextFormat(Qt::PlainText);
     label->setTextInteractionFlags(Qt::TextSelectableByMouse);
     return label;
+}
+
+// Rounded, because further digits of a modelled volume mean nothing.
+double threeDigits(double value)
+{
+    if (!(value > 0.0))
+        return 0.0;
+    const double unit = std::pow(10.0, std::floor(std::log10(value)) - 2.0);
+    return std::round(value / unit) * unit;
+}
+
+// Metres from the clicked cell to the one that was taken instead.
+double snapDistance(const Rainfall::DepthGeometry &grid, double latitude, const Rainfall::Cell &offset)
+{
+    return MetresPerDegree * std::hypot(
+        offset.x * grid.step_lon * std::cos(latitude * std::numbers::pi / 180.0), offset.y * grid.step_lat);
 }
 
 void setTextOrHide(QLabel *label, const QString &text)
@@ -395,7 +413,9 @@ QString StormInspector::heatmapText() const
         return QString();
     const QString title = Rainfall::quantityTitle(*state.quantity, state.per_node);
     if (state.raster == nullptr)
-        return state.download == Rainfall::LegendState::Download::Running
+        return state.download == Rainfall::LegendState::Download::Preparing
+            ? tr("The server is calculating: %1").arg(title)
+            : state.download == Rainfall::LegendState::Download::Running
             ? tr("Downloading %1: %2%").arg(title).arg(state.download_percent) : QString();
     QStringList lines{tr("Maximum — %1: %2").arg(
         title, locale().toString(double(state.raster->maximum()), 'g', 6))};
@@ -410,6 +430,13 @@ QString StormInspector::heatmapText() const
                      .arg(this->view->overviewStride());
     if (*state.quantity == Rainfall::RasterMetric::StandingDepth && !(state.raster->maximum() > 0))
         lines << tr("No retained standing water in this simulation.");
+    lines << QString() << tr("How reliable is this?")
+          << Rainfall::reliabilityTitle(Rainfall::reliability(*state.quantity)) + QLatin1Char('.')
+          << Rainfall::reliabilityNote(*state.quantity) << Rainfall::reliabilityDetails(*state.quantity);
+    const Storm *storm = this->storms->selected();
+    if (storm != nullptr && storm->result && storm->result->grid_coarsening > 1)
+        lines << tr("This storm uses enlarged cells, so narrow valleys and dams are averaged away.");
+    lines << QString();
     return lines.join(QLatin1Char('\n'));
 }
 
@@ -419,11 +446,10 @@ QString StormInspector::gridText() const
         Rainfall::nativeResultGeometry(this->view->result().terrain);
     if (!grid)
         return QString();
-    constexpr double metres_per_degree = 111195.08;
     const double latitude = (grid->north + grid->south()) * 0.5;
-    const double width = grid->step_lon * metres_per_degree
+    const double width = grid->step_lon * MetresPerDegree
         * std::cos(latitude * std::numbers::pi / 180.0);
-    const double height = grid->step_lat * metres_per_degree;
+    const double height = grid->step_lat * MetresPerDegree;
     return (grid->sample_centres ? tr("Native grid: %1 × %2 DEM nodes") : tr("Native grid: %1 × %2 cells"))
             .arg(grid->columns).arg(grid->rows)
         + QLatin1Char('\n')
@@ -458,23 +484,57 @@ QString StormInspector::cellText() const
     if (tools.original_elevation && tools.conditioned_elevation)
         elevation_change = *tools.conditioned_elevation - *tools.original_elevation;
 
-    const QStringList lines{
-        (grid.sample_centres ? tr("DEM node %1, %2") : tr("Cell %1, %2")).arg(cell.x).arg(cell.y),
-        tr("Center (lat, lon): %1, %2").arg(locale().toString(latitude, 'f', 7),
-                                             locale().toString(longitude, 'f', 7)),
-        tr("Original elevation [m]: %1").arg(number(tools.original_elevation)),
-        tr("Conditioned elevation [m]: %1").arg(number(tools.conditioned_elevation)),
-        tr("Elevation change [m]: %1").arg(number(elevation_change)),
-        tr("Vertical datum: %1").arg(
-            this->view->result().terrain.value(QStringLiteral("vertical_datum")).toString()),
-        tr("Water depth [m]: %1").arg(number(tools.depth)),
-        (grid.sample_centres ? tr("Generated runoff [m³/node]: %1")
-                             : tr("Generated runoff [m³/cell]: %1")).arg(number(tools.runoff)),
-        tr("Contributing area [m²]: %1").arg(number(tools.area)),
-        tr("D8 direction: %1").arg(tools.downstream
-            ? direction_names.at(*tools.downstream) : tr("Unavailable"))
-    };
+    using Rainfall::Reliability;
+    QStringList lines{(grid.sample_centres ? tr("DEM node %1, %2") : tr("Cell %1, %2")).arg(cell.x).arg(cell.y)};
+    if (tools.snapped)
+        lines << tr("Strongest stream near your click, about %1 m away.").arg(
+            locale().toString(snapDistance(grid, latitude, *tools.snapped), 'f', 0));
+    lines << tr("Center (lat, lon): %1, %2").arg(locale().toString(latitude, 'f', 7),
+                                                  locale().toString(longitude, 'f', 7))
+          << QString() << Rainfall::reliabilityTitle(Reliability::TerrainData)
+          << tr("Contributing area [m²]: %1").arg(number(tools.area))
+          << tr("D8 direction: %1").arg(tools.downstream
+                ? direction_names.at(*tools.downstream) : tr("Unavailable"))
+          << tr("Original elevation [m]: %1").arg(number(tools.original_elevation))
+          << tr("Conditioned elevation [m]: %1").arg(number(tools.conditioned_elevation))
+          << tr("Elevation change [m]: %1").arg(number(elevation_change))
+          << tr("Vertical datum: %1").arg(
+                 this->view->result().terrain.value(QStringLiteral("vertical_datum")).toString())
+          << QString() << Rainfall::reliabilityTitle(Reliability::SimplifiedModel);
+    const bool flow = this->view->flow().supported();
+    if (flow)
+        lines << tr("Storm water volume [m³]: %1").arg(
+            tools.volume ? locale().toString(threeDigits(*tools.volume), 'f', *tools.volume < 100.0 ? 1 : 0)
+                         : missingFlowText());
+    lines << tr("Water depth [m]: %1").arg(number(tools.depth))
+          << (grid.sample_centres ? tr("Generated runoff [m³/node]: %1")
+                                  : tr("Generated runoff [m³/cell]: %1")).arg(number(tools.runoff));
+    if (flow)
+        lines << QString() << Rainfall::reliabilityTitle(Reliability::RoughEstimate) << speedText();
     return lines.join(QLatin1Char('\n'));
+}
+
+QString StormInspector::missingFlowText() const
+{
+    const StormFlowPreparation &flow = this->view->flow();
+    if (flow.state() == StormFlowPreparation::State::Failed)
+        return tr("Unavailable") + QStringLiteral(" (%1)").arg(flow.error());
+    const RainfallResultTools &tools = this->view->resultTools();
+    return tools.flowMissing() || tools.busy() ? tr("Calculating…") : tr("Unavailable");
+}
+
+QString StormInspector::speedText() const
+{
+    const std::optional<double> &speed = this->view->resultTools().speed;
+    if (!speed)
+        return tr("Flow speed: %1").arg(missingFlowText());
+    if (!(*speed > 0.0))
+        return tr("Flow speed: no estimate here (no stream, or no measurable slope)");
+    // More digits would pretend a precision that is not there.
+    const auto rounded = [this](double value) { return locale().toString(value, 'g', value < 1.0 ? 1 : 2); };
+    return tr("Flow speed: about %1 m/s, likely between %2 and %3").arg(
+        rounded(*speed), rounded(*speed / Rainfall::SpeedUncertaintyFactor),
+        rounded(*speed * Rainfall::SpeedUncertaintyFactor));
 }
 
 QString StormInspector::basinText() const

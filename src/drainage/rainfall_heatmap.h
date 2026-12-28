@@ -25,8 +25,10 @@ struct HeatmapStyle
 // The quantities offered as a heatmap, in menu order; the first one is shown
 // by default. The remaining raster products (downstream links, elevations)
 // only serve arrows and inspection.
-inline constexpr std::array<RasterMetric, 3> HeatmapQuantities = {{
+inline constexpr std::array<RasterMetric, 5> HeatmapQuantities = {{
     RasterMetric::ContributingArea,
+    RasterMetric::StormVolume,
+    RasterMetric::FlowSpeed,
     RasterMetric::StandingDepth,
     RasterMetric::GeneratedRunoff
 }};
@@ -39,6 +41,10 @@ inline QString quantityName(RasterMetric metric)
         return QCoreApplication::translate("RainfallDepthOverlay", "Generated runoff");
     case RasterMetric::ContributingArea:
         return QCoreApplication::translate("RainfallDepthOverlay", "Contributing area");
+    case RasterMetric::StormVolume:
+        return QCoreApplication::translate("RainfallDepthOverlay", "Storm water volume");
+    case RasterMetric::FlowSpeed:
+        return QCoreApplication::translate("RainfallDepthOverlay", "Flow speed");
     default:
         return QCoreApplication::translate("RainfallDepthOverlay", "Standing-water depth");
     }
@@ -54,6 +60,10 @@ inline QString quantityUnit(RasterMetric metric, bool per_node)
                         : QCoreApplication::translate("RainfallDepthOverlay", "m³/cell");
     case RasterMetric::ContributingArea:
         return QStringLiteral("m²");
+    case RasterMetric::StormVolume:
+        return QStringLiteral("m³");
+    case RasterMetric::FlowSpeed:
+        return QStringLiteral("m/s");
     default:
         return QStringLiteral("m");
     }

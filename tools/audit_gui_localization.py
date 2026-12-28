@@ -67,6 +67,7 @@ KNOWN_DIRECT = {
     'src/drainage/rainfall_parameters_panel.cpp': 'RainfallParametersPanel',
     'src/drainage/storm_inspector.cpp': 'StormInspector',
     'src/drainage/drainage_basin.cpp': 'DrainageBasin',
+    'src/drainage/storm_flow_preparation.cpp': 'StormFlowPreparation',
     'src/drainage/storm_store.cpp': 'StormStore',
     'src/drainage/storm_result_view.cpp': 'StormResultView',
     'src/drainage/storm_selector.cpp': 'StormSelector',

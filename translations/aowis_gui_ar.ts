@@ -11229,6 +11229,42 @@ Valve settings have different physical units. Sorting groups compatible quantiti
   <context>
     <name>StormInspector</name>
     <message>
+      <source>Strongest stream near your click, about %1 m away.</source>
+      <translation>أقوى مجرى قرب موضع النقر، على بعد نحو %1 م.</translation>
+    </message>
+    <message>
+      <source>Storm water volume [m³]: %1</source>
+      <translation>حجم مياه العاصفة [م³]: %1</translation>
+    </message>
+    <message>
+      <source>Calculating…</source>
+      <translation>جارٍ الحساب…</translation>
+    </message>
+    <message>
+      <source>Flow speed: %1</source>
+      <translation>سرعة الجريان: %1</translation>
+    </message>
+    <message>
+      <source>Flow speed: no estimate here (no stream, or no measurable slope)</source>
+      <translation>سرعة الجريان: لا يوجد تقدير هنا (لا مجرى أو لا انحدار قابل للقياس)</translation>
+    </message>
+    <message>
+      <source>Flow speed: about %1 m/s, likely between %2 and %3</source>
+      <translation>سرعة الجريان: نحو %1 م/ث، على الأرجح بين %2 و%3</translation>
+    </message>
+    <message>
+      <source>The server is calculating: %1</source>
+      <translation>الخادم يحسب: %1</translation>
+    </message>
+    <message>
+      <source>How reliable is this?</source>
+      <translation>ما مدى موثوقية هذا؟</translation>
+    </message>
+    <message>
+      <source>This storm uses enlarged cells, so narrow valleys and dams are averaged away.</source>
+      <translation>تستخدم هذه العاصفة خلايا مكبّرة، لذلك تختفي الأودية الضيقة والسدود في المتوسط.</translation>
+    </message>
+    <message>
       <source>Show drainage basin</source>
       <translation>إظهار حوض التصريف</translation>
     </message>
@@ -11496,6 +11532,26 @@ Valve settings have different physical units. Sorting groups compatible quantiti
   <context>
     <name>StormMonitorPanel</name>
     <message>
+      <source>Show flow direction</source>
+      <translation>إظهار اتجاه الجريان</translation>
+    </message>
+    <message>
+      <source>Arrows along the waterways that matter at this zoom; zoom in to see smaller ones. They follow from the terrain data. Man-made changes such as culverts and canals are not known.</source>
+      <translation>أسهم على طول المجاري المائية المهمة عند هذا التكبير؛ كبّر لرؤية الأصغر. وهي مستمدة من بيانات التضاريس. المنشآت مثل العبّارات والقنوات غير معروفة.</translation>
+    </message>
+    <message>
+      <source>This Hydrology server is too old to find waterways. Please update AOWIS-SERVER-HYDROLOGY.</source>
+      <translation>خادم Hydrology هذا قديم جدًا ولا يمكنه العثور على المجاري المائية. يُرجى تحديث AOWIS-SERVER-HYDROLOGY.</translation>
+    </message>
+    <message>
+      <source>%1: %2.</source>
+      <translation>%1: %2.</translation>
+    </message>
+    <message>
+      <source>Waterways are not available: %1</source>
+      <translation>المجاري المائية غير متاحة: %1</translation>
+    </message>
+    <message>
       <source>Downloading directions: %1%</source>
       <translation>جارٍ تنزيل الاتجاهات: %1٪</translation>
     </message>
@@ -11614,6 +11670,18 @@ Valve settings have different physical units. Sorting groups compatible quantiti
   <context>
     <name>RainfallDepthOverlay</name>
     <message>
+      <source>Storm water volume</source>
+      <translation>حجم مياه العاصفة</translation>
+    </message>
+    <message>
+      <source>Flow speed</source>
+      <translation>سرعة الجريان</translation>
+    </message>
+    <message>
+      <source>Calculating…</source>
+      <translation>جارٍ الحساب…</translation>
+    </message>
+    <message>
       <source>No standing water</source>
       <translation>لا توجد مياه راكدة</translation>
     </message>
@@ -11723,6 +11791,80 @@ Valve settings have different physical units. Sorting groups compatible quantiti
     <message>
       <source>Could not request result cell</source>
       <translation>تعذر طلب خلية النتيجة</translation>
+    </message>
+  </context>
+  <context>
+    <name>RainfallReliability</name>
+    <message>
+      <source>from terrain data</source>
+      <translation>من بيانات التضاريس</translation>
+    </message>
+    <message>
+      <source>simplified model</source>
+      <translation>نموذج مبسّط</translation>
+    </message>
+    <message>
+      <source>rough estimate</source>
+      <translation>تقدير تقريبي</translation>
+    </message>
+    <message>
+      <source>From terrain data (fairly reliable)</source>
+      <translation>من بيانات التضاريس (موثوق إلى حد ما)</translation>
+    </message>
+    <message>
+      <source>Simplified model (use with care)</source>
+      <translation>نموذج مبسّط (يُستخدم بحذر)</translation>
+    </message>
+    <message>
+      <source>Rough estimate (partly guessed)</source>
+      <translation>تقدير تقريبي (مبني جزئيًا على التخمين)</translation>
+    </message>
+    <message>
+      <source>Good for valleys and rivers, weak on flat land and in towns.</source>
+      <translation>جيد في الأودية والأنهار، وضعيف في الأراضي المستوية والمدن.</translation>
+    </message>
+    <message>
+      <source>Upper limit: ponds, seepage and sewers hold nothing back.</source>
+      <translation>حد أعلى: لا تحتجز البرك والتسرب والمجاري شيئًا من المياه.</translation>
+    </message>
+    <message>
+      <source>Easily twice as fast or half as fast in reality.</source>
+      <translation>قد تكون في الواقع ضعف هذه السرعة أو نصفها بسهولة.</translation>
+    </message>
+    <message>
+      <source>Shallow water is uncertain: terrain heights can be off by a metre or more.</source>
+      <translation>المياه الضحلة غير مؤكدة: قد تختلف ارتفاعات التضاريس بمتر أو أكثر.</translation>
+    </message>
+    <message>
+      <source>As good as the rainfall and runoff share you entered.</source>
+      <translation>بقدر دقة الأمطار ونسبة الجريان التي أدخلتها.</translation>
+    </message>
+    <message>
+      <source>Counts the land that drains to each cell, using satellite heights that include trees and buildings. Culverts, ditches and sewers are not known.</source>
+      <translation>يحسب الأراضي التي تصرّف مياهها إلى كل خلية، اعتمادًا على ارتفاعات من الأقمار الصناعية تشمل الأشجار والمباني. العبّارات والخنادق والمجاري غير معروفة.</translation>
+    </message>
+    <message>
+      <source>All runoff of the storm that passes a cell, added up along the terrain. It is a total, not a flow per second. Water from beyond the calculated terrain is missing.</source>
+      <translation>كل جريان العاصفة الذي يمر بالخلية، مجموعًا على طول التضاريس. هو إجمالي وليس تدفقًا في الثانية. المياه القادمة من خارج التضاريس المحسوبة غير مشمولة.</translation>
+    </message>
+    <message>
+      <source>The terrain data does not show stream beds, so width, depth and roughness are assumed. Use it to compare places within this storm, not for design or safety decisions. 0 means no estimate.</source>
+      <translation>لا تُظهر بيانات التضاريس مجاري المياه، لذلك العرض والعمق والخشونة مفترضة. استخدمها لمقارنة الأماكن ضمن هذه العاصفة، وليس للتصميم أو قرارات السلامة. 0 يعني عدم وجود تقدير.</translation>
+    </message>
+    <message>
+      <source>Water that would stay in hollows after the storm. Drains, seepage and time are not considered.</source>
+      <translation>المياه التي قد تبقى في المنخفضات بعد العاصفة. لا تؤخذ المصارف والتسرب والزمن في الاعتبار.</translation>
+    </message>
+    <message>
+      <source>Rainfall times runoff share, the same share everywhere. Real soils and surfaces differ from place to place.</source>
+      <translation>الأمطار مضروبة في نسبة الجريان، وهي النسبة نفسها في كل مكان. التربة والأسطح الحقيقية تختلف من مكان إلى آخر.</translation>
+    </message>
+  </context>
+  <context>
+    <name>StormFlowPreparation</name>
+    <message>
+      <source>The server stopped the calculation.</source>
+      <translation>أوقف الخادم الحساب.</translation>
     </message>
   </context>
 </TS>
