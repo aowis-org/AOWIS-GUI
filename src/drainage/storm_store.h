@@ -39,6 +39,11 @@ public:
     // when none is picked or it has not arrived yet.
     const Storm *selected() const { return this->current ? &*this->current : nullptr; }
 
+    // Time, memory and disk space for calculating the picked storm as it is
+    // now. Null while it is being read, when there is nothing to calculate
+    // and with a server that cannot tell.
+    const StormEstimate *estimate() const { return this->expected ? &*this->expected : nullptr; }
+
     void select(const QString &id);
     void create();
     void duplicate();
@@ -88,6 +93,9 @@ private:
     // Rebuilds entries and current from the server's objects and the edits.
     void rebuild();
     void schedulePoll();
+    // Reads the estimate again once it no longer describes the storm.
+    void updateEstimate();
+    void receiveEstimate(const Reply &reply, const QJsonObject &basis);
     QString stormPath(const QString &suffix = QString()) const;
     QString unusedName() const;
 
@@ -100,6 +108,7 @@ private:
     bool list_received = false;
     QTimer poll_timer;
     QTimer save_timer;
+    QTimer estimate_timer;
 
     QList<QJsonObject> list;
     QString selected_id;
@@ -114,4 +123,8 @@ private:
 
     QList<Storm> entries;
     std::optional<Storm> current;
+
+    // The settings that were last asked about, and the answer.
+    QJsonObject estimate_basis;
+    std::optional<StormEstimate> expected;
 };

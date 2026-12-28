@@ -3,6 +3,7 @@
 #include <QWidget>
 
 class QCheckBox;
+class QComboBox;
 class QGroupBox;
 class QLabel;
 class QLineEdit;
@@ -39,6 +40,7 @@ private:
     void retranslate();
     void refresh();
     void refreshCalculation(const Storm *storm);
+    void refreshGrid(int coarsening);
     // Why the storm cannot be calculated; empty when it can.
     QString missingText(const Storm &storm) const;
     QString statusText(const Storm &storm) const;
@@ -60,8 +62,11 @@ private:
     QLabel *problem = nullptr;
     RainfallSelectionPanel *rain = nullptr;
     QGroupBox *calculation_group = nullptr;
+    QLabel *grid_label = nullptr;
+    QComboBox *grid = nullptr;
+    QLabel *estimate = nullptr;
     QPushButton *calculate_button = nullptr;
-    QPushButton *cancel_button = nullptr;
+    QPushButton *abort_button = nullptr;
     QProgressBar *progress = nullptr;
     QLabel *status = nullptr;
     QCheckBox *show_result = nullptr;

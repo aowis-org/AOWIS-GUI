@@ -20,6 +20,8 @@ public:
     void cancel();
     State state() const { return current_state; }
     int progressPercent() const;
+    // Cells of the result per cell of the raster, in each direction.
+    int stride() const { return this->block; }
     QString error() const { return failure; }
     QString scenarioId() const { return scenario; }
     const Rainfall::DepthRaster *raster() const {
@@ -36,6 +38,9 @@ private:
     QUrl endpoint;
     QString job, scenario, failure;
     std::unique_ptr<Rainfall::DepthRaster> data;
+    // The grid of the result; the raster can be an overview of it.
+    Rainfall::DepthGeometry source;
+    int block = 1;
     int x = 0, y = 0;
     quint64 received_cells = 0;
     quint64 generation = 0;

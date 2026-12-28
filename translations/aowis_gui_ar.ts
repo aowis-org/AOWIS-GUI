@@ -10968,17 +10968,33 @@ Valve settings have different physical units. Sorting groups compatible quantiti
       <source>Invalid rainfall parameters.</source>
       <translation>معلمات هطول الأمطار غير صالحة.</translation>
     </message>
-    <message>
-      <source>Terrain grid: Native DEM</source>
-      <translation>شبكة التضاريس: نموذج الارتفاع الأصلي</translation>
-    </message>
-    <message>
-      <source>Uses the original DEM sample positions and spacing supplied by the Map server.</source>
-      <translation>يستخدم مواقع عينات نموذج الارتفاع الأصلي وتباعدها كما يوفرها خادم الخرائط.</translation>
-    </message>
   </context>
   <context>
     <name>Storm</name>
+    <message>
+      <source>%1 GB</source>
+      <translation>%1 غيغابايت</translation>
+    </message>
+    <message>
+      <source>%1 h %2 min</source>
+      <translation>%1 ساعة و%2 دقيقة</translation>
+    </message>
+    <message>
+      <source>%1 million</source>
+      <translation>%1 مليون</translation>
+    </message>
+    <message>
+      <source>%1 min</source>
+      <translation>%1 دقيقة</translation>
+    </message>
+    <message>
+      <source>%1 of %2 free</source>
+      <translation>%1 من %2 متاحة</translation>
+    </message>
+    <message>
+      <source>%1 s</source>
+      <translation>%1 ث</translation>
+    </message>
     <message>
       <source>1/4: Terrain analysis</source>
       <translation>1/4: تحليل التضاريس</translation>
@@ -10994,6 +11010,10 @@ Valve settings have different physical units. Sorting groups compatible quantiti
     <message>
       <source>4/4: Standing-water reconstruction</source>
       <translation>4/4: إعادة بناء المياه الراكدة</translation>
+    </message>
+    <message>
+      <source>About %1 left</source>
+      <translation>المتبقي نحو %1</translation>
     </message>
     <message>
       <source>Analyzing basins</source>
@@ -11012,12 +11032,32 @@ Valve settings have different physical units. Sorting groups compatible quantiti
       <translation>فشل الحساب: %1</translation>
     </message>
     <message>
+      <source>Choose a cell size of %1 m or more, or a smaller area.</source>
+      <translation>اختر حجم خلية %1 م أو أكثر، أو منطقة أصغر.</translation>
+    </message>
+    <message>
+      <source>Disk: %1</source>
+      <translation>القرص: %1</translation>
+    </message>
+    <message>
+      <source>Estimated time: %1</source>
+      <translation>الوقت المقدر: %1</translation>
+    </message>
+    <message>
       <source>Failed</source>
       <translation>فشلت</translation>
     </message>
     <message>
       <source>Fetching terrain</source>
       <translation>جارٍ جلب التضاريس</translation>
+    </message>
+    <message>
+      <source>Grid cells: %1 (≈ %2 m)</source>
+      <translation>خلايا الشبكة: %1 (≈ %2 م)</translation>
+    </message>
+    <message>
+      <source>Memory: %1</source>
+      <translation>الذاكرة: %1</translation>
     </message>
     <message>
       <source>Not calculated</source>
@@ -11028,6 +11068,10 @@ Valve settings have different physical units. Sorting groups compatible quantiti
       <translation>قديمة</translation>
     </message>
     <message>
+      <source>Please make the area smaller.</source>
+      <translation>يرجى تصغير المنطقة.</translation>
+    </message>
+    <message>
       <source>Ready</source>
       <translation>جاهزة</translation>
     </message>
@@ -11036,8 +11080,28 @@ Valve settings have different physical units. Sorting groups compatible quantiti
       <translation>جارٍ الحفظ</translation>
     </message>
     <message>
-      <source>The rainfall area is too large for one calculation. Please make it smaller.</source>
-      <translation>منطقة هطول الأمطار كبيرة جدًا لعملية حساب واحدة. يرجى تصغيرها.</translation>
+      <source>The rainfall area is too large for one calculation. Choose a larger cell size or a smaller area.</source>
+      <translation>منطقة الأمطار كبيرة جدًا لعملية حساب واحدة. اختر حجم خلية أكبر أو منطقة أصغر.</translation>
+    </message>
+    <message>
+      <source>This is a rough guess until this server has finished a calculation.</source>
+      <translation>هذا تقدير تقريبي إلى أن يُكمل هذا الخادم عملية حساب.</translation>
+    </message>
+    <message>
+      <source>Too large for the server's free disk space.</source>
+      <translation>أكبر من مساحة القرص المتاحة على الخادم.</translation>
+    </message>
+    <message>
+      <source>Too large for the server's free memory.</source>
+      <translation>أكبر من الذاكرة المتاحة على الخادم.</translation>
+    </message>
+    <message>
+      <source>Too large: at most %1 cells can be calculated at once.</source>
+      <translation>كبير جدًا: يمكن حساب %1 من الخلايا كحد أقصى في المرة الواحدة.</translation>
+    </message>
+    <message>
+      <source>Too large: max_cells in the server's configuration allows %1 cells.</source>
+      <translation>كبير جدًا: تسمح قيمة max_cells في إعدادات الخادم بعدد %1 من الخلايا.</translation>
     </message>
     <message>
       <source>Waiting for another calculation</source>
@@ -11112,6 +11176,14 @@ Valve settings have different physical units. Sorting groups compatible quantiti
   <context>
     <name>StormEditorPanel</name>
     <message>
+      <source>%1 (finest)</source>
+      <translation>%1 (الأدق)</translation>
+    </message>
+    <message>
+      <source>Abort</source>
+      <translation>إيقاف</translation>
+    </message>
+    <message>
       <source>Calculate</source>
       <translation>حساب</translation>
     </message>
@@ -11124,8 +11196,8 @@ Valve settings have different physical units. Sorting groups compatible quantiti
       <translation>الحساب</translation>
     </message>
     <message>
-      <source>Cancel calculation</source>
-      <translation>إلغاء الحساب</translation>
+      <source>Cell size</source>
+      <translation>حجم الخلية</translation>
     </message>
     <message>
       <source>Choose the quantity and colours in the map legend.</source>
@@ -11150,6 +11222,10 @@ Valve settings have different physical units. Sorting groups compatible quantiti
     <message>
       <source>Duplicate</source>
       <translation>تكرار</translation>
+    </message>
+    <message>
+      <source>Larger cells average the terrain. They make very large areas fast enough, but narrow valleys and dams disappear.</source>
+      <translation>الخلايا الأكبر تأخذ متوسط التضاريس. تجعل المناطق الكبيرة جدًا سريعة بما يكفي، لكن الأودية الضيقة والسدود تختفي.</translation>
     </message>
     <message>
       <source>Name</source>
@@ -11190,6 +11266,10 @@ Valve settings have different physical units. Sorting groups compatible quantiti
     <message>
       <source>“%1” and its calculated result will be deleted from the Hydrology server. This cannot be undone.</source>
       <translation>سيتم حذف «%1» ونتيجتها المحسوبة من خادم Hydrology. لا يمكن التراجع عن ذلك.</translation>
+    </message>
+    <message>
+      <source>≈ %1 m</source>
+      <translation>≈ %1 م</translation>
     </message>
   </context>
   <context>
@@ -11253,6 +11333,10 @@ Valve settings have different physical units. Sorting groups compatible quantiti
     <message>
       <source>Inspect cells</source>
       <translation>فحص الخلايا</translation>
+    </message>
+    <message>
+      <source>Large result: the map shows the maximum of every %1 × %1 cells. Inspect a cell for its exact value.</source>
+      <translation>نتيجة كبيرة: تعرض الخريطة القيمة القصوى لكل %1 × %1 من الخلايا. افحص خلية لمعرفة قيمتها الدقيقة.</translation>
     </message>
     <message>
       <source>Maximum — %1: %2</source>

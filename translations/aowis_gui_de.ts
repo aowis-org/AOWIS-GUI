@@ -10880,17 +10880,33 @@ Ventileinstellungen haben unterschiedliche physikalische Einheiten. Beim Sortier
       <source>Invalid rainfall parameters.</source>
       <translation>Ungültige Niederschlagsparameter.</translation>
     </message>
-    <message>
-      <source>Terrain grid: Native DEM</source>
-      <translation>Geländeraster: natives DEM</translation>
-    </message>
-    <message>
-      <source>Uses the original DEM sample positions and spacing supplied by the Map server.</source>
-      <translation>Verwendet die ursprünglichen DEM-Stützpunkte und deren Abstände vom Kartenserver.</translation>
-    </message>
   </context>
   <context>
     <name>Storm</name>
+    <message>
+      <source>%1 GB</source>
+      <translation>%1 GB</translation>
+    </message>
+    <message>
+      <source>%1 h %2 min</source>
+      <translation>%1 h %2 min</translation>
+    </message>
+    <message>
+      <source>%1 million</source>
+      <translation>%1 Mio.</translation>
+    </message>
+    <message>
+      <source>%1 min</source>
+      <translation>%1 min</translation>
+    </message>
+    <message>
+      <source>%1 of %2 free</source>
+      <translation>%1 von %2 frei</translation>
+    </message>
+    <message>
+      <source>%1 s</source>
+      <translation>%1 s</translation>
+    </message>
     <message>
       <source>1/4: Terrain analysis</source>
       <translation>1/4: Geländeanalyse</translation>
@@ -10906,6 +10922,10 @@ Ventileinstellungen haben unterschiedliche physikalische Einheiten. Beim Sortier
     <message>
       <source>4/4: Standing-water reconstruction</source>
       <translation>4/4: Rekonstruktion stehenden Wassers</translation>
+    </message>
+    <message>
+      <source>About %1 left</source>
+      <translation>Noch etwa %1</translation>
     </message>
     <message>
       <source>Analyzing basins</source>
@@ -10924,12 +10944,32 @@ Ventileinstellungen haben unterschiedliche physikalische Einheiten. Beim Sortier
       <translation>Berechnung fehlgeschlagen: %1</translation>
     </message>
     <message>
+      <source>Choose a cell size of %1 m or more, or a smaller area.</source>
+      <translation>Wählen Sie eine Zellgröße ab %1 m oder ein kleineres Gebiet.</translation>
+    </message>
+    <message>
+      <source>Disk: %1</source>
+      <translation>Festplatte: %1</translation>
+    </message>
+    <message>
+      <source>Estimated time: %1</source>
+      <translation>Geschätzte Dauer: %1</translation>
+    </message>
+    <message>
       <source>Failed</source>
       <translation>Fehlgeschlagen</translation>
     </message>
     <message>
       <source>Fetching terrain</source>
       <translation>Geländedaten werden geladen</translation>
+    </message>
+    <message>
+      <source>Grid cells: %1 (≈ %2 m)</source>
+      <translation>Rasterzellen: %1 (≈ %2 m)</translation>
+    </message>
+    <message>
+      <source>Memory: %1</source>
+      <translation>Speicher: %1</translation>
     </message>
     <message>
       <source>Not calculated</source>
@@ -10940,6 +10980,10 @@ Ventileinstellungen haben unterschiedliche physikalische Einheiten. Beim Sortier
       <translation>Veraltet</translation>
     </message>
     <message>
+      <source>Please make the area smaller.</source>
+      <translation>Bitte verkleinern Sie das Gebiet.</translation>
+    </message>
+    <message>
       <source>Ready</source>
       <translation>Bereit</translation>
     </message>
@@ -10948,8 +10992,28 @@ Ventileinstellungen haben unterschiedliche physikalische Einheiten. Beim Sortier
       <translation>Wird gespeichert</translation>
     </message>
     <message>
-      <source>The rainfall area is too large for one calculation. Please make it smaller.</source>
-      <translation>Das Niederschlagsgebiet ist zu groß für eine Berechnung. Bitte verkleinern Sie es.</translation>
+      <source>The rainfall area is too large for one calculation. Choose a larger cell size or a smaller area.</source>
+      <translation>Das Regengebiet ist zu groß für eine Berechnung. Wählen Sie eine größere Zellgröße oder ein kleineres Gebiet.</translation>
+    </message>
+    <message>
+      <source>This is a rough guess until this server has finished a calculation.</source>
+      <translation>Dies ist eine grobe Schätzung, bis dieser Server eine Berechnung abgeschlossen hat.</translation>
+    </message>
+    <message>
+      <source>Too large for the server's free disk space.</source>
+      <translation>Zu groß für den freien Festplattenplatz des Servers.</translation>
+    </message>
+    <message>
+      <source>Too large for the server's free memory.</source>
+      <translation>Zu groß für den freien Speicher des Servers.</translation>
+    </message>
+    <message>
+      <source>Too large: at most %1 cells can be calculated at once.</source>
+      <translation>Zu groß: Höchstens %1 Zellen können auf einmal berechnet werden.</translation>
+    </message>
+    <message>
+      <source>Too large: max_cells in the server's configuration allows %1 cells.</source>
+      <translation>Zu groß: max_cells in der Server-Konfiguration erlaubt %1 Zellen.</translation>
     </message>
     <message>
       <source>Waiting for another calculation</source>
@@ -11024,6 +11088,14 @@ Ventileinstellungen haben unterschiedliche physikalische Einheiten. Beim Sortier
   <context>
     <name>StormEditorPanel</name>
     <message>
+      <source>%1 (finest)</source>
+      <translation>%1 (am feinsten)</translation>
+    </message>
+    <message>
+      <source>Abort</source>
+      <translation>Abbrechen</translation>
+    </message>
+    <message>
       <source>Calculate</source>
       <translation>Berechnen</translation>
     </message>
@@ -11036,8 +11108,8 @@ Ventileinstellungen haben unterschiedliche physikalische Einheiten. Beim Sortier
       <translation>Berechnung</translation>
     </message>
     <message>
-      <source>Cancel calculation</source>
-      <translation>Berechnung abbrechen</translation>
+      <source>Cell size</source>
+      <translation>Zellgröße</translation>
     </message>
     <message>
       <source>Choose the quantity and colours in the map legend.</source>
@@ -11062,6 +11134,10 @@ Ventileinstellungen haben unterschiedliche physikalische Einheiten. Beim Sortier
     <message>
       <source>Duplicate</source>
       <translation>Duplizieren</translation>
+    </message>
+    <message>
+      <source>Larger cells average the terrain. They make very large areas fast enough, but narrow valleys and dams disappear.</source>
+      <translation>Größere Zellen mitteln das Gelände. Damit sind sehr große Gebiete schnell genug, aber schmale Täler und Dämme verschwinden.</translation>
     </message>
     <message>
       <source>Name</source>
@@ -11102,6 +11178,10 @@ Ventileinstellungen haben unterschiedliche physikalische Einheiten. Beim Sortier
     <message>
       <source>“%1” and its calculated result will be deleted from the Hydrology server. This cannot be undone.</source>
       <translation>„%1“ und das berechnete Ergebnis werden vom Hydrology-Server gelöscht. Dies kann nicht rückgängig gemacht werden.</translation>
+    </message>
+    <message>
+      <source>≈ %1 m</source>
+      <translation>≈ %1 m</translation>
     </message>
   </context>
   <context>
@@ -11165,6 +11245,10 @@ Ventileinstellungen haben unterschiedliche physikalische Einheiten. Beim Sortier
     <message>
       <source>Inspect cells</source>
       <translation>Zellen untersuchen</translation>
+    </message>
+    <message>
+      <source>Large result: the map shows the maximum of every %1 × %1 cells. Inspect a cell for its exact value.</source>
+      <translation>Großes Ergebnis: Die Karte zeigt das Maximum von je %1 × %1 Zellen. Den genauen Wert zeigt die Zellabfrage.</translation>
     </message>
     <message>
       <source>Maximum — %1: %2</source>

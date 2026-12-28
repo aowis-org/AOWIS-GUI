@@ -49,6 +49,8 @@ public:
     const Rainfall::DepthRaster *heatmapRaster() const;
     // The chosen quantity, or runoff when the model has no depth raster.
     std::optional<Rainfall::RasterMetric> heatmapQuantity() const;
+    // A very large result is shown in blocks of n x n cells; otherwise 1.
+    int overviewStride() const { return this->depth.stride(); }
     Rainfall::HeatmapStyle heatmapStyle() const;
     // Empty hides the heatmap. Choosing a quantity whose download failed
     // tries again.

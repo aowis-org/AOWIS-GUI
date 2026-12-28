@@ -38,8 +38,10 @@ public:
         bool ok() const { return error.isEmpty(); }
     };
     using RasterCallback = std::function<void(RasterReply)>;
+    // With a stride the window is read as blocks of stride x stride cells:
+    // their maximum, or the link of the middle cell for Downstream.
     bool requestRasterWindow(Rainfall::RasterMetric metric, const QString &job, const QString &scenario,
-                            int x, int y, int width, int height, RasterCallback callback);
+                            int x, int y, int width, int height, RasterCallback callback, int stride = 1);
     void cancelRasterWindow();
     QUrl endpoint() const { return api_endpoint; }
     void start();

@@ -10880,17 +10880,33 @@ Les réglages des vannes utilisent des unités physiques différentes. Le tri re
       <source>Invalid rainfall parameters.</source>
       <translation>Paramètres de précipitation non valides.</translation>
     </message>
-    <message>
-      <source>Terrain grid: Native DEM</source>
-      <translation>Grille du terrain : MNT natif</translation>
-    </message>
-    <message>
-      <source>Uses the original DEM sample positions and spacing supplied by the Map server.</source>
-      <translation>Utilise les positions et espacements des échantillons du MNT original fournis par le serveur cartographique.</translation>
-    </message>
   </context>
   <context>
     <name>Storm</name>
+    <message>
+      <source>%1 GB</source>
+      <translation>%1 Go</translation>
+    </message>
+    <message>
+      <source>%1 h %2 min</source>
+      <translation>%1 h %2 min</translation>
+    </message>
+    <message>
+      <source>%1 million</source>
+      <translation>%1 millions</translation>
+    </message>
+    <message>
+      <source>%1 min</source>
+      <translation>%1 min</translation>
+    </message>
+    <message>
+      <source>%1 of %2 free</source>
+      <translation>%1 sur %2 libres</translation>
+    </message>
+    <message>
+      <source>%1 s</source>
+      <translation>%1 s</translation>
+    </message>
     <message>
       <source>1/4: Terrain analysis</source>
       <translation>1/4 : Analyse du terrain</translation>
@@ -10906,6 +10922,10 @@ Les réglages des vannes utilisent des unités physiques différentes. Le tri re
     <message>
       <source>4/4: Standing-water reconstruction</source>
       <translation>4/4 : Reconstruction des eaux stagnantes</translation>
+    </message>
+    <message>
+      <source>About %1 left</source>
+      <translation>Encore environ %1</translation>
     </message>
     <message>
       <source>Analyzing basins</source>
@@ -10924,12 +10944,32 @@ Les réglages des vannes utilisent des unités physiques différentes. Le tri re
       <translation>Échec du calcul : %1</translation>
     </message>
     <message>
+      <source>Choose a cell size of %1 m or more, or a smaller area.</source>
+      <translation>Choisissez des cellules de %1 m ou plus, ou une zone plus petite.</translation>
+    </message>
+    <message>
+      <source>Disk: %1</source>
+      <translation>Disque : %1</translation>
+    </message>
+    <message>
+      <source>Estimated time: %1</source>
+      <translation>Durée estimée : %1</translation>
+    </message>
+    <message>
       <source>Failed</source>
       <translation>Échec</translation>
     </message>
     <message>
       <source>Fetching terrain</source>
       <translation>Chargement du terrain</translation>
+    </message>
+    <message>
+      <source>Grid cells: %1 (≈ %2 m)</source>
+      <translation>Cellules : %1 (≈ %2 m)</translation>
+    </message>
+    <message>
+      <source>Memory: %1</source>
+      <translation>Mémoire : %1</translation>
     </message>
     <message>
       <source>Not calculated</source>
@@ -10940,6 +10980,10 @@ Les réglages des vannes utilisent des unités physiques différentes. Le tri re
       <translation>Obsolète</translation>
     </message>
     <message>
+      <source>Please make the area smaller.</source>
+      <translation>Veuillez réduire la zone.</translation>
+    </message>
+    <message>
       <source>Ready</source>
       <translation>Prête</translation>
     </message>
@@ -10948,8 +10992,28 @@ Les réglages des vannes utilisent des unités physiques différentes. Le tri re
       <translation>Enregistrement</translation>
     </message>
     <message>
-      <source>The rainfall area is too large for one calculation. Please make it smaller.</source>
-      <translation>La zone de précipitations est trop grande pour un seul calcul. Veuillez la réduire.</translation>
+      <source>The rainfall area is too large for one calculation. Choose a larger cell size or a smaller area.</source>
+      <translation>La zone de pluie est trop grande pour un seul calcul. Choisissez des cellules plus grandes ou une zone plus petite.</translation>
+    </message>
+    <message>
+      <source>This is a rough guess until this server has finished a calculation.</source>
+      <translation>Estimation approximative tant que ce serveur n'a pas terminé un calcul.</translation>
+    </message>
+    <message>
+      <source>Too large for the server's free disk space.</source>
+      <translation>Trop grand pour l'espace disque libre du serveur.</translation>
+    </message>
+    <message>
+      <source>Too large for the server's free memory.</source>
+      <translation>Trop grand pour la mémoire libre du serveur.</translation>
+    </message>
+    <message>
+      <source>Too large: at most %1 cells can be calculated at once.</source>
+      <translation>Trop grand : %1 cellules au plus peuvent être calculées à la fois.</translation>
+    </message>
+    <message>
+      <source>Too large: max_cells in the server's configuration allows %1 cells.</source>
+      <translation>Trop grand : max_cells dans la configuration du serveur autorise %1 cellules.</translation>
     </message>
     <message>
       <source>Waiting for another calculation</source>
@@ -11024,6 +11088,14 @@ Les réglages des vannes utilisent des unités physiques différentes. Le tri re
   <context>
     <name>StormEditorPanel</name>
     <message>
+      <source>%1 (finest)</source>
+      <translation>%1 (le plus fin)</translation>
+    </message>
+    <message>
+      <source>Abort</source>
+      <translation>Interrompre</translation>
+    </message>
+    <message>
       <source>Calculate</source>
       <translation>Calculer</translation>
     </message>
@@ -11036,8 +11108,8 @@ Les réglages des vannes utilisent des unités physiques différentes. Le tri re
       <translation>Calcul</translation>
     </message>
     <message>
-      <source>Cancel calculation</source>
-      <translation>Annuler le calcul</translation>
+      <source>Cell size</source>
+      <translation>Taille des cellules</translation>
     </message>
     <message>
       <source>Choose the quantity and colours in the map legend.</source>
@@ -11062,6 +11134,10 @@ Les réglages des vannes utilisent des unités physiques différentes. Le tri re
     <message>
       <source>Duplicate</source>
       <translation>Dupliquer</translation>
+    </message>
+    <message>
+      <source>Larger cells average the terrain. They make very large areas fast enough, but narrow valleys and dams disappear.</source>
+      <translation>Les grandes cellules moyennent le terrain. Elles rendent les très grandes zones assez rapides, mais les vallées étroites et les digues disparaissent.</translation>
     </message>
     <message>
       <source>Name</source>
@@ -11102,6 +11178,10 @@ Les réglages des vannes utilisent des unités physiques différentes. Le tri re
     <message>
       <source>“%1” and its calculated result will be deleted from the Hydrology server. This cannot be undone.</source>
       <translation>« %1 » et son résultat calculé seront supprimés du serveur Hydrology. Cette action est irréversible.</translation>
+    </message>
+    <message>
+      <source>≈ %1 m</source>
+      <translation>≈ %1 m</translation>
     </message>
   </context>
   <context>
@@ -11165,6 +11245,10 @@ Les réglages des vannes utilisent des unités physiques différentes. Le tri re
     <message>
       <source>Inspect cells</source>
       <translation>Inspecter les cellules</translation>
+    </message>
+    <message>
+      <source>Large result: the map shows the maximum of every %1 × %1 cells. Inspect a cell for its exact value.</source>
+      <translation>Grand résultat : la carte montre le maximum de chaque bloc de %1 × %1 cellules. Inspectez une cellule pour sa valeur exacte.</translation>
     </message>
     <message>
       <source>Maximum — %1: %2</source>

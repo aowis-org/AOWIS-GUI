@@ -78,10 +78,6 @@ RainfallSelectionPanel::RainfallSelectionPanel(QWidget *parent)
     this->depth_label->setWordWrap(true);
     parameters_layout->addWidget(this->depth_label);
 
-    this->terrain_label = new QLabel(this->parameter_group);
-    this->terrain_label->setObjectName(QStringLiteral("rainfallNativeGrid"));
-    this->terrain_label->setWordWrap(true);
-    parameters_layout->addWidget(this->terrain_label);
 
     this->parameter_status = new QLabel(this->parameter_group);
     this->parameter_status->setObjectName(QStringLiteral("rainfallParameterStatus"));
@@ -207,8 +203,6 @@ void RainfallSelectionPanel::refreshParameterTexts()
     this->rain_duration_label->setText(tr("Rainfall duration"));
     this->runoff_label->setText(tr("Effective runoff fraction"));
     this->runoff->setToolTip(tr("Percentage of rainfall that becomes surface runoff. This is an assumption, not a soil infiltration model."));
-    this->terrain_label->setText(tr("Terrain grid: Native DEM"));
-    this->terrain_label->setToolTip(tr("Uses the original DEM sample positions and spacing supplied by the Map server."));
 }
 
 void RainfallSelectionPanel::refreshParameterStatus()

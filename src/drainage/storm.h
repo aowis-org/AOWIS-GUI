@@ -39,26 +39,61 @@ struct Storm
     // Of a running calculation, as the server names them.
     QString stage;
     QString stage_detail;
+    // From 0 to 1, and how long it still takes; older servers don't tell.
+    std::optional<double> progress;
+    std::optional<double> remaining_seconds;
     std::optional<Bounds> bounds;
     bool has_area = false;
     // Empty in a list entry, and for an area of several parts or with holes,
     // which other clients can save but the map cannot edit.
     RainfallArea::Ring ring;
     Rainfall::Parameters parameters;
+    // The terrain is calculated on blocks of n x n native cells.
+    int grid_coarsening = 1;
     // Independent of state: an earlier result stays until it is replaced.
     std::optional<Result> result;
 
     static Storm fromJson(const QJsonObject &json);
 };
 
+// What the server expects a calculation of a storm to take.
+struct StormEstimate
+{
+    enum class Obstacle { None, Cells, Memory, Disk };
+
+    double seconds = 0.0;
+    // From the speed of earlier calculations on that server.
+    bool measured = false;
+    double cells = 0.0;
+    double cell_size_m = 0.0;
+    double maximum_cells = 0.0;
+    double memory_bytes = 0.0;
+    std::optional<double> memory_available_bytes;
+    double disk_bytes = 0.0;
+    std::optional<double> disk_available_bytes;
+    // Why the server would refuse the calculation.
+    Obstacle obstacle = Obstacle::None;
+    // The finest coarser grid that it would accept.
+    std::optional<int> suggested_grid_coarsening;
+
+    static StormEstimate fromJson(const QJsonObject &json);
+};
+
+// The terrain model's own spacing, to name the choices before an area exists.
+inline constexpr int StormNativeCellMetres = 30;
+
 // The server's fields for these settings.
 QJsonObject stormAreaChange(const RainfallArea::Ring &ring);
 QJsonObject stormRainChange(const Rainfall::Parameters &parameters);
 QJsonObject stormRunoffChange(const Rainfall::Parameters &parameters);
+QJsonObject stormGridChange(int coarsening);
 
 // "Ready", "Outdated" and so on, in the user's language.
 QString stormStateName(Storm::State state);
 // What a running calculation is doing.
 QString stormStageText(const Storm &storm);
+// The time a running calculation still takes; empty when unknown.
+QString stormRemainingText(const Storm &storm);
+QString stormEstimateText(const StormEstimate &estimate);
 // Why the last calculation failed.
 QString stormFailureText(const Storm &storm);

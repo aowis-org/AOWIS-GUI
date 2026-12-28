@@ -154,13 +154,14 @@ QString StormMonitorPanel::statusText() const
 
     QStringList lines;
     if (storm->state == Storm::State::Calculating)
-        lines << stormStageText(*storm);
+        lines << stormStageText(*storm) << stormRemainingText(*storm);
     else if (storm->state == Storm::State::Failed)
         lines << stormFailureText(*storm);
     if (!storm->result)
     {
         if (storm->state == Storm::State::NotCalculated)
             lines << tr("This storm is not calculated yet. Calculate it in the Drainage Editor.");
+        lines.removeAll(QString());
         return lines.join(QLatin1Char('\n'));
     }
     lines << tr("Calculated: %1").arg(locale().toString(
@@ -175,6 +176,7 @@ QString StormMonitorPanel::statusText() const
         lines << tr("No water-depth raster is available for this model outcome.");
     if (storm->result->allocation_assumed)
         lines << tr("Pond allocation is conditional on the static model.");
+    lines.removeAll(QString());
     return lines.join(QLatin1Char('\n'));
 }
 
@@ -195,6 +197,9 @@ QString StormMonitorPanel::heatmapText() const
             : tr("Native mesh heatmap: interpolated node depths; overview uses maxima. Inspect a DEM node for its exact value."));
     else if (state.raster->cornerMaximumDisplay())
         lines << tr("Native mesh heatmap: maximum of four corner results per quad. Inspect a DEM node for its exact value.");
+    if (this->view->overviewStride() > 1)
+        lines << tr("Large result: the map shows the maximum of every %1 × %1 cells. Inspect a cell for its exact value.")
+                     .arg(this->view->overviewStride());
     if (*state.quantity == Rainfall::RasterMetric::StandingDepth && !(state.raster->maximum() > 0))
         lines << tr("No retained standing water in this simulation.");
     return lines.join(QLatin1Char('\n'));

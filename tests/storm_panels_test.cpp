@@ -18,6 +18,7 @@
 #include <QLabel>
 #include <QLineEdit>
 #include <QMessageBox>
+#include <QProgressBar>
 #include <QPushButton>
 #include <QTemporaryDir>
 
@@ -161,7 +162,7 @@ int main(int argc, char **argv)
     QPushButton *duplicate = editor.findChild<QPushButton *>(QStringLiteral("stormDuplicate"));
     QPushButton *remove = editor.findChild<QPushButton *>(QStringLiteral("stormDelete"));
     QPushButton *calculate = editor.findChild<QPushButton *>(QStringLiteral("stormCalculate"));
-    QPushButton *cancel = editor.findChild<QPushButton *>(QStringLiteral("stormCancel"));
+    QPushButton *abort_calculation = editor.findChild<QPushButton *>(QStringLiteral("stormAbort"));
     QLineEdit *name = editor.findChild<QLineEdit *>(QStringLiteral("stormName"));
     QLabel *status = editor.findChild<QLabel *>(QStringLiteral("stormStatus"));
     QLabel *problem = editor.findChild<QLabel *>(QStringLiteral("stormProblem"));
@@ -220,15 +221,42 @@ int main(int argc, char **argv)
     check(waitFor([&] { return editor_storms->currentText() == QStringLiteral("Summer storm"); }), "listed");
     check(!view.hasResult() && !view.heatmapRaster(), "no legend before a calculation");
 
+    // --- Estimate and grid ---------------------------------------------------------------
+    QLabel *estimate = editor.findChild<QLabel *>(QStringLiteral("stormEstimate"));
+    QComboBox *grid = editor.findChild<QComboBox *>(QStringLiteral("stormGrid"));
+    QProgressBar *progress = editor.findChild<QProgressBar *>(QStringLiteral("stormProgress"));
+    check(estimate->isHidden() && grid->currentData().toInt() == 1
+              && grid->currentText().contains(QStringLiteral("30 m")), "an older server has no estimate");
+    server.estimate = QJsonObject{{QStringLiteral("obstacle"), QStringLiteral("disk")},
+                                  {QStringLiteral("suggested_grid_coarsening"), 2}};
+    client.start();
+    check(waitFor([&] { return !estimate->isHidden(); }) && !calculate->isEnabled()
+              && estimate->text().contains(QStringLiteral("60 m")), "what does not fit cannot be started");
+    server.estimate = QJsonObject();
+    const int coarser = grid->findData(2);
+    grid->setCurrentIndex(coarser);
+    emit grid->activated(coarser);
+    check(waitFor([&] { return !estimate->isHidden() && calculate->isEnabled(); })
+              && estimate->text().contains(QStringLiteral("Estimated time"))
+              && store.selected()->grid_coarsening == 2 && grid->currentIndex() == coarser, "a coarser grid fits");
+
     // --- Calculating -----------------------------------------------------------------
     view.setDetail(Detail::Heatmap);
     server.finish_calculations = false;
     calculate->click();
-    check(waitFor([&] { return !cancel->isHidden(); }) && calculate->isHidden()
+    check(waitFor([&] { return !abort_calculation->isHidden(); }) && calculate->isHidden()
               && status->text().contains(QStringLiteral("Analyzing terrain")) && show_result->isHidden(),
           "progress replaces the button");
-    cancel->click();
-    check(waitFor([&] { return !calculate->isHidden(); }), "canceled");
+    check(progress->maximum() == 0 && !progress->isTextVisible(), "busy without a percentage");
+    abort_calculation->click();
+    check(waitFor([&] { return !calculate->isHidden(); }), "aborted");
+    server.progress = {{QStringLiteral("progress"), 0.37}, {QStringLiteral("remaining_seconds"), 5400.0}};
+    calculate->click();
+    check(waitFor([&] { return !abort_calculation->isHidden(); }) && progress->text() == QStringLiteral("37%")
+              && status->text().contains(QStringLiteral("1 h 30 min")) && estimate->isHidden(),
+          "percentage and remaining time");
+    abort_calculation->click();
+    check(waitFor([&] { return !calculate->isHidden(); }), "aborted again");
     server.finish_calculations = true;
     if (!check(recalculate(), "calculated and shown"))
         return 1;
@@ -398,7 +426,7 @@ int main(int argc, char **argv)
     const RainfallArea::Ring submitted = area.completed();
     server.finish_calculations = false;
     calculate->click();
-    check(waitFor([&] { return !cancel->isHidden(); }) && heatmapShown()
+    check(waitFor([&] { return !abort_calculation->isHidden(); }) && heatmapShown()
               && status->text().contains(QStringLiteral("previous result")), "the previous result stays meanwhile");
     area.beginMove(2);
     area.finishDrag({9.25, 51.25});

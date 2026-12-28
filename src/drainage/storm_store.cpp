@@ -12,6 +12,8 @@ namespace
 constexpr int SaveDelayMs = 400;
 constexpr int PollIntervalMs = 1000;
 constexpr int RetryIntervalMs = 3000;
+// Memory and disk space on the server can become free.
+constexpr int EstimateRetryIntervalMs = 5000;
 constexpr int MaximumNameLength = 128;
 
 const QString Path = QStringLiteral("/v1/storms");
@@ -60,6 +62,12 @@ StormStore::StormStore(HydrologyServerClient *client, QObject *parent)
     this->save_timer.setSingleShot(true);
     connect(&this->poll_timer, &QTimer::timeout, this, &StormStore::refresh);
     connect(&this->save_timer, &QTimer::timeout, this, &StormStore::saveEdits);
+    this->estimate_timer.setSingleShot(true);
+    connect(&this->estimate_timer, &QTimer::timeout, this, [this]
+    {
+        this->estimate_basis = {};
+        updateEstimate();
+    });
     connect(client, &HydrologyServerClient::connectionReset, this, &StormStore::onConnectionReset);
     connect(client, &HydrologyServerClient::statusChanged, this, [this]
     {
@@ -76,6 +84,8 @@ void StormStore::activate()
 {
     if (this->started)
     {
+        this->estimate_basis = {};
+        updateEstimate();
         refresh();
         return;
     }
@@ -147,6 +157,8 @@ void StormStore::onConnectionReset()
     this->list_requested = false;
     this->list_received = false;
     this->poll_timer.stop();
+    this->estimate_basis = {};
+    this->expected.reset();
     keepUnsavedEdits();
     this->list.clear();
     rebuild();
@@ -274,6 +286,66 @@ void StormStore::rebuild()
             this->current->state = Storm::State::Outdated;
     }
     schedulePoll();
+    updateEstimate();
+    emit changed();
+}
+
+void StormStore::updateEstimate()
+{
+    const bool wanted = ready() && this->current && this->current->has_area
+        && this->current->state != Storm::State::Calculating
+        && this->current->state != Storm::State::Ready
+        && this->client->capabilities().value(QStringLiteral("storm_estimates")).toBool();
+    QJsonObject basis;
+    if (wanted)
+    {
+        // Rain and runoff make no difference, area and grid do. After a
+        // calculation the terrain may be there already.
+        QJsonObject edited = this->loaded;
+        for (const QJsonObject &changes : std::as_const(this->saving_changes))
+            merge(&edited, changes);
+        merge(&edited, this->pending_changes);
+        const auto same = [this, &edited](const QString &field)
+        {
+            return edited.value(field) == this->loaded.value(field);
+        };
+        const QString geometry = QStringLiteral("geometry");
+        const bool saved = same(geometry)
+            && this->current->grid_coarsening == Storm::fromJson(this->loaded).grid_coarsening;
+        if (saved)
+            basis = {{Id, this->selected_id}, {geometry, this->loaded.value(geometry)},
+                     {QStringLiteral("grid_coarsening"), this->current->grid_coarsening},
+                     {QStringLiteral("state"), this->loaded.value(QStringLiteral("state"))}};
+    }
+    if (basis.isEmpty())
+    {
+        this->estimate_timer.stop();
+        this->estimate_basis = {};
+        this->expected.reset();
+        return;
+    }
+    if (basis == this->estimate_basis)
+        return;
+    // Asked again about the same storm, the old answer stays meanwhile.
+    if (!this->estimate_basis.isEmpty())
+        this->expected.reset();
+    this->estimate_timer.stop();
+    this->estimate_basis = basis;
+    send(Method::Get, stormPath(QStringLiteral("/estimate")), {},
+         [this, basis](const Reply &reply) { receiveEstimate(reply, basis); });
+}
+
+void StormStore::receiveEstimate(const Reply &reply, const QJsonObject &basis)
+{
+    if (basis != this->estimate_basis)
+        return;
+    // Without an estimate the storm can still be calculated: the server
+    // refuses what does not fit.
+    this->expected.reset();
+    if (reply.ok())
+        this->expected = StormEstimate::fromJson(reply.object);
+    if (reply.ok() ? this->expected->obstacle != StormEstimate::Obstacle::None : temporary(reply))
+        this->estimate_timer.start(EstimateRetryIntervalMs);
     emit changed();
 }
 

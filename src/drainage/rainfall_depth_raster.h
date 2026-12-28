@@ -47,6 +47,41 @@ inline DepthWindow nextWindow(const DepthGeometry &g, int x, int y)
     return {x, y, std::min(extent, g.columns - x), std::min(extent, g.rows - y)};
 }
 
+// A result of any size is shown with at most this many cells; the raster
+// with its overviews then takes some 130 MB.
+inline constexpr std::int64_t MaximumDisplayCells = 25000000;
+
+// Blocks of stride x stride cells to download so that at most maximum remain.
+inline int overviewStride(const DepthGeometry &g, std::int64_t maximum = MaximumDisplayCells)
+{
+    int stride = 1;
+    while (((std::int64_t(g.columns) + stride - 1) / stride)
+               * ((std::int64_t(g.rows) + stride - 1) / stride) > maximum)
+        ++stride;
+    return stride;
+}
+
+// The grid of these blocks. The last ones can reach beyond the result; where
+// the map ends there, they are left out.
+inline DepthGeometry overviewGeometry(const DepthGeometry &g, int stride)
+{
+    if (stride <= 1) return g;
+    DepthGeometry overview{(g.columns + stride - 1) / stride, (g.rows + stride - 1) / stride,
+                           g.west, g.north, g.step_lon * stride, g.step_lat * stride, false};
+    if (!overview.valid()) {
+        overview.columns = g.columns / stride;
+        overview.rows = g.rows / stride;
+    }
+    return overview;
+}
+
+// The cells of the result behind a window of blocks.
+inline DepthWindow sourceWindow(const DepthGeometry &g, const DepthWindow &w, int stride)
+{
+    const int x = w.x * stride, y = w.y * stride;
+    return {x, y, std::min(w.width * stride, g.columns - x), std::min(w.height * stride, g.rows - y)};
+}
+
 struct DepthLevel {
     int columns = 0, rows = 0, stride = 1;
     std::vector<float> depths;

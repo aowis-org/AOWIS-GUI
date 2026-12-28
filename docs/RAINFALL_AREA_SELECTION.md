@@ -29,7 +29,7 @@ of display mode and camera. The existing native 2D and globe overlay callbacks
 draw the outline and markers. Switching away from Drainage Editor hides the
 overlay and stops the tool; the completed area is saved with its storm. A missed globe pick cannot commit an invented location. Invalid
 self-intersecting or zero-area polygons and unsupported antimeridian selections
-are rejected. No simulation size limit or cell estimate is introduced.
+are rejected. The area can have any size; the server decides what it can calculate, see Storms.
 
 ## Rainfall parameters
 
@@ -41,12 +41,11 @@ A new storm starts with illustrative defaults: uniform rainfall of
   and `duration_seconds`, not intensity in place of depth.
 - Effective runoff fraction is displayed as a percentage and converted to
   [0,1]. It is not a calibrated infiltration model.
-- The terrain grid is the native DEM grid.
 
 `parameters()` keeps the exact values, also where a field shows fewer digits, so
 showing a storm never changes it. `rainChanged()` and `runoffChanged()` report
 edits by the user only. The pure C++ validation checks the inputs against the
-server's bounds; it does not estimate grid cell counts.
+server's bounds.
 
 ## Storms
 
@@ -75,7 +74,7 @@ The coloured dot in the list and the text below show the state:
 | Failed | The reason is shown; the previous result stays |
 
 The server runs the whole calculation (terrain, rainfall, redistribution,
-inundation). The GUI only starts, follows and cancels it, so a calculation goes
+inundation). The GUI only starts, follows and aborts it, so a calculation goes
 on while the mode is switched or the GUI is closed. A storm can be edited while it
 is calculated; the result then belongs to the values it was started with.
 
@@ -96,6 +95,19 @@ time-dependent flow simulation.
 - `StormEditorPanel` and `StormMonitorPanel`: the two sidebars.
 
 Regression tests: `aowis-storms` and `aowis-storm-panels`.
+
+## Large areas
+
+- Cell size averages the terrain over blocks of the native grid (`grid_coarsening` of
+  the storm), for areas that would take too long or do not fit into the server's memory.
+- Below Calculate, the sidebar shows what the server expects: time, cells, memory and
+  disk space. The estimate is read again when the area or the cell size changes. What
+  does not fit cannot be started; the text names a cell size that would. Older servers
+  have no estimate, and the storm can be calculated without it.
+- A running calculation shows its percentage and the remaining time. Abort stops it.
+- A result with more than 25 million cells is downloaded in blocks (`stride`). The map
+  then shows the maximum of each block, and for flow directions the link of its middle
+  cell. Inspecting a cell always reads the full grid.
 
 ## Standing-water depth visualization (2D)
 

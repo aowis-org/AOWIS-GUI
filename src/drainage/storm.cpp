@@ -2,7 +2,10 @@
 
 #include <QCoreApplication>
 #include <QJsonArray>
+#include <QLocale>
+#include <QStringList>
 
+#include <algorithm>
 #include <cmath>
 
 namespace
@@ -46,6 +49,51 @@ Storm::Result resultFromJson(const QJsonObject &json)
                                  .value(QStringLiteral("geometry")));
     return result;
 }
+
+// More the server cannot number, whatever its configuration says.
+constexpr double MaximumServerCells = 4294967280.0;
+
+std::optional<double> numberFromJson(const QJsonObject &json, const QString &name)
+{
+    const QJsonValue value = json.value(name);
+    return value.isDouble() ? std::optional<double>(value.toDouble()) : std::nullopt;
+}
+
+// Rounded like a person would say it.
+QString durationText(double seconds)
+{
+    if (seconds < 55.0)
+    {
+        const int step = seconds < 10.0 ? 1 : 5;
+        return QCoreApplication::translate("Storm", "%1 s")
+            .arg(std::max(1, int(std::ceil(seconds / step))) * step);
+    }
+    const int minutes = std::max(1, int(std::lround(seconds / 60.0)));
+    if (minutes < 60)
+        return QCoreApplication::translate("Storm", "%1 min").arg(minutes);
+    return QCoreApplication::translate("Storm", "%1 h %2 min").arg(minutes / 60).arg(minutes % 60);
+}
+
+QString countText(double cells)
+{
+    if (cells < 1.0e6)
+        return QLocale().toString(cells, 'f', 0);
+    return QCoreApplication::translate("Storm", "%1 million")
+        .arg(QLocale().toString(cells / 1.0e6, 'f', cells < 1.0e8 ? 1 : 0));
+}
+
+QString bytesText(double bytes)
+{
+    return QCoreApplication::translate("Storm", "%1 GB")
+        .arg(QLocale().toString(bytes / 1.0e9, 'f', bytes < 1.0e11 ? 1 : 0));
+}
+
+QString needText(double needed, const std::optional<double> &available)
+{
+    return available ? QCoreApplication::translate("Storm", "%1 of %2 free")
+                           .arg(bytesText(needed), bytesText(*available))
+                     : bytesText(needed);
+}
 }
 
 Storm Storm::fromJson(const QJsonObject &json)
@@ -58,6 +106,8 @@ Storm Storm::fromJson(const QJsonObject &json)
     const QJsonObject calculation = json.value(QStringLiteral("calculation")).toObject();
     storm.stage = calculation.value(QStringLiteral("stage")).toString();
     storm.stage_detail = calculation.value(QStringLiteral("detail")).toString();
+    storm.progress = numberFromJson(calculation, QStringLiteral("progress"));
+    storm.remaining_seconds = numberFromJson(calculation, QStringLiteral("remaining_seconds"));
 
     const QJsonObject box = json.value(QStringLiteral("bounds")).toObject();
     if (!box.isEmpty())
@@ -75,10 +125,37 @@ Storm Storm::fromJson(const QJsonObject &json)
         ? json.value(QStringLiteral("depth_mm")).toDouble() * 3600.0 / duration : 0.0;
     storm.parameters.effective_runoff_fraction =
         json.value(QStringLiteral("effective_runoff_fraction")).toDouble();
+    storm.grid_coarsening = std::max(1, json.value(QStringLiteral("grid_coarsening")).toInt(1));
 
     if (json.value(QStringLiteral("result")).isObject())
         storm.result = resultFromJson(json.value(QStringLiteral("result")).toObject());
     return storm;
+}
+
+StormEstimate StormEstimate::fromJson(const QJsonObject &json)
+{
+    const auto number = [&json](const char *name) { return json.value(QLatin1String(name)).toDouble(); };
+    StormEstimate estimate;
+    estimate.seconds = number("seconds");
+    estimate.measured = json.value(QStringLiteral("measured")).toBool();
+    estimate.cells = number("cells");
+    estimate.cell_size_m = number("cell_size_m");
+    estimate.maximum_cells = number("maximum_cells");
+    estimate.memory_bytes = number("memory_bytes");
+    estimate.memory_available_bytes = numberFromJson(json, QStringLiteral("memory_available_bytes"));
+    estimate.disk_bytes = number("disk_bytes");
+    estimate.disk_available_bytes = numberFromJson(json, QStringLiteral("disk_available_bytes"));
+    const QString obstacle = json.value(QStringLiteral("obstacle")).toString();
+    if (obstacle == QStringLiteral("cells"))
+        estimate.obstacle = Obstacle::Cells;
+    else if (obstacle == QStringLiteral("memory"))
+        estimate.obstacle = Obstacle::Memory;
+    else if (obstacle == QStringLiteral("disk"))
+        estimate.obstacle = Obstacle::Disk;
+    if (json.value(QStringLiteral("suggested_grid_coarsening")).isDouble())
+        estimate.suggested_grid_coarsening =
+            json.value(QStringLiteral("suggested_grid_coarsening")).toInt();
+    return estimate;
 }
 
 QJsonObject stormAreaChange(const RainfallArea::Ring &ring)
@@ -106,6 +183,11 @@ QJsonObject stormRainChange(const Rainfall::Parameters &parameters)
 QJsonObject stormRunoffChange(const Rainfall::Parameters &parameters)
 {
     return {{QStringLiteral("effective_runoff_fraction"), parameters.effective_runoff_fraction}};
+}
+
+QJsonObject stormGridChange(int coarsening)
+{
+    return {{QStringLiteral("grid_coarsening"), coarsening}};
 }
 
 QString stormStateName(Storm::State state)
@@ -144,12 +226,59 @@ QString stormStageText(const Storm &storm)
     return detail.isEmpty() ? terrain : terrain + QLatin1Char('\n') + detail;
 }
 
+QString stormRemainingText(const Storm &storm)
+{
+    return storm.remaining_seconds
+        ? QCoreApplication::translate("Storm", "About %1 left").arg(durationText(*storm.remaining_seconds))
+        : QString();
+}
+
+QString stormEstimateText(const StormEstimate &estimate)
+{
+    using Obstacle = StormEstimate::Obstacle;
+    QStringList lines;
+    const QString cells = QCoreApplication::translate("Storm", "Grid cells: %1 (≈ %2 m)")
+        .arg(countText(estimate.cells), QLocale().toString(estimate.cell_size_m, 'f', 0));
+    const QString memory = QCoreApplication::translate("Storm", "Memory: %1")
+        .arg(needText(estimate.memory_bytes, estimate.memory_available_bytes));
+    const QString disk = QCoreApplication::translate("Storm", "Disk: %1")
+        .arg(needText(estimate.disk_bytes, estimate.disk_available_bytes));
+    if (estimate.obstacle == Obstacle::None)
+    {
+        lines << QCoreApplication::translate("Storm", "Estimated time: %1").arg(durationText(estimate.seconds));
+        if (!estimate.measured)
+            lines << QCoreApplication::translate(
+                "Storm", "This is a rough guess until this server has finished a calculation.");
+        lines << cells << memory << disk;
+        return lines.join(QLatin1Char('\n'));
+    }
+    if (estimate.obstacle == Obstacle::Memory)
+        lines << QCoreApplication::translate("Storm", "Too large for the server's free memory.") << cells << memory;
+    else if (estimate.obstacle == Obstacle::Disk)
+        lines << QCoreApplication::translate("Storm", "Too large for the server's free disk space.") << cells << disk;
+    else if (estimate.maximum_cells >= MaximumServerCells)
+        lines << QCoreApplication::translate("Storm", "Too large: at most %1 cells can be calculated at once.")
+                     .arg(countText(estimate.maximum_cells))
+              << cells;
+    else
+        lines << QCoreApplication::translate(
+                     "Storm", "Too large: max_cells in the server's configuration allows %1 cells.")
+                     .arg(countText(estimate.maximum_cells))
+              << cells;
+    lines << (estimate.suggested_grid_coarsening
+        ? QCoreApplication::translate("Storm", "Choose a cell size of %1 m or more, or a smaller area.")
+              .arg(*estimate.suggested_grid_coarsening * StormNativeCellMetres)
+        : QCoreApplication::translate("Storm", "Please make the area smaller."));
+    return lines.join(QLatin1Char('\n'));
+}
+
 QString stormFailureText(const Storm &storm)
 {
     // The server's messages are English; the ones about size need an action.
     if (storm.error.startsWith(QStringLiteral("Too many DEM cells"))
-        || storm.error.startsWith(QStringLiteral("Native analysis exceeds configured cell limit")))
+        || storm.error.startsWith(QStringLiteral("Native analysis exceeds configured cell limit"))
+        || storm.error.startsWith(QStringLiteral("Storm too large")))
         return QCoreApplication::translate(
-            "Storm", "The rainfall area is too large for one calculation. Please make it smaller.");
+            "Storm", "The rainfall area is too large for one calculation. Choose a larger cell size or a smaller area.");
     return QCoreApplication::translate("Storm", "Calculation failed: %1").arg(storm.error);
 }

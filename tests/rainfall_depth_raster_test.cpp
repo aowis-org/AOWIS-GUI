@@ -121,6 +121,17 @@ int main()
         !check(!invalid.write({0,0,1,1}, b.data(), 3), "truncated rejected") ||
         !check(!invalid.write({3,0,1,1}, b.data(), 4), "out of bounds rejected")) return 1;
     const DepthGeometry wide{1025, 720, 8, 51, .00001, .00001};
+    // Overviews of results of any size.
+    const DepthGeometry huge{100001, 50000, -10, 60, .0003, .0003, true};
+    const int stride = overviewStride(huge);
+    const DepthGeometry blocks = overviewGeometry(huge, stride);
+    const DepthWindow last = sourceWindow(huge, {6666,3333,1,1}, stride);
+    const DepthGeometry seam{1003, 1000, 180-1003*.001, 10, .001, .001, true};
+    if (!check(stride==15 && blocks.columns==6667 && blocks.rows==3334 && !blocks.sample_centres &&
+               blocks.valid() && overviewStride(blocks)==1, "overview size") ||
+        !check(last.x==99990 && last.width==11 && last.y==49995 && last.height==5, "partial last block") ||
+        !check(overviewGeometry(seam,4).columns==250 && overviewGeometry(seam,4).valid(),
+               "blocks beyond the map are left out")) return 1;
     const auto edge = nextWindow(wide,1024,512);
     if (!check(edge.width==1 && edge.height==208, "edge transport window")) return 1;
 

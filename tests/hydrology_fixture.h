@@ -12,11 +12,14 @@
 #include <QTcpSocket>
 #include <QThread>
 #include <QTimer>
+#include <QUrlQuery>
 
+#include <algorithm>
 #include <bit>
 #include <cstdint>
 #include <cstdio>
 #include <functional>
+#include <optional>
 #include <utility>
 
 // A small stand-in for AOWIS-SERVER-HYDROLOGY: saved storms as its
@@ -71,6 +74,12 @@ public:
     // Answers the next request of this method with this status instead.
     QString refuse_method;
     int refuse_status = 0;
+    // Merged over a feasible estimate; without it, an older server.
+    std::optional<QJsonObject> estimate;
+    // Merged over the state of a running calculation.
+    QJsonObject progress;
+    // Nodes of the terrain grid in each direction.
+    int grid_side = 10;
     // Everything but /status.
     QList<Call> calls;
     QMap<QString, QJsonObject> storms;
@@ -162,6 +171,8 @@ private:
                                {QStringLiteral("service"), QStringLiteral("aowis-server-hydrology")}};
             if (this->saved_storms)
                 status.insert(QStringLiteral("saved_storms"), true);
+            if (this->estimate)
+                status.insert(QStringLiteral("storm_estimates"), true);
             return json(status);
         }
         this->calls.append(call);
@@ -177,11 +188,29 @@ private:
         return storm(call.method, path.split(QLatin1Char('/')).mid(3), call.body);
     }
 
+    static QJsonObject merged(QJsonObject object, const QJsonObject &changes)
+    {
+        for (QJsonObject::const_iterator field = changes.begin(); field != changes.end(); ++field)
+            object.insert(field.key(), field.value());
+        return object;
+    }
+
+    static QJsonObject feasibleEstimate()
+    {
+        return {{QStringLiteral("cells"), 168000482.0}, {QStringLiteral("cell_size_m"), 30.9},
+                {QStringLiteral("seconds"), 154.0}, {QStringLiteral("measured"), true},
+                {QStringLiteral("memory_bytes"), 4.4e9}, {QStringLiteral("memory_available_bytes"), 16.4e9},
+                {QStringLiteral("disk_bytes"), 9.4e9}, {QStringLiteral("disk_available_bytes"), 61.0e9},
+                {QStringLiteral("maximum_cells"), 6.0e8}, {QStringLiteral("feasible"), true},
+                {QStringLiteral("obstacle"), QString()},
+                {QStringLiteral("suggested_grid_coarsening"), QJsonValue::Null}};
+    }
+
     // The settings that decide whether a result is outdated.
     static QJsonObject settings(const QJsonObject &storm)
     {
         QJsonObject settings;
-        for (const char *field : {"geometry", "depth_mm", "duration_seconds", "effective_runoff_fraction"})
+        for (const char *field : {"geometry", "depth_mm", "duration_seconds", "effective_runoff_fraction", "grid_coarsening"})
             settings.insert(QLatin1String(field), storm.value(QLatin1String(field)));
         return settings;
     }
@@ -269,6 +298,9 @@ private:
             this->storms.remove(id);
             return json({{QStringLiteral("id"), id}, {QStringLiteral("deleted"), true}});
         }
+        if (path.value(1) == QStringLiteral("estimate"))
+            return this->estimate ? json(merged(feasibleEstimate(), *this->estimate))
+                                  : error(404, QStringLiteral("Unknown route"));
         if (path.value(1) == QStringLiteral("calculation"))
         {
             if (method == QStringLiteral("DELETE"))
@@ -281,9 +313,9 @@ private:
             {
                 storm.insert(QStringLiteral("state"), QStringLiteral("calculating"));
                 storm.insert(QStringLiteral("running"), settings(storm));
-                storm.insert(QStringLiteral("calculation"), QJsonObject{
+                storm.insert(QStringLiteral("calculation"), merged({
                     {QStringLiteral("stage"), QStringLiteral("terrain")},
-                    {QStringLiteral("detail"), QStringLiteral("analyzing")}});
+                    {QStringLiteral("detail"), QStringLiteral("analyzing")}}, this->progress));
             }
         }
         else if (method != QStringLiteral("GET"))
@@ -298,22 +330,27 @@ private:
         return json(shown(storm, false), create ? 201 : 200);
     }
 
-    static QJsonObject terrain(const QString &id)
+    QJsonObject terrain(const QString &id) const
     {
         return {{QStringLiteral("id"), id}, {QStringLiteral("state"), QStringLiteral("completed")},
                 {QStringLiteral("grid_mode"), QStringLiteral("native")},
                 {QStringLiteral("grid_topology"), QStringLiteral("dem-sample-centres")},
                 {QStringLiteral("grid_ready"), true},
-                {QStringLiteral("columns"), 10}, {QStringLiteral("rows"), 10},
+                {QStringLiteral("columns"), this->grid_side}, {QStringLiteral("rows"), this->grid_side},
                 {QStringLiteral("west"), 7.9}, {QStringLiteral("north"), 51.1},
-                {QStringLiteral("step_lon_deg"), 0.1}, {QStringLiteral("step_lat_deg"), 0.1},
+                {QStringLiteral("step_lon_deg"), 1.0 / this->grid_side},
+                {QStringLiteral("step_lat_deg"), 1.0 / this->grid_side},
                 {QStringLiteral("vertical_datum"), QStringLiteral("egm2008")},
                 {QStringLiteral("horizontal_crs"), QStringLiteral("EPSG:4326")}};
     }
 
     Answer raster(const QString &path) const
     {
-        const bool single = path.contains(QStringLiteral("width=1&"));
+        const QUrlQuery query(path.section(QLatin1Char('?'), 1));
+        const auto number = [&query](const char *name) { return query.queryItemValue(QLatin1String(name)).toInt(); };
+        const int stride = std::max(1, number("stride"));
+        const int samples = ((number("width") + stride - 1) / stride) * ((number("height") + stride - 1) / stride);
+        const int first = (number("y") + stride / 2) * this->grid_side + number("x") + stride / 2;
         const bool downstream = path.contains(QStringLiteral("/raster/downstream"));
         const bool depth = path.contains(QStringLiteral("/inundation/depth"));
         const bool area = path.contains(QStringLiteral("upstream-area"));
@@ -321,11 +358,11 @@ private:
         const bool conditioned = path.contains(QStringLiteral("/raster/conditioned"));
         const bool narrow = depth || original || conditioned;
         const int sample_bytes = narrow ? 4 : 8;
-        // The first node drains east, the others nowhere (-1).
-        const std::uint64_t bits = downstream ? 1
+        // The first node of every window drains east, the others nowhere (-1).
+        const std::uint64_t bits = downstream ? std::uint64_t(first + 1)
             : narrow ? std::bit_cast<std::uint32_t>(depth ? 2.5f : original ? -12.5f : -10.0f)
                      : std::bit_cast<std::uint64_t>(area ? 9000000.0 : 125.25);
-        QByteArray bytes((single ? 1 : 100) * sample_bytes, char(downstream ? 255 : 0));
+        QByteArray bytes(samples * sample_bytes, char(downstream ? 255 : 0));
         for (int index = 0; index < sample_bytes; ++index)
             bytes[index] = char((bits >> (8 * index)) & 255);
         if (this->truncate_rasters)

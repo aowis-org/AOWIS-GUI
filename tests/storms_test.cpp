@@ -128,6 +128,88 @@ void checkRasters(HydrologyFixture::Server &server, HydrologyServerClient &clien
     tools.clear();
     check(!tools.inspect(result, 0, 0) && !tools.selected, "outside the grid");
     check(inspect(without_depth) && !tools.depth, "a node without depth");
+
+    // A very large result is shown as an overview, but inspected exactly.
+    server.grid_side = 6001;
+    StormResult large = result;
+    large.terrain = {};
+    store.requestTerrain(result.job_id, [&large](const HydrologyServerClient::JsonReply &reply)
+                         { large.terrain = reply.object; });
+    check(waitFor([&] { return !large.terrain.isEmpty(); }), "large terrain job");
+    server.calls.clear();
+    layer.load(large, Metric::ContributingArea);
+    check(waitFor([&] { return layer.state() != LayerState::Loading; }, 60000) && layer.raster()
+              && layer.stride() == 2 && layer.raster()->geometry().columns == 3001
+              && !layer.raster()->hasNativeNodeDepths() && layer.raster()->maximum() == 9000000.0f
+              && server.count(Get, QStringLiteral("stride=2")) == 36, "overview of a large result");
+    layer.clear();
+    check(layer.stride() == 1, "no overview without a raster");
+    tools.loadDirections(large);
+    check(waitFor([&] { return !tools.busy(); }, 60000) && tools.directionsReady()
+              && tools.directionGrid().columns == 3001 && tools.directions().size() == 3001U * 3001U
+              && tools.directions().front() == 3, "overview of the directions");
+    server.calls.clear();
+    check(inspect(large) && tools.geometry().columns == 6001 && tools.downstream == 3
+              && server.count(Get, QStringLiteral("width=1&height=1")) == 6
+              && server.count(Get, QStringLiteral("stride")) == 0, "a cell of the full grid");
+    server.grid_side = 10;
+}
+
+void checkEstimates(HydrologyFixture::Server &server, HydrologyServerClient &client, StormStore &store)
+{
+    using Obstacle = StormEstimate::Obstacle;
+    const QString Estimate = QStringLiteral("/estimate");
+    check(store.estimate() == nullptr && server.count(Get, Estimate) == 0, "an older server is not asked");
+    server.estimate = QJsonObject();
+    client.start();
+    check(waitFor([&] { return store.estimate() != nullptr; }) && store.estimate()->measured
+              && stormEstimateText(*store.estimate()).contains(QStringLiteral("3 min"))
+              && stormEstimateText(*store.estimate()).contains(QStringLiteral("168 million")), "estimate");
+    server.calls.clear();
+    store.edit(stormRunoffChange(store.selected()->parameters));
+    store.edit({{QStringLiteral("name"), QStringLiteral("Zebra")}});
+    waitFor([] { return false; }, 700);
+    check(store.estimate() && server.count(Get, Estimate) == 0, "a new name takes no longer");
+
+    server.estimate = QJsonObject{{QStringLiteral("obstacle"), QStringLiteral("memory")},
+                                  {QStringLiteral("memory_bytes"), 40.0e9},
+                                  {QStringLiteral("suggested_grid_coarsening"), 3}};
+    store.edit(stormAreaChange(square(2.0)));
+    check(store.estimate() == nullptr, "a changed area has no estimate yet");
+    check(waitFor([&] { return store.estimate() != nullptr; })
+              && store.estimate()->obstacle == Obstacle::Memory
+              && stormEstimateText(*store.estimate()).contains(QStringLiteral("90 m")), "too large, with a way out");
+    server.estimate = QJsonObject();
+    check(waitFor([&] { return store.estimate() && store.estimate()->obstacle == Obstacle::None; }),
+          "asked again until it fits");
+    server.calls.clear();
+    store.edit(stormGridChange(3));
+    check(store.selected()->grid_coarsening == 3 && waitFor([&] { return store.estimate() != nullptr; })
+              && server.count(Get, Estimate) == 1
+              && server.storms.value(store.selectedId()).value(QStringLiteral("grid_coarsening")).toInt() == 3,
+          "a coarser grid is saved and estimated");
+
+    server.progress = {{QStringLiteral("progress"), 0.42}, {QStringLiteral("remaining_seconds"), 130.0}};
+    server.finish_calculations = false;
+    store.calculate();
+    check(waitFor([&] { return store.selected()->state == Storm::State::Calculating; })
+              && store.selected()->progress == 0.42 && store.estimate() == nullptr
+              && stormRemainingText(*store.selected()).contains(QStringLiteral("2 min")), "progress");
+    store.cancelCalculation();
+    check(waitFor([&] { return store.selected()->state != Storm::State::Calculating; })
+              && waitFor([&] { return store.estimate() != nullptr; }), "aborted and estimated again");
+    server.finish_calculations = true;
+    server.progress = {};
+    server.calculation_error = QStringLiteral("Storm too large: it needs about 40 GB of memory");
+    store.calculate();
+    check(waitFor([&] { return store.selected()->state == Storm::State::Failed; })
+              && stormFailureText(*store.selected()).contains(QStringLiteral("cell size")), "refused at the start");
+    server.calculation_error.clear();
+    store.edit(stormGridChange(1));
+    store.edit(stormAreaChange(square(1.0)));
+    server.estimate.reset();
+    client.start();
+    check(waitFor([&] { return store.estimate() == nullptr; }), "back to the older server");
 }
 }
 
@@ -207,6 +289,12 @@ int main(int argc, char **argv)
     check(server.calls.isEmpty(), "polling ends with the calculation");
 
     checkRasters(server, client, store);
+    store.edit(stormAreaChange(square(1.5)));
+    waitFor([&] { return stateIs(State::Outdated); });
+    checkEstimates(server, client, store);
+    check(waitFor([&] { return store.unavailableText().isEmpty() && store.listed(); }), "connected");
+    store.calculate();
+    waitFor([&] { return stateIs(State::Ready); });
 
     store.edit(stormAreaChange(square(0.5)));
     check(waitFor([&] { return stateIs(State::Outdated); }) && store.selected()->result->ring == square(1.0),

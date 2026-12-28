@@ -23,6 +23,7 @@ void RainfallDepthLayer::clear()
     scenario.clear();
     failure.clear();
     received_cells = 0;
+    this->block = 1;
     emit changed();
 }
 
@@ -45,7 +46,10 @@ void RainfallDepthLayer::load(const StormResult &result, Rainfall::RasterMetric 
         return;
     }
     try {
-        data = std::make_unique<Rainfall::DepthRaster>(*geometry);
+        this->source = *geometry;
+        this->block = Rainfall::overviewStride(this->source);
+        data = std::make_unique<Rainfall::DepthRaster>(
+            Rainfall::overviewGeometry(this->source, this->block));
     } catch (const std::exception &) {
         fail(tr("Not enough memory to display the raster."));
         return;
@@ -88,9 +92,10 @@ void RainfallDepthLayer::requestNext()
         return;
     }
     const auto w = Rainfall::nextWindow(data->geometry(), x, y);
+    const Rainfall::DepthWindow cells = Rainfall::sourceWindow(this->source, w, this->block);
     const auto attempt = generation;
     const QPointer<RainfallDepthLayer> self(this);
-    if (!client->requestRasterWindow(current_metric, job, scenario, w.x, w.y, w.width, w.height,
+    if (!client->requestRasterWindow(current_metric, job, scenario, cells.x, cells.y, cells.width, cells.height,
             [self, attempt, w](HydrologyServerClient::RasterReply reply) {
         if (!self || self->generation != attempt || self->current_state != State::Loading) return;
         if (!reply.ok()) {
@@ -126,5 +131,5 @@ void RainfallDepthLayer::requestNext()
                 if (self && self->generation == attempt) self->requestNext();
             });
         }
-    })) fail(tr("Could not request the raster."));
+    }, this->block)) fail(tr("Could not request the raster."));
 }

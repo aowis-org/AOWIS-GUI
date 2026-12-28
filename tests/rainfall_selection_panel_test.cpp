@@ -60,11 +60,10 @@ int main(int argc, char **argv)
     RainfallSelectionPanel panel;
     QDoubleSpinBox *intensity = panel.findChild<QDoubleSpinBox *>(QStringLiteral("rainfallIntensity"));
     QSpinBox *duration = panel.findChild<QSpinBox *>(QStringLiteral("rainfallDuration"));
-    QLabel *terrain = panel.findChild<QLabel *>(QStringLiteral("rainfallNativeGrid"));
     QDoubleSpinBox *runoff = panel.findChild<QDoubleSpinBox *>(QStringLiteral("rainfallRunoffFraction"));
     QLabel *depth = panel.findChild<QLabel *>(QStringLiteral("rainfallTotalDepth"));
     QLabel *status = panel.findChild<QLabel *>(QStringLiteral("rainfallParameterStatus"));
-    if (!intensity || !duration || !terrain || !runoff || !depth || !status)
+    if (!intensity || !duration || !runoff || !depth || !status)
         return 1;
     int notifications = 0;
     int area_notifications = 0;
@@ -81,7 +80,6 @@ int main(int argc, char **argv)
     runoff->setValue(65);
     const auto p = panel.parameters();
     if (p.depthMm() != 25 || p.rainfall_duration_seconds != 1800 ||
-        !terrain->text().contains(QStringLiteral("Native DEM")) ||
         p.effective_runoff_fraction != 0.65 || notifications != 3 ||
         area_notifications != initial_area_notifications || panel.selection().completed() != ring ||
         !depth->text().contains(QStringLiteral("25")) || !status->isHidden())

@@ -13,6 +13,15 @@ inline std::optional<Cell> cellAt(const DepthGeometry &g, double lon, double lat
     return Cell{std::clamp(int((lon-g.west)/g.step_lon),0,g.columns-1),
                 std::clamp(int((g.north-lat)/g.step_lat),0,g.rows-1)};
 }
+// The cell whose value stands for a block when a window is read with a stride.
+inline Cell middleCell(const DepthWindow &cells, int column, int row, int stride)
+{
+    const auto middle = [stride](int start, int extent, int index) {
+        const int first = start + index*stride;
+        return (first + std::min(first+stride, start+extent)) / 2;
+    };
+    return {middle(cells.x,cells.width,column), middle(cells.y,cells.height,row)};
+}
 inline constexpr std::array<Cell,8> D8Offsets{{{0,-1},{1,-1},{1,0},{1,1},{0,1},{-1,1},{-1,0},{-1,-1}}};
 inline std::uint64_t readLittleEndian(const char *p, int count)
 {

@@ -5,6 +5,7 @@
 #include "drainage/storm_store.h"
 
 #include <QCheckBox>
+#include <QComboBox>
 #include <QEvent>
 #include <QGridLayout>
 #include <QGroupBox>
@@ -17,6 +18,15 @@
 #include <QScopedValueRollback>
 #include <QStringList>
 #include <QVBoxLayout>
+
+#include <cmath>
+
+namespace
+{
+// Finer steps where the difference matters; the server takes 1 to 64.
+constexpr int GridCoarsenings[] = {1, 2, 3, 4, 6, 10, 20, 30, 60};
+constexpr int ProgressSteps = 1000;
+}
 
 StormEditorPanel::StormEditorPanel(StormStore *storms, QWidget *parent)
     : QWidget(parent), storms(storms)
@@ -62,14 +72,20 @@ void StormEditorPanel::buildUi()
 
     this->calculation_group = new QGroupBox(this);
     QVBoxLayout *calculation_layout = new QVBoxLayout(this->calculation_group);
+    this->grid_label = new QLabel(this->calculation_group);
+    this->grid = new QComboBox(this->calculation_group);
+    this->grid->setObjectName(QStringLiteral("stormGrid"));
+    this->grid_label->setBuddy(this->grid);
+    this->estimate = new QLabel(this->calculation_group);
+    this->estimate->setObjectName(QStringLiteral("stormEstimate"));
+    this->estimate->setWordWrap(true);
+    this->estimate->setTextFormat(Qt::PlainText);
     this->calculate_button = new QPushButton(this->calculation_group);
     this->calculate_button->setObjectName(QStringLiteral("stormCalculate"));
-    this->cancel_button = new QPushButton(this->calculation_group);
-    this->cancel_button->setObjectName(QStringLiteral("stormCancel"));
+    this->abort_button = new QPushButton(this->calculation_group);
+    this->abort_button->setObjectName(QStringLiteral("stormAbort"));
     this->progress = new QProgressBar(this->calculation_group);
-    // The server reports stages, not a percentage.
-    this->progress->setRange(0, 0);
-    this->progress->setTextVisible(false);
+    this->progress->setObjectName(QStringLiteral("stormProgress"));
     this->status = new QLabel(this->calculation_group);
     this->status->setObjectName(QStringLiteral("stormStatus"));
     this->status->setWordWrap(true);
@@ -77,9 +93,12 @@ void StormEditorPanel::buildUi()
     this->show_result = new QCheckBox(this->calculation_group);
     this->show_result->setObjectName(QStringLiteral("stormShowResult"));
     this->show_result->setChecked(true);
+    calculation_layout->addWidget(this->grid_label);
+    calculation_layout->addWidget(this->grid);
     calculation_layout->addWidget(this->calculate_button);
-    calculation_layout->addWidget(this->cancel_button);
     calculation_layout->addWidget(this->progress);
+    calculation_layout->addWidget(this->abort_button);
+    calculation_layout->addWidget(this->estimate);
     calculation_layout->addWidget(this->status);
     calculation_layout->addWidget(this->show_result);
     layout->addWidget(this->calculation_group);
@@ -100,7 +119,11 @@ void StormEditorPanel::connectControls()
     connect(this->delete_button, &QPushButton::clicked, this, &StormEditorPanel::askToDelete);
     connect(this->name, &QLineEdit::editingFinished, this, &StormEditorPanel::saveName);
     connect(this->calculate_button, &QPushButton::clicked, this->storms, &StormStore::calculate);
-    connect(this->cancel_button, &QPushButton::clicked, this->storms, &StormStore::cancelCalculation);
+    connect(this->grid, &QComboBox::activated, this, [this](int index)
+    {
+        this->storms->edit(stormGridChange(this->grid->itemData(index).toInt()));
+    });
+    connect(this->abort_button, &QPushButton::clicked, this->storms, &StormStore::cancelCalculation);
     connect(this->show_result, &QCheckBox::toggled, this, &StormEditorPanel::resultWantedChanged);
 
     connect(this->rain, &RainfallSelectionPanel::areaChanged, this, [this]
@@ -181,7 +204,9 @@ void StormEditorPanel::retranslate()
     this->calculate_button->setText(tr("Calculate"));
     // The static solver uses an open analysis envelope, not an entire watershed.
     this->calculate_button->setToolTip(tr("Static standing-water simulation. The terrain domain extends around the rainfall area; runoff may leave the domain."));
-    this->cancel_button->setText(tr("Cancel calculation"));
+    this->grid_label->setText(tr("Cell size"));
+    this->grid->setToolTip(tr("Larger cells average the terrain. They make very large areas fast enough, but narrow valleys and dams disappear."));
+    this->abort_button->setText(tr("Abort"));
     this->show_result->setText(tr("Show result on map"));
     this->show_result->setToolTip(tr("Choose the quantity and colours in the map legend."));
 }
@@ -227,13 +252,45 @@ void StormEditorPanel::refreshCalculation(const Storm *storm)
     if (storm == nullptr)
         return;
     const bool calculating = storm->state == Storm::State::Calculating;
+    const StormEstimate *expected = this->storms->estimate();
+    const bool fits = expected == nullptr || expected->obstacle == StormEstimate::Obstacle::None;
+    refreshGrid(storm->grid_coarsening);
+    this->estimate->setText(expected != nullptr ? stormEstimateText(*expected) : QString());
+    this->estimate->setVisible(expected != nullptr);
     this->calculate_button->setVisible(!calculating);
     this->calculate_button->setEnabled(storm->state != Storm::State::Ready
-                                       && missingText(*storm).isEmpty());
-    this->cancel_button->setVisible(calculating);
+                                       && missingText(*storm).isEmpty() && fits);
+    this->abort_button->setVisible(calculating);
+    // Without a percentage the bar only shows that something is going on.
+    this->progress->setRange(0, storm->progress ? ProgressSteps : 0);
+    this->progress->setTextVisible(storm->progress.has_value());
+    if (storm->progress)
+        this->progress->setValue(int(std::lround(*storm->progress * ProgressSteps)));
     this->progress->setVisible(calculating);
     this->status->setText(statusText(*storm));
     this->show_result->setVisible(storm->result.has_value());
+}
+
+void StormEditorPanel::refreshGrid(int coarsening)
+{
+    // An open list is not rebuilt under the mouse.
+    if (this->grid->count() == 0)
+    {
+        for (const int choice : GridCoarsenings)
+            this->grid->addItem(QString(), choice);
+    }
+    // Other clients can choose something in between.
+    if (this->grid->findData(coarsening) < 0)
+        this->grid->addItem(QString(), coarsening);
+    for (int index = 0; index < this->grid->count(); ++index)
+    {
+        const int choice = this->grid->itemData(index).toInt();
+        const QString metres = tr("≈ %1 m").arg(choice * StormNativeCellMetres);
+        const QString text = choice == 1 ? tr("%1 (finest)").arg(metres) : metres;
+        if (this->grid->itemText(index) != text)
+            this->grid->setItemText(index, text);
+    }
+    this->grid->setCurrentIndex(this->grid->findData(coarsening));
 }
 
 QString StormEditorPanel::missingText(const Storm &storm) const
@@ -256,7 +313,7 @@ QString StormEditorPanel::statusText(const Storm &storm) const
             lines << tr("Not calculated yet.");
         break;
     case Storm::State::Calculating:
-        lines << stormStageText(storm);
+        lines << stormStageText(storm) << stormRemainingText(storm);
         if (storm.result)
             lines << tr("The map shows the previous result.");
         break;

@@ -222,13 +222,16 @@ bool HydrologyServerClient::requestJson(Method method, const QString &path,
 
 bool HydrologyServerClient::requestRasterWindow(Rainfall::RasterMetric metric,
     const QString &job, const QString &scenario,
-    int x, int y, int width, int height, RasterCallback callback)
+    int x, int y, int width, int height, RasterCallback callback, int stride)
 {
+    if (stride < 1) return false;
+    const qint64 columns = (qint64(width) + stride - 1) / stride;
+    const qint64 rows = (qint64(height) + stride - 1) / stride;
     const QUuid job_uuid(job), scenario_uuid(scenario);
     if (!active || api_endpoint.isEmpty() || raster_reply || job_uuid.isNull() ||
         (metric != Rainfall::RasterMetric::ContributingArea && metric != Rainfall::RasterMetric::Downstream &&
          !Rainfall::isElevationMetric(metric) && scenario_uuid.isNull()) ||
-        x < 0 || y < 0 || width <= 0 || height <= 0 || width > 512 || height > 512)
+        x < 0 || y < 0 || width <= 0 || height <= 0 || columns > 512 || rows > 512)
         return false;
 
     QUrl url = api_endpoint;
@@ -256,6 +259,8 @@ bool HydrologyServerClient::requestRasterWindow(Rainfall::RasterMetric metric,
     query.addQueryItem(QStringLiteral("y"), QString::number(y));
     query.addQueryItem(QStringLiteral("width"), QString::number(width));
     query.addQueryItem(QStringLiteral("height"), QString::number(height));
+    if (stride > 1)
+        query.addQueryItem(QStringLiteral("stride"), QString::number(stride));
     url.setQuery(query);
     QNetworkRequest request(url);
     request.setRawHeader("Accept", mime);
@@ -264,7 +269,7 @@ bool HydrologyServerClient::requestRasterWindow(Rainfall::RasterMetric metric,
     auto *reply = manager.get(request);
     raster_reply = reply;
     const auto attempt = generation;
-    const qint64 expected = qint64(width) * height * Rainfall::sampleBytes(metric);
+    const qint64 expected = columns * rows * Rainfall::sampleBytes(metric);
     // Allow a small JSON error body too. Do not accumulate an unbounded reply.
     const qint64 buffer_limit = std::max<qint64>(expected, 65536) + 1;
     reply->setReadBufferSize(buffer_limit);

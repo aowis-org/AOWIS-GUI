@@ -52,7 +52,6 @@ private:
     QGroupBox *parameter_group;
     QLabel *intensity_label;
     QLabel *rain_duration_label;
-    QLabel *terrain_label;
     QLabel *runoff_label;
     QLabel *depth_label;
     QLabel *parameter_status = nullptr;

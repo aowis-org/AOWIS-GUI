@@ -14,7 +14,7 @@ inline void draw(MapBgfxHudCanvas *canvas, const RainfallResultTools &tools,
                  bool arrows, const QSizeF &viewport, const RainfallSelectionOverlay::Project &project,
                  const MapBgfx2d::Camera *camera=nullptr, bool globe=false)
 {
-    const auto &g=tools.geometry();
+    const Rainfall::DepthGeometry g=tools.directionGrid();
     const QRectF screen(QPointF(0,0),viewport);
     if (!g.valid() || viewport.isEmpty()) return;
     if (arrows && tools.directionsReady()) {
@@ -78,7 +78,7 @@ inline void draw(MapBgfxHudCanvas *canvas, const RainfallResultTools &tools,
     }
     if (tools.selected) {
         QPointF p;
-        if (project(center(g,*tools.selected),&p) && screen.contains(p)) {
+        if (project(center(tools.geometry(),*tools.selected),&p) && screen.contains(p)) {
             canvas->fillCircle(p.x(),p.y(),7,0xff14212c);
             canvas->fillCircle(p.x(),p.y(),4.5,0xffffd45a);
         }

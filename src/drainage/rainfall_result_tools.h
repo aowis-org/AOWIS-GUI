@@ -23,6 +23,9 @@ public:
     bool busy() const { return active != Work::Idle; }
     bool directionsReady() const { return complete; }
     const Rainfall::DepthGeometry &geometry() const { return grid; }
+    // Directions of a very large result are those of the middle cells of
+    // blocks; this is their grid. Otherwise it is the grid of the result.
+    Rainfall::DepthGeometry directionGrid() const { return Rainfall::overviewGeometry(this->grid, this->block); }
     const std::vector<std::uint8_t> &directions() const { return links; }
     std::optional<Rainfall::Cell> selected;
     std::optional<double> area, runoff, depth, original_elevation, conditioned_elevation;
@@ -30,7 +33,8 @@ public:
     QString error;
     bool inspected = false;
     int progress() const {
-        return grid.valid() ? int(100.0*received/(double(grid.columns)*grid.rows)) : 0;
+        const Rainfall::DepthGeometry shown = directionGrid();
+        return shown.valid() ? int(100.0*received/(double(shown.columns)*shown.rows)) : 0;
     }
     void clear() {
         cancel(); std::vector<std::uint8_t>().swap(links); complete=false; selected.reset(); inspected=false;
@@ -53,8 +57,8 @@ public:
         if (busy() || !configure(result) || complete) return;
         error.clear(); x=y=0; received=0;
         try { 
-            if (std::size_t(grid.columns)>links.max_size()/std::size_t(grid.rows)) throw std::length_error("direction grid");
-            links.resize(std::size_t(grid.columns)*grid.rows);
+            const Rainfall::DepthGeometry shown = directionGrid();
+            links.resize(std::size_t(shown.columns)*shown.rows);
         } catch (const std::exception &) { fail(QCoreApplication::translate("RainfallResultTools","Direction raster allocation failed")); return; }
         active=Work::Directions; notify(); nextDirection();
     }
@@ -74,7 +78,7 @@ private:
     QUrl endpoint;
     QString job,scenario;
     quint64 generation=0,received=0;
-    int x=0,y=0,stage=0;
+    int x=0,y=0,stage=0,block=1;
     void notify() { if (changed) changed(); }
     void fail(const QString &message) {
         if (active==Work::Directions) { std::vector<std::uint8_t>().swap(links); complete=false; }
@@ -98,34 +102,37 @@ private:
             std::vector<std::uint8_t>().swap(links); complete=false; selected.reset();
             inspected=false; area.reset(); runoff.reset(); depth.reset(); original_elevation.reset(); conditioned_elevation.reset(); downstream.reset();
         }
-        grid=g; job=r.job_id; scenario=r.scenario_id; endpoint=r.endpoint;
+        grid=g; this->block=Rainfall::overviewStride(g); job=r.job_id; scenario=r.scenario_id; endpoint=r.endpoint;
         depth_available=r.depth_available;
         return true;
     }
     void nextDirection() {
         if (active!=Work::Directions) return;
-        const auto w=Rainfall::nextWindow(grid,x,y);
+        const auto w=Rainfall::nextWindow(directionGrid(),x,y);
+        const Rainfall::DepthWindow cells=Rainfall::sourceWindow(this->grid,w,this->block);
         const auto gen=generation; QPointer<RainfallResultTools> self(this);
-        if (!client->requestRasterWindow(Metric::Downstream,job,scenario,w.x,w.y,w.width,w.height,
-          [self,gen,w](HydrologyServerClient::RasterReply r) {
+        if (!client->requestRasterWindow(Metric::Downstream,job,scenario,cells.x,cells.y,cells.width,cells.height,
+          [self,gen,w,cells](HydrologyServerClient::RasterReply r) {
             if (!self || self->generation!=gen || self->active!=Work::Directions) return;
             if (!r.ok()) { self->fail(r.error); return; }
+            const Rainfall::DepthGeometry shown=self->directionGrid();
             for (int j=0;j<w.height;++j) for (int i=0;i<w.width;++i) {
-                const auto d=Rainfall::direction(self->grid,{w.x+i,w.y+j},r.bytes.constData()+8*(j*w.width+i));
+                const Rainfall::Cell middle=Rainfall::middleCell(cells,i,j,self->block);
+                const auto d=Rainfall::direction(self->grid,middle,r.bytes.constData()+8*(j*w.width+i));
                 if (!d) { self->fail(QCoreApplication::translate("RainfallResultTools","Invalid downstream link")); return; }
-                self->links[std::size_t(w.y+j)*self->grid.columns+w.x+i]=*d;
+                self->links[std::size_t(w.y+j)*shown.columns+w.x+i]=*d;
             }
             self->received+=quint64(w.width)*w.height;
             self->x+=w.width;
-            if (self->x==self->grid.columns) { self->x=0; self->y+=w.height; }
-            if (self->y==self->grid.rows) { self->complete=true; self->active=Work::Idle; self->notify(); }
+            if (self->x==shown.columns) { self->x=0; self->y+=w.height; }
+            if (self->y==shown.rows) { self->complete=true; self->active=Work::Idle; self->notify(); }
             else { self->notify(); QTimer::singleShot(0,self.data(),[self,gen] { if(self && self->generation==gen) self->nextDirection(); }); }
-          })) fail(QCoreApplication::translate("RainfallResultTools","Could not request downstream raster"));
+          },this->block)) fail(QCoreApplication::translate("RainfallResultTools","Could not request downstream raster"));
     }
     void nextInspection() {
         if (active!=Work::Inspect || !selected) return;
         if (stage==2 && !depth_available) ++stage;
-        if (stage==3 && complete) {
+        if (stage==3 && complete && this->block==1) {
             downstream=links[std::size_t(selected->y)*grid.columns+selected->x]; ++stage;
         }
         if (stage==6 || (stage==1 && area && *area==0)) {

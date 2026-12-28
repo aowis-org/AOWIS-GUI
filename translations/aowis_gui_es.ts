@@ -10880,17 +10880,33 @@ Los ajustes de las válvulas usan unidades físicas diferentes. La ordenación a
       <source>Invalid rainfall parameters.</source>
       <translation>Parámetros de lluvia no válidos.</translation>
     </message>
-    <message>
-      <source>Terrain grid: Native DEM</source>
-      <translation>Cuadrícula del terreno: MDE nativo</translation>
-    </message>
-    <message>
-      <source>Uses the original DEM sample positions and spacing supplied by the Map server.</source>
-      <translation>Utiliza las posiciones y el espaciado de las muestras del MDE original proporcionado por el servidor de mapas.</translation>
-    </message>
   </context>
   <context>
     <name>Storm</name>
+    <message>
+      <source>%1 GB</source>
+      <translation>%1 GB</translation>
+    </message>
+    <message>
+      <source>%1 h %2 min</source>
+      <translation>%1 h %2 min</translation>
+    </message>
+    <message>
+      <source>%1 million</source>
+      <translation>%1 millones</translation>
+    </message>
+    <message>
+      <source>%1 min</source>
+      <translation>%1 min</translation>
+    </message>
+    <message>
+      <source>%1 of %2 free</source>
+      <translation>%1 de %2 libres</translation>
+    </message>
+    <message>
+      <source>%1 s</source>
+      <translation>%1 s</translation>
+    </message>
     <message>
       <source>1/4: Terrain analysis</source>
       <translation>1/4: Análisis del terreno</translation>
@@ -10906,6 +10922,10 @@ Los ajustes de las válvulas usan unidades físicas diferentes. La ordenación a
     <message>
       <source>4/4: Standing-water reconstruction</source>
       <translation>4/4: Reconstrucción de agua estancada</translation>
+    </message>
+    <message>
+      <source>About %1 left</source>
+      <translation>Quedan unos %1</translation>
     </message>
     <message>
       <source>Analyzing basins</source>
@@ -10924,12 +10944,32 @@ Los ajustes de las válvulas usan unidades físicas diferentes. La ordenación a
       <translation>El cálculo ha fallado: %1</translation>
     </message>
     <message>
+      <source>Choose a cell size of %1 m or more, or a smaller area.</source>
+      <translation>Elija celdas de %1 m o más, o un área más pequeña.</translation>
+    </message>
+    <message>
+      <source>Disk: %1</source>
+      <translation>Disco: %1</translation>
+    </message>
+    <message>
+      <source>Estimated time: %1</source>
+      <translation>Tiempo estimado: %1</translation>
+    </message>
+    <message>
       <source>Failed</source>
       <translation>Fallida</translation>
     </message>
     <message>
       <source>Fetching terrain</source>
       <translation>Cargando terreno</translation>
+    </message>
+    <message>
+      <source>Grid cells: %1 (≈ %2 m)</source>
+      <translation>Celdas: %1 (≈ %2 m)</translation>
+    </message>
+    <message>
+      <source>Memory: %1</source>
+      <translation>Memoria: %1</translation>
     </message>
     <message>
       <source>Not calculated</source>
@@ -10940,6 +10980,10 @@ Los ajustes de las válvulas usan unidades físicas diferentes. La ordenación a
       <translation>Desactualizada</translation>
     </message>
     <message>
+      <source>Please make the area smaller.</source>
+      <translation>Reduzca el área.</translation>
+    </message>
+    <message>
       <source>Ready</source>
       <translation>Lista</translation>
     </message>
@@ -10948,8 +10992,28 @@ Los ajustes de las válvulas usan unidades físicas diferentes. La ordenación a
       <translation>Guardando</translation>
     </message>
     <message>
-      <source>The rainfall area is too large for one calculation. Please make it smaller.</source>
-      <translation>El área de precipitación es demasiado grande para un solo cálculo. Redúzcala.</translation>
+      <source>The rainfall area is too large for one calculation. Choose a larger cell size or a smaller area.</source>
+      <translation>El área de lluvia es demasiado grande para un solo cálculo. Elija celdas más grandes o un área más pequeña.</translation>
+    </message>
+    <message>
+      <source>This is a rough guess until this server has finished a calculation.</source>
+      <translation>Es una estimación aproximada hasta que este servidor termine un cálculo.</translation>
+    </message>
+    <message>
+      <source>Too large for the server's free disk space.</source>
+      <translation>Demasiado grande para el espacio libre en disco del servidor.</translation>
+    </message>
+    <message>
+      <source>Too large for the server's free memory.</source>
+      <translation>Demasiado grande para la memoria libre del servidor.</translation>
+    </message>
+    <message>
+      <source>Too large: at most %1 cells can be calculated at once.</source>
+      <translation>Demasiado grande: se pueden calcular como máximo %1 celdas a la vez.</translation>
+    </message>
+    <message>
+      <source>Too large: max_cells in the server's configuration allows %1 cells.</source>
+      <translation>Demasiado grande: max_cells en la configuración del servidor permite %1 celdas.</translation>
     </message>
     <message>
       <source>Waiting for another calculation</source>
@@ -11024,6 +11088,14 @@ Los ajustes de las válvulas usan unidades físicas diferentes. La ordenación a
   <context>
     <name>StormEditorPanel</name>
     <message>
+      <source>%1 (finest)</source>
+      <translation>%1 (más fino)</translation>
+    </message>
+    <message>
+      <source>Abort</source>
+      <translation>Abortar</translation>
+    </message>
+    <message>
       <source>Calculate</source>
       <translation>Calcular</translation>
     </message>
@@ -11036,8 +11108,8 @@ Los ajustes de las válvulas usan unidades físicas diferentes. La ordenación a
       <translation>Cálculo</translation>
     </message>
     <message>
-      <source>Cancel calculation</source>
-      <translation>Cancelar cálculo</translation>
+      <source>Cell size</source>
+      <translation>Tamaño de celda</translation>
     </message>
     <message>
       <source>Choose the quantity and colours in the map legend.</source>
@@ -11062,6 +11134,10 @@ Los ajustes de las válvulas usan unidades físicas diferentes. La ordenación a
     <message>
       <source>Duplicate</source>
       <translation>Duplicar</translation>
+    </message>
+    <message>
+      <source>Larger cells average the terrain. They make very large areas fast enough, but narrow valleys and dams disappear.</source>
+      <translation>Las celdas grandes promedian el terreno. Hacen viables áreas muy grandes, pero los valles estrechos y los diques desaparecen.</translation>
     </message>
     <message>
       <source>Name</source>
@@ -11102,6 +11178,10 @@ Los ajustes de las válvulas usan unidades físicas diferentes. La ordenación a
     <message>
       <source>“%1” and its calculated result will be deleted from the Hydrology server. This cannot be undone.</source>
       <translation>«%1» y su resultado calculado se eliminarán del servidor Hydrology. Esta acción no se puede deshacer.</translation>
+    </message>
+    <message>
+      <source>≈ %1 m</source>
+      <translation>≈ %1 m</translation>
     </message>
   </context>
   <context>
@@ -11165,6 +11245,10 @@ Los ajustes de las válvulas usan unidades físicas diferentes. La ordenación a
     <message>
       <source>Inspect cells</source>
       <translation>Inspeccionar celdas</translation>
+    </message>
+    <message>
+      <source>Large result: the map shows the maximum of every %1 × %1 cells. Inspect a cell for its exact value.</source>
+      <translation>Resultado grande: el mapa muestra el máximo de cada %1 × %1 celdas. Inspeccione una celda para ver su valor exacto.</translation>
     </message>
     <message>
       <source>Maximum — %1: %2</source>
