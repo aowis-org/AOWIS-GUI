@@ -77,9 +77,14 @@ rubber = material("Tire carcass - rubber","353738",0,.83,.25)
 treadmat = material("Paddle-lug rubber","383B3A",0,.80,.28)
 steel = material("Brushed grey steel","9AA0A0",.78,.41,.13)
 hubmat = material("Wheel centre - coated steel","373B3C",.52,.52,.16)
-glass = material("Dark laminated glazing","34444B",.08,.16,0,.52)
+glass = material("Clear laminated glazing","DCE9EB",0,.14,0,.085)
 seatmat = material("Dark grey seat upholstery","40484B",0,.88,.13)
-dashmat = material("Dashboard","222A2D",0,.73)
+dashmat = material("Dashboard","343B3E",0,.65)
+lining = material("Insulated cabin lining","747B78",0,.88,.12)
+gripmat = material("Control grip rubber","24282A",0,.8)
+dialmat = material("Instrument face","202729",0,.7)
+markmat = material("Instrument markings","E5E9DF",0,.55)
+beltmat = material("Seat belt webbing","3C4141",0,.92)
 white = material("Headlight optics","DDE5E6",.28,.2)
 red = material("Tail light lenses","AB201A",.2,.25)
 amber = material("Amber side markers","D48B24",.18,.27)
@@ -187,16 +192,28 @@ def snapshot():
     return set(bpy.data.objects)
 def assembly(name,before,pivot=(0,0,0)):
     return join(name,sorted(set(bpy.data.objects)-before,key=lambda o:o.name),pivot)
-def loft(name,sections,mat):
+def loft(name,sections,mat,open_top=False):
     # Sections along longitudinal axis: (y, bottom halfwidth, bottom z,
     # shoulder halfwidth, shoulder z, top halfwidth, top z)
     vs=[]
     for y,xb,zb,xs,zs,xt,zt in sections:
         vs.extend([(-xb,y,zb),(xb,y,zb),(xs,y,zs),(xt,y,zt),(-xt,y,zt),(-xs,y,zs)])
-    f=[tuple(range(5,-1,-1))]
+    f=[]
+    if open_top:
+        # Keep the outer side profile, but cut the front bulkhead down
+        # to the entry sill: the front hatch must not conceal a solid hull.
+        y,xb,zb,xs,zs,xt,zt=sections[0]
+        i=len(vs)
+        vs.extend([(xt,y,1.12),(-xt,y,1.12)])
+        f.append((0,5,i+1,i,2,1))
+        f.extend([(5,4,i+1),(2,i,3)])
+    else:
+        f.append(tuple(range(5,-1,-1)))
     for j in range(len(sections)-1):
-        for i in range(6):f.append((j*6+i,j*6+(i+1)%6,(j+1)*6+(i+1)%6,(j+1)*6+i))
-    f.append(tuple(range(len(vs)-6,len(vs))))
+        for i in range(6):
+            if open_top and i==3: continue
+            f.append((j*6+i,j*6+(i+1)%6,(j+1)*6+(i+1)%6,(j+1)*6+i))
+    f.append(tuple(range(len(sections)*6-6,len(sections)*6)))
     return mesh(name,vs,f,mat,radius=.022)
 
 # Watertight central hull, with tyres riding either side. Narrow below the mudguards.
@@ -205,14 +222,20 @@ loft("Central lower hull",[
     (-1.57,.48,.70,.61,1.02,.64,1.59),
     (-1.26,.49,.57,.61,.90,.64,1.63),
     (1.29,.49,.57,.61,.87,.64,1.63),
-    (1.61,.48,.74,.61,1.04,.64,1.60)],hullmat)
+    (1.61,.48,.74,.61,1.04,.64,1.60)],hullmat,open_top=True)
 cube("Underfloor skid plate",(0,.05,.577),(.85,2.44,.075),black,.02)
 for side in [-1,1]:
     cube("Longitudinal frame beam",(side*.47,0,.75),(.10,2.55,.18),black,.025)
 for y in [-.90,.90]:
     cylinder("Axle",(0,y,.80),.115,1.53,black,(1,0,0),24,.018)
     cube("Differential housing",(0,y,.80),(.32,.33,.31),black,.05)
-cube("Cab floor",(0,0,1.59),(1.34,2.92,.075),black,.02)
+# Separate footwell from the raised rear cargo/bench platform.
+cube("Front footwell floor",(0,-.84,1.02),(1.22,1.34,.070),black,.014)
+cube("Rear cargo floor",(0,.72,1.59),(1.34,1.47,.075),black,.02)
+cube("Front to rear floor riser",(0,-.015,1.315),(1.22,.065,.51),hullmat,.012)
+for side in [-1,1]:
+    cube("Footwell inner wall",(side*.62,-.80,1.32),(.045,1.25,.58),lining,.012)
+    cube("Front seat rail",(side*.43,-.32,1.115),(.31,.44,.12),black,.014)
 # Mudguards: profiled plate drops into a step in the gap between the wheels.
 for side in [-1,1]:
     profile=[(-1.65,1.58),(-1.42,1.72),(-.42,1.72),(-.25,1.49),
@@ -234,26 +257,27 @@ for side in [-1,1]:
     def sideplate(name,yz,mat=paint,xx=x,thick=.032,edge=.004):
         return plate(name,[(xx,y,z) for y,z in yz],(side,0,0),thick,mat,edge)
     # Front side window aperture, lower sill, pillars, tall rear equipment wall.
-    sideplate("Front lower side panel",[(-1.46,1.65),(-.30,1.65),(-.30,1.76),(-1.427,1.76)])
-    sideplate("Front A-pillar",[(-1.427,1.76),(-1.33,2.09),(-1.23,2.052),(-1.337,1.76)],black)
-    sideplate("Window header",[(-1.33,2.09),(-.30,2.24),(-.30,2.13),(-1.23,2.052)])
-    sideplate("Rear cab pillar",[(-.40,1.76),(-.30,1.76),(-.30,2.13),(-.40,2.122)],paint_dark)
+    # Retain the outline and roof; thin the framing and reveal the full
+    # height of the trapezoidal side glass rather than a narrow slit.
+    outer=[(-1.415,1.68),(-.325,1.68),(-.325,2.208),(-1.302,2.069)]
+    inner=[(-1.39,1.698),(-.344,1.698),(-.344,2.185),(-1.284,2.048)]
+    sideplate("Front lower side panel",[(-1.46,1.65),(-.30,1.65),(-.30,1.68),(-1.415,1.68)])
+    sideplate("Front A-pillar",[(-1.46,1.65),(-1.33,2.09),outer[3],outer[0]],black)
+    sideplate("Window header",[(-1.33,2.09),(-.30,2.24),outer[2],outer[3]])
+    sideplate("Rear cab pillar",[outer[1],(-.30,1.65),(-.30,2.24),outer[2]],paint_dark)
     sideplate("Equipment/passenger side wall",[(-.30,1.65),(1.53,1.65),(1.53,2.22),(1.0,2.32),(-.30,2.24)])
-    # Individual chamfer plates have continuous edges and avoid non-planar n-gons.
     shoulder=[(-1.33,2.09),(-.30,2.24),(1.0,2.32),(1.53,2.22)]
     crown=[(-1.31,2.13),(-.28,2.44),(1.0,2.44),(1.53,2.38)]
     for (ya,za),(yb,zb),(yc,zc),(yd,zd) in zip(shoulder,shoulder[1:],crown[1:],crown):
         plate("Upper chamfer",[(side*.755,ya,za),(side*.755,yb,zb),(side*.64,yc,zc),(side*.64,yd,zd)],
               (side,0,1),.038,paint,.006)
-    # A true glazing aperture with rubber gasket around its perimeter.
-    outer=[(-1.337,1.76),(-.40,1.76),(-.40,2.122),(-1.23,2.052)]
-    inner=[(-1.300,1.785),(-.427,1.785),(-.427,2.093),(-1.211,2.027)]
     for i in range(4):
         j=(i+1)%4
-        sideplate("Side glass gasket",[outer[i],outer[j],inner[j],inner[i]],trim,side*.777,.020,.002)
-    sideplate("Sliding side window forward",[inner[0],(-.865,1.785),(-.865,2.056),inner[3]],glass,side*.782,.008,.002)
-    sideplate("Sliding side window aft",[(-.845,1.785),inner[1],inner[2],(-.845,2.058)],glass,side*.782,.008,.002)
-    sideplate("Sliding window vertical divider",[(-.865,1.785),(-.845,1.785),(-.845,2.058),(-.865,2.056)],trim,side*.785,.018,.002)
+        sideplate("Side glass gasket",[outer[i],outer[j],inner[j],inner[i]],trim,side*.777,.016,.001)
+    # Thin sliding divider, not a second structural pillar.
+    sideplate("Sliding side window forward",[inner[0],(-.865,1.698),(-.865,2.109),inner[3]],glass,side*.782,.004,.001)
+    sideplate("Sliding side window aft",[(-.853,1.698),inner[1],inner[2],(-.853,2.111)],glass,side*.782,.004,.001)
+    sideplate("Sliding window vertical divider",[(-.865,1.698),(-.853,1.698),(-.853,2.111),(-.865,2.109)],trim,side*.785,.014,.001)
     # Original simple, non-branded accent panels.
     sideplate("Dark panel stripe",[(.03,1.72),(1.45,1.72),(1.45,1.80),(.03,1.80)],black,side*.778,.008,.002)
     sideplate("Safety marker stripe",[(.13,1.82),(.52,1.82),(.45,1.86),(.08,1.86)],accent,side*.782,.006,.001)
@@ -276,9 +300,9 @@ def frontplate(name,xz,mat,offset=0,thick=.025,edge=.006):
     return plate(name,[(x,fy(z)-offset,z) for x,z in xz],front_normal,thick,mat,edge)
 for side in [-1,1]:
     x0=side*.64;x1=side*.75
-    frontplate("Front outer pillar",[(x0,.99),(x1,.99),(x1,2.09),(x0,2.09)],black)
+    frontplate("Front outer pillar",[(x0,.99),(x1,.99),(side*.69,2.09),(x0,2.09)],black)
     plate("Rear corner pillar",[(side*.64,1.57,1.04),(side*.75,1.57,1.04),(side*.75,1.57,2.24),(side*.64,1.57,2.36)],(0,1,0),.04,black,.008)
-frontplate("Upper front door frame",[(-.75,2.025),(.75,2.025),(.65,2.132),(-.65,2.132)],paint_dark)
+frontplate("Upper front door frame",[(-.69,2.104),(.69,2.104),(.65,2.132),(-.65,2.132)],paint_dark)
 frontplate("Lower front sill",[(-.66,.96),(.66,.96),(.66,1.065),(-.66,1.065)],black)
 cube("Rear threshold",(0,1.60,1.065),(1.34,.09,.13),black)
 cube("Rear header",(0,1.57,2.30),(1.35,.075,.14),paint)
@@ -297,24 +321,35 @@ for side in [-1,1]:
     cube("Door hinge",(side*.29,fy(1.09)-.075,1.09),(.15,.06,.05),steel,.009)
     tube("Hinge pin",(side*.29-.085,fy(1.09)-.108,1.09),(side*.29+.085,fy(1.09)-.108,1.09),.015,black)
 polyline("Hatch handle",[(.0,fy(1.43)-.08,1.50),(.0,fy(1.43)-.14,1.50),(.0,fy(1.35)-.14,1.34),(.0,fy(1.35)-.08,1.34)],.017,black)
+# The inner face of the lowered front hatch doubles as a boarding step.
+# In the closed position the ribbed treads and compact side rails fold
+# with the existing door assembly; no geometry spans the central aisle.
+frontplate("Inner hatch liner",[(-.58,1.10),(.58,1.10),(.58,1.53),(-.58,1.53)],black,-.023,.024,.004)
+for x in [-.27,.27]:
+    tube("Door ladder side rail",(x,fy(1.13)+.061,1.13),(x,fy(1.51)+.061,1.51),.019,steel)
+for z in [1.18,1.33,1.48]:
+    cube("Folded boarding tread",(0,fy(z)+.085,z),(.51,.105,.032),black,.007)
+    for x in np.linspace(-.21,.21,9):
+        cube("Tread traction ridge",(float(x),fy(z)+.09,z+.020),(.023,.078,.008),steel,.002)
+for x in [-.52,.52]:
+    cube("Interior door latch",(x,fy(1.49)+.047,1.49),(.07,.06,.045),steel,.006)
 assembly("door_front_lower",before,(0,fy(1.09)-.065,1.09))
 
 before=snapshot()
-zl,zh=1.565,2.02
-frontplate("Outer window bottom",[(-.64,zl),(.64,zl),(.64,zl+.065),(-.64,zl+.065)],black,.027)
-frontplate("Outer window top",[(-.64,zh-.050),(.64,zh-.050),(.64,zh),(-.64,zh)],black,.027)
+zl,zh=1.56,2.104
+frontplate("Outer window bottom",[(-.64,zl),(.64,zl),(.64,zl+.026),(-.64,zl+.026)],black,.027)
+frontplate("Outer window top",[(-.64,zh-.022),(.64,zh-.022),(.64,zh),(-.64,zh)],black,.027)
 for side in [-1,1]:
-    x0,x1=sorted((side*.64,side*.588))
+    x0,x1=sorted((side*.64,side*.615))
     frontplate("Glazing side seal",[(x0,zl),(x1,zl),(x1,zh),(x0,zh)],black,.027)
-frontplate("Windshield central divider",[(-.018,zl),(.018,zl),(.018,zh),(-.018,zh)],black,.035)
-for x0,x1 in [(-.588,-.018),(.018,.588)]:
-    frontplate("Windshield pane",[(x0,zl+.065),(x1,zl+.065),(x1,zh-.05),(x0,zh-.05)],glass,.035,.01,.002)
+frontplate("Clear full-width windshield",[(-.615,zl+.026),(.615,zl+.026),(.615,zh-.022),(-.615,zh-.022)],glass,.035,.005,.001)
+# Park wipers near the bottom seal in the default view.
 for x in [-.31,.31]:
-    tube("Wiper arm",(x-.11,fy(1.645)-.065,1.645),(x+.09,fy(1.84)-.065,1.84),.009,black)
-    tube("Wiper blade",(x+.05,fy(1.74)-.072,1.74),(x+.16,fy(1.94)-.072,1.94),.010,black)
+    tube("Wiper arm",(x-.13,fy(1.59)-.065,1.59),(x+.10,fy(1.64)-.065,1.64),.006,black)
+    tube("Wiper blade",(x-.07,fy(1.635)-.070,1.635),(x+.18,fy(1.66)-.070,1.66),.007,black)
 for x in [-.37,.37]:
-    cube("Window hinge",(x,fy(2.02)-.05,2.02),(.12,.046,.039),steel,.005)
-assembly("door_front_upper",before,(0,fy(2.02)-.03,2.02))
+    cube("Window hinge",(x,fy(zh)-.05,zh),(.09,.046,.026),steel,.004)
+assembly("door_front_upper",before,(0,fy(zh)-.03,zh))
 
 # Rear access door, rear window, latch and lamp assemblies.
 before=snapshot()
@@ -354,21 +389,77 @@ for x in [-.49,.49]:
     cube("Roof mounting pad",(x,.85,2.468),(.13,.22,.025),black,.005)
 assembly("exterior_fittings",before)
 
-# Simplified cockpit. Real control geometry is deliberately generic at this stage.
+# Cab: two separate seats, low driver-side dashboard, clear centre
+# entrance and realistic-scale hand and foot controls.
 before=snapshot()
-cube("Dashboard body",(0,-1.13,1.77),(1.30,.28,.16),dashmat,.042)
-cube("Dashboard instrument panel",(-.33,-.989,1.85),(.36,.06,.135),black,.013)
-for x in [-.43,-.29]:
-    cylinder("Analogue gauge",(x,-.948,1.86),.047,.015,steel,(0,1,0),24,.004)
-    cylinder("Gauge dial",(x,-.937,1.86),.038,.009,black,(0,1,0),24,.001)
-for x in [-.42,-.19]:
-    tube("Skid steer control lever",(x,-.76,1.68),(x,-.84,1.96),.013,steel)
-    cube("Control hand grip",(x,-.84,1.96),(.043,.045,.075),trim,.01)
-for x in [-.36,.36]:
-    cube("Seat support",(x,-.41,1.65),(.30,.32,.11),black,.018)
-    cube("Seat cushion",(x,-.38,1.76),(.39,.42,.14),seatmat,.055)
-    cube("Backrest",(x,-.16,1.99),(.37,.13,.43),seatmat,.06,(math.radians(-8),0,0))
-    cube("Headrest",(x,-.13,2.22),(.25,.13,.15),seatmat,.038)
+for side in [-1,1]:
+    x=side*.39
+    cube("Seat pedestal",(x,-.32,1.145),(.30,.35,.15),black,.022)
+    cube("Seat slide rail",(x-.105,-.32,1.22),(.035,.38,.025),steel,.004)
+    cube("Seat slide rail",(x+.105,-.32,1.22),(.035,.38,.025),steel,.004)
+    cube("Seat cushion",(x,-.33,1.272),(.41,.44,.10),seatmat,.035)
+    for dx in [-.155,.155]:
+        cube("Cushion side bolster",(x+dx,-.33,1.30),(.075,.40,.09),seatmat,.035)
+    cube("Seat back",(x,-.098,1.59),(.40,.10,.51),seatmat,.04,(math.radians(-9),0,0))
+    cube("Head restraint",(x,-.055,1.90),(.23,.095,.15),seatmat,.032)
+    for dx in [-.065,.065]:
+        tube("Head restraint post",(x+dx,-.07,1.82),(x+dx,-.055,1.87),.009,steel)
+    # Belt lies against the side of the seat, not across the camera or aisle.
+    cube("Seat belt shoulder guide",(x+side*.20,-.085,1.82),(.045,.037,.07),black,.005)
+    plate("Seat belt webbing",[(x+side*.19,-.138,1.82),(x+side*.147,-.138,1.82),
+          (x+side*.13,-.17,1.32),(x+side*.173,-.17,1.32)],(0,-1,0),.005,beltmat,.001)
+    cube("Seat belt buckle",(x-side*.19,-.21,1.34),(.04,.04,.065),black,.006)
+    cube("Buckle release",(x-side*.19,-.21,1.376),(.027,.027,.009),red,.002)
+# No dashboard or controls across the access hatch. Driver can see over
+# the console and between the levers; passenger can reach a small grab bar.
+cube("Driver console body",(-.425,-1.205,1.515),(.37,.23,.22),dashmat,.024)
+cube("Driver instrument face",(-.425,-1.078,1.593),(.355,.035,.12),black,.008,
+     (math.radians(-12),0,0))
+for x,z,r in [(-.535,1.607,.034),(-.455,1.607,.034),(-.370,1.608,.027),(-.305,1.608,.022)]:
+    cylinder("Gauge bezel",(x,-1.05,z),r+.004,.012,steel,(0,1,0),32,.002)
+    cylinder("Gauge face",(x,-1.04,z),r,.008,dialmat,(0,1,0),32,.001)
+    for k in range(9):
+        ang=math.radians(-130+32.5*k)
+        a=(x+math.sin(ang)*r*.77,-1.034,z+math.cos(ang)*r*.77)
+        b=(x+math.sin(ang)*r*.91,-1.034,z+math.cos(ang)*r*.91)
+        tube("Gauge graduation",a,b,.0009,markmat,6)
+    tube("Gauge needle",(x,-1.033,z),(x-r*.45,-1.033,z+r*.57),.0014,accent,8)
+    cylinder("Gauge hub",(x,-1.032,z),.004,.003,steel,(0,1,0),12,.001)
+for i,x in enumerate([-.55,-.49,-.43,-.37,-.31]):
+    cylinder("Warning light",(x,-1.052,1.551),.007,.008,[red,amber,accent,amber,red][i],(0,1,0),12,.001)
+for x in [-.54,-.48,-.42]:
+    cylinder("Console switch",(x,-1.078,1.505),.009,.014,black,(0,1,0),12,.002)
+cube("Passenger small utility shelf",(.43,-1.23,1.54),(.36,.20,.060),dashmat,.012)
+polyline("Passenger grab handle",[(.24,-1.26,1.63),(.24,-1.19,1.63),(.59,-1.19,1.63),(.59,-1.26,1.63)],.012,gripmat)
+# Hand levers: shafts roughly 14 mm diameter, 90 mm grips. Place their
+# pivots ahead of the driver, with the grips near lap/waist level.
+for x in [-.505,-.285]:
+    cube("Steering lever pedestal",(x,-.775,1.125),(.105,.14,.14),black,.012)
+    cylinder("Steering lever pivot",(x,-.775,1.205),.036,.025,gripmat,(0,0,1),20,.004)
+    a=(x,-.775,1.21); b=(x,-.82,1.585); c=(x,-.84,1.675)
+    tube("Steering lever shaft",a,b,.008,steel,16)
+    tube("Steering lever grip",b,c,.016,gripmat,20)
+    joint("Steering grip rounded end",c,.016,gripmat)
+    for z in np.linspace(1.60,1.655,4):
+        cylinder("Grip rib",(x,-.82-(float(z)-1.585)*.22,float(z)),.017,.006,trim,(0,-.22,1),16,.001)
+# Manual gearbox selector, low and immediately inboard of the driver seat.
+cube("Gear selector base",(-.20,-.56,1.12),(.11,.14,.12),black,.012)
+tube("Transmission lever",(-.20,-.56,1.18),(-.19,-.56,1.49),.008,steel)
+joint("Gear selector knob",(-.19,-.56,1.49),.024,gripmat)
+for x,label in [(-.54,"Clutch"),(-.32,"Accelerator")]:
+    tube(label+" pedal arm",(x,-1.23,1.075),(x,-1.11,1.175),.012,steel)
+    cube(label+" pedal",(x,-1.10,1.185),(.075,.025,.13),gripmat,.006,(math.radians(-25),0,0))
+    for z in [1.155,1.185,1.215]:
+        cube(label+" pedal rib",(x,-1.081,z),(.063,.008,.008),black,.002)
+# Interior grab rails and non-slip entry landing.
+for side in [-1,1]:
+    x=side*.60
+    polyline("Doorway handrail",[(x,-1.40,1.54),(x,-1.36,1.70),(x,-1.29,1.94)],.012,gripmat)
+for y in np.linspace(-1.42,-.19,18):
+    cube("Footwell anti-slip rib",(0,float(y),1.06),(1.14,.015,.008),trim,.001)
+# Inner lining against the cabin roof (same exterior surface/outline).
+plate("Front headliner",[(-.62,-1.29,2.102),(.62,-1.29,2.102),(.62,-.28,2.404),(-.62,-.28,2.404)],(0,-.32,.94),.010,lining,.002)
+plate("Rear headliner",[(-.62,-.28,2.406),(.62,-.28,2.406),(.62,1,2.406),(-.62,1,2.406)],(0,0,1),.010,lining,.002)
 for x in [-.48,.48]:
     cube("Rear bench cushion",(x,.81,1.72),(.34,1.01,.14),seatmat,.035)
     cube("Rear bench back",(x+math.copysign(.13,x),.81,1.92),(.12,1.01,.30),seatmat,.03)
@@ -468,3 +559,10 @@ if args.preview:
     for name,pos in [("front",(5.4,-7.2,4.0)),("rear",(-5.4,7.2,4)),("side",(8,0,1.6))]:
         cam.location=pos;look(cam,(0,0,1.22));scene.render.filepath=str((args.preview/(name+".png")).resolve())
         bpy.ops.render.render(write_still=True)
+
+    cam.data.type="PERSP"; cam.data.lens=18
+    scene.render.resolution_y=562
+    cam.location=(-.39,-.30,1.93)
+    look(cam,(-.39,-2.30,1.93))
+    scene.render.filepath=str((args.preview/"cockpit.png").resolve())
+    bpy.ops.render.render(write_still=True)

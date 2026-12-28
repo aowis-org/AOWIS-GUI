@@ -2,13 +2,13 @@
 
 The binary glTF 2.0 model at `assets/vehicles/sherp.glb` is registered
 as `:/vehicles/sherp.glb` in the GUI Qt resource collection. The asset
-does not require Blender or third-party files at runtime. There is no
-vehicle renderer, simulation, animation or collision model in this patch.
+does not require Blender or third-party files at runtime. The separate AOWIS-GUI-Render repository provides vehicle rendering,
+simulation and character collision proxies.
 
 This original, unbranded geometric interpretation of the classic
 short-wheelbase SHERP Pro is intended for real-time rendering, not
-engineering manufacturing. The colour scheme, approximate interior
-and surface details are artistic choices. The geometry and nine small
+engineering manufacturing. The colour scheme, functional interior
+layout and surface details are artistic choices. The geometry and ten small
 embedded albedo images were built procedurally; no external meshes,
 artwork, photographs, logos or texture files are incorporated.
 
@@ -25,14 +25,32 @@ artwork, photographs, logos or texture files are incorporated.
   nodes sharing one mesh, with axle-centred origins. Their local X axis
   is outward; transform or spin about this axis as appropriate for the side.
 - `door_front_lower`, `door_front_upper`, `door_rear` have independent
-  hinge-centred origins, but there are no animations. Door gaps, clearances,
-  seating and controls are approximate, not verified for animated entry.
+  hinge-centred origins, but there are no animations. The lower front hatch has recessed tread geometry,
+  rails and latches on its inner face; upper glazing has a separate pivot.
+  Doors remain closed during driving; the asset has no door animation.
 - `chassis`, `cabin_shell`, `interior`, and `exterior_fittings` are static
   assemblies. Ground, cameras and lighting are preview-only and are not
   present in the GLB.
-- 29,060 unique mesh triangles; 62,780 triangles when all wheel instances
+- 44,078 unique mesh triangles; 77,798 triangles when all wheel instances
   are counted. No required glTF extensions; embedded PNGs, metallic/roughness
   materials and alpha-blended glazing.
+
+## Cabin and physics alignment
+
+The exterior silhouette, tyre geometry and wheel pivots are unchanged.
+The raised rear bench platform sits behind the lowered front footwell, with
+two separate belted seats, a narrow driver-only instrument console, pedals,
+gear selector, slim steering levers, and an unobstructed central entry.
+The front and side glazing are enlarged using thinner framing and a clear,
+lightly tinted alpha-blended material. The entry treads move with the
+lower hatch if its node is animated in the future.
+
+The default cockpit eye is at glTF metres (-0.39, 1.93, 0.30), matched
+to `mapGlobeVehicleCockpitCamera` in AOWIS-GUI-Render. The formed
+mudguard profile remains unchanged and is approximated by Render's
+character-only collider boxes; the render asset does not contain physics
+objects. Dimensions and layout are original approximations of the
+classic SHERP Pro, rather than a measured production cabin.
 
 ## Regeneration
 
@@ -42,7 +60,7 @@ From the GUI repository root, using Blender 4.3 or compatible:
 blender -b --python tools/vehicle-models/generate_sherp.py -- --output assets/vehicles/sherp.glb
 ```
 
-For an editable Blender scene and optional studio renders:
+For an editable Blender scene and optional studio and cockpit renders:
 
 ```bash
 blender -b --python tools/vehicle-models/generate_sherp.py -- --output assets/vehicles/sherp.glb --blend /tmp/sherp.blend --preview /tmp/sherp-preview
