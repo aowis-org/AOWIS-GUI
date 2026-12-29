@@ -98,8 +98,6 @@ void StormInspector::buildUi()
     this->name_label->setBuddy(this->name);
     layout->addWidget(this->name_label);
     layout->addWidget(this->name);
-    this->place = createTextLabel(QStringLiteral("stormPlace"), this->content);
-    layout->addWidget(this->place);
 
     this->cell_group = new QGroupBox(this->content);
     QVBoxLayout *cell_layout = new QVBoxLayout(this->cell_group);
@@ -265,16 +263,12 @@ void StormInspector::refresh()
     if (storm->id != this->shown_id || !this->name->isModified())
         this->name->setText(storm->name);
     this->shown_id = storm->id;
-    const QString place_text = stormPlaceText(*storm);
-    setTextOrHide(this->place, place_text.isEmpty() ? QString() : tr("Stored in: %1").arg(place_text));
-    // Nothing can be saved in a place that is not there.
-    const bool changeable = this->editable && storm->state != Storm::State::Unavailable;
-    this->name->setReadOnly(!changeable);
+    this->name->setReadOnly(!this->editable);
     // The Monitor shows a result, so it names the settings of that result.
     const bool calculated = !this->editable && storm->result && storm->result->parameters;
     this->rain->setParameters(calculated ? *storm->result->parameters : storm->parameters);
-    this->rain->setReadOnly(!changeable);
-    this->grid->setEnabled(changeable);
+    this->rain->setReadOnly(!this->editable);
+    this->grid->setEnabled(this->editable);
     refreshCalculation(*storm);
     refreshResult();
 }
@@ -379,8 +373,6 @@ void StormInspector::refreshGrid(int coarsening)
 
 QString StormInspector::missingText(const Storm &storm) const
 {
-    if (const QString problem = stormPlaceProblemText(storm); !problem.isEmpty())
-        return problem;
     if (!storm.has_area)
         return tr("Draw a rainfall area to calculate this storm.");
     if (Rainfall::validate(storm.parameters) != Rainfall::ParameterError::None)
@@ -405,8 +397,7 @@ QString StormInspector::editorStatusText(const Storm &storm) const
         break;
     case Storm::State::Ready:
         lines << tr("Calculated: %1").arg(locale().toString(
-            storm.result ? storm.result->calculated_at.toLocalTime() : QDateTime(), QLocale::ShortFormat))
-              << stormPlaceProblemText(storm);
+            storm.result ? storm.result->calculated_at.toLocalTime() : QDateTime(), QLocale::ShortFormat));
         break;
     case Storm::State::Outdated:
         lines << tr("The storm has changed since it was calculated. The dashed outline shows the calculated area where it differs.")
@@ -414,9 +405,6 @@ QString StormInspector::editorStatusText(const Storm &storm) const
         break;
     case Storm::State::Failed:
         lines << stormFailureText(storm) << missingText(storm);
-        break;
-    case Storm::State::Unavailable:
-        lines << stormPlaceProblemText(storm);
         break;
     }
     if (storm.has_area && storm.ring.empty())
@@ -434,7 +422,6 @@ QString StormInspector::monitorStatusText(const Storm &storm) const
         lines << stormFailureText(storm);
     if (!storm.result)
     {
-        lines << stormPlaceProblemText(storm);
         if (storm.state == Storm::State::NotCalculated)
             lines << tr("This storm is not calculated yet. Calculate it in the Drainage Editor.");
         lines.removeAll(QString());
@@ -465,7 +452,7 @@ QString StormInspector::heatmapText() const
             ? tr("The server is calculating: %1").arg(title)
             : state.download == Rainfall::LegendState::Download::Running
             ? tr("Downloading %1: %2%").arg(title).arg(state.download_percent) : QString();
-    QStringList lines{tr("Maximum — %1: %2").arg(
+    QStringList lines{tr("Global maximum — %1: %2").arg(
         title, locale().toString(double(state.raster->maximum()), 'g', 6))};
     if (state.raster->hasNativeNodeDepths())
         lines << (state.style.mode == Rainfall::DepthDisplayMode::Smooth

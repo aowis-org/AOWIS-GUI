@@ -10783,8 +10783,10 @@ Ventileinstellungen haben unterschiedliche physikalische Einheiten. Beim Sortier
       <translation>Hydrologie ist nicht verfügbar: %1</translation>
     </message>
     <message>
-      <source>Terrain cell limit: %1</source>
-      <translation>Höchstzahl der Geländezellen: %1</translation>
+      <source>Terrain cell limit: %1
+Storms are saved in: %2</source>
+      <translation>Höchstzahl der Geländezellen: %1
+Regenereignisse werden gespeichert in: %2</translation>
     </message>
   </context>
   <context>
@@ -11053,18 +11055,6 @@ Ventileinstellungen haben unterschiedliche physikalische Einheiten. Beim Sortier
     <message>
       <source>Waiting for another calculation</source>
       <translation>Wartet auf eine andere Berechnung</translation>
-    </message>
-    <message>
-      <source>Not available</source>
-      <translation>Nicht verfügbar</translation>
-    </message>
-    <message>
-      <source>The storage place “%1” is not available. The storm comes back once its drive is connected.</source>
-      <translation>Der Speicherort „%1“ ist nicht verfügbar. Das Regenereignis ist wieder da, sobald das Laufwerk angeschlossen ist.</translation>
-    </message>
-    <message>
-      <source>This storm is being moved to another storage place.</source>
-      <translation>Dieses Regenereignis wird gerade an einen anderen Speicherort verschoben.</translation>
     </message>
   </context>
   <context>
@@ -11341,8 +11331,8 @@ Ventileinstellungen haben unterschiedliche physikalische Einheiten. Beim Sortier
       <translation>Größere Zellen mitteln das Gelände. Damit sind sehr große Gebiete schnell genug, aber schmale Täler und Dämme verschwinden.</translation>
     </message>
     <message>
-      <source>Maximum — %1: %2</source>
-      <translation>Maximum — %1: %2</translation>
+      <source>Global maximum — %1: %2</source>
+      <translation>Globales Maximum — %1: %2</translation>
     </message>
     <message>
       <source>N</source>
@@ -11479,10 +11469,6 @@ Ventileinstellungen haben unterschiedliche physikalische Einheiten. Beim Sortier
     <message>
       <source>≈ %1 m</source>
       <translation>≈ %1 m</translation>
-    </message>
-    <message>
-      <source>Stored in: %1</source>
-      <translation>Gespeichert in: %1</translation>
     </message>
   </context>
   <context>
@@ -11906,252 +11892,6 @@ Ventileinstellungen haben unterschiedliche physikalische Einheiten. Beim Sortier
     <message>
       <source>Cannot write to the folder for storms: %1</source>
       <translation>In den Ordner für Regenereignisse kann nicht geschrieben werden: %1</translation>
-    </message>
-  </context>
-  <context>
-    <name>StoragePlaces</name>
-    <message>
-      <source>A storage place cannot be inside another one: %1</source>
-      <translation>Ein Speicherort kann nicht in einem anderen liegen: %1</translation>
-    </message>
-    <message>
-      <source>AOWIS cannot write to “%1”.</source>
-      <translation>AOWIS kann nicht in „%1“ schreiben.</translation>
-    </message>
-    <message>
-      <source>AOWIS on %1 is using this folder. If that is not so, delete the file %2</source>
-      <translation>AOWIS auf %1 benutzt diesen Ordner. Falls das nicht stimmt, löschen Sie die Datei %2</translation>
-    </message>
-    <message>
-      <source>Cannot write to this folder: %1</source>
-      <translation>In diesen Ordner kann nicht geschrieben werden: %1</translation>
-    </message>
-    <message>
-      <source>Checking the copy of “%1”</source>
-      <translation>Kopie von „%1“ wird geprüft</translation>
-    </message>
-    <message>
-      <source>Copying “%1”</source>
-      <translation>„%1“ wird kopiert</translation>
-    </message>
-    <message>
-      <source>Could not send the request to Hydrology.</source>
-      <translation>Die Anfrage an Hydrology konnte nicht gesendet werden.</translation>
-    </message>
-    <message>
-      <source>Default folder</source>
-      <translation>Standardordner</translation>
-    </message>
-    <message>
-      <source>Finishing “%1”</source>
-      <translation>„%1“ wird abgeschlossen</translation>
-    </message>
-    <message>
-      <source>Move aborted after %1 of %2 storms. The others are where they were.</source>
-      <translation>Verschieben nach %1 von %2 Regenereignissen abgebrochen. Die übrigen sind, wo sie waren.</translation>
-    </message>
-    <message>
-      <source>Move stopped after %1 of %2 storms. The others are where they were.</source>
-      <translation>Verschieben nach %1 von %2 Regenereignissen fehlgeschlagen. Die übrigen sind, wo sie waren.</translation>
-    </message>
-    <message>
-      <source>Moving finished. Storms moved to “%1”: %2</source>
-      <translation>Verschieben beendet. Nach „%1“ verschobene Regenereignisse: %2</translation>
-    </message>
-    <message>
-      <source>Moving to “%1”: %2 of %3 storms done</source>
-      <translation>Verschieben nach „%1“: %2 von %3 Regenereignissen fertig</translation>
-    </message>
-    <message>
-      <source>Please wait until nothing is calculated or moved in this storage place.</source>
-      <translation>Bitte warten Sie, bis an diesem Speicherort nichts mehr berechnet oder verschoben wird.</translation>
-    </message>
-    <message>
-      <source>Storms are being moved already.</source>
-      <translation>Es werden bereits Regenereignisse verschoben.</translation>
-    </message>
-    <message>
-      <source>The storage place “%1” is not available. Connect its drive, or make another place active in the Hydrology Settings.</source>
-      <translation>Der Speicherort „%1“ ist nicht verfügbar. Schließen Sie das Laufwerk an oder aktivieren Sie in den Hydrology-Einstellungen einen anderen Speicherort.</translation>
-    </message>
-    <message>
-      <source>This folder does not exist.</source>
-      <translation>Diesen Ordner gibt es nicht.</translation>
-    </message>
-    <message>
-      <source>This folder is a copy of a storage place in the list: %1</source>
-      <translation>Dieser Ordner ist eine Kopie eines Speicherorts in der Liste: %1</translation>
-    </message>
-    <message>
-      <source>This folder is in the list already: %1</source>
-      <translation>Dieser Ordner ist bereits in der Liste: %1</translation>
-    </message>
-    <message>
-      <source>This storm is being moved to another storage place. Please wait.</source>
-      <translation>Dieses Regenereignis wird gerade an einen anderen Speicherort verschoben. Bitte warten Sie.</translation>
-    </message>
-    <message>
-      <source>Too little space there: %1 GB needed, %2 GB free.</source>
-      <translation>Dort ist zu wenig Platz: %1 GB benötigt, %2 GB frei.</translation>
-    </message>
-    <message>
-      <source>Waiting until “%1” is not in use</source>
-      <translation>Warten, bis „%1“ nicht mehr benutzt wird</translation>
-    </message>
-    <message>
-      <source>“%1” is being calculated. Move it when that has finished.</source>
-      <translation>„%1“ wird gerade berechnet. Verschieben Sie es, wenn das fertig ist.</translation>
-    </message>
-    <message>
-      <source>“%1” is in use by another AOWIS application.</source>
-      <translation>„%1“ wird von einer anderen AOWIS-Anwendung benutzt.</translation>
-    </message>
-    <message>
-      <source>“%1” is not available.</source>
-      <translation>„%1“ ist nicht verfügbar.</translation>
-    </message>
-    <message>
-      <source>“%1” is not available. Its storms come back once the drive is connected.</source>
-      <translation>„%1“ ist nicht verfügbar. Die Regenereignisse sind wieder da, sobald das Laufwerk angeschlossen ist.</translation>
-    </message>
-  </context>
-  <context>
-    <name>StoragePlacesWidget</name>
-    <message>
-      <source>%1 (active)</source>
-      <translation>%1 (aktiv)</translation>
-    </message>
-    <message>
-      <source>Abort</source>
-      <translation>Abbrechen</translation>
-    </message>
-    <message>
-      <source>Add folder…</source>
-      <translation>Ordner hinzufügen…</translation>
-    </message>
-    <message>
-      <source>Choose a folder for storms</source>
-      <translation>Ordner für Regenereignisse wählen</translation>
-    </message>
-    <message>
-      <source>Folder</source>
-      <translation>Ordner</translation>
-    </message>
-    <message>
-      <source>Free</source>
-      <translation>Frei</translation>
-    </message>
-    <message>
-      <source>Leave them there</source>
-      <translation>Dort lassen</translation>
-    </message>
-    <message>
-      <source>Make active</source>
-      <translation>Aktivieren</translation>
-    </message>
-    <message>
-      <source>Make another place active first.</source>
-      <translation>Aktivieren Sie zuerst einen anderen Speicherort.</translation>
-    </message>
-    <message>
-      <source>Move all</source>
-      <translation>Alle verschieben</translation>
-    </message>
-    <message>
-      <source>Move further storms, too?</source>
-      <translation>Weitere Regenereignisse mitverschieben?</translation>
-    </message>
-    <message>
-      <source>Move the existing storms, too?</source>
-      <translation>Vorhandene Regenereignisse auch verschieben?</translation>
-    </message>
-    <message>
-      <source>Move the selected storms, or all storms of the selected place.</source>
-      <translation>Die gewählten Regenereignisse oder alle des gewählten Speicherorts verschieben.</translation>
-    </message>
-    <message>
-      <source>Move them</source>
-      <translation>Verschieben</translation>
-    </message>
-    <message>
-      <source>Move to</source>
-      <translation>Verschieben nach</translation>
-    </message>
-    <message>
-      <source>Name</source>
-      <translation>Name</translation>
-    </message>
-    <message>
-      <source>New storms are now saved in “%1”. Storms that are still in “%2”: %3 (%4)</source>
-      <translation>Neue Regenereignisse werden jetzt in „%1“ gespeichert. Regenereignisse, die noch in „%2“ sind: %3 (%4)</translation>
-    </message>
-    <message>
-      <source>New storms are saved in the active place. Existing storms stay where they are until you move them. The storm list always shows the storms of all places.</source>
-      <translation>Neue Regenereignisse werden am aktiven Speicherort gespeichert. Vorhandene bleiben, wo sie sind, bis Sie sie verschieben. Die Liste der Regenereignisse zeigt immer die aller Speicherorte.</translation>
-    </message>
-    <message>
-      <source>New storms cannot be saved until then, unless you make another place active.</source>
-      <translation>Bis dahin können keine neuen Regenereignisse gespeichert werden, außer Sie aktivieren einen anderen Speicherort.</translation>
-    </message>
-    <message>
-      <source>Not available</source>
-      <translation>Nicht verfügbar</translation>
-    </message>
-    <message>
-      <source>Place and storms</source>
-      <translation>Speicherort und Regenereignisse</translation>
-    </message>
-    <message>
-      <source>Remove from list</source>
-      <translation>Aus der Liste entfernen</translation>
-    </message>
-    <message>
-      <source>Remove from list…</source>
-      <translation>Aus der Liste entfernen…</translation>
-    </message>
-    <message>
-      <source>Remove storage place?</source>
-      <translation>Speicherort entfernen?</translation>
-    </message>
-    <message>
-      <source>Rename storage place</source>
-      <translation>Speicherort umbenennen</translation>
-    </message>
-    <message>
-      <source>Rename…</source>
-      <translation>Umbenennen…</translation>
-    </message>
-    <message>
-      <source>Save new storms in the selected place.</source>
-      <translation>Neue Regenereignisse am gewählten Speicherort speichern.</translation>
-    </message>
-    <message>
-      <source>Size</source>
-      <translation>Größe</translation>
-    </message>
-    <message>
-      <source>Storage places for storms</source>
-      <translation>Speicherorte für Regenereignisse</translation>
-    </message>
-    <message>
-      <source>Storms in “%1” that are left out because another place has them, too: %2</source>
-      <translation>Regenereignisse in „%1“, die fehlen, weil auch ein anderer Speicherort sie hat: %2</translation>
-    </message>
-    <message>
-      <source>Takes the place off the list. No files are deleted.</source>
-      <translation>Nimmt den Speicherort aus der Liste. Es werden keine Dateien gelöscht.</translation>
-    </message>
-    <message>
-      <source>These storms use the same terrain files and move along: %1</source>
-      <translation>Diese Regenereignisse benutzen dieselben Geländedateien und werden mitverschoben: %1</translation>
-    </message>
-    <message>
-      <source>This one stays: AOWIS keeps files of its own there.</source>
-      <translation>Dieser bleibt: AOWIS hat dort eigene Dateien.</translation>
-    </message>
-    <message>
-      <source>“%1” is taken off the list, and its storms are no longer shown. No files are deleted. Add the folder again to get them back.</source>
-      <translation>„%1“ wird aus der Liste genommen, und seine Regenereignisse werden nicht mehr angezeigt. Es werden keine Dateien gelöscht. Fügen Sie den Ordner wieder hinzu, um sie zurückzubekommen.</translation>
     </message>
   </context>
 </TS>
