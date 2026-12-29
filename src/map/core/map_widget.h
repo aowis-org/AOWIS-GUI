@@ -21,6 +21,7 @@
 #include "map/core/map_cached_terrain_altitude.h"
 #include "map/core/map_zoom_animation.h"
 #include "map/render/map_globe_walking.h"
+#include "map/render/map_globe_vehicle_kind.h"
 #include "map/render/map_globe_walk_transition.h"
 #include "map/data/map_tile_repository.h"
 
@@ -92,7 +93,11 @@ public:
     {
         this->walking_physics_stepper = std::move(stepper);
     }
-    void setVehicleMenuHandlers(std::function<void(bool, bool)> menu, std::function<bool()> spawn,
+    bool vehicleMenuOpen() const { return this->vehicle_menu_open; }
+    // Both the HUD's photo cards and the keyboard fallback use this path.
+    void spawnVehicleFromMenu(MapGlobeVehicleKind kind);
+    void setVehicleMenuHandlers(std::function<void(bool, bool)> menu,
+        std::function<bool(MapGlobeVehicleKind)> spawn,
         std::function<bool(const MapGlobeWalking &)> entrance = {})
     {
         this->vehicle_menu_handler = std::move(menu);
@@ -287,7 +292,7 @@ private:
     void setVehicleMenuOpen(bool open, bool failed = false);
     bool vehicle_menu_open = false;
     std::function<void(bool, bool)> vehicle_menu_handler;
-    std::function<bool()> vehicle_spawn_handler;
+    std::function<bool(MapGlobeVehicleKind)> vehicle_spawn_handler;
     std::function<bool(const MapGlobeWalking &)> vehicle_entrance_handler;
     std::function<bool(MapGlobeWalking &)> vehicle_access_handler;
     WalkingGroundResolver walking_ground_resolver;

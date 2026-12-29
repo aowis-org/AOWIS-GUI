@@ -315,8 +315,16 @@ Haga clic para elegir los colores</translation>
       <translation>Conduciendo el SHERP — C: cámara · M: mapa · Intro: salir · Esc: volver al mapa</translation>
     </message>
     <message>
-      <source>Vehicles — SHERP</source>
-      <translation>Vehículos — SHERP</translation>
+      <source>Vehicles</source>
+      <translation>Vehículos</translation>
+    </message>
+    <message>
+      <source>SHERP</source>
+      <translation>SHERP</translation>
+    </message>
+    <message>
+      <source>Motorbike</source>
+      <translation>Motocicleta</translation>
     </message>
     <message>
       <source>Walking — M: map · Tab: vehicles · Enter: board · Esc: return to map</source>
@@ -375,12 +383,12 @@ Haga clic para elegir los colores</translation>
       <translation>Prueba de la entrada no disponible: acérquese a un SHERP detenido · Tab / Esc: cerrar</translation>
     </message>
     <message>
-      <source>Spawn failed — Enter: retry · 2: test entrance · Tab / Esc: close</source>
-      <translation>No se pudo colocar — Intro: reintentar · 2: probar la entrada · Tab / Esc: cerrar</translation>
+      <source>Spawn failed — select a vehicle to retry · Tab / Esc: close</source>
+      <translation>No se pudo colocar — elige un vehículo · Tab / Esc: cerrar</translation>
     </message>
     <message>
-      <source>Enter: spawn SHERP · 2: test entrance · Tab / Esc: close</source>
-      <translation>Intro: colocar un SHERP · 2: probar la entrada · Tab / Esc: cerrar</translation>
+      <source>Click to spawn · Enter: SHERP · 2: test entrance · Tab / Esc: close</source>
+      <translation>Clic para colocar · Intro: SHERP · 2: probar la entrada · Tab / Esc: cerrar</translation>
     </message>
     <message>
       <source>Cannot board — approach the front or rear entrance of a stopped SHERP</source>

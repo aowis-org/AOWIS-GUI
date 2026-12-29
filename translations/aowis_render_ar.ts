@@ -323,8 +323,16 @@ Click to choose colors</source>
       <translation>قيادة SHERP — C: الكاميرا · M: الخريطة · Enter: خروج · Esc: العودة إلى الخريطة</translation>
     </message>
     <message>
-      <source>Vehicles — SHERP</source>
-      <translation>المركبات — SHERP</translation>
+      <source>Vehicles</source>
+      <translation>المركبات</translation>
+    </message>
+    <message>
+      <source>SHERP</source>
+      <translation>SHERP</translation>
+    </message>
+    <message>
+      <source>Motorbike</source>
+      <translation>دراجة نارية</translation>
     </message>
     <message>
       <source>Walking — M: map · Tab: vehicles · Enter: board · Esc: return to map</source>
@@ -383,12 +391,12 @@ Click to choose colors</source>
       <translation>اختبار المدخل غير متاح — اقترب من SHERP متوقف · Tab / Esc: إغلاق</translation>
     </message>
     <message>
-      <source>Spawn failed — Enter: retry · 2: test entrance · Tab / Esc: close</source>
-      <translation>فشل الوضع — Enter: إعادة المحاولة · 2: اختبار المدخل · Tab / Esc: إغلاق</translation>
+      <source>Spawn failed — select a vehicle to retry · Tab / Esc: close</source>
+      <translation>تعذر وضع المركبة — اختر مركبة للمحاولة مجددًا · Tab / Esc: إغلاق</translation>
     </message>
     <message>
-      <source>Enter: spawn SHERP · 2: test entrance · Tab / Esc: close</source>
-      <translation>Enter: وضع SHERP · 2: اختبار المدخل · Tab / Esc: إغلاق</translation>
+      <source>Click to spawn · Enter: SHERP · 2: test entrance · Tab / Esc: close</source>
+      <translation>انقر لوضع مركبة · Enter: SHERP · 2: اختبار المدخل · Tab / Esc: إغلاق</translation>
     </message>
     <message>
       <source>Cannot board — approach the front or rear entrance of a stopped SHERP</source>

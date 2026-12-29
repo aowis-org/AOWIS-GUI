@@ -390,7 +390,7 @@ MapMonitorContainer::MapMonitorContainer(MapModel *map_model, MapTileRepository 
         });
         this->map->setVehicleMenuHandlers(
             [surface](bool open, bool failed) { surface->setVehicleMenu(open, failed); },
-            [surface]() { return surface->spawnSherpAhead(); },
+            [surface](MapGlobeVehicleKind kind) { return surface->spawnVehicleAhead(kind); },
             [surface](const MapGlobeWalking &walking) { return surface->toggleSherpEntrancePreview(walking); });
         this->map->setVehicleAccessHandler(
             [surface](MapGlobeWalking &walking) { return surface->toggleSherpDriving(walking); });
@@ -954,10 +954,21 @@ bool MapMonitorContainer::eventFilter(QObject *watched, QEvent *event)
     if (watched == this->map && event->type() == QEvent::Resize
         && this->editor_input_canvas != nullptr)
         this->editor_input_canvas->resize(this->map->size());
-    // During walking, MapWidget exclusively owns input; do not select
-    // hydraulic entities or activate a hidden HUD panel under its cursor.
+    // During walking, do not select hydraulic entities or activate normal
+    // HUD panels. Only the open vehicle menu receives ordinary mouse input.
     if (watched == this->map && this->map->walkingModeActive())
     {
+        if (this->map->vehicleMenuOpen()
+            && (event->type() == QEvent::MouseButtonPress
+                || event->type() == QEvent::MouseButtonDblClick
+                || event->type() == QEvent::MouseButtonRelease
+                || event->type() == QEvent::MouseMove))
+        {
+            bool over_panel = false;
+            routeBgfxHudMouseEvent(static_cast<QMouseEvent *>(event), &over_panel);
+            event->accept(); // modal: never look, pan or pick behind the menu
+            return true;
+        }
         if (event->type() == QEvent::KeyPress
             && mapNavigationWidget()->triggerCapturedProviderShortcut(static_cast<QKeyEvent *>(event)))
         {
@@ -1301,6 +1312,11 @@ void MapMonitorContainer::handleBgfxHudAction(int action, int group, int value, 
 {
     switch (static_cast<MapBgfxHud::Action>(action))
     {
+        case MapBgfxHud::Action::SpawnVehicle:
+            if (value == static_cast<int>(MapGlobeVehicleKind::Sherp)
+                || value == static_cast<int>(MapGlobeVehicleKind::Motorbike))
+                this->map->spawnVehicleFromMenu(static_cast<MapGlobeVehicleKind>(value));
+            break;
         case MapBgfxHud::Action::CancelMapTiles:
             if (this->tile_repository != nullptr)
                 this->tile_repository->cancelUpstreamDownloads();

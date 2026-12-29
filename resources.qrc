@@ -90,6 +90,9 @@
     </qresource>
     <qresource prefix="/vehicles/">
         <file alias="sherp.glb">assets/vehicles/sherp.glb</file>
+        <file alias="motorbike.glb">assets/vehicles/motorbike.glb</file>
+        <file alias="sherp-preview.png">assets/vehicles/sherp-preview.png</file>
+        <file alias="motorbike-preview.png">assets/vehicles/motorbike-preview.png</file>
     </qresource>
     <qresource prefix="/examples/epanet/">
         <file alias="NET3.INP">assets/examples/epanet/NET3.INP</file>

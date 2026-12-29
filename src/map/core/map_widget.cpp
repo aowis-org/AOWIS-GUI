@@ -562,12 +562,51 @@ bool MapWidget::startWalkingMode(const QPointF &activation_position)
 
 void MapWidget::setVehicleMenuOpen(bool open, bool failed)
 {
+    const bool changed = this->vehicle_menu_open != open;
     this->vehicle_menu_open = open;
     stopAllPanMovement();
+    if (changed)
+    {
+        if (open)
+        {
+            // Release the native grab / Wayland relative pointer and show
+            // the cursor. Keep the application key filter (Tab/Escape)
+            // while walking is temporarily not in pointer-capture mode.
+            endView3dOrbit(false);
+            if (qApp != nullptr)
+                qApp->installEventFilter(this);
+        }
+        else
+        {
+            if (qApp != nullptr)
+                qApp->removeEventFilter(this);
+            if (walkingModeActive())
+            {
+                QPoint local = rect().center();
+#ifndef Q_OS_WASM
+                const QPoint pointer = mapFromGlobal(QCursor::pos());
+                if (rect().contains(pointer))
+                    local = pointer;
+#endif
+                beginView3dOrbit(local, mapToGlobal(local), View3dOrbitInput::Walking);
+            }
+        }
+    }
     if (this->vehicle_menu_handler)
         this->vehicle_menu_handler(open, failed);
     if (walkingModeActive())
         ensurePanAnimationRunning();
+}
+
+void MapWidget::spawnVehicleFromMenu(MapGlobeVehicleKind kind)
+{
+    // Commands are queued from the native HUD. A menu closed by Tab, a
+    // mode change, or a previous click must not spawn a stale selection.
+    if (!walkingModeActive() || this->walk_transition || !this->vehicle_menu_open
+        || this->walking->drivingVehicle() || this->walking->boardingVehicle())
+        return;
+    const bool spawned = this->vehicle_spawn_handler && this->vehicle_spawn_handler(kind);
+    setVehicleMenuOpen(!spawned, !spawned);
 }
 
 void MapWidget::stopWalkingMode(bool restore_cursor_position)
@@ -1127,11 +1166,8 @@ bool MapWidget::handleKeyPressEvent(QKeyEvent *event)
         case Action::Open: setVehicleMenuOpen(true); break;
         case Action::Close: setVehicleMenuOpen(false); break;
         case Action::Spawn:
-        {
-            const bool spawned = this->vehicle_spawn_handler && this->vehicle_spawn_handler();
-            setVehicleMenuOpen(!spawned, !spawned);
+            spawnVehicleFromMenu(MapGlobeVehicleKind::Sherp);
             break;
-        }
         case Action::PreviewEntrance:
             if (this->vehicle_entrance_handler && this->vehicle_entrance_handler(*this->walking))
                 setVehicleMenuOpen(false);
@@ -1989,7 +2025,7 @@ bool MapWidget::handleMouseMoveEvent(QMouseEvent *event)
     if (!event)
         return false;
 
-    if (this->walk_transition && !this->view_3d_orbit_active)
+    if (this->vehicle_menu_open || (this->walk_transition && !this->view_3d_orbit_active))
     {
         event->accept();
         return true;

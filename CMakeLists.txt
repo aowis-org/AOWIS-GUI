@@ -2106,6 +2106,13 @@ if(BUILD_TESTING AND NOT EMSCRIPTEN)
         COMMAND aowis-map-vehicle-menu-input-tests)
     set_tests_properties(aowis-map-vehicle-menu-input PROPERTIES LABELS "aowis")
 
+    add_executable(aowis-map-motorbike-asset-tests tests/map_motorbike_asset_test.cpp)
+    target_link_libraries(aowis-map-motorbike-asset-tests PRIVATE
+        Qt6::Core Qt6::Gui AOWIS::RenderGlobe)
+    add_test(NAME aowis-map-motorbike-asset COMMAND aowis-map-motorbike-asset-tests
+        "${CMAKE_CURRENT_SOURCE_DIR}/assets/vehicles")
+    set_tests_properties(aowis-map-motorbike-asset PROPERTIES LABELS "aowis")
+
     # Continuous camera interpolation is independent of discrete imagery LOD.
     add_executable(aowis-map-zoom-animation-tests
         tests/map_zoom_animation_test.cpp)
