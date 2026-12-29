@@ -49,6 +49,19 @@ int main(int argc, char **argv)
     for (const MapGlobeVehicleMaterial &material : bike.materials)
         if (material.alphaMode == QStringLiteral("BLEND") && near(material.baseColor.w(), 0.32))
             ++glass;
+    const auto rig = mapGlobeMotorbikeWheelRig(bike);
+    if (!rig || !rig->collisionShape.motorcycle || rig->collisionShape.wheelCount()!=2
+        || !near(rig->collisionShape.wheels[0].radius,.363)
+        || !near(rig->collisionShape.wheels[1].radius,.347)
+        || !near(rig->pivots[0].z(),.805) || !near(rig->pivots[1].z(),-.795))
+        return 1;
+    MapGlobeVehicleAsset rider;
+    if (!mapGlobeLoadVehicleAsset(assets.filePath(QStringLiteral("motorbike-rider.glb")), rider,error))
+        return 1;
+    const auto riderBounds = mapGlobeVehicleBounds(rider);
+    if (!riderBounds || riderBounds->maximum.y < 1.7 || riderBounds->maximum.y > 1.85
+        || riderBounds->minimum.y > .48 || riderBounds->minimum.y < .35)
+        return 1;
     const QSize previewSize(480, 400);
     if (!front || !rear || triangles != 207976 || bike.materials.size() != 23 || glass != 1
         || QImage(assets.filePath(QStringLiteral("sherp-preview.png"))).size() != previewSize

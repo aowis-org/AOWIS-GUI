@@ -315,6 +315,18 @@ Haga clic para elegir los colores</translation>
       <translation>Conduciendo el SHERP — C: cámara · M: mapa · Intro: salir · Esc: volver al mapa</translation>
     </message>
     <message>
+      <source>Riding motorbike — C: camera · M: map · Enter: dismount · Esc: return to map</source>
+      <translation>En moto — C: cámara · M: mapa · Intro: bajar · Esc: volver al mapa</translation>
+    </message>
+    <message>
+      <source>Dismount unavailable — stop and clear space on either side</source>
+      <translation>No se puede bajar — detente y despeja un lado</translation>
+    </message>
+    <message>
+      <source>%1: ride · Forward: throttle · Backward: brake · Shift: faster</source>
+      <translation>%1: conducir · Adelante: acelerar · Atrás: frenar · Mayús: más rápido</translation>
+    </message>
+    <message>
       <source>Vehicles</source>
       <translation>Vehículos</translation>
     </message>
@@ -391,8 +403,8 @@ Haga clic para elegir los colores</translation>
       <translation>Clic para colocar · Intro: SHERP · 2: probar la entrada · Tab / Esc: cerrar</translation>
     </message>
     <message>
-      <source>Cannot board — approach the front or rear entrance of a stopped SHERP</source>
-      <translation>No se puede subir: acérquese a la entrada delantera o trasera de un SHERP detenido</translation>
+      <source>Cannot board or exit — stop and approach a SHERP entrance or the side of a motorbike</source>
+      <translation>No se puede subir o bajar — detente y acércate a una entrada del SHERP o al lado de la moto</translation>
     </message>
     <message>
       <source>Pan joystick

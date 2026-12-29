@@ -323,6 +323,18 @@ Click to choose colors</source>
       <translation>قيادة SHERP — C: الكاميرا · M: الخريطة · Enter: خروج · Esc: العودة إلى الخريطة</translation>
     </message>
     <message>
+      <source>Riding motorbike — C: camera · M: map · Enter: dismount · Esc: return to map</source>
+      <translation>قيادة الدراجة النارية — C: الكاميرا · M: الخريطة · Enter: النزول · Esc: العودة إلى الخريطة</translation>
+    </message>
+    <message>
+      <source>Dismount unavailable — stop and clear space on either side</source>
+      <translation>تعذر النزول — توقف وأخلِ مساحة على أحد الجانبين</translation>
+    </message>
+    <message>
+      <source>%1: ride · Forward: throttle · Backward: brake · Shift: faster</source>
+      <translation>%1: قيادة · للأمام: تسارع · للخلف: فرملة · Shift: أسرع</translation>
+    </message>
+    <message>
       <source>Vehicles</source>
       <translation>المركبات</translation>
     </message>
@@ -399,8 +411,8 @@ Click to choose colors</source>
       <translation>انقر لوضع مركبة · Enter: SHERP · 2: اختبار المدخل · Tab / Esc: إغلاق</translation>
     </message>
     <message>
-      <source>Cannot board — approach the front or rear entrance of a stopped SHERP</source>
-      <translation>تعذر الصعود — اقترب من المدخل الأمامي أو الخلفي لمركبة SHERP متوقفة</translation>
+      <source>Cannot board or exit — stop and approach a SHERP entrance or the side of a motorbike</source>
+      <translation>تعذر الصعود أو النزول — توقف واقترب من مدخل SHERP أو جانب الدراجة النارية</translation>
     </message>
     <message>
       <source>Pan joystick
