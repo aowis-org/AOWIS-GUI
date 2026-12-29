@@ -785,8 +785,16 @@ pod_before = snapshot()
 def pod_roof_z(y):
     slope=.302/1.01
     return (front_headliner_z(POD_Y+pod_cos*y)-.003-POD_ORIGIN[2]-pod_sin*y)/(pod_cos+slope*pod_sin)
-case_front,case_back=-.024,.002
+# The visible black face occupies y=-.006..+.002 in pod coordinates.
+# Recess the enclosure's rear wall 5 mm behind it. The two solids
+# still overlap inside the housing, but their visible planes no longer
+# coincide (which previously caused depth-buffer z-fighting).
+face_y,face_depth=-.002,.008
+face_surface_y=face_y+face_depth/2
+face_clearance=.005
+case_front,case_back=-.024,face_surface_y-face_clearance
 case_width,case_bottom=.1825,-.0365
+assert face_y-face_depth/2 < case_back < face_surface_y
 case_verts=[(-case_width,case_front,case_bottom),(case_width,case_front,case_bottom),
             (case_width,case_back,case_bottom),(-case_width,case_back,case_bottom),
             (-case_width,case_front,pod_roof_z(case_front)),(case_width,case_front,pod_roof_z(case_front)),
@@ -795,9 +803,27 @@ for point in case_verts[4:]:
     roof_point=pod_pose@Vector(point)
     assert -1.29<=roof_point.y<=-.28 and abs(roof_point.z-front_headliner_z(roof_point.y)+.003)<1e-5, (
         "Instrument enclosure must meet the fixed headliner",roof_point)
-mesh("Overhead instrument enclosure",case_verts,[(0,1,2,3),(4,7,6,5),(0,4,5,1),
-     (1,5,6,2),(2,6,7,3),(3,7,4,0)],dashmat,radius=.004)
-cube("Overhead instrument face",(0,-.002,0),(.353,.008,.064),black,.003)
+instrument_enclosure=mesh("Overhead instrument enclosure",case_verts,
+     [(0,1,2,3),(4,7,6,5),(0,4,5,1),(1,5,6,2),(2,6,7,3),(3,7,4,0)],
+     dashmat,radius=.004)
+instrument_face=cube("Overhead instrument face",(0,face_y,0),(.353,face_depth,.064),black,.003)
+
+# Check actual bevelled mesh surfaces before rotating and joining the pod.
+# Rays from the cabin must hit the black plate well before the backing
+# wall, including the spaces between the instruments.
+bpy.context.view_layer.update()
+def pod_surface_y(obj,x,z):
+    inv=obj.matrix_world.inverted()
+    hit,point,_,_=obj.ray_cast(inv@Vector((x,.10,z)),
+                               inv.to_3x3()@Vector((0,-1,0)),distance=.20)
+    assert hit, ("Missing overhead panel surface",obj.name,x,z)
+    return (obj.matrix_world@point).y
+for x in (-.165,-.086,0,.086,.165):
+    for z in (-.020,0,.020):
+        clearance=pod_surface_y(instrument_face,x,z)-pod_surface_y(instrument_enclosure,x,z)
+        assert clearance >= face_clearance-.0001, (
+            "Overhead instrument face overlaps enclosure surface",x,z,clearance)
+print("Overhead instrument panel: 15 surface checks confirm 5 mm depth separation.")
 def dial(name,x,y,z,r):
     cylinder(name+" bezel",(x,y,z),r+.003,.010,steel,(0,1,0),32,.002)
     cylinder(name+" face",(x,y+.006,z),r,.006,dialmat,(0,1,0),32,.001)
