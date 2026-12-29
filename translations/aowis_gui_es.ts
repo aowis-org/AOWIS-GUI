@@ -10783,10 +10783,8 @@ Los ajustes de las válvulas usan unidades físicas diferentes. La ordenación a
       <translation>La hidrología no está disponible: %1</translation>
     </message>
     <message>
-      <source>Terrain cell limit: %1
-Storms are saved in: %2</source>
-      <translation>Límite de celdas de terreno: %1
-Las tormentas se guardan en: %2</translation>
+      <source>Terrain cell limit: %1</source>
+      <translation>Límite de celdas de terreno: %1</translation>
     </message>
   </context>
   <context>
@@ -11083,6 +11081,18 @@ Las tormentas se guardan en: %2</translation>
     <message>
       <source>Waiting for another calculation</source>
       <translation>En espera de otro cálculo</translation>
+    </message>
+    <message>
+      <source>Not available</source>
+      <translation>No disponible</translation>
+    </message>
+    <message>
+      <source>The storage place “%1” is not available. The storm comes back once its drive is connected.</source>
+      <translation>La ubicación «%1» no está disponible. La tormenta volverá cuando se conecte la unidad.</translation>
+    </message>
+    <message>
+      <source>This storm is being moved to another storage place.</source>
+      <translation>Esta tormenta se está trasladando a otra ubicación.</translation>
     </message>
   </context>
   <context>
@@ -11506,6 +11516,10 @@ Las tormentas se guardan en: %2</translation>
       <source>≈ %1 m</source>
       <translation>≈ %1 m</translation>
     </message>
+    <message>
+      <source>Stored in: %1</source>
+      <translation>Guardada en: %1</translation>
+    </message>
   </context>
   <context>
     <name>RainfallDepthDetail</name>
@@ -11928,6 +11942,252 @@ Las tormentas se guardan en: %2</translation>
     <message>
       <source>Cannot write to the folder for storms: %1</source>
       <translation>No se puede escribir en la carpeta de las tormentas: %1</translation>
+    </message>
+  </context>
+  <context>
+    <name>StoragePlaces</name>
+    <message>
+      <source>A storage place cannot be inside another one: %1</source>
+      <translation>Una ubicación no puede estar dentro de otra: %1</translation>
+    </message>
+    <message>
+      <source>AOWIS cannot write to “%1”.</source>
+      <translation>AOWIS no puede escribir en «%1».</translation>
+    </message>
+    <message>
+      <source>AOWIS on %1 is using this folder. If that is not so, delete the file %2</source>
+      <translation>AOWIS en %1 está usando esta carpeta. Si no es así, elimine el archivo %2</translation>
+    </message>
+    <message>
+      <source>Cannot write to this folder: %1</source>
+      <translation>No se puede escribir en esta carpeta: %1</translation>
+    </message>
+    <message>
+      <source>Checking the copy of “%1”</source>
+      <translation>Comprobando la copia de «%1»</translation>
+    </message>
+    <message>
+      <source>Copying “%1”</source>
+      <translation>Copiando «%1»</translation>
+    </message>
+    <message>
+      <source>Could not send the request to Hydrology.</source>
+      <translation>No se pudo enviar la solicitud a Hydrology.</translation>
+    </message>
+    <message>
+      <source>Default folder</source>
+      <translation>Carpeta predeterminada</translation>
+    </message>
+    <message>
+      <source>Finishing “%1”</source>
+      <translation>Finalizando «%1»</translation>
+    </message>
+    <message>
+      <source>Move aborted after %1 of %2 storms. The others are where they were.</source>
+      <translation>Traslado cancelado después de %1 de %2 tormentas. Las demás siguen donde estaban.</translation>
+    </message>
+    <message>
+      <source>Move stopped after %1 of %2 storms. The others are where they were.</source>
+      <translation>El traslado falló después de %1 de %2 tormentas. Las demás siguen donde estaban.</translation>
+    </message>
+    <message>
+      <source>Moving finished. Storms moved to “%1”: %2</source>
+      <translation>Traslado terminado. Tormentas trasladadas a «%1»: %2</translation>
+    </message>
+    <message>
+      <source>Moving to “%1”: %2 of %3 storms done</source>
+      <translation>Trasladando a «%1»: %2 de %3 tormentas listas</translation>
+    </message>
+    <message>
+      <source>Please wait until nothing is calculated or moved in this storage place.</source>
+      <translation>Espere a que no se calcule ni traslade nada en esta ubicación.</translation>
+    </message>
+    <message>
+      <source>Storms are being moved already.</source>
+      <translation>Ya se están trasladando tormentas.</translation>
+    </message>
+    <message>
+      <source>The storage place “%1” is not available. Connect its drive, or make another place active in the Hydrology Settings.</source>
+      <translation>La ubicación «%1» no está disponible. Conecte la unidad o active otra ubicación en los ajustes de Hydrology.</translation>
+    </message>
+    <message>
+      <source>This folder does not exist.</source>
+      <translation>Esta carpeta no existe.</translation>
+    </message>
+    <message>
+      <source>This folder is a copy of a storage place in the list: %1</source>
+      <translation>Esta carpeta es una copia de una ubicación de la lista: %1</translation>
+    </message>
+    <message>
+      <source>This folder is in the list already: %1</source>
+      <translation>Esta carpeta ya está en la lista: %1</translation>
+    </message>
+    <message>
+      <source>This storm is being moved to another storage place. Please wait.</source>
+      <translation>Esta tormenta se está trasladando a otra ubicación. Espere.</translation>
+    </message>
+    <message>
+      <source>Too little space there: %1 GB needed, %2 GB free.</source>
+      <translation>No hay espacio suficiente: se necesitan %1 GB, hay %2 GB libres.</translation>
+    </message>
+    <message>
+      <source>Waiting until “%1” is not in use</source>
+      <translation>Esperando a que «%1» deje de usarse</translation>
+    </message>
+    <message>
+      <source>“%1” is being calculated. Move it when that has finished.</source>
+      <translation>«%1» se está calculando. Trasládela cuando termine.</translation>
+    </message>
+    <message>
+      <source>“%1” is in use by another AOWIS application.</source>
+      <translation>Otra aplicación AOWIS está usando «%1».</translation>
+    </message>
+    <message>
+      <source>“%1” is not available.</source>
+      <translation>«%1» no está disponible.</translation>
+    </message>
+    <message>
+      <source>“%1” is not available. Its storms come back once the drive is connected.</source>
+      <translation>«%1» no está disponible. Sus tormentas volverán cuando se conecte la unidad.</translation>
+    </message>
+  </context>
+  <context>
+    <name>StoragePlacesWidget</name>
+    <message>
+      <source>%1 (active)</source>
+      <translation>%1 (activa)</translation>
+    </message>
+    <message>
+      <source>Abort</source>
+      <translation>Abortar</translation>
+    </message>
+    <message>
+      <source>Add folder…</source>
+      <translation>Añadir carpeta…</translation>
+    </message>
+    <message>
+      <source>Choose a folder for storms</source>
+      <translation>Elegir una carpeta para las tormentas</translation>
+    </message>
+    <message>
+      <source>Folder</source>
+      <translation>Carpeta</translation>
+    </message>
+    <message>
+      <source>Free</source>
+      <translation>Libre</translation>
+    </message>
+    <message>
+      <source>Leave them there</source>
+      <translation>Dejarlas allí</translation>
+    </message>
+    <message>
+      <source>Make active</source>
+      <translation>Activar</translation>
+    </message>
+    <message>
+      <source>Make another place active first.</source>
+      <translation>Active primero otra ubicación.</translation>
+    </message>
+    <message>
+      <source>Move all</source>
+      <translation>Trasladar todas</translation>
+    </message>
+    <message>
+      <source>Move further storms, too?</source>
+      <translation>¿Trasladar también otras tormentas?</translation>
+    </message>
+    <message>
+      <source>Move the existing storms, too?</source>
+      <translation>¿Trasladar también las tormentas existentes?</translation>
+    </message>
+    <message>
+      <source>Move the selected storms, or all storms of the selected place.</source>
+      <translation>Trasladar las tormentas elegidas o todas las de la ubicación elegida.</translation>
+    </message>
+    <message>
+      <source>Move them</source>
+      <translation>Trasladarlas</translation>
+    </message>
+    <message>
+      <source>Move to</source>
+      <translation>Trasladar a</translation>
+    </message>
+    <message>
+      <source>Name</source>
+      <translation>Nombre</translation>
+    </message>
+    <message>
+      <source>New storms are now saved in “%1”. Storms that are still in “%2”: %3 (%4)</source>
+      <translation>Las tormentas nuevas se guardan ahora en «%1». Tormentas que siguen en «%2»: %3 (%4)</translation>
+    </message>
+    <message>
+      <source>New storms are saved in the active place. Existing storms stay where they are until you move them. The storm list always shows the storms of all places.</source>
+      <translation>Las tormentas nuevas se guardan en la ubicación activa. Las existentes se quedan donde están hasta que las traslade. La lista muestra siempre las tormentas de todas las ubicaciones.</translation>
+    </message>
+    <message>
+      <source>New storms cannot be saved until then, unless you make another place active.</source>
+      <translation>Hasta entonces no se pueden guardar tormentas nuevas, a menos que active otra ubicación.</translation>
+    </message>
+    <message>
+      <source>Not available</source>
+      <translation>No disponible</translation>
+    </message>
+    <message>
+      <source>Place and storms</source>
+      <translation>Ubicación y tormentas</translation>
+    </message>
+    <message>
+      <source>Remove from list</source>
+      <translation>Quitar de la lista</translation>
+    </message>
+    <message>
+      <source>Remove from list…</source>
+      <translation>Quitar de la lista…</translation>
+    </message>
+    <message>
+      <source>Remove storage place?</source>
+      <translation>¿Quitar la ubicación?</translation>
+    </message>
+    <message>
+      <source>Rename storage place</source>
+      <translation>Cambiar el nombre de la ubicación</translation>
+    </message>
+    <message>
+      <source>Rename…</source>
+      <translation>Cambiar nombre…</translation>
+    </message>
+    <message>
+      <source>Save new storms in the selected place.</source>
+      <translation>Guardar las tormentas nuevas en la ubicación elegida.</translation>
+    </message>
+    <message>
+      <source>Size</source>
+      <translation>Tamaño</translation>
+    </message>
+    <message>
+      <source>Storage places for storms</source>
+      <translation>Ubicaciones de las tormentas</translation>
+    </message>
+    <message>
+      <source>Storms in “%1” that are left out because another place has them, too: %2</source>
+      <translation>Tormentas de «%1» omitidas porque también están en otra ubicación: %2</translation>
+    </message>
+    <message>
+      <source>Takes the place off the list. No files are deleted.</source>
+      <translation>Quita la ubicación de la lista. No se elimina ningún archivo.</translation>
+    </message>
+    <message>
+      <source>These storms use the same terrain files and move along: %1</source>
+      <translation>Estas tormentas usan los mismos archivos de terreno y se trasladan también: %1</translation>
+    </message>
+    <message>
+      <source>This one stays: AOWIS keeps files of its own there.</source>
+      <translation>Esta se queda: AOWIS guarda allí archivos propios.</translation>
+    </message>
+    <message>
+      <source>“%1” is taken off the list, and its storms are no longer shown. No files are deleted. Add the folder again to get them back.</source>
+      <translation>«%1» se quita de la lista y sus tormentas dejan de mostrarse. No se elimina ningún archivo. Añada de nuevo la carpeta para recuperarlas.</translation>
     </message>
   </context>
 </TS>

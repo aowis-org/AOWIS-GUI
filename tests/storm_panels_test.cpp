@@ -297,6 +297,25 @@ int main(int argc, char **argv)
     check(waitFor([&] { return editor_storms->currentText() == QStringLiteral("Summer storm"); }), "listed");
     check(!view.hasResult() && !view.heatmapRaster(), "no legend before a calculation");
 
+    // --- Storage place ---
+    QLabel *stored_in = inspector.findChild<QLabel *>(QStringLiteral("stormPlace"));
+    QLineEdit *storm_name = inspector.findChild<QLineEdit *>(QStringLiteral("stormName"));
+    check(stored_in->isHidden(), "a server names no storage place");
+    waitFor([] { return false; }, 700); // the edits are saved
+    const QJsonObject without_place = server.storms.value(id);
+    QJsonObject away = without_place;
+    away.insert(QStringLiteral("storage_place"), QStringLiteral("x"));
+    away.insert(QStringLiteral("storage_place_name"), QStringLiteral("Big disk"));
+    away.insert(QStringLiteral("state"), QStringLiteral("unavailable"));
+    server.storms.insert(id, away);
+    client.start();
+    check(waitFor([&] { return !stored_in->isHidden(); }) && stored_in->text().contains(QStringLiteral("Big disk"))
+              && status->text().contains(QStringLiteral("not available")) && storm_name->isReadOnly()
+              && !calculate->isEnabled(), "nothing can be changed while its drive is away");
+    server.storms.insert(id, without_place);
+    client.start();
+    check(waitFor([&] { return stored_in->isHidden() && !storm_name->isReadOnly(); }), "changeable again");
+
     // --- Estimate and grid ---------------------------------------------------------------
     QLabel *estimate = inspector.findChild<QLabel *>(QStringLiteral("stormEstimate"));
     QComboBox *grid = inspector.findChild<QComboBox *>(QStringLiteral("stormGrid"));
