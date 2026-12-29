@@ -21,6 +21,7 @@
 #include "map/core/map_cached_terrain_altitude.h"
 #include "map/core/map_zoom_animation.h"
 #include "map/render/map_globe_walking.h"
+#include "map/render/map_globe_walk_transition.h"
 #include "map/data/map_tile_repository.h"
 
 #ifdef Q_OS_WASM
@@ -195,6 +196,8 @@ private:
     bool hasFastKeyboardPanInput() const;
     void advanceNavigation(qreal elapsed_seconds);
     void advanceWalking(qreal elapsed_seconds);
+    void advanceWalkTransition(qreal elapsed_seconds);
+    void finishWalkingMode(bool restore_cursor_position);
     void publishWalkingPose(bool position_changed);
     bool hasKeyboardZoomInput() const;
     QPointF viewportCenter() const;
@@ -290,6 +293,7 @@ private:
     WalkingGroundResolver walking_ground_resolver;
     WalkingPhysicsStepper walking_physics_stepper;
     std::optional<MapGlobeWalking> walking;
+    std::optional<MapGlobeWalkTransition> walk_transition;
     QElapsedTimer walking_ground_clock;
     QElapsedTimer walking_request_clock;
     bool zoom_in_key_pressed = false;
