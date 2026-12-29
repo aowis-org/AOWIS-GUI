@@ -302,5 +302,133 @@ Haga clic para elegir los colores</translation>
       <source>Walk on the terrain at the crosshair. Esc returns to the map.</source>
       <translation>Caminar por el terreno en la posición de la mira. Esc vuelve al mapa.</translation>
     </message>
+    <message>
+      <source>Exiting SHERP — Enter: cancel · Esc: return to map</source>
+      <translation>Saliendo del SHERP — Intro: cancelar · Esc: volver al mapa</translation>
+    </message>
+    <message>
+      <source>Boarding SHERP — Enter: cancel · Esc: return to map</source>
+      <translation>Subiendo al SHERP — Intro: cancelar · Esc: volver al mapa</translation>
+    </message>
+    <message>
+      <source>Driving SHERP — C: camera · M: map · Enter: exit · Esc: return to map</source>
+      <translation>Conduciendo el SHERP — C: cámara · M: mapa · Intro: salir · Esc: volver al mapa</translation>
+    </message>
+    <message>
+      <source>Vehicles — SHERP</source>
+      <translation>Vehículos — SHERP</translation>
+    </message>
+    <message>
+      <source>Walking — M: map · Tab: vehicles · Enter: board · Esc: return to map</source>
+      <translation>A pie — M: mapa · Tab: vehículos · Intro: subir · Esc: volver al mapa</translation>
+    </message>
+    <message>
+      <source>Left drag: look · %1: move · Shift: run · Space: jump</source>
+      <translation>Arrastrar con el botón izquierdo: mirar · %1: moverse · Mayús: correr · Espacio: saltar</translation>
+    </message>
+    <message>
+      <source>Mouse: look · %1: move · Shift: run · Space: jump</source>
+      <translation>Ratón: mirar · %1: moverse · Mayús: correr · Espacio: saltar</translation>
+    </message>
+    <message>
+      <source>Approaching entrance</source>
+      <translation>Acercándose a la entrada</translation>
+    </message>
+    <message>
+      <source>Opening entrance</source>
+      <translation>Abriendo la entrada</translation>
+    </message>
+    <message>
+      <source>Leaving the driver's seat</source>
+      <translation>Dejando el asiento del conductor</translation>
+    </message>
+    <message>
+      <source>Climbing down</source>
+      <translation>Bajando</translation>
+    </message>
+    <message>
+      <source>Climbing into cabin</source>
+      <translation>Subiendo a la cabina</translation>
+    </message>
+    <message>
+      <source>Walking through cabin</source>
+      <translation>Atravesando la cabina</translation>
+    </message>
+    <message>
+      <source>Taking the driver's seat</source>
+      <translation>Ocupando el asiento del conductor</translation>
+    </message>
+    <message>
+      <source>Closing entrance</source>
+      <translation>Cerrando la entrada</translation>
+    </message>
+    <message>
+      <source>Exit unavailable — clear space at the front or rear and try Enter</source>
+      <translation>Salida no disponible: despeje la parte delantera o trasera y pulse Intro</translation>
+    </message>
+    <message>
+      <source>%1: drive · Shift: faster · Mouse: look · Release keys: coast</source>
+      <translation>%1: conducir · Mayús: más rápido · Ratón: mirar · Soltar las teclas: rodar hasta parar</translation>
+    </message>
+    <message>
+      <source>Entrance test unavailable — approach a stopped SHERP · Tab / Esc: close</source>
+      <translation>Prueba de la entrada no disponible: acérquese a un SHERP detenido · Tab / Esc: cerrar</translation>
+    </message>
+    <message>
+      <source>Spawn failed — Enter: retry · 2: test entrance · Tab / Esc: close</source>
+      <translation>No se pudo colocar — Intro: reintentar · 2: probar la entrada · Tab / Esc: cerrar</translation>
+    </message>
+    <message>
+      <source>Enter: spawn SHERP · 2: test entrance · Tab / Esc: close</source>
+      <translation>Intro: colocar un SHERP · 2: probar la entrada · Tab / Esc: cerrar</translation>
+    </message>
+    <message>
+      <source>Cannot board — approach the front or rear entrance of a stopped SHERP</source>
+      <translation>No se puede subir: acérquese a la entrada delantera o trasera de un SHERP detenido</translation>
+    </message>
+    <message>
+      <source>Pan joystick
+Press and push the mouse: the map pans in that direction,
+faster the further you push. Release to stop. Mouse wheel: zoom.
+
+Keys:</source>
+      <translation>Joystick de desplazamiento
+Pulse y empuje el ratón: el mapa se desplaza en esa dirección,
+más rápido cuanto más lejos empuje. Suelte para parar. Rueda del ratón: zoom.
+
+Teclas:</translation>
+    </message>
+    <message>
+      <source>
+Faster: hold Shift</source>
+      <translation>
+Más rápido: mantener Mayús</translation>
+    </message>
+    <message>
+      <source>
+Mouse wheel over the joystick or here: zoom
+
+Key: %1</source>
+      <translation>
+Rueda del ratón sobre el joystick o aquí: zoom
+
+Tecla: %1</translation>
+    </message>
+    <message>
+      <source>Underground network display
+X-Ray: show actual underground pipe sections with a distinct pattern.
+Hide: let terrain hide the network normally.
+Solid: show the network through terrain without an underground pattern.</source>
+      <translation>Visualización de la red subterránea
+Rayos X: muestra los tramos realmente subterráneos con un patrón propio.
+Ocultar: el terreno oculta la red de la forma habitual.
+Sólido: muestra la red a través del terreno sin patrón subterráneo.</translation>
+    </message>
+    <message>
+      <source>Colors: %1
+Click to choose colors</source>
+      <translation>Colores: %1
+Haga clic para elegir los colores</translation>
+    </message>
   </context>
 </TS>

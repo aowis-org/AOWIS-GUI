@@ -310,5 +310,133 @@ Click to choose colors</source>
       <source>Walk on the terrain at the crosshair. Esc returns to the map.</source>
       <translation>المشي على التضاريس عند علامة التصويب. اضغط Esc للعودة إلى الخريطة.</translation>
     </message>
+    <message>
+      <source>Exiting SHERP — Enter: cancel · Esc: return to map</source>
+      <translation>الخروج من SHERP — Enter: إلغاء · Esc: العودة إلى الخريطة</translation>
+    </message>
+    <message>
+      <source>Boarding SHERP — Enter: cancel · Esc: return to map</source>
+      <translation>الصعود إلى SHERP — Enter: إلغاء · Esc: العودة إلى الخريطة</translation>
+    </message>
+    <message>
+      <source>Driving SHERP — C: camera · M: map · Enter: exit · Esc: return to map</source>
+      <translation>قيادة SHERP — C: الكاميرا · M: الخريطة · Enter: خروج · Esc: العودة إلى الخريطة</translation>
+    </message>
+    <message>
+      <source>Vehicles — SHERP</source>
+      <translation>المركبات — SHERP</translation>
+    </message>
+    <message>
+      <source>Walking — M: map · Tab: vehicles · Enter: board · Esc: return to map</source>
+      <translation>المشي — M: الخريطة · Tab: المركبات · Enter: صعود · Esc: العودة إلى الخريطة</translation>
+    </message>
+    <message>
+      <source>Left drag: look · %1: move · Shift: run · Space: jump</source>
+      <translation>السحب بالزر الأيسر: النظر · %1: الحركة · Shift: الجري · Space: القفز</translation>
+    </message>
+    <message>
+      <source>Mouse: look · %1: move · Shift: run · Space: jump</source>
+      <translation>الفأرة: النظر · %1: الحركة · Shift: الجري · Space: القفز</translation>
+    </message>
+    <message>
+      <source>Approaching entrance</source>
+      <translation>الاقتراب من المدخل</translation>
+    </message>
+    <message>
+      <source>Opening entrance</source>
+      <translation>فتح المدخل</translation>
+    </message>
+    <message>
+      <source>Leaving the driver's seat</source>
+      <translation>مغادرة مقعد السائق</translation>
+    </message>
+    <message>
+      <source>Climbing down</source>
+      <translation>النزول</translation>
+    </message>
+    <message>
+      <source>Climbing into cabin</source>
+      <translation>الصعود إلى المقصورة</translation>
+    </message>
+    <message>
+      <source>Walking through cabin</source>
+      <translation>المرور عبر المقصورة</translation>
+    </message>
+    <message>
+      <source>Taking the driver's seat</source>
+      <translation>الجلوس في مقعد السائق</translation>
+    </message>
+    <message>
+      <source>Closing entrance</source>
+      <translation>إغلاق المدخل</translation>
+    </message>
+    <message>
+      <source>Exit unavailable — clear space at the front or rear and try Enter</source>
+      <translation>الخروج غير متاح — أفسح المجال في الأمام أو الخلف ثم اضغط Enter</translation>
+    </message>
+    <message>
+      <source>%1: drive · Shift: faster · Mouse: look · Release keys: coast</source>
+      <translation>%1: القيادة · Shift: أسرع · الفأرة: النظر · تحرير المفاتيح: التباطؤ تدريجيًا</translation>
+    </message>
+    <message>
+      <source>Entrance test unavailable — approach a stopped SHERP · Tab / Esc: close</source>
+      <translation>اختبار المدخل غير متاح — اقترب من SHERP متوقف · Tab / Esc: إغلاق</translation>
+    </message>
+    <message>
+      <source>Spawn failed — Enter: retry · 2: test entrance · Tab / Esc: close</source>
+      <translation>فشل الوضع — Enter: إعادة المحاولة · 2: اختبار المدخل · Tab / Esc: إغلاق</translation>
+    </message>
+    <message>
+      <source>Enter: spawn SHERP · 2: test entrance · Tab / Esc: close</source>
+      <translation>Enter: وضع SHERP · 2: اختبار المدخل · Tab / Esc: إغلاق</translation>
+    </message>
+    <message>
+      <source>Cannot board — approach the front or rear entrance of a stopped SHERP</source>
+      <translation>تعذر الصعود — اقترب من المدخل الأمامي أو الخلفي لمركبة SHERP متوقفة</translation>
+    </message>
+    <message>
+      <source>Pan joystick
+Press and push the mouse: the map pans in that direction,
+faster the further you push. Release to stop. Mouse wheel: zoom.
+
+Keys:</source>
+      <translation>عصا التحريك
+اضغط وادفع الفأرة: تتحرك الخريطة في ذلك الاتجاه،
+وتزداد السرعة كلما دفعت أبعد. حرر الزر للتوقف. عجلة الفأرة: التكبير والتصغير.
+
+المفاتيح:</translation>
+    </message>
+    <message>
+      <source>
+Faster: hold Shift</source>
+      <translation>
+أسرع: اضغط باستمرار على Shift</translation>
+    </message>
+    <message>
+      <source>
+Mouse wheel over the joystick or here: zoom
+
+Key: %1</source>
+      <translation>
+عجلة الفأرة فوق عصا التحريك أو هنا: التكبير والتصغير
+
+المفتاح: %1</translation>
+    </message>
+    <message>
+      <source>Underground network display
+X-Ray: show actual underground pipe sections with a distinct pattern.
+Hide: let terrain hide the network normally.
+Solid: show the network through terrain without an underground pattern.</source>
+      <translation>عرض الشبكة تحت الأرض
+أشعة سينية: إظهار مقاطع الأنابيب الواقعة فعلًا تحت الأرض بنمط مميز.
+إخفاء: تحجب التضاريس الشبكة كالمعتاد.
+مصمت: إظهار الشبكة عبر التضاريس دون نمط خاص بما تحت الأرض.</translation>
+    </message>
+    <message>
+      <source>Colors: %1
+Click to choose colors</source>
+      <translation>الألوان: %1
+انقر لاختيار الألوان</translation>
+    </message>
   </context>
 </TS>
