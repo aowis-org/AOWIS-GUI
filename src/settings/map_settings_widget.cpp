@@ -11,6 +11,7 @@
 #include "services/map_server_transport_factory.h"
 #ifdef AOWIS_STANDALONE
 #include "services/standalone_map_provider_catalog.h"
+#include "settings/map_storage_widget.h"
 #endif
 #include "config/map_server_client_configuration.h"
 #include "config/wireguard_profile_storage.h"
@@ -122,6 +123,9 @@ MapSettingsWidget::MapSettingsWidget(QWidget *parent)
 
     buildNavigationSection(content);
     buildPerformanceSection(content);
+#ifdef AOWIS_STANDALONE
+    content_layout->addWidget(new MapStorageWidget(content));
+#endif
     buildServerSection(content);
 #ifdef AOWIS_STANDALONE
     // Keep embedded MAP acquisition settings adjacent to the provider editor,

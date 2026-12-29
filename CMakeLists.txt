@@ -662,7 +662,11 @@ if(AOWIS_STANDALONE_BUILD)
             src/services/interface_server_map_standalone.cpp
             src/services/standalone_map_provider_catalog.h
             src/services/standalone_map_provider_catalog.cpp
+            src/services/standalone_map_storage.h
+            src/services/standalone_map_storage.cpp
             src/services/standalone_terrain_config.h
+            src/settings/map_storage_widget.h
+            src/settings/map_storage_widget.cpp
             src/map/core/gui_local_map_provider_catalog.h
             src/map/core/gui_local_map_provider_catalog.cpp
             src/services/map_upstream_tunnels.h
@@ -1262,17 +1266,41 @@ if(BUILD_TESTING AND NOT EMSCRIPTEN)
                     src/services/interface_server_map_standalone.h
                     src/services/standalone_map_provider_catalog.cpp
                     src/services/standalone_map_provider_catalog.h
+                    src/services/standalone_map_storage.cpp
+                    src/services/standalone_map_storage.h
+                    src/config/gui_preferences.cpp
+                    src/config/gui_config_store.cpp
                     src/services/map_upstream_tunnels.cpp
                     src/services/map_upstream_tunnels.h)
                 target_compile_definitions(aowis-standalone-terrain-endpoint-tests PRIVATE AOWIS_STANDALONE)
                 target_include_directories(aowis-standalone-terrain-endpoint-tests PRIVATE
                     ${CMAKE_CURRENT_SOURCE_DIR}/src)
                 target_link_libraries(aowis-standalone-terrain-endpoint-tests PRIVATE
-                    Qt6::Core Qt6::Network AOWIS::Map AOWIS::RenderMapData)
+                    Qt6::Core Qt6::Network aowis::config AOWIS::Map AOWIS::RenderMapData)
                 add_test(NAME aowis-standalone-terrain-endpoint
                     COMMAND aowis-standalone-terrain-endpoint-tests)
                 set_tests_properties(aowis-standalone-terrain-endpoint PROPERTIES
                     LABELS "aowis;integration" TIMEOUT 30)
+
+                # Folders for terrain and map tiles, and their settings.
+                add_executable(aowis-standalone-map-storage-tests
+                    tests/standalone_map_storage_test.cpp
+                    src/services/standalone_map_storage.cpp
+                    src/services/standalone_map_storage.h
+                    src/settings/map_storage_widget.cpp
+                    src/settings/map_storage_widget.h
+                    src/drainage/storm.cpp
+                    src/drainage/storm.h
+                    src/config/gui_preferences.cpp
+                    src/config/gui_config_store.cpp)
+                target_include_directories(aowis-standalone-map-storage-tests PRIVATE
+                    ${CMAKE_CURRENT_SOURCE_DIR}/src)
+                target_link_libraries(aowis-standalone-map-storage-tests PRIVATE
+                    Qt6::Widgets aowis::config AOWIS::Map)
+                add_test(NAME aowis-standalone-map-storage
+                    COMMAND aowis-standalone-map-storage-tests)
+                set_tests_properties(aowis-standalone-map-storage PROPERTIES
+                    LABELS "aowis" TIMEOUT 120 ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
             endif()
         endif()
 

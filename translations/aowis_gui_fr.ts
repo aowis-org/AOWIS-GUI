@@ -10947,6 +10947,12 @@ Les réglages des vannes utilisent des unités physiques différentes. Le tri re
       <translation>Trop peu de mémoire était libre au début du calcul. Relancez le calcul pour le faire par morceaux.</translation>
     </message>
     <message>
+      <source>The terrain folder is not available: %1
+Connect its drive and calculate again, or choose another folder in the Map Settings.</source>
+      <translation>Le dossier du terrain n’est pas disponible : %1
+Connectez son disque et relancez le calcul, ou choisissez un autre dossier dans les paramètres de la carte.</translation>
+    </message>
+    <message>
       <source>%1 GB</source>
       <translation>%1 Go</translation>
     </message>
@@ -12049,6 +12055,245 @@ Les réglages des vannes utilisent des unités physiques différentes. Le tri re
     <message>
       <source>“%1” is not available. Its storms come back once the drive is connected.</source>
       <translation>« %1 » n’est pas disponible. Ses pluies reviendront dès que le disque sera connecté.</translation>
+    </message>
+  </context>
+  <context>
+    <name>MapStorageWidget</name>
+    <message>
+      <source>A copy differs from its original. The drive may be damaged: %1</source>
+      <translation>Une copie diffère de l’original. Le disque est peut-être endommagé : %1</translation>
+    </message>
+    <message>
+      <source>Abort</source>
+      <translation>Interrompre</translation>
+    </message>
+    <message>
+      <source>Aborted. All files are where they were.</source>
+      <translation>Interrompu. Tous les fichiers sont restés à leur place.</translation>
+    </message>
+    <message>
+      <source>Aborting</source>
+      <translation>Interruption</translation>
+    </message>
+    <message>
+      <source>All files were deleted.</source>
+      <translation>Tous les fichiers ont été supprimés.</translation>
+    </message>
+    <message>
+      <source>All files were moved.</source>
+      <translation>Tous les fichiers ont été déplacés.</translation>
+    </message>
+    <message>
+      <source>All map tiles are downloaded again when they are needed. Without an internet connection the background map stays empty.</source>
+      <translation>Toutes les tuiles seront téléchargées à nouveau lorsqu’elles seront nécessaires. Sans connexion à Internet, le fond de carte reste vide.</translation>
+    </message>
+    <message>
+      <source>All terrain has to be downloaded again when it is needed, which can take long. A storm that is being calculated can fail. Saved storms and their results stay.</source>
+      <translation>Tout le terrain devra être téléchargé à nouveau lorsqu’il sera nécessaire, ce qui peut être long. Le calcul d’une pluie en cours peut échouer. Les pluies enregistrées et leurs résultats sont conservés.</translation>
+    </message>
+    <message>
+      <source>Another AOWIS application is using this folder.</source>
+      <translation>Une autre application AOWIS utilise ce dossier.</translation>
+    </message>
+    <message>
+      <source>Cannot read: %1</source>
+      <translation>Lecture impossible : %1</translation>
+    </message>
+    <message>
+      <source>Cannot write to: %1</source>
+      <translation>Écriture impossible : %1</translation>
+    </message>
+    <message>
+      <source>Change folder</source>
+      <translation>Changer de dossier</translation>
+    </message>
+    <message>
+      <source>Change folder…</source>
+      <translation>Changer de dossier…</translation>
+    </message>
+    <message>
+      <source>Change the folder for map tiles</source>
+      <translation>Changer le dossier des tuiles de carte</translation>
+    </message>
+    <message>
+      <source>Change the folder for terrain</source>
+      <translation>Changer le dossier du terrain</translation>
+    </message>
+    <message>
+      <source>Changing the folder</source>
+      <translation>Changement de dossier</translation>
+    </message>
+    <message>
+      <source>Choose a folder for map tiles</source>
+      <translation>Choisir un dossier pour les tuiles de carte</translation>
+    </message>
+    <message>
+      <source>Choose a folder for terrain</source>
+      <translation>Choisir un dossier pour le terrain</translation>
+    </message>
+    <message>
+      <source>Clear…</source>
+      <translation>Vider…</translation>
+    </message>
+    <message>
+      <source>Copying and checking: %1 of %2</source>
+      <translation>Copie et vérification : %1 sur %2</translation>
+    </message>
+    <message>
+      <source>Delete</source>
+      <translation>Supprimer</translation>
+    </message>
+    <message>
+      <source>Delete all map tiles?</source>
+      <translation>Supprimer toutes les tuiles de carte ?</translation>
+    </message>
+    <message>
+      <source>Delete all terrain?</source>
+      <translation>Supprimer tout le terrain ?</translation>
+    </message>
+    <message>
+      <source>Delete map tiles?</source>
+      <translation>Supprimer des tuiles de carte ?</translation>
+    </message>
+    <message>
+      <source>Deleting</source>
+      <translation>Suppression</translation>
+    </message>
+    <message>
+      <source>Deleting the files that are not needed any more</source>
+      <translation>Suppression des fichiers devenus inutiles</translation>
+    </message>
+    <message>
+      <source>Do not move</source>
+      <translation>Ne pas déplacer</translation>
+    </message>
+    <message>
+      <source>Files that will be deleted: %1</source>
+      <translation>Fichiers qui seront supprimés : %1</translation>
+    </message>
+    <message>
+      <source>Finishing what was interrupted the last time</source>
+      <translation>Achèvement de ce qui a été interrompu la dernière fois</translation>
+    </message>
+    <message>
+      <source>If there are more than %1 of map tiles, those that were not used for the longest time will be deleted.</source>
+      <translation>S’il y a plus de %1 de tuiles de carte, celles qui sont inutilisées depuis le plus longtemps seront supprimées.</translation>
+    </message>
+    <message>
+      <source>Limit the size of map tiles to</source>
+      <translation>Limiter la taille des tuiles de carte à</translation>
+    </message>
+    <message>
+      <source>Looking what there is to move</source>
+      <translation>Recherche des fichiers à déplacer</translation>
+    </message>
+    <message>
+      <source>Map tiles</source>
+      <translation>Tuiles de carte</translation>
+    </message>
+    <message>
+      <source>Move files</source>
+      <translation>Déplacer les fichiers</translation>
+    </message>
+    <message>
+      <source>New folder: %1</source>
+      <translation>Nouveau dossier : %1</translation>
+    </message>
+    <message>
+      <source>Not all files were deleted.</source>
+      <translation>Certains fichiers n’ont pas été supprimés.</translation>
+    </message>
+    <message>
+      <source>Not available</source>
+      <translation>Non disponible</translation>
+    </message>
+    <message>
+      <source>Set limit</source>
+      <translation>Définir la limite</translation>
+    </message>
+    <message>
+      <source>Shall the existing files (%1) be moved there? You can go on working meanwhile. Otherwise they stay in the present folder and are not used any more.</source>
+      <translation>Faut-il y déplacer les fichiers existants (%1) ? Vous pouvez continuer à travailler pendant ce temps. Sinon, ils restent dans le dossier actuel et ne sont plus utilisés.</translation>
+    </message>
+    <message>
+      <source>Shall the existing files be moved there? You can go on working meanwhile. Otherwise they stay in the present folder and are not used any more.</source>
+      <translation>Faut-il y déplacer les fichiers existants ? Vous pouvez continuer à travailler pendant ce temps. Sinon, ils restent dans le dossier actuel et ne sont plus utilisés.</translation>
+    </message>
+    <message>
+      <source>Start empty</source>
+      <translation>Commencer à vide</translation>
+    </message>
+    <message>
+      <source>Storage</source>
+      <translation>Stockage</translation>
+    </message>
+    <message>
+      <source>Terrain</source>
+      <translation>Terrain</translation>
+    </message>
+    <message>
+      <source>The folder was changed.</source>
+      <translation>Le dossier a été changé.</translation>
+    </message>
+    <message>
+      <source>The folder was not changed.</source>
+      <translation>Le dossier n’a pas été changé.</translation>
+    </message>
+    <message>
+      <source>The present folder is not available, so its files cannot be moved. They stay where they are.</source>
+      <translation>Le dossier actuel n’est pas disponible, ses fichiers ne peuvent donc pas être déplacés. Ils restent où ils sont.</translation>
+    </message>
+    <message>
+      <source>The settings could not be saved.</source>
+      <translation>Les paramètres n’ont pas pu être enregistrés.</translation>
+    </message>
+    <message>
+      <source>There are %1 of map tiles, more than the new limit of %2. The tiles that were not used for the longest time will be deleted.</source>
+      <translation>Il y a %1 de tuiles de carte, plus que la nouvelle limite de %2. Les tuiles inutilisées depuis le plus longtemps seront supprimées.</translation>
+    </message>
+    <message>
+      <source>There are files from an earlier use in it. They are used again.</source>
+      <translation>Il contient des fichiers d’une utilisation antérieure. Ils seront réutilisés.</translation>
+    </message>
+    <message>
+      <source>This folder and another one that AOWIS uses are inside each other: %1</source>
+      <translation>Ce dossier et un autre utilisé par AOWIS sont imbriqués : %1</translation>
+    </message>
+    <message>
+      <source>This folder is not available. Connect its drive, or choose another folder. Until then map tiles are loaded from the internet and not saved.</source>
+      <translation>Ce dossier n’est pas disponible. Connectez son disque ou choisissez un autre dossier. D’ici là, les tuiles sont chargées depuis Internet sans être enregistrées.</translation>
+    </message>
+    <message>
+      <source>This folder is not available. Connect its drive, or choose another folder. Until then there is no terrain, and storms cannot be calculated.</source>
+      <translation>Ce dossier n’est pas disponible. Connectez son disque ou choisissez un autre dossier. D’ici là, il n’y a pas de terrain et les pluies ne peuvent pas être calculées.</translation>
+    </message>
+    <message>
+      <source>This folder is used for other files of AOWIS: %1</source>
+      <translation>Ce dossier est utilisé pour d’autres fichiers d’AOWIS : %1</translation>
+    </message>
+    <message>
+      <source>Too little space there: %1 more needed.</source>
+      <translation>Espace insuffisant : il manque %1.</translation>
+    </message>
+    <message>
+      <source>Use default folder</source>
+      <translation>Utiliser le dossier par défaut</translation>
+    </message>
+    <message>
+      <source>Used: %1. Free on this drive: %2.</source>
+      <translation>Utilisé : %1. Libre sur ce disque : %2.</translation>
+    </message>
+    <message>
+      <source>Waiting until running downloads have finished</source>
+      <translation>Attente de la fin des téléchargements en cours</translation>
+    </message>
+    <message>
+      <source>What AOWIS has downloaded is kept here, so that it is there at once the next time and without an internet connection.</source>
+      <translation>Ce qu’AOWIS a téléchargé est conservé ici et sera donc disponible immédiatement la prochaine fois, même sans connexion à Internet.</translation>
+    </message>
+    <message>
+      <source>When the limit is reached, the tiles that were not used for the longest time are deleted. Terrain is never deleted automatically.</source>
+      <translation>Lorsque la limite est atteinte, les tuiles inutilisées depuis le plus longtemps sont supprimées. Le terrain n’est jamais supprimé automatiquement.</translation>
     </message>
   </context>
   <context>

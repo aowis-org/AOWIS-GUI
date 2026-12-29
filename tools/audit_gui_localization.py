@@ -30,6 +30,7 @@ SIMPLE_TR = re.compile(rf'(?<![A-Za-z_:])tr\(\s*({LITERALS})')
 QOBJECT_TR = re.compile(rf'(?<![A-Za-z_:])QObject::tr\(\s*({LITERALS})')
 UI_LITERAL = re.compile(rf'\b(?:setText|setToolTip|setWindowTitle|setPlaceholderText|setStatusTip|addAction)\(\s*(?:QStringLiteral\(\s*)?({LITERALS})')
 KNOWN_DIRECT = {
+    'src/settings/map_storage_widget.cpp': 'MapStorageWidget',
     'src/app/footer_statusbar.cpp': 'FooterStatusBar',
     'src/app/top_control_bar.cpp': 'TopControlBar',
     'src/app/main_window.cpp': 'MainWindow',

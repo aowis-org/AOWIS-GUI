@@ -405,5 +405,11 @@ QString stormFailureText(const Storm &storm)
         || storm.error.startsWith(QStringLiteral("Storm too large")))
         return QCoreApplication::translate(
             "Storm", "The rainfall area is too large for one calculation. Choose a larger cell size or a smaller area.");
+    // Standalone with its terrain on a drive that is away (standalone_map_storage.cpp).
+    const QString folder_missing = QStringLiteral("Terrain folder not available: ");
+    if (const qsizetype found = storm.error.indexOf(folder_missing); found >= 0)
+        return QCoreApplication::translate("Storm",
+            "The terrain folder is not available: %1\nConnect its drive and calculate again, or choose another folder in the Map Settings.")
+            .arg(storm.error.mid(found + folder_missing.size()));
     return QCoreApplication::translate("Storm", "Calculation failed: %1").arg(storm.error);
 }

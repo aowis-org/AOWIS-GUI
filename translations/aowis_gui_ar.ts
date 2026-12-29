@@ -11035,6 +11035,12 @@ Valve settings have different physical units. Sorting groups compatible quantiti
       <translation>كانت الذاكرة المتاحة قليلة جدًا عند بدء الحساب. أعد الحساب لإجرائه على أجزاء.</translation>
     </message>
     <message>
+      <source>The terrain folder is not available: %1
+Connect its drive and calculate again, or choose another folder in the Map Settings.</source>
+      <translation>مجلد التضاريس غير متاح: %1
+صِل محرك الأقراص الخاص به وأعد الحساب، أو اختر مجلدًا آخر في إعدادات الخريطة.</translation>
+    </message>
+    <message>
       <source>%1 GB</source>
       <translation>%1 غيغابايت</translation>
     </message>
@@ -12137,6 +12143,245 @@ Valve settings have different physical units. Sorting groups compatible quantiti
     <message>
       <source>“%1” is not available. Its storms come back once the drive is connected.</source>
       <translation>«%1» غير متاح. ستعود عواصفه المطرية عند توصيل محرك الأقراص.</translation>
+    </message>
+  </context>
+  <context>
+    <name>MapStorageWidget</name>
+    <message>
+      <source>A copy differs from its original. The drive may be damaged: %1</source>
+      <translation>تختلف نسخة عن أصلها. قد يكون محرك الأقراص تالفًا: %1</translation>
+    </message>
+    <message>
+      <source>Abort</source>
+      <translation>إيقاف</translation>
+    </message>
+    <message>
+      <source>Aborted. All files are where they were.</source>
+      <translation>تم الإيقاف. جميع الملفات في مكانها السابق.</translation>
+    </message>
+    <message>
+      <source>Aborting</source>
+      <translation>جارٍ الإيقاف</translation>
+    </message>
+    <message>
+      <source>All files were deleted.</source>
+      <translation>حُذفت جميع الملفات.</translation>
+    </message>
+    <message>
+      <source>All files were moved.</source>
+      <translation>نُقلت جميع الملفات.</translation>
+    </message>
+    <message>
+      <source>All map tiles are downloaded again when they are needed. Without an internet connection the background map stays empty.</source>
+      <translation>تُنزَّل جميع مربعات الخريطة من جديد عند الحاجة إليها. من دون اتصال بالإنترنت تبقى خريطة الخلفية فارغة.</translation>
+    </message>
+    <message>
+      <source>All terrain has to be downloaded again when it is needed, which can take long. A storm that is being calculated can fail. Saved storms and their results stay.</source>
+      <translation>يجب تنزيل جميع التضاريس من جديد عند الحاجة إليها، وقد يستغرق ذلك وقتًا طويلًا. قد يفشل حساب عاصفة قيد التنفيذ. تبقى العواصف المحفوظة ونتائجها.</translation>
+    </message>
+    <message>
+      <source>Another AOWIS application is using this folder.</source>
+      <translation>يستخدم تطبيق AOWIS آخر هذا المجلد.</translation>
+    </message>
+    <message>
+      <source>Cannot read: %1</source>
+      <translation>تتعذر قراءة: %1</translation>
+    </message>
+    <message>
+      <source>Cannot write to: %1</source>
+      <translation>تتعذر الكتابة إلى: %1</translation>
+    </message>
+    <message>
+      <source>Change folder</source>
+      <translation>تغيير المجلد</translation>
+    </message>
+    <message>
+      <source>Change folder…</source>
+      <translation>تغيير المجلد…</translation>
+    </message>
+    <message>
+      <source>Change the folder for map tiles</source>
+      <translation>تغيير مجلد مربعات الخريطة</translation>
+    </message>
+    <message>
+      <source>Change the folder for terrain</source>
+      <translation>تغيير مجلد التضاريس</translation>
+    </message>
+    <message>
+      <source>Changing the folder</source>
+      <translation>جارٍ تغيير المجلد</translation>
+    </message>
+    <message>
+      <source>Choose a folder for map tiles</source>
+      <translation>اختيار مجلد لمربعات الخريطة</translation>
+    </message>
+    <message>
+      <source>Choose a folder for terrain</source>
+      <translation>اختيار مجلد للتضاريس</translation>
+    </message>
+    <message>
+      <source>Clear…</source>
+      <translation>إفراغ…</translation>
+    </message>
+    <message>
+      <source>Copying and checking: %1 of %2</source>
+      <translation>النسخ والتحقق: %1 من %2</translation>
+    </message>
+    <message>
+      <source>Delete</source>
+      <translation>حذف</translation>
+    </message>
+    <message>
+      <source>Delete all map tiles?</source>
+      <translation>حذف جميع مربعات الخريطة؟</translation>
+    </message>
+    <message>
+      <source>Delete all terrain?</source>
+      <translation>حذف جميع التضاريس؟</translation>
+    </message>
+    <message>
+      <source>Delete map tiles?</source>
+      <translation>حذف مربعات الخريطة؟</translation>
+    </message>
+    <message>
+      <source>Deleting</source>
+      <translation>جارٍ الحذف</translation>
+    </message>
+    <message>
+      <source>Deleting the files that are not needed any more</source>
+      <translation>جارٍ حذف الملفات التي لم تعد مطلوبة</translation>
+    </message>
+    <message>
+      <source>Do not move</source>
+      <translation>عدم النقل</translation>
+    </message>
+    <message>
+      <source>Files that will be deleted: %1</source>
+      <translation>الملفات التي ستُحذف: %1</translation>
+    </message>
+    <message>
+      <source>Finishing what was interrupted the last time</source>
+      <translation>جارٍ إكمال ما انقطع في المرة السابقة</translation>
+    </message>
+    <message>
+      <source>If there are more than %1 of map tiles, those that were not used for the longest time will be deleted.</source>
+      <translation>إذا تجاوز حجم مربعات الخريطة %1 فستُحذف تلك التي لم تُستخدم منذ أطول مدة.</translation>
+    </message>
+    <message>
+      <source>Limit the size of map tiles to</source>
+      <translation>تحديد حجم مربعات الخريطة بـ</translation>
+    </message>
+    <message>
+      <source>Looking what there is to move</source>
+      <translation>جارٍ تحديد ما يجب نقله</translation>
+    </message>
+    <message>
+      <source>Map tiles</source>
+      <translation>مربعات الخريطة</translation>
+    </message>
+    <message>
+      <source>Move files</source>
+      <translation>نقل الملفات</translation>
+    </message>
+    <message>
+      <source>New folder: %1</source>
+      <translation>المجلد الجديد: %1</translation>
+    </message>
+    <message>
+      <source>Not all files were deleted.</source>
+      <translation>لم تُحذف جميع الملفات.</translation>
+    </message>
+    <message>
+      <source>Not available</source>
+      <translation>غير متاح</translation>
+    </message>
+    <message>
+      <source>Set limit</source>
+      <translation>تعيين الحد</translation>
+    </message>
+    <message>
+      <source>Shall the existing files (%1) be moved there? You can go on working meanwhile. Otherwise they stay in the present folder and are not used any more.</source>
+      <translation>هل تُنقل الملفات الموجودة (%1) إلى هناك؟ يمكنك متابعة العمل في أثناء ذلك. وإلا فستبقى في المجلد الحالي ولن تُستخدم بعد الآن.</translation>
+    </message>
+    <message>
+      <source>Shall the existing files be moved there? You can go on working meanwhile. Otherwise they stay in the present folder and are not used any more.</source>
+      <translation>هل تُنقل الملفات الموجودة إلى هناك؟ يمكنك متابعة العمل في أثناء ذلك. وإلا فستبقى في المجلد الحالي ولن تُستخدم بعد الآن.</translation>
+    </message>
+    <message>
+      <source>Start empty</source>
+      <translation>البدء بمجلد فارغ</translation>
+    </message>
+    <message>
+      <source>Storage</source>
+      <translation>التخزين</translation>
+    </message>
+    <message>
+      <source>Terrain</source>
+      <translation>التضاريس</translation>
+    </message>
+    <message>
+      <source>The folder was changed.</source>
+      <translation>تم تغيير المجلد.</translation>
+    </message>
+    <message>
+      <source>The folder was not changed.</source>
+      <translation>لم يتم تغيير المجلد.</translation>
+    </message>
+    <message>
+      <source>The present folder is not available, so its files cannot be moved. They stay where they are.</source>
+      <translation>المجلد الحالي غير متاح، لذا لا يمكن نقل ملفاته. ستبقى في مكانها.</translation>
+    </message>
+    <message>
+      <source>The settings could not be saved.</source>
+      <translation>تعذر حفظ الإعدادات.</translation>
+    </message>
+    <message>
+      <source>There are %1 of map tiles, more than the new limit of %2. The tiles that were not used for the longest time will be deleted.</source>
+      <translation>يبلغ حجم مربعات الخريطة %1، وهو أكثر من الحد الجديد %2. ستُحذف المربعات التي لم تُستخدم منذ أطول مدة.</translation>
+    </message>
+    <message>
+      <source>There are files from an earlier use in it. They are used again.</source>
+      <translation>يحتوي على ملفات من استخدام سابق وسيُعاد استخدامها.</translation>
+    </message>
+    <message>
+      <source>This folder and another one that AOWIS uses are inside each other: %1</source>
+      <translation>يقع هذا المجلد ومجلد آخر يستخدمه AOWIS أحدهما داخل الآخر: %1</translation>
+    </message>
+    <message>
+      <source>This folder is not available. Connect its drive, or choose another folder. Until then map tiles are loaded from the internet and not saved.</source>
+      <translation>هذا المجلد غير متاح. صِل محرك الأقراص الخاص به أو اختر مجلدًا آخر. حتى ذلك الحين تُحمَّل مربعات الخريطة من الإنترنت ولا تُحفظ.</translation>
+    </message>
+    <message>
+      <source>This folder is not available. Connect its drive, or choose another folder. Until then there is no terrain, and storms cannot be calculated.</source>
+      <translation>هذا المجلد غير متاح. صِل محرك الأقراص الخاص به أو اختر مجلدًا آخر. حتى ذلك الحين لا تتوفر التضاريس ولا يمكن حساب العواصف.</translation>
+    </message>
+    <message>
+      <source>This folder is used for other files of AOWIS: %1</source>
+      <translation>يُستخدم هذا المجلد لملفات أخرى خاصة بـ AOWIS: %1</translation>
+    </message>
+    <message>
+      <source>Too little space there: %1 more needed.</source>
+      <translation>لا توجد مساحة كافية هناك: يلزم %1 إضافية.</translation>
+    </message>
+    <message>
+      <source>Use default folder</source>
+      <translation>استخدام المجلد الافتراضي</translation>
+    </message>
+    <message>
+      <source>Used: %1. Free on this drive: %2.</source>
+      <translation>المستخدم: %1. المتاح على محرك الأقراص هذا: %2.</translation>
+    </message>
+    <message>
+      <source>Waiting until running downloads have finished</source>
+      <translation>في انتظار انتهاء التنزيلات الجارية</translation>
+    </message>
+    <message>
+      <source>What AOWIS has downloaded is kept here, so that it is there at once the next time and without an internet connection.</source>
+      <translation>يُحفظ هنا ما نزّله AOWIS ليكون متاحًا فورًا في المرة القادمة ومن دون اتصال بالإنترنت.</translation>
+    </message>
+    <message>
+      <source>When the limit is reached, the tiles that were not used for the longest time are deleted. Terrain is never deleted automatically.</source>
+      <translation>عند بلوغ الحد تُحذف المربعات التي لم تُستخدم منذ أطول مدة. لا تُحذف التضاريس تلقائيًا أبدًا.</translation>
     </message>
   </context>
   <context>

@@ -1,6 +1,7 @@
 #include "services/interface_server_map_standalone.h"
 
 #include "services/standalone_map_provider_catalog.h"
+#include "services/standalone_map_storage.h"
 #include "services/standalone_terrain_config.h"
 
 #include <aowis/map/terrain_dataset.h>
@@ -93,9 +94,9 @@ QByteArray terrainElevationJson(const Aowis::Map::TerrainElevationLookupResult &
 InterfaceServerMapStandalone::InterfaceServerMapStandalone(QObject *parent)
     : InterfaceServerMap(parent),
 #ifdef Q_OS_WIN
-      map_tiles(new MapTiles())
+      map_tiles(new MapTiles(StandaloneMapStorage::instance().location(Aowis::Map::CacheLocationKind::Raster)))
 #else
-      map_tiles(new MapTiles(this))
+      map_tiles(new MapTiles(StandaloneMapStorage::instance().location(Aowis::Map::CacheLocationKind::Raster), this))
 #endif
 {
     // Configuration is owned by MAP and read once by the provider catalog,

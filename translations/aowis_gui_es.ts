@@ -10947,6 +10947,12 @@ Los ajustes de las válvulas usan unidades físicas diferentes. La ordenación a
       <translation>Había muy poca memoria libre al empezar el cálculo. Calcule de nuevo para hacerlo por partes.</translation>
     </message>
     <message>
+      <source>The terrain folder is not available: %1
+Connect its drive and calculate again, or choose another folder in the Map Settings.</source>
+      <translation>La carpeta del terreno no está disponible: %1
+Conecte su unidad y vuelva a calcular, o elija otra carpeta en la configuración del mapa.</translation>
+    </message>
+    <message>
       <source>%1 GB</source>
       <translation>%1 GB</translation>
     </message>
@@ -12049,6 +12055,245 @@ Los ajustes de las válvulas usan unidades físicas diferentes. La ordenación a
     <message>
       <source>“%1” is not available. Its storms come back once the drive is connected.</source>
       <translation>«%1» no está disponible. Sus tormentas volverán cuando se conecte la unidad.</translation>
+    </message>
+  </context>
+  <context>
+    <name>MapStorageWidget</name>
+    <message>
+      <source>A copy differs from its original. The drive may be damaged: %1</source>
+      <translation>Una copia difiere del original. Es posible que la unidad esté dañada: %1</translation>
+    </message>
+    <message>
+      <source>Abort</source>
+      <translation>Interrumpir</translation>
+    </message>
+    <message>
+      <source>Aborted. All files are where they were.</source>
+      <translation>Interrumpido. Todos los archivos están donde estaban.</translation>
+    </message>
+    <message>
+      <source>Aborting</source>
+      <translation>Interrumpiendo</translation>
+    </message>
+    <message>
+      <source>All files were deleted.</source>
+      <translation>Se eliminaron todos los archivos.</translation>
+    </message>
+    <message>
+      <source>All files were moved.</source>
+      <translation>Se movieron todos los archivos.</translation>
+    </message>
+    <message>
+      <source>All map tiles are downloaded again when they are needed. Without an internet connection the background map stays empty.</source>
+      <translation>Todas las teselas se vuelven a descargar cuando se necesitan. Sin conexión a internet, el mapa de fondo queda vacío.</translation>
+    </message>
+    <message>
+      <source>All terrain has to be downloaded again when it is needed, which can take long. A storm that is being calculated can fail. Saved storms and their results stay.</source>
+      <translation>Habrá que volver a descargar todo el terreno cuando se necesite, lo que puede tardar mucho. Una tormenta que se esté calculando puede fallar. Las tormentas guardadas y sus resultados se conservan.</translation>
+    </message>
+    <message>
+      <source>Another AOWIS application is using this folder.</source>
+      <translation>Otra aplicación AOWIS está usando esta carpeta.</translation>
+    </message>
+    <message>
+      <source>Cannot read: %1</source>
+      <translation>No se puede leer: %1</translation>
+    </message>
+    <message>
+      <source>Cannot write to: %1</source>
+      <translation>No se puede escribir en: %1</translation>
+    </message>
+    <message>
+      <source>Change folder</source>
+      <translation>Cambiar carpeta</translation>
+    </message>
+    <message>
+      <source>Change folder…</source>
+      <translation>Cambiar carpeta…</translation>
+    </message>
+    <message>
+      <source>Change the folder for map tiles</source>
+      <translation>Cambiar la carpeta de las teselas del mapa</translation>
+    </message>
+    <message>
+      <source>Change the folder for terrain</source>
+      <translation>Cambiar la carpeta del terreno</translation>
+    </message>
+    <message>
+      <source>Changing the folder</source>
+      <translation>Cambiando la carpeta</translation>
+    </message>
+    <message>
+      <source>Choose a folder for map tiles</source>
+      <translation>Elegir una carpeta para las teselas del mapa</translation>
+    </message>
+    <message>
+      <source>Choose a folder for terrain</source>
+      <translation>Elegir una carpeta para el terreno</translation>
+    </message>
+    <message>
+      <source>Clear…</source>
+      <translation>Vaciar…</translation>
+    </message>
+    <message>
+      <source>Copying and checking: %1 of %2</source>
+      <translation>Copiando y comprobando: %1 de %2</translation>
+    </message>
+    <message>
+      <source>Delete</source>
+      <translation>Eliminar</translation>
+    </message>
+    <message>
+      <source>Delete all map tiles?</source>
+      <translation>¿Eliminar todas las teselas del mapa?</translation>
+    </message>
+    <message>
+      <source>Delete all terrain?</source>
+      <translation>¿Eliminar todo el terreno?</translation>
+    </message>
+    <message>
+      <source>Delete map tiles?</source>
+      <translation>¿Eliminar teselas del mapa?</translation>
+    </message>
+    <message>
+      <source>Deleting</source>
+      <translation>Eliminando</translation>
+    </message>
+    <message>
+      <source>Deleting the files that are not needed any more</source>
+      <translation>Eliminando los archivos que ya no se necesitan</translation>
+    </message>
+    <message>
+      <source>Do not move</source>
+      <translation>No mover</translation>
+    </message>
+    <message>
+      <source>Files that will be deleted: %1</source>
+      <translation>Archivos que se eliminarán: %1</translation>
+    </message>
+    <message>
+      <source>Finishing what was interrupted the last time</source>
+      <translation>Terminando lo que se interrumpió la última vez</translation>
+    </message>
+    <message>
+      <source>If there are more than %1 of map tiles, those that were not used for the longest time will be deleted.</source>
+      <translation>Si hay más de %1 de teselas del mapa, se eliminarán las que llevan más tiempo sin usarse.</translation>
+    </message>
+    <message>
+      <source>Limit the size of map tiles to</source>
+      <translation>Limitar el tamaño de las teselas del mapa a</translation>
+    </message>
+    <message>
+      <source>Looking what there is to move</source>
+      <translation>Comprobando qué hay que mover</translation>
+    </message>
+    <message>
+      <source>Map tiles</source>
+      <translation>Teselas del mapa</translation>
+    </message>
+    <message>
+      <source>Move files</source>
+      <translation>Mover archivos</translation>
+    </message>
+    <message>
+      <source>New folder: %1</source>
+      <translation>Carpeta nueva: %1</translation>
+    </message>
+    <message>
+      <source>Not all files were deleted.</source>
+      <translation>No se eliminaron todos los archivos.</translation>
+    </message>
+    <message>
+      <source>Not available</source>
+      <translation>No disponible</translation>
+    </message>
+    <message>
+      <source>Set limit</source>
+      <translation>Establecer límite</translation>
+    </message>
+    <message>
+      <source>Shall the existing files (%1) be moved there? You can go on working meanwhile. Otherwise they stay in the present folder and are not used any more.</source>
+      <translation>¿Mover allí los archivos existentes (%1)? Mientras tanto puede seguir trabajando. Si no, se quedan en la carpeta actual y dejan de usarse.</translation>
+    </message>
+    <message>
+      <source>Shall the existing files be moved there? You can go on working meanwhile. Otherwise they stay in the present folder and are not used any more.</source>
+      <translation>¿Mover allí los archivos existentes? Mientras tanto puede seguir trabajando. Si no, se quedan en la carpeta actual y dejan de usarse.</translation>
+    </message>
+    <message>
+      <source>Start empty</source>
+      <translation>Empezar vacía</translation>
+    </message>
+    <message>
+      <source>Storage</source>
+      <translation>Almacenamiento</translation>
+    </message>
+    <message>
+      <source>Terrain</source>
+      <translation>Terreno</translation>
+    </message>
+    <message>
+      <source>The folder was changed.</source>
+      <translation>Se cambió la carpeta.</translation>
+    </message>
+    <message>
+      <source>The folder was not changed.</source>
+      <translation>No se cambió la carpeta.</translation>
+    </message>
+    <message>
+      <source>The present folder is not available, so its files cannot be moved. They stay where they are.</source>
+      <translation>La carpeta actual no está disponible, así que sus archivos no se pueden mover. Se quedan donde están.</translation>
+    </message>
+    <message>
+      <source>The settings could not be saved.</source>
+      <translation>No se pudo guardar la configuración.</translation>
+    </message>
+    <message>
+      <source>There are %1 of map tiles, more than the new limit of %2. The tiles that were not used for the longest time will be deleted.</source>
+      <translation>Hay %1 de teselas del mapa, más que el nuevo límite de %2. Se eliminarán las teselas que llevan más tiempo sin usarse.</translation>
+    </message>
+    <message>
+      <source>There are files from an earlier use in it. They are used again.</source>
+      <translation>Contiene archivos de un uso anterior. Se volverán a usar.</translation>
+    </message>
+    <message>
+      <source>This folder and another one that AOWIS uses are inside each other: %1</source>
+      <translation>Esta carpeta y otra que usa AOWIS están una dentro de la otra: %1</translation>
+    </message>
+    <message>
+      <source>This folder is not available. Connect its drive, or choose another folder. Until then map tiles are loaded from the internet and not saved.</source>
+      <translation>Esta carpeta no está disponible. Conecte su unidad o elija otra carpeta. Hasta entonces las teselas se cargan de internet y no se guardan.</translation>
+    </message>
+    <message>
+      <source>This folder is not available. Connect its drive, or choose another folder. Until then there is no terrain, and storms cannot be calculated.</source>
+      <translation>Esta carpeta no está disponible. Conecte su unidad o elija otra carpeta. Hasta entonces no hay terreno y no se pueden calcular tormentas.</translation>
+    </message>
+    <message>
+      <source>This folder is used for other files of AOWIS: %1</source>
+      <translation>Esta carpeta se usa para otros archivos de AOWIS: %1</translation>
+    </message>
+    <message>
+      <source>Too little space there: %1 more needed.</source>
+      <translation>No hay espacio suficiente: faltan %1.</translation>
+    </message>
+    <message>
+      <source>Use default folder</source>
+      <translation>Usar la carpeta predeterminada</translation>
+    </message>
+    <message>
+      <source>Used: %1. Free on this drive: %2.</source>
+      <translation>Usado: %1. Libre en esta unidad: %2.</translation>
+    </message>
+    <message>
+      <source>Waiting until running downloads have finished</source>
+      <translation>Esperando a que terminen las descargas en curso</translation>
+    </message>
+    <message>
+      <source>What AOWIS has downloaded is kept here, so that it is there at once the next time and without an internet connection.</source>
+      <translation>Aquí se guarda lo que AOWIS ha descargado, para que la próxima vez esté disponible al instante y sin conexión a internet.</translation>
+    </message>
+    <message>
+      <source>When the limit is reached, the tiles that were not used for the longest time are deleted. Terrain is never deleted automatically.</source>
+      <translation>Al alcanzar el límite se eliminan las teselas que llevan más tiempo sin usarse. El terreno nunca se elimina automáticamente.</translation>
     </message>
   </context>
   <context>
