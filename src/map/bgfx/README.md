@@ -157,12 +157,12 @@ order and visibility are still computed every frame.
 
 ### Measuring large networks
 
-`aowis-map-bgfx-globe-icon-index` runs a deterministic 100,000-anchor query
-regression without Qt or GPU. For synthetic CPU workloads, build with
-`./compile_linux_tests.sh --both` and run:
+In AOWIS-GUI-Render, `aowis-render-globe-icon-index` runs a deterministic 100,000-anchor query
+regression without Qt or GPU. For synthetic CPU workloads, build Render's
+tests (`./compile_linux_tests.sh` there) and run in its build folder:
 
 ```bash
-./build-linux-tests-release/aowis-map-bgfx-globe-icon-benchmark \
+./aowis-render-map-bgfx-globe-icon-benchmark \
     > /tmp/aowis-globe-icon-synthetic.jsonl
 ```
 
@@ -170,7 +170,7 @@ It uses the real kd-tree on 10k, 50k and 100k anchors in three views
 (regional, urban_dense, fully_visible), checks the culled result against a
 full projection and draw-order pass, and reports build time, memory estimate,
 median and p95 CPU cost, candidates, leaves examined and unintended rebuilds,
-one JSON object per scenario (`--smoke` runs in `aowis-tests`). These are
+one JSON object per scenario (`--smoke` runs in CTest). These are
 simulated projections: no DEM sampling, rasterization or GPU. A kd-tree can be
 slower than a full scan when most anchors are visible.
 

@@ -106,7 +106,8 @@ See [Rendering architecture](rendering-architecture.md),
 ### Focused renderer regression
 
 For complete acceptance use `./compile_linux_tests.sh`, which builds the
-whole GUI and every test before CTest. The following is a focused subset; its
+whole GUI and every test before CTest; the bgfx device, target and canvas
+tests are in Render's own suite. The following is a focused subset; its
 build and CTest commands are chained with `&&` so old test binaries never run
 after a failed build.
 
@@ -114,15 +115,11 @@ after a failed build.
 cmake --build build-linux-tests --target \
   aowis-render-core-link-tests \
   aowis-server-gui \
-  aowis-bgfx-device-manager-tests \
-  aowis-bgfx-frame-coordinator-tests \
-  aowis-bgfx-native-target-registry-tests \
-  aowis-bgfx-three-view-camera-tests \
   aowis-project-graph-render-policy-tests \
   aowis-project-graph-bgfx-scene-tests \
   aowis-project-revision-graph-tests -j 8 && \
 ctest --test-dir build-linux-tests --output-on-failure \
-  -R '^(aowis-render-core-link|aowis-bgfx-device-manager|aowis-bgfx-frame-coordinator|aowis-bgfx-native-target-registry|aowis-bgfx-three-view-camera|aowis-project-graph-render-policy|aowis-project-graph-bgfx-scene|aowis-project-revision-graph)$'
+  -R '^(aowis-render-core-link|aowis-project-graph-render-policy|aowis-project-graph-bgfx-scene|aowis-project-revision-graph)$'
 ```
 
 ### Native GPU acceptance

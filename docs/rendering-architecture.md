@@ -34,7 +34,8 @@ bgfx itself. The pieces, all in Render except the GUI hosts:
 | `BgfxNativeSurface` / `BgfxQtNativeSurface` | Toolkit-free native window descriptor; the Qt adapter fills it from a `QWindow` (X11, Wayland, Windows, macOS) |
 | `MapBgfxMapView` | The map: GPU content, imagery, terrain, HUD, labels, picking, diagnostic map windows |
 | `MapBgfxSurface` (GUI) | Qt Widgets host of the map view ([map host guide](../src/map/bgfx/README.md)) |
-| `ProjectGraphBgfxViewport` (GUI) | Projects' native window, GPU HUD draws, text atlas, spatial index, view and target lifetime |
+| `BgfxCanvasView` | A 2D canvas for a host view that is not a map: native window, device or secondary swapchain, view ID, resizing, antialiasing, shapes and text, presenting |
+| `ProjectGraphBgfxViewport` (GUI) | Hosts the canvas for Projects: embeds its window, forwards input, keeps the spatial index and builds the draw lists; no bgfx calls |
 
 Rules that matter for GUI code:
 
@@ -191,16 +192,16 @@ and WebAssembly (drag look).
 ```bash
 cmake --build build-linux-tests --target \
   aowis-server-gui aowis-render-core-link-tests \
-  aowis-bgfx-device-manager-tests aowis-bgfx-frame-coordinator-tests \
-  aowis-bgfx-native-target-registry-tests aowis-bgfx-three-view-camera-tests \
   aowis-project-graph-render-policy-tests aowis-project-graph-bgfx-scene-tests \
   aowis-project-revision-graph-tests aowis-project-graph-performance-benchmark -j 8
 
 ctest --test-dir build-linux-tests --output-on-failure \
-  -R '^(aowis-render-core-link|aowis-bgfx-device-manager|aowis-bgfx-frame-coordinator|aowis-bgfx-native-target-registry|aowis-bgfx-three-view-camera|aowis-project-graph-render-policy|aowis-project-graph-bgfx-scene|aowis-project-revision-graph|aowis-project-graph-performance-smoke)$'
+  -R '^(aowis-render-core-link|aowis-project-graph-render-policy|aowis-project-graph-bgfx-scene|aowis-project-revision-graph|aowis-project-graph-performance-smoke)$'
 ```
 
-These tests run without native windows or GPU frames. Check native rendering
+The device, frame coordinator, target registry, 2D scene and canvas view tests
+run in Render's own suite (`./compile_linux_tests.sh` there). All of these run
+without native windows or GPU frames. Check native rendering
 by hand:
 
 ```bash

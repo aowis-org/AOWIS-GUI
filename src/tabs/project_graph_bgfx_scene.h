@@ -15,9 +15,8 @@
 
 // CPU staging for the Projects DAG's bgfx draw lists. This generates native
 // GPU-ready triangles and glyph quads; it never initializes bgfx or owns a
-// window. The native graph viewport submits the shape canvas with
-// MapBgfxHudGpu and the text canvas with MapBgfxLabelGpu (fs_label_sdf)
-// through the process-global frame coordinator, text on top.
+// window. Render's BgfxCanvasView, hosted by ProjectGraphBgfxViewport, draws
+// the shape canvas and the signed-distance text canvas on top of it.
 //
 // Text is signed-distance-field glyphs (MapBgfxGlyphAtlas): one atlas entry
 // per glyph for every size, scaled by the camera zoom on the GPU, so card

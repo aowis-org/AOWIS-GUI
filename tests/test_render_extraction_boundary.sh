@@ -20,6 +20,27 @@ if [[ "${1:-}" != '--source-only' ]]; then
     }
 fi
 
+# Tests that exercise only Render's device, 2D and globe code run there.
+for relative in \
+    tests/bgfx_2d_imagery_atlas_test.cpp \
+    tests/bgfx_2d_imagery_layout_test.cpp \
+    tests/bgfx_2d_mesh_test.cpp \
+    tests/bgfx_2d_projection_test.cpp \
+    tests/bgfx_2d_scene_test.cpp \
+    tests/bgfx_device_manager_test.cpp \
+    tests/bgfx_frame_coordinator_test.cpp \
+    tests/bgfx_native_target_registry_test.cpp \
+    tests/bgfx_three_view_camera_test.cpp \
+    tests/bgfx_two_view_coordination_test.cpp \
+    tests/map_bgfx_globe_height_cache_test.cpp \
+    tests/map_bgfx_globe_icon_index_test.cpp \
+    tests/map_bgfx_globe_icon_benchmark.cpp; do
+    if [[ -e "$relative" ]]; then
+        echo "Render test is back in the GUI: $relative" >&2
+        exit 1
+    fi
+done
+
 # Everything that has moved must be absent locally so the GUI cannot compile
 # or include an old copy accidentally. The only shader ownership is Render.
 for relative in \
@@ -340,12 +361,28 @@ if [[ -f "$render/src/map/bgfx/map_bgfx_globe_surface.cpp" ]]; then
     done
 fi
 
-# The GUI map surface only hosts Render's MapBgfxMapView (Qt Widgets
-# embedding, events, GUI settings and assets): no bgfx frame, device or GPU
-# code of its own.
-if grep -Eq 'bgfx::|BgfxDeviceManager|BgfxFrameCoordinator|EM_JS|emscripten_' \
+# Render owns bgfx. The GUI hosts Render's views (MapBgfxMapView for maps,
+# BgfxCanvasView for the Projects graph) and fills their draw lists; it never
+# calls bgfx and never touches the device, a swapchain or a GPU uploader.
+# MAP_BGFX_* header guards and AOWIS_*_BGFX_* switches are not bgfx.
+bgfx_use="$(grep -rnE --include='*.h' --include='*.cpp' \
+    -e '(^|[^[:alnum:]_])(bgfx|bimg|bx)::' \
+    -e '(^|[^[:alnum:]_])BGFX_[A-Z]' \
+    -e '#[[:space:]]*include[[:space:]]*[<"](bgfx|bimg|bx)/' \
+    -e 'Bgfx(DeviceManager|FrameCoordinator|NativeTargetRegistry|NativeSurface|QtNativeSurface|WindowDevice)' \
+    -e 'MapBgfx(HudGpu|LabelGpu|Backend)' \
+    src || true)"
+if [[ -n "$bgfx_use" ]]; then
+    printf 'GUI source uses bgfx itself; that code belongs in Render:\n%s\n' "$bgfx_use" >&2
+    exit 1
+fi
+if grep -Eq 'EM_JS|emscripten_' \
     src/map/bgfx/map_bgfx_surface.h src/map/bgfx/map_bgfx_surface.cpp; then
-    echo 'GUI map surface renders with bgfx itself instead of hosting MapBgfxMapView' >&2
+    echo 'GUI map surface drives the browser canvas instead of hosting MapBgfxMapView' >&2
+    exit 1
+fi
+if ! grep -Fq 'BgfxCanvasView canvas;' src/tabs/project_graph_bgfx_viewport.h; then
+    echo 'Projects graph does not host the shared BgfxCanvasView' >&2
     exit 1
 fi
 if ! grep -Fq 'std::make_unique<MapBgfxMapView>(' src/map/bgfx/map_bgfx_surface.cpp; then

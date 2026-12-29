@@ -122,6 +122,10 @@ required_files=(
     src/map/core/map_input_focus_policy.h
     src/map/bgfx/bgfx_qt_native_surface.h
     src/map/bgfx/bgfx_qt_native_surface.cpp
+    src/map/bgfx/bgfx_window_device.h
+    src/map/bgfx/bgfx_window_device.cpp
+    src/map/bgfx/bgfx_canvas_view.h
+    src/map/bgfx/bgfx_canvas_view.cpp
     src/services/map_server_rest_configuration.h
     src/services/rest_client.h
     src/services/rest_client.cpp

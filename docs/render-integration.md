@@ -20,8 +20,6 @@ are drawn), `docs/host-integration.md` (hosting rules) and `docs/roadmap.md`.
 | `AOWIS::RenderMapRest` | `guiMapServerRestConfiguration()` builds the server configuration from the GUI settings; non-Standalone `mapProviderCatalog()` uses the REST catalog; personal fallbacks stay in GUI preferences |
 | `AOWIS::RenderGlobeNetwork` (network contract) | `network_render_snapshot_builder` fills `NetworkRenderSnapshot` from `HydraulicData`; `MapNetworkSymbologyResolver` fills the symbology from simulation results |
 | `AOWIS::RenderMap` (`MapBgfxMapView`) | `MapBgfxSurface` hosts it ([map host guide](../src/map/bgfx/README.md)), with the terrain detail setting, tank/reservoir textures, HUD images, shortcuts, the unit-aware scale bar, `MapBgfxGlobeHudController` and the legend content |
-| `AOWIS::RenderQtSurface` | `ProjectGraphBgfxViewport` captures its own window through it |
-| `AOWIS::RenderDevice` | The Projects graph and the diagnostic map windows register as clients of the one device ([Rendering architecture](rendering-architecture.md)) |
 
 The GUI keeps everything application-specific: Widgets, editing tools and
 placement, hydraulic identity and elevations, units and locale, settings, the

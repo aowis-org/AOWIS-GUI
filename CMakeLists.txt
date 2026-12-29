@@ -193,6 +193,7 @@ foreach(_aowis_render_required_file IN ITEMS
         src/map/bgfx/map_bgfx_map_view.cpp
         src/map/bgfx/map_bgfx_overlay_glyphs.h
         src/map/bgfx/bgfx_qt_native_surface.cpp
+        src/map/bgfx/bgfx_canvas_view.cpp
         src/services/interface_server_map_rest.cpp
         src/map/core/map_provider_catalog.cpp
         src/map/core/map_provider_fallback_resolution.h
@@ -883,59 +884,6 @@ if(BUILD_TESTING AND NOT EMSCRIPTEN)
     add_test(NAME aowis-map-workspace-contract
         COMMAND aowis-map-workspace-contract-tests)
     set_tests_properties(aowis-map-workspace-contract PROPERTIES LABELS "aowis")
-
-    # GPU-free ownership arbitration regression; isolated from the production
-    # renderer target to retain injectable bgfx test functions.
-    # Fake init/shutdown callbacks test lifecycle without a GPU or native window.
-    add_executable(aowis-bgfx-device-manager-tests
-        tests/bgfx_device_manager_test.cpp)
-    target_include_directories(aowis-bgfx-device-manager-tests PRIVATE
-        ${CMAKE_CURRENT_SOURCE_DIR}/src)
-    target_link_libraries(aowis-bgfx-device-manager-tests PRIVATE bgfx AOWIS::RenderDevice)
-    add_test(NAME aowis-bgfx-device-manager COMMAND aowis-bgfx-device-manager-tests)
-    set_tests_properties(aowis-bgfx-device-manager PROPERTIES LABELS "aowis")
-
-    # Step 2: pure C++ view-ID and global frame arbitration tests. No GPU or
-    # native window required (frame API injected).
-    add_executable(aowis-bgfx-frame-coordinator-tests
-        tests/bgfx_frame_coordinator_test.cpp)
-    target_link_libraries(aowis-bgfx-frame-coordinator-tests PRIVATE AOWIS::RenderDevice)
-    target_include_directories(aowis-bgfx-frame-coordinator-tests PRIVATE
-        ${CMAKE_CURRENT_SOURCE_DIR}/src)
-    add_test(NAME aowis-bgfx-frame-coordinator COMMAND aowis-bgfx-frame-coordinator-tests)
-    set_tests_properties(aowis-bgfx-frame-coordinator PROPERTIES LABELS "aowis")
-
-    # Step 2B: native swapchain target lifetimes and resize behavior.
-    add_executable(aowis-bgfx-native-target-registry-tests
-        tests/bgfx_native_target_registry_test.cpp)
-    target_include_directories(aowis-bgfx-native-target-registry-tests PRIVATE
-        ${CMAKE_CURRENT_SOURCE_DIR}/src)
-    target_link_libraries(aowis-bgfx-native-target-registry-tests PRIVATE bgfx AOWIS::RenderDevice)
-    add_test(NAME aowis-bgfx-native-target-registry
-        COMMAND aowis-bgfx-native-target-registry-tests)
-    set_tests_properties(aowis-bgfx-native-target-registry PROPERTIES LABELS "aowis")
-
-    # Step 2C: verify two views render into independent bound targets before
-    # one process-wide frame; secondary resizing/retirement never stops map.
-    add_executable(aowis-bgfx-two-view-coordination-tests
-        tests/bgfx_two_view_coordination_test.cpp)
-    target_include_directories(aowis-bgfx-two-view-coordination-tests PRIVATE
-        ${CMAKE_CURRENT_SOURCE_DIR}/src)
-    target_link_libraries(aowis-bgfx-two-view-coordination-tests PRIVATE bgfx AOWIS::RenderDevice)
-    add_test(NAME aowis-bgfx-two-view-coordination
-        COMMAND aowis-bgfx-two-view-coordination-tests)
-    set_tests_properties(aowis-bgfx-two-view-coordination PROPERTIES LABELS "aowis")
-
-    # Step 5: independent Mercator cameras + three target/view lifecycles.
-    # No native windows or graphics device are required for this test.
-    add_executable(aowis-bgfx-three-view-camera-tests
-        tests/bgfx_three_view_camera_test.cpp)
-    target_include_directories(aowis-bgfx-three-view-camera-tests PRIVATE
-        ${CMAKE_CURRENT_SOURCE_DIR}/src)
-    target_link_libraries(aowis-bgfx-three-view-camera-tests PRIVATE bgfx AOWIS::RenderDevice)
-    add_test(NAME aowis-bgfx-three-view-camera
-        COMMAND aowis-bgfx-three-view-camera-tests)
-    set_tests_properties(aowis-bgfx-three-view-camera PROPERTIES LABELS "aowis")
 
     add_executable(aowis-map-workspace-diagnostics-tests
         tests/map_workspace_diagnostics_test.cpp)
@@ -1773,52 +1721,6 @@ if(BUILD_TESTING AND NOT EMSCRIPTEN)
             LABELS "aowis")
     endif()
 
-    # Continuous Web Mercator transforms are independent of Qt, bgfx and the
-    # legacy integer zoom/cache path. Always test them, even with bgfx off.
-    add_executable(aowis-bgfx-2d-projection-tests tests/bgfx_2d_projection_test.cpp)
-    target_include_directories(aowis-bgfx-2d-projection-tests PRIVATE
-        ${CMAKE_CURRENT_SOURCE_DIR}/src)
-    target_link_libraries(aowis-bgfx-2d-projection-tests PRIVATE AOWIS::RenderGeometry)
-    add_test(NAME aowis-bgfx-2d-projection COMMAND aowis-bgfx-2d-projection-tests)
-    set_tests_properties(aowis-bgfx-2d-projection PROPERTIES LABELS "aowis")
-
-    # 2D imagery tile layout: continuity across imagery levels, coverage,
-    # wrap/clamp and ancestor/child fallback. Pure C++, no Qt or bgfx.
-    add_executable(aowis-bgfx-2d-imagery-layout-tests tests/bgfx_2d_imagery_layout_test.cpp)
-    target_include_directories(aowis-bgfx-2d-imagery-layout-tests PRIVATE
-        ${CMAKE_CURRENT_SOURCE_DIR}/src)
-    add_test(NAME aowis-bgfx-2d-imagery-layout COMMAND aowis-bgfx-2d-imagery-layout-tests)
-    set_tests_properties(aowis-bgfx-2d-imagery-layout PROPERTIES LABELS "aowis")
-
-    # 2D imagery tile atlas: cell placement, gutters, texture coordinates,
-    # page sizing for the budget, LRU reuse, never evicting the drawn frame.
-    add_executable(aowis-bgfx-2d-imagery-atlas-tests tests/bgfx_2d_imagery_atlas_test.cpp)
-    target_include_directories(aowis-bgfx-2d-imagery-atlas-tests PRIVATE
-        ${CMAKE_CURRENT_SOURCE_DIR}/src)
-    target_link_libraries(aowis-bgfx-2d-imagery-atlas-tests PRIVATE Qt6::Core AOWIS::RenderCore)
-    add_test(NAME aowis-bgfx-2d-imagery-atlas COMMAND aowis-bgfx-2d-imagery-atlas-tests)
-    set_tests_properties(aowis-bgfx-2d-imagery-atlas PROPERTIES LABELS "aowis")
-
-    # The bgfx scene declutters coincident nodes with the shared routine.
-    add_executable(aowis-bgfx-2d-scene-tests tests/bgfx_2d_scene_test.cpp)
-    target_include_directories(aowis-bgfx-2d-scene-tests PRIVATE
-        ${CMAKE_CURRENT_SOURCE_DIR}/src
-        ${CMAKE_CURRENT_SOURCE_DIR}/external/AOWIS-MODEL/include)
-    target_link_libraries(aowis-bgfx-2d-scene-tests PRIVATE Qt6::Core AOWIS::ServerModel AOWIS::RenderCore)
-    add_test(NAME aowis-bgfx-2d-scene COMMAND aowis-bgfx-2d-scene-tests)
-    set_tests_properties(aowis-bgfx-2d-scene PROPERTIES LABELS "aowis")
-
-    # Chunked thick-line mesh: chunking, antimeridian wrap, view culling, and
-    # the line quad encoding against a CPU mirror of vs_line_2d.sc.
-    add_executable(aowis-bgfx-2d-mesh-tests tests/bgfx_2d_mesh_test.cpp)
-    target_include_directories(aowis-bgfx-2d-mesh-tests PRIVATE
-        ${CMAKE_CURRENT_SOURCE_DIR}/src
-        ${CMAKE_CURRENT_SOURCE_DIR}/external/AOWIS-MODEL/include)
-    # Qt6::Gui only for QRgb/QColor in the symbology mapping header.
-    target_link_libraries(aowis-bgfx-2d-mesh-tests PRIVATE Qt6::Core Qt6::Gui AOWIS::ServerModel AOWIS::RenderCore)
-    add_test(NAME aowis-bgfx-2d-mesh COMMAND aowis-bgfx-2d-mesh-tests)
-    set_tests_properties(aowis-bgfx-2d-mesh PROPERTIES LABELS "aowis")
-
     # Map editor on bgfx (Phase 2) without a GPU: what the overlay builder
     # draws for each editor state, positioned with the continuous camera.
     add_executable(aowis-bgfx-editor-overlay-tests tests/bgfx_editor_overlay_test.cpp
@@ -1864,43 +1766,6 @@ if(BUILD_TESTING AND NOT EMSCRIPTEN)
     add_test(NAME aowis-map-canvas-preview COMMAND aowis-map-canvas-preview-tests)
     set_tests_properties(aowis-map-canvas-preview PROPERTIES
         LABELS "aowis" ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
-
-    # Stage 9: 100k-anchor ECEF spatial visibility benchmark and regression.
-    # Uses only the standard library, so it also compiles in standalone CI.
-    add_executable(aowis-map-bgfx-globe-icon-index-tests
-        tests/map_bgfx_globe_icon_index_test.cpp)
-    target_include_directories(aowis-map-bgfx-globe-icon-index-tests PRIVATE
-        ${CMAKE_CURRENT_SOURCE_DIR}/src)
-    target_link_libraries(aowis-map-bgfx-globe-icon-index-tests PRIVATE AOWIS::RenderGeometry)
-    add_test(NAME aowis-map-bgfx-globe-icon-index
-        COMMAND aowis-map-bgfx-globe-icon-index-tests)
-    set_tests_properties(aowis-map-bgfx-globe-icon-index PROPERTIES
-        LABELS "aowis;performance")
-
-    # Stage 11: cache terrain heights by drawn surface revision, never by camera.
-    add_executable(aowis-map-bgfx-globe-height-cache-tests
-        tests/map_bgfx_globe_height_cache_test.cpp)
-    target_include_directories(aowis-map-bgfx-globe-height-cache-tests PRIVATE
-        ${CMAKE_CURRENT_SOURCE_DIR}/src)
-    target_link_libraries(aowis-map-bgfx-globe-height-cache-tests PRIVATE AOWIS::RenderGeometry)
-    add_test(NAME aowis-map-bgfx-globe-height-cache
-        COMMAND aowis-map-bgfx-globe-height-cache-tests)
-    set_tests_properties(aowis-map-bgfx-globe-height-cache PROPERTIES
-        LABELS "aowis;performance")
-
-    # Stage 10: synthetic 10k/50k/100k Editor icon projection/ordering
-    # workloads, measured separately from actual GUI/GPU/DEM frame timings.
-    # The --smoke CTest uses tiny workloads and correctness checks only;
-    # run the executable without arguments for the full benchmark suite.
-    add_executable(aowis-map-bgfx-globe-icon-benchmark
-        tests/map_bgfx_globe_icon_benchmark.cpp)
-    target_include_directories(aowis-map-bgfx-globe-icon-benchmark PRIVATE
-        ${CMAKE_CURRENT_SOURCE_DIR}/src)
-    target_link_libraries(aowis-map-bgfx-globe-icon-benchmark PRIVATE AOWIS::RenderGeometry)
-    add_test(NAME aowis-map-bgfx-globe-icon-benchmark-smoke
-        COMMAND aowis-map-bgfx-globe-icon-benchmark --smoke)
-    set_tests_properties(aowis-map-bgfx-globe-icon-benchmark-smoke PROPERTIES
-        LABELS "aowis;performance")
 
     # The Model owns the unit-conversion regression test, but not every Model
     # revision or build configuration registers it. Query the Model directory:
@@ -2073,10 +1938,7 @@ if(BUILD_TESTING AND NOT EMSCRIPTEN)
     # Add future performance targets here and label their CTest tests "performance".
     add_custom_target(aowis-benchmarks
         DEPENDS
-            aowis-unit-presentation-benchmark
-            aowis-map-bgfx-globe-icon-index-tests
-            aowis-map-bgfx-globe-height-cache-tests
-            aowis-map-bgfx-globe-icon-benchmark)
+            aowis-unit-presentation-benchmark)
 
     # Step 2: camera changes and imagery LOD do not invalidate the retained
     # network scene. These are fast deterministic policy checks, not timings.
