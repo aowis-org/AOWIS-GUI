@@ -1315,7 +1315,8 @@ void MapMonitorContainer::handleBgfxHudAction(int action, int group, int value, 
         case MapBgfxHud::Action::SpawnVehicle:
             if (value == static_cast<int>(MapGlobeVehicleKind::Sherp)
                 || value == static_cast<int>(MapGlobeVehicleKind::Motorbike)
-                || value == static_cast<int>(MapGlobeVehicleKind::Buggy))
+                || value == static_cast<int>(MapGlobeVehicleKind::Buggy)
+                || value == static_cast<int>(MapGlobeVehicleKind::DesertBuggy))
                 this->map->spawnVehicleFromMenu(static_cast<MapGlobeVehicleKind>(value));
             break;
         case MapBgfxHud::Action::CancelMapTiles:

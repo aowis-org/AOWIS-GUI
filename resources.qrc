@@ -97,6 +97,9 @@
         <file alias="buggy.glb">assets/vehicles/buggy.glb</file>
         <file alias="buggy-driver.glb">assets/vehicles/buggy-driver.glb</file>
         <file alias="buggy-preview.png">assets/vehicles/buggy-preview.png</file>
+        <file alias="desert-buggy.glb">assets/vehicles/desert-buggy.glb</file>
+        <file alias="desert-buggy-driver.glb">assets/vehicles/desert-buggy-driver.glb</file>
+        <file alias="desert-buggy-preview.png">assets/vehicles/desert-buggy-preview.png</file>
     </qresource>
     <qresource prefix="/examples/epanet/">
         <file alias="NET3.INP">assets/examples/epanet/NET3.INP</file>

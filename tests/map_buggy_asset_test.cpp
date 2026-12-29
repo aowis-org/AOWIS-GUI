@@ -27,7 +27,7 @@ int main(int argc, char **argv)
         || !near(bounds->maximum.z-bounds->minimum.z,4.001)
         || !near(rig->collisionShape.wheels[0].radius,.438) || !near(rig->collisionShape.wheels[2].radius,.458)
         || !near(rig->pivots[0].x(),-.915) || !near(rig->pivots[2].z(),-1.30)
-        || driverBounds->maximum.y<1.50 || driverBounds->maximum.y>1.61
+        || driverBounds->maximum.y<1.61 || driverBounds->maximum.y>1.68
         || driverBounds->minimum.x>-.50 || driverBounds->maximum.x>-.06
         || QImage(assets.filePath(QStringLiteral("buggy-preview.png"))).size()!=QSize(480,400))
         return 1;

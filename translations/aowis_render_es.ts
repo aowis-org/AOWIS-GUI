@@ -323,8 +323,8 @@ Haga clic para elegir los colores</translation>
       <translation>No se puede bajar — detente y despeja un lado</translation>
     </message>
     <message>
-      <source>%1: ride · Forward: throttle · Backward: brake, then walk back · Shift: faster</source>
-      <translation>%1: conducir · Adelante: acelerar · Atrás: frenar y luego retroceder a pie · Mayús: más rápido</translation>
+      <source>%1: ride · Forward: throttle · Backward: brake, then walk back · Shift: faster · Space: handbrake</source>
+      <translation>%1: conducir · Adelante: acelerar · Atrás: frenar y luego retroceder a pie · Mayús: más rápido · Espacio: freno de mano</translation>
     </message>
     <message>
       <source>Vehicles</source>
@@ -337,6 +337,10 @@ Haga clic para elegir los colores</translation>
     <message>
       <source>Buggy</source>
       <translation>Buggy</translation>
+    </message>
+    <message>
+      <source>Desert buggy</source>
+      <translation>Buggy del desierto</translation>
     </message>
     <message>
       <source>Driving buggy — C: camera · M: map · Enter: exit · Esc: return to map</source>
@@ -399,8 +403,8 @@ Haga clic para elegir los colores</translation>
       <translation>Salida no disponible: despeje la parte delantera o trasera y pulse Intro</translation>
     </message>
     <message>
-      <source>%1: drive · Shift: faster · Mouse: look · Release keys: coast</source>
-      <translation>%1: conducir · Mayús: más rápido · Ratón: mirar · Soltar las teclas: rodar hasta parar</translation>
+      <source>%1: drive · Shift: faster · Space: handbrake · Mouse: look · Release keys: coast</source>
+      <translation>%1: conducir · Mayús: más rápido · Espacio: freno de mano · Ratón: mirar · Soltar las teclas: rodar hasta parar</translation>
     </message>
     <message>
       <source>Entrance test unavailable — approach a stopped SHERP · Tab / Esc: close</source>

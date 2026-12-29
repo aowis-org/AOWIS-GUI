@@ -331,8 +331,8 @@ Click to choose colors</source>
       <translation>تعذر النزول — توقف وأخلِ مساحة على أحد الجانبين</translation>
     </message>
     <message>
-      <source>%1: ride · Forward: throttle · Backward: brake, then walk back · Shift: faster</source>
-      <translation>%1: قيادة · للأمام: تسارع · للخلف: فرملة ثم الرجوع سيرًا · Shift: أسرع</translation>
+      <source>%1: ride · Forward: throttle · Backward: brake, then walk back · Shift: faster · Space: handbrake</source>
+      <translation>%1: قيادة · للأمام: تسارع · للخلف: فرملة ثم الرجوع سيرًا · Shift: أسرع · Space: فرامل اليد</translation>
     </message>
     <message>
       <source>Vehicles</source>
@@ -345,6 +345,10 @@ Click to choose colors</source>
     <message>
       <source>Buggy</source>
       <translation>عربة صحراوية</translation>
+    </message>
+    <message>
+      <source>Desert buggy</source>
+      <translation>باغي الصحراء</translation>
     </message>
     <message>
       <source>Driving buggy — C: camera · M: map · Enter: exit · Esc: return to map</source>
@@ -407,8 +411,8 @@ Click to choose colors</source>
       <translation>الخروج غير متاح — أفسح المجال في الأمام أو الخلف ثم اضغط Enter</translation>
     </message>
     <message>
-      <source>%1: drive · Shift: faster · Mouse: look · Release keys: coast</source>
-      <translation>%1: القيادة · Shift: أسرع · الفأرة: النظر · تحرير المفاتيح: التباطؤ تدريجيًا</translation>
+      <source>%1: drive · Shift: faster · Space: handbrake · Mouse: look · Release keys: coast</source>
+      <translation>%1: القيادة · Shift: أسرع · Space: فرامل اليد · الفأرة: النظر · تحرير المفاتيح: التباطؤ تدريجيًا</translation>
     </message>
     <message>
       <source>Entrance test unavailable — approach a stopped SHERP · Tab / Esc: close</source>

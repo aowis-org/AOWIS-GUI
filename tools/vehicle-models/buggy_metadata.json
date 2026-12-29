@@ -63,8 +63,8 @@
   ],
   "driver_eye_nominal_gltf_m": [
     -0.34,
-    1.39,
-    -0.29
+    1.52,
+    -0.12
   ],
   "notes": "Visual asset only; wheel local X axes are aligned to vehicle right. Steering/suspension geometry static, no Jolt or rendering integration. Nominal tire radius excludes small mesh tolerances.",
   "verified_dimensions_width_height_length_m": [

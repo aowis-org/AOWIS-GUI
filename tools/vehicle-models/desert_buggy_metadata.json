@@ -1,0 +1,84 @@
+{
+  "asset": "AOWIS Desert Buggy",
+  "units": "metres",
+  "gltf_axes": "+Y up, +Z forward, +X right",
+  "origin": "ground plane at mid-wheelbase",
+  "wheelbase_m": 2.84,
+  "track_m": 1.8,
+  "wheel_nodes": [
+    {
+      "node": "wheel_FL",
+      "pivot_gltf_m": [
+        -0.9,
+        0.38,
+        1.42
+      ],
+      "radius_nominal_m": 0.38,
+      "width_m": 0.24,
+      "steering": true,
+      "driven": false
+    },
+    {
+      "node": "wheel_FR",
+      "pivot_gltf_m": [
+        0.9,
+        0.38,
+        1.42
+      ],
+      "radius_nominal_m": 0.38,
+      "width_m": 0.24,
+      "steering": true,
+      "driven": false
+    },
+    {
+      "node": "wheel_RL",
+      "pivot_gltf_m": [
+        -0.9,
+        0.42,
+        -1.42
+      ],
+      "radius_nominal_m": 0.42,
+      "width_m": 0.31,
+      "steering": false,
+      "driven": true
+    },
+    {
+      "node": "wheel_RR",
+      "pivot_gltf_m": [
+        0.9,
+        0.42,
+        -1.42
+      ],
+      "radius_nominal_m": 0.42,
+      "width_m": 0.31,
+      "steering": false,
+      "driven": true
+    }
+  ],
+  "driver_seat_cushion_gltf_m": [
+    -0.31,
+    0.475,
+    -0.24
+  ],
+  "driver_eye_gltf_m": [
+    -0.31,
+    1.29,
+    -0.325
+  ],
+  "verified_dimensions_width_height_length_m": [
+    2.118,
+    1.8458,
+    4.054
+  ],
+  "verified_bounds_min_m": [
+    -1.059,
+    -0.0051,
+    -2.205
+  ],
+  "verified_bounds_max_m": [
+    1.059,
+    1.8407,
+    1.849
+  ],
+  "verified_triangles": 328664
+}

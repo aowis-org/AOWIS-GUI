@@ -374,6 +374,7 @@ void MapWidget::stopAllPanMovement()
     this->pan_key_down_pressed = false;
     updateKeyboardPanIndicator();
     this->pan_fast_modifier_pressed = false;
+    this->handbrake_key_pressed = false;
     this->zoom_in_key_pressed = false;
     this->zoom_out_key_pressed = false;
     cancelSmoothZoom();
@@ -729,6 +730,7 @@ void MapWidget::advanceWalking(qreal elapsed_seconds)
     if (this->walking_physics_stepper)
     {
         MapGlobeWalking state = *this->walking;
+        state.setHandbrake(this->handbrake_key_pressed);
         this->walking->takeJumpRequest();
         const MapGlobeWalkingStep step = this->walking_physics_stepper(
             state, -direction.x(), direction.y(), elapsed_seconds, running);
@@ -1195,6 +1197,8 @@ bool MapWidget::handleKeyPressEvent(QKeyEvent *event)
         case Action::Pass:
             if (event->key() == Qt::Key_Space)
             {
+                // Seated: handbrake while held. On foot: jump.
+                this->handbrake_key_pressed = this->walking->drivingVehicle();
                 if (!event->isAutoRepeat() && this->walking_physics_stepper)
                     this->walking->requestJump();
             }
@@ -1309,6 +1313,14 @@ bool MapWidget::handleKeyReleaseEvent(QKeyEvent *event)
     {
         if (!event->isAutoRepeat())
             endView3dOrbit();
+        event->accept();
+        return true;
+    }
+
+    if (event->key() == Qt::Key_Space && walkingModeActive())
+    {
+        if (!event->isAutoRepeat())
+            this->handbrake_key_pressed = false;
         event->accept();
         return true;
     }

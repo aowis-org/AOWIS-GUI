@@ -323,8 +323,8 @@ Klicken, um Farben zu wählen</translation>
       <translation>Absteigen nicht möglich — anhalten und seitlich Platz schaffen</translation>
     </message>
     <message>
-      <source>%1: ride · Forward: throttle · Backward: brake, then walk back · Shift: faster</source>
-      <translation>%1: fahren · Vorwärts: Gas · Rückwärts: Bremse, dann rückwärts schieben · Umschalt: schneller</translation>
+      <source>%1: ride · Forward: throttle · Backward: brake, then walk back · Shift: faster · Space: handbrake</source>
+      <translation>%1: fahren · Vorwärts: Gas · Rückwärts: Bremse, dann rückwärts schieben · Umschalt: schneller · Leertaste: Handbremse</translation>
     </message>
     <message>
       <source>Vehicles</source>
@@ -337,6 +337,10 @@ Klicken, um Farben zu wählen</translation>
     <message>
       <source>Buggy</source>
       <translation>Buggy</translation>
+    </message>
+    <message>
+      <source>Desert buggy</source>
+      <translation>Wüstenbuggy</translation>
     </message>
     <message>
       <source>Driving buggy — C: camera · M: map · Enter: exit · Esc: return to map</source>
@@ -399,8 +403,8 @@ Klicken, um Farben zu wählen</translation>
       <translation>Ausstieg nicht möglich — vorne oder hinten Platz schaffen und Eingabe drücken</translation>
     </message>
     <message>
-      <source>%1: drive · Shift: faster · Mouse: look · Release keys: coast</source>
-      <translation>%1: fahren · Umschalt: schneller · Maus: umsehen · Tasten loslassen: ausrollen</translation>
+      <source>%1: drive · Shift: faster · Space: handbrake · Mouse: look · Release keys: coast</source>
+      <translation>%1: fahren · Umschalt: schneller · Leertaste: Handbremse · Maus: umsehen · Tasten loslassen: ausrollen</translation>
     </message>
     <message>
       <source>Entrance test unavailable — approach a stopped SHERP · Tab / Esc: close</source>

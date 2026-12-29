@@ -44,23 +44,24 @@ def limb(name,a,b,width,depth,m):
     ob.scale=(width,depth,(vb-va).length*.5+min(width,depth)*.63)
     return finish(ob,name,m)
 
-# Left seat, top at 0.74 m. Feet in footwell, both hands on the wheel.
+# Left seat, top at 0.74 m; the eyes 0.78 m above it (MapGlobeBuggyEye in
+# AOWIS-GUI-Render uses the same place). Feet in footwell, both hands on the wheel.
 # Coordinate values: GLB right/up/forward metres.
 x=-.34
 oval('Pelvis on seat',(x,.82,-.10),(.16,.095,.13),pants)
-limb('Driver jacket',(x,.88,-.14),(x,1.20,-.26),.19,.114,fabric)
-oval('Shoulder panel',(x,1.18,-.27),(.17,.089,.109),fabric)
-oval('Driver collar',(x,1.265,-.27),(.085,.062,.083),pads)
-oval('Helmet',(x,1.39,-.29),(.112,.147,.13),helmet)
-oval('Visor',(x,1.414,-.185),(.104,.069,.042),visor)
-oval('Chin guard',(x,1.318,-.193),(.087,.057,.058),helmet)
+limb('Driver jacket',(x,.88,-.14),(x,1.29,-.215),.19,.114,fabric)
+oval('Shoulder panel',(x,1.27,-.22),(.17,.089,.109),fabric)
+oval('Driver collar',(x,1.370,-.205),(.085,.068,.083),pads)
+oval('Helmet',(x,1.50,-.20),(.112,.147,.13),helmet)
+oval('Visor',(x,1.524,-.095),(.104,.069,.042),visor)
+oval('Chin guard',(x,1.428,-.103),(.087,.057,.058),helmet)
 for side in (-1,1):
     label='Left' if side<0 else 'Right'
     hip=(x+side*.105,.815,-.07)
     knee=(x+side*.105,.825,.235)
     ankle=(x+side*.105,.555,.33)
-    shoulder=(x+side*.16,1.175,-.25)
-    elbow=(x+side*.16,1.005,-.05)
+    shoulder=(x+side*.16,1.265,-.205)
+    elbow=(x+side*.16,1.040,-.02)
     hand=(x+side*.145,1.115,.235)
     limb(label+' thigh',hip,knee,.086,.084,pants)
     oval(label+' knee protection',knee,(.075,.071,.074),pads)

@@ -161,6 +161,11 @@ Shift to run. The mouse turns the view; movement remains horizontal even
 when looking up or down. The sensitivity is the configured 3D orbit
 sensitivity.
 
+In a vehicle the same keys drive and steer, Shift allows a higher speed and
+Space is the handbrake (fixed, like Enter for getting in and out and C for
+the camera). `MapWidget` passes the held key to Render before each physics
+step and releases it together with the movement keys on focus loss.
+
 On native desktop, first-person mouse look uses the existing Wayland
 relative-pointer lock or the cursor-warp path on other platforms. If
 Wayland relative input is unavailable, use repeated left drags to turn.
