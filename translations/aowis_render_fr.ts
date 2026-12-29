@@ -323,8 +323,8 @@ Cliquer pour choisir les couleurs</translation>
       <translation>Descente impossible — arrêter et dégager un côté</translation>
     </message>
     <message>
-      <source>%1: ride · Forward: throttle · Backward: brake · Shift: faster</source>
-      <translation>%1 : conduire · Avant : accélérer · Arrière : freiner · Maj : plus vite</translation>
+      <source>%1: ride · Forward: throttle · Backward: brake, then walk back · Shift: faster</source>
+      <translation>%1 : conduire · Avant : accélérer · Arrière : freiner, puis reculer à pied · Maj : plus vite</translation>
     </message>
     <message>
       <source>Vehicles</source>

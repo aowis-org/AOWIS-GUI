@@ -323,8 +323,8 @@ Haga clic para elegir los colores</translation>
       <translation>No se puede bajar — detente y despeja un lado</translation>
     </message>
     <message>
-      <source>%1: ride · Forward: throttle · Backward: brake · Shift: faster</source>
-      <translation>%1: conducir · Adelante: acelerar · Atrás: frenar · Mayús: más rápido</translation>
+      <source>%1: ride · Forward: throttle · Backward: brake, then walk back · Shift: faster</source>
+      <translation>%1: conducir · Adelante: acelerar · Atrás: frenar y luego retroceder a pie · Mayús: más rápido</translation>
     </message>
     <message>
       <source>Vehicles</source>

@@ -9,7 +9,7 @@ MotorcycleController, two measured wheel positions, rear-wheel drive, front
 steering, lean stabilization, and character collision proxies around the chassis,
 wheels and handlebars. Enter on either side of a stopped bike mounts it;
 Enter again after braking reserves a clear side landing and dismounts.
-Forward accelerates, backward brakes, left/right steer. Releasing throttle
+Forward accelerates, backward brakes and then walks the bike backwards, left/right lean and steer. Releasing throttle
 gently brakes. C switches between rider-eye and terrain-aware chase camera.
 The seated dummy follows the bike's physical transform only in exterior views;
 the emergency seat fallback also hides it. Mount/dismount are immediate rather

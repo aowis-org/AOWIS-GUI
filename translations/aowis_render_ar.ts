@@ -331,8 +331,8 @@ Click to choose colors</source>
       <translation>تعذر النزول — توقف وأخلِ مساحة على أحد الجانبين</translation>
     </message>
     <message>
-      <source>%1: ride · Forward: throttle · Backward: brake · Shift: faster</source>
-      <translation>%1: قيادة · للأمام: تسارع · للخلف: فرملة · Shift: أسرع</translation>
+      <source>%1: ride · Forward: throttle · Backward: brake, then walk back · Shift: faster</source>
+      <translation>%1: قيادة · للأمام: تسارع · للخلف: فرملة ثم الرجوع سيرًا · Shift: أسرع</translation>
     </message>
     <message>
       <source>Vehicles</source>

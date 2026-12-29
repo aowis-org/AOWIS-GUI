@@ -323,8 +323,8 @@ Klicken, um Farben zu wählen</translation>
       <translation>Absteigen nicht möglich — anhalten und seitlich Platz schaffen</translation>
     </message>
     <message>
-      <source>%1: ride · Forward: throttle · Backward: brake · Shift: faster</source>
-      <translation>%1: fahren · Vorwärts: Gas · Rückwärts: Bremse · Umschalt: schneller</translation>
+      <source>%1: ride · Forward: throttle · Backward: brake, then walk back · Shift: faster</source>
+      <translation>%1: fahren · Vorwärts: Gas · Rückwärts: Bremse, dann rückwärts schieben · Umschalt: schneller</translation>
     </message>
     <message>
       <source>Vehicles</source>
