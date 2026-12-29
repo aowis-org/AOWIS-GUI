@@ -67,6 +67,7 @@ private:
     QWidget *content = nullptr;
     QLabel *name_label = nullptr;
     QLineEdit *name = nullptr;
+    QLabel *place = nullptr;
     QGroupBox *cell_group = nullptr;
     QLabel *marker_hint = nullptr;
     QLabel *cell = nullptr;

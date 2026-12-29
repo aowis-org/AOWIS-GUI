@@ -39,8 +39,19 @@ configure. A URL that was stored earlier is kept, but not used. Terrain comes
 from the embedded Map library, with the elevation settings of the application.
 
 The storms are in `aowis-standalone-hydrology` below the platform's generic
-data location; the settings page shows the path. Only one running application
-can use this folder at a time.
+data location. Only one running application can use this folder at a time.
+
+### Storage places
+
+The Hydrology Settings list this folder and any others that the user adds
+(`StoragePlacesWidget`, `StoragePlaces`). New storms are saved in the active one.
+Storms are moved one by one or all together; making another place active only
+asks whether to. Storms of a drive that is not connected stay in the list as
+"Not available", and the Storm Inspector says where each storm is stored. The
+widget appears when `/status` has `storage_places`, which a separate server never
+has. How places and moves work is described in Hydrology's `STORAGE_PLACES.md`.
+
+Regression test: `aowis-storage-places`.
 
 Regression test: `aowis-hydrology-server-client` (configuration, mock REST
 identity, reverse-proxy prefix, live reconnection and no direct fallback).

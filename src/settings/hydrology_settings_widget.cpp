@@ -1,12 +1,12 @@
 #include "settings/hydrology_settings_widget.h"
 #include "config/hydrology_server_client_configuration.h"
 #include "services/hydrology_server_client.h"
+#include "settings/storage_places_widget.h"
 #ifdef AOWIS_GUI_WIREGUARD_PROBE
 #include "config/wireguard_profile_storage.h"
 #endif
 
 #include <QComboBox>
-#include <QDir>
 #include <QEvent>
 #include <QFormLayout>
 #include <QGroupBox>
@@ -57,6 +57,9 @@ HydrologySettingsWidget::HydrologySettingsWidget(QWidget *parent)
     capabilities->setTextFormat(Qt::PlainText);
     form->addRow(capabilities);
     layout->addWidget(connection_group);
+    // Shows itself with a Hydrology that has storage places.
+    this->storage_places = new StoragePlacesWidget(this->client, this);
+    layout->addWidget(this->storage_places, 1);
     layout->addStretch();
 
     connect(save_button, &QPushButton::clicked, this, &HydrologySettingsWidget::save);
@@ -164,9 +167,8 @@ void HydrologySettingsWidget::updateStatus()
     if (state != State::Healthy)
         this->capabilities->clear();
     else
-        this->capabilities->setText(tr("Terrain cell limit: %1\nStorms are saved in: %2")
-            .arg(QLocale().toString(data.value(QStringLiteral("max_cells")).toDouble(), 'f', 0),
-                 QDir::toNativeSeparators(data.value(QStringLiteral("storage_directory")).toString())));
+        this->capabilities->setText(tr("Terrain cell limit: %1")
+            .arg(QLocale().toString(data.value(QStringLiteral("max_cells")).toDouble(), 'f', 0)));
 #else
     if (state == State::Checking)
         connection_status->setText(tr("Checking Hydrology server…"));

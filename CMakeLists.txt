@@ -415,6 +415,8 @@ qt_add_executable(aowis-server-gui
     src/settings/map_settings_widget.cpp
     src/settings/hydrology_settings_widget.cpp
     src/settings/hydrology_settings_widget.h
+    src/settings/storage_places_widget.cpp
+    src/settings/storage_places_widget.h
     src/settings/wireguard_profile_import.cpp
     src/settings/wireguard_profile_import.h
     src/settings/map_settings_widget.h
@@ -471,6 +473,8 @@ qt_add_executable(aowis-server-gui
     src/drainage/storm.cpp
     src/drainage/storm_store.h
     src/drainage/storm_store.cpp
+    src/drainage/storage_places.h
+    src/drainage/storage_places.cpp
     src/drainage/storm_result.h
     src/drainage/drainage_basin.h
     src/drainage/drainage_basin.cpp
@@ -1348,6 +1352,8 @@ if(BUILD_TESTING AND NOT EMSCRIPTEN)
         src/drainage/storm.h
         src/drainage/storm_store.cpp
         src/drainage/storm_store.h
+        src/drainage/storage_places.cpp
+        src/drainage/storage_places.h
         src/drainage/rainfall_depth_layer.cpp
         src/drainage/rainfall_depth_detail.cpp
         src/drainage/rainfall_depth_detail.h
@@ -1360,6 +1366,28 @@ if(BUILD_TESTING AND NOT EMSCRIPTEN)
     target_link_libraries(aowis-storms-tests PRIVATE Qt6::Core Qt6::Network aowis::config)
     add_test(NAME aowis-storms COMMAND aowis-storms-tests)
     set_tests_properties(aowis-storms PROPERTIES LABELS "aowis" TIMEOUT 60)
+
+    # The storage places in the Hydrology Settings of Standalone.
+    add_executable(aowis-storage-places-tests
+        tests/storage_places_test.cpp
+        tests/hydrology_fixture.h
+        src/drainage/storm.cpp
+        src/drainage/storm.h
+        src/drainage/storm_store.cpp
+        src/drainage/storm_store.h
+        src/drainage/storage_places.cpp
+        src/drainage/storage_places.h
+        src/settings/storage_places_widget.cpp
+        src/settings/storage_places_widget.h
+        src/services/hydrology_server_client.cpp
+        src/services/hydrology_server_client.h
+        src/config/hydrology_server_client_configuration.cpp
+        src/config/gui_config_store.cpp)
+    target_include_directories(aowis-storage-places-tests PRIVATE src)
+    target_link_libraries(aowis-storage-places-tests PRIVATE Qt6::Widgets Qt6::Network aowis::config)
+    add_test(NAME aowis-storage-places COMMAND aowis-storage-places-tests)
+    set_tests_properties(aowis-storage-places PROPERTIES
+        LABELS "aowis" TIMEOUT 60 ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
 
     # Both drainage sidebars, the result they share, the HUD legend content and
     # the real HUD's drop-downs and palette menu, without a GPU.
@@ -1378,6 +1406,8 @@ if(BUILD_TESTING AND NOT EMSCRIPTEN)
         src/drainage/storm.h
         src/drainage/storm_store.cpp
         src/drainage/storm_store.h
+        src/drainage/storage_places.cpp
+        src/drainage/storage_places.h
         src/drainage/drainage_basin.cpp
         src/drainage/drainage_basin.h
         src/drainage/storm_flow_preparation.cpp

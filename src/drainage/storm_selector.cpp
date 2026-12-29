@@ -20,13 +20,18 @@ QIcon stateIcon(Storm::State state)
     case Storm::State::Ready: color = QColor(0x3d, 0xae, 0x5c); break;
     case Storm::State::Outdated: color = QColor(0xf0, 0xa0, 0x20); break;
     case Storm::State::Failed: color = QColor(0xe0, 0x45, 0x45); break;
+    case Storm::State::Unavailable: color = QColor(0x9a, 0xa5, 0xab); break;
     }
     QPixmap pixmap(32, 32);
     pixmap.fill(Qt::transparent);
     QPainter painter(&pixmap);
     painter.setRenderHint(QPainter::Antialiasing);
     painter.setPen(Qt::NoPen);
-    painter.setBrush(color);
+    // Hollow: there is nothing to show at the moment.
+    if (state == Storm::State::Unavailable)
+        painter.setPen(QPen(color, 4));
+    else
+        painter.setBrush(color);
     painter.drawEllipse(7, 7, 18, 18);
     return QIcon(pixmap);
 }
@@ -52,7 +57,8 @@ void StormSelector::refresh()
     QList<const Storm *> offered;
     for (const Storm &storm : this->storms->storms())
         // The picked storm is always there: both modes share it.
-        if (this->offer == Offer::All || storm.result || storm.id == this->storms->selectedId())
+        if (this->offer == Offer::All || storm.result || storm.state == Storm::State::Unavailable
+            || storm.id == this->storms->selectedId())
             offered.append(&storm);
 
     const QSignalBlocker blocker(this);

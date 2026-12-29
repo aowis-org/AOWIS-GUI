@@ -141,13 +141,16 @@ void StormEditorPanel::refresh()
         this->area_tools->selection().stop();
 
     this->new_button->setEnabled(ready && this->storms->listed());
+    const bool here = storm != nullptr && storm->state != Storm::State::Unavailable;
     for (QWidget *widget : {static_cast<QWidget *>(this->duplicate_button),
                             static_cast<QWidget *>(this->delete_button),
                             static_cast<QWidget *>(this->area_tools)})
     {
         widget->setVisible(storm != nullptr);
-        widget->setEnabled(ready);
+        widget->setEnabled(ready && here);
     }
+    this->duplicate_button->setEnabled(ready && here && !storm->moving);
+    this->delete_button->setEnabled(ready && here && !storm->moving);
     const QString text = ready ? this->storms->error() : unavailable;
     this->problem->setText(text);
     this->problem->setVisible(!text.isEmpty());

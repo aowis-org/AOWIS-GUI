@@ -103,6 +103,9 @@ public:
     QJsonObject progress;
     // Nodes of the terrain grid in each direction.
     int grid_side = 10;
+    // Not empty: the Hydrology inside Standalone, with these storage places.
+    QList<QJsonObject> places;
+    QJsonObject move{{QStringLiteral("state"), QStringLiteral("idle")}};
     // Everything but /status.
     QList<Call> calls;
     QMap<QString, QJsonObject> storms;
@@ -208,6 +211,8 @@ private:
                 status.insert(QStringLiteral("waterway_index"), true);
             if (this->estimate)
                 status.insert(QStringLiteral("storm_estimates"), true);
+            if (!this->places.isEmpty())
+                status.insert(QStringLiteral("storage_places"), true);
             return json(status);
         }
         this->calls.append(call);
@@ -216,6 +221,10 @@ private:
             this->refuse_method.clear();
             return error(this->refuse_status, QStringLiteral("refused by the fixture"));
         }
+        if (path.startsWith(QStringLiteral("/v1/storage-places")))
+            return storagePlace(call.method, path.section(QLatin1Char('/'), 3), call.body);
+        if (path == QStringLiteral("/v1/storage-move"))
+            return storageMove(call.method, call.body);
         if (path.contains(QStringLiteral("/catchment-tasks")))
             return basin(call.method, path);
         if (path.contains(QStringLiteral("/waterways?")))
@@ -237,6 +246,60 @@ private:
         if (path.startsWith(QStringLiteral("/v1/jobs/")))
             return json(terrain(path.mid(9)));
         return storm(call.method, path.split(QLatin1Char('/')).mid(3), call.body);
+    }
+
+    Answer storagePlace(const QString &method, const QString &id, const QJsonObject &body)
+    {
+        const QString active = QStringLiteral("active");
+        if (method == QStringLiteral("GET"))
+        {
+            QJsonArray list;
+            for (const QJsonObject &place : std::as_const(this->places))
+                list.append(place);
+            return json({{QStringLiteral("places"), list}});
+        }
+        if (method == QStringLiteral("POST"))
+        {
+            const QString directory = body.value(QStringLiteral("directory")).toString();
+            this->places.append({{QStringLiteral("id"), newId()}, {QStringLiteral("directory"), directory},
+                {QStringLiteral("name"), directory.section(QLatin1Char('/'), -1)}, {active, false},
+                {QStringLiteral("available"), true}, {QStringLiteral("problem"), QString()},
+                {QStringLiteral("free_bytes"), 5.0e11}, {QStringLiteral("bytes"), 0.0},
+                {QStringLiteral("storms"), QJsonArray()}});
+            return json(this->places.last(), 201);
+        }
+        for (qsizetype index = 0; index < this->places.size(); ++index)
+        {
+            if (this->places.at(index).value(QStringLiteral("id")).toString() != id)
+                continue;
+            if (method == QStringLiteral("DELETE"))
+            {
+                this->places.removeAt(index);
+                return json({{QStringLiteral("deleted"), true}});
+            }
+            if (body.contains(active))
+                for (QJsonObject &place : this->places)
+                    place.insert(active, false);
+            this->places[index] = merged(this->places.at(index), body);
+            return json(this->places.at(index));
+        }
+        return error(404, QStringLiteral("Unknown storage place"));
+    }
+
+    // Goes on until somebody changes its state.
+    Answer storageMove(const QString &method, const QJsonObject &body)
+    {
+        if (method == QStringLiteral("POST"))
+            this->move = {{QStringLiteral("state"), QStringLiteral("running")},
+                          {QStringLiteral("stage"), QStringLiteral("copying")},
+                          {QStringLiteral("to"), body.value(QStringLiteral("to"))},
+                          {QStringLiteral("storm"), QStringLiteral("Summer storm")},
+                          {QStringLiteral("error"), QString()},
+                          {QStringLiteral("storms_total"), 2}, {QStringLiteral("storms_moved"), 1},
+                          {QStringLiteral("progress"), 0.25}, {QStringLiteral("remaining_seconds"), 120.0}};
+        else if (method == QStringLiteral("DELETE"))
+            this->move.insert(QStringLiteral("state"), QStringLiteral("canceled"));
+        return json(this->move, method == QStringLiteral("POST") ? 202 : 200);
     }
 
     static QJsonObject merged(QJsonObject object, const QJsonObject &changes)

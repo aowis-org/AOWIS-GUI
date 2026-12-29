@@ -120,6 +120,8 @@ void EmbeddedHydrology::open()
         {
             Aowis::Hydrology::ServiceConfig config;
             config.output_directory = directory;
+            // The user of this computer may choose further folders.
+            config.storage_places = true;
             config.source.local_map = this->terrain.get();
             config.source.max_concurrent_requests = std::clamp(QThread::idealThreadCount() / 2, 1, 4);
             this->service = std::make_unique<Aowis::Hydrology::AnalysisService>(config);

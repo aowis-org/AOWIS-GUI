@@ -56,6 +56,7 @@ Storm::State stateFromJson(const QString &state)
     if (state == QStringLiteral("ready")) return Storm::State::Ready;
     if (state == QStringLiteral("outdated")) return Storm::State::Outdated;
     if (state == QStringLiteral("failed")) return Storm::State::Failed;
+    if (state == QStringLiteral("unavailable")) return Storm::State::Unavailable;
     return Storm::State::NotCalculated;
 }
 
@@ -152,6 +153,9 @@ Storm Storm::fromJson(const QJsonObject &json)
 
     if (json.value(QStringLiteral("result")).isObject())
         storm.result = resultFromJson(json.value(QStringLiteral("result")).toObject());
+    storm.storage_place = json.value(QStringLiteral("storage_place")).toString();
+    storm.storage_place_name = json.value(QStringLiteral("storage_place_name")).toString();
+    storm.moving = json.value(QStringLiteral("moving")).toBool();
     return storm;
 }
 
@@ -234,6 +238,7 @@ QString stormStateName(Storm::State state)
     case Storm::State::Ready: return QCoreApplication::translate("Storm", "Ready");
     case Storm::State::Outdated: return QCoreApplication::translate("Storm", "Outdated");
     case Storm::State::Failed: return QCoreApplication::translate("Storm", "Failed");
+    case Storm::State::Unavailable: return QCoreApplication::translate("Storm", "Not available");
     case Storm::State::NotCalculated: break;
     }
     return QCoreApplication::translate("Storm", "Not calculated");
@@ -264,9 +269,30 @@ QString stormStageText(const Storm &storm)
 
 QString stormRemainingText(const Storm &storm)
 {
-    return storm.remaining_seconds
-        ? QCoreApplication::translate("Storm", "About %1 left").arg(durationText(*storm.remaining_seconds))
-        : QString();
+    return storm.remaining_seconds ? stormRemainingText(*storm.remaining_seconds) : QString();
+}
+
+QString stormRemainingText(double seconds)
+{
+    return QCoreApplication::translate("Storm", "About %1 left").arg(durationText(seconds));
+}
+
+QString stormPlaceText(const Storm &storm)
+{
+    if (storm.storage_place.isEmpty())
+        return QString();
+    return storm.storage_place_name.isEmpty()
+        ? QCoreApplication::translate("StoragePlaces", "Default folder") : storm.storage_place_name;
+}
+
+QString stormPlaceProblemText(const Storm &storm)
+{
+    if (storm.state == Storm::State::Unavailable)
+        return QCoreApplication::translate("Storm",
+            "The storage place “%1” is not available. The storm comes back once its drive is connected.")
+            .arg(stormPlaceText(storm));
+    return storm.moving
+        ? QCoreApplication::translate("Storm", "This storm is being moved to another storage place.") : QString();
 }
 
 QString stormEstimateText(const StormEstimate &estimate)

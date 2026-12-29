@@ -8,6 +8,7 @@ class QLabel;
 class QLineEdit;
 class QPushButton;
 class QGroupBox;
+class StoragePlacesWidget;
 
 class HydrologySettingsWidget final : public QWidget
 {
@@ -42,4 +43,5 @@ private:
     QLabel *save_status;
     QLabel *connection_status;
     QLabel *capabilities;
+    StoragePlacesWidget *storage_places;
 };

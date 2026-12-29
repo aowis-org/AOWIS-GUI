@@ -14,7 +14,8 @@
 // latest calculated result (docs/SAVED_STORMS.md of the server).
 struct Storm
 {
-    enum class State { NotCalculated, Calculating, Ready, Outdated, Failed };
+    // Unavailable: its storage place is, for example an unplugged drive.
+    enum class State { NotCalculated, Calculating, Ready, Outdated, Failed, Unavailable };
     struct Bounds
     {
         double west = 0.0, south = 0.0, east = 0.0, north = 0.0;
@@ -55,6 +56,12 @@ struct Storm
     int grid_coarsening = 1;
     // Independent of state: an earlier result stays until it is replaced.
     std::optional<Result> result;
+    // Where it is saved; empty with a server, which has one place only. The
+    // first place has no name until the user gives it one.
+    QString storage_place;
+    QString storage_place_name;
+    // On its way to another place. It can be edited and shown meanwhile.
+    bool moving = false;
 
     static Storm fromJson(const QJsonObject &json);
 };
@@ -100,6 +107,11 @@ QString stormStateName(Storm::State state);
 QString stormStageText(const Storm &storm);
 // The time a running calculation still takes; empty when unknown.
 QString stormRemainingText(const Storm &storm);
+QString stormRemainingText(double seconds);
+// The name of its storage place; empty with a server.
+QString stormPlaceText(const Storm &storm);
+// Why it cannot be calculated or deleted because of its storage place.
+QString stormPlaceProblemText(const Storm &storm);
 QString stormEstimateText(const StormEstimate &estimate);
 // Why the last calculation failed.
 QString stormFailureText(const Storm &storm);

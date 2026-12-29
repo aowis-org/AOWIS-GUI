@@ -1,5 +1,7 @@
 #include "drainage/storm_store.h"
 
+#include "drainage/storage_places.h"
+
 #include <QJsonArray>
 #include <QPointer>
 #include <QUrl>
@@ -12,6 +14,9 @@ namespace
 constexpr int SaveDelayMs = 400;
 constexpr int PollIntervalMs = 1000;
 constexpr int RetryIntervalMs = 3000;
+// Storage places come and go with their drives, and storms are moved in the
+// settings.
+constexpr int WatchIntervalMs = 5000;
 // Memory and disk space on the server can become free.
 constexpr int EstimateRetryIntervalMs = 5000;
 constexpr int MaximumNameLength = 128;
@@ -267,7 +272,7 @@ void StormStore::adopt(const QJsonObject &json)
 
 void StormStore::adoptOrFail(const Reply &reply)
 {
-    this->failure = reply.ok() ? QString() : reply.error;
+    this->failure = reply.ok() ? QString() : storageProblemText(reply.error);
     if (reply.ok())
     {
         adopt(reply.object);
@@ -356,6 +361,7 @@ void StormStore::updateEstimate()
     const bool wanted = ready() && this->current && this->current->has_area
         && this->current->state != Storm::State::Calculating
         && this->current->state != Storm::State::Ready
+        && this->current->state != Storm::State::Unavailable
         && this->client->capabilities().value(QStringLiteral("storm_estimates")).toBool();
     QJsonObject basis;
     if (wanted)
@@ -376,7 +382,9 @@ void StormStore::updateEstimate()
         if (saved)
             basis = {{Id, this->selected_id}, {geometry, this->loaded.value(geometry)},
                      {QStringLiteral("grid_coarsening"), this->current->grid_coarsening},
-                     {QStringLiteral("state"), this->loaded.value(QStringLiteral("state"))}};
+                     {QStringLiteral("state"), this->loaded.value(QStringLiteral("state"))},
+                     // Disk space, and the terrain that is there.
+                     {QStringLiteral("storage_place"), this->current->storage_place}};
     }
     if (basis.isEmpty())
     {
@@ -416,13 +424,17 @@ void StormStore::schedulePoll()
     const bool waiting = unread || std::any_of(this->entries.cbegin(), this->entries.cend(),
         [this](const Storm &storm)
         {
-            return storm.state == Storm::State::Calculating
+            return storm.state == Storm::State::Calculating || storm.moving
                 || (storm.id == this->selected_id && storm.result && storm.result->verifying);
         });
-    if (!waiting)
+    if (!waiting && !this->client->capabilities().value(QStringLiteral("storage_places")).toBool())
+    {
         this->poll_timer.stop();
-    else if (!this->poll_timer.isActive())
-        this->poll_timer.start(PollIntervalMs);
+        return;
+    }
+    const int interval = waiting ? PollIntervalMs : WatchIntervalMs;
+    if (!this->poll_timer.isActive() || this->poll_timer.remainingTime() > interval)
+        this->poll_timer.start(interval);
 }
 
 // --- Picking, creating and deleting ----------------------------------------------------
@@ -531,6 +543,12 @@ void StormStore::edit(const QJsonObject &changes)
 {
     if (!this->current)
         return;
+    if (this->current->state == Storm::State::Unavailable)
+    {
+        // Takes back what was moved on the map.
+        emit changed();
+        return;
+    }
     merge(&this->pending_changes, changes);
     this->save_timer.start(SaveDelayMs);
     rebuild();
@@ -576,7 +594,7 @@ void StormStore::saveEdits()
         if (!reply.ok())
         {
             // Refused: show what the server has.
-            this->failure = tr("Change not saved: %1").arg(reply.error);
+            this->failure = tr("Change not saved: %1").arg(storageProblemText(reply.error));
             this->pending_changes = {};
             readSelected();
             rebuild();
