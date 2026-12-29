@@ -59,7 +59,8 @@ MapBgfxSurface::MapBgfxSurface(MapModel *model, QWidget *parent)
                              QImage(QStringLiteral(":/icon/zoom_in.png")),
                              QImage(QStringLiteral(":/icon/zoom_out.png")));
     this->view->setVehicleMenuImages(QImage(QStringLiteral(":/vehicles/sherp-preview.png")),
-                                     QImage(QStringLiteral(":/vehicles/motorbike-preview.png")));
+                                     QImage(QStringLiteral(":/vehicles/motorbike-preview.png")),
+                                     QImage(QStringLiteral(":/vehicles/buggy-preview.png")));
     // A scale bar in the user's distance unit from the continuous camera.
     this->view->setHudScaleProvider([](double lon0, double lat0, double lon1, double lat1,
                                        double bar_px)

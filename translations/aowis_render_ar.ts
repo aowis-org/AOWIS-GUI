@@ -343,6 +343,18 @@ Click to choose colors</source>
       <translation>SHERP</translation>
     </message>
     <message>
+      <source>Buggy</source>
+      <translation>عربة صحراوية</translation>
+    </message>
+    <message>
+      <source>Driving buggy — C: camera · M: map · Enter: exit · Esc: return to map</source>
+      <translation>قيادة العربة الصحراوية — C: الكاميرا · M: الخريطة · Enter: الخروج · Esc: العودة إلى الخريطة</translation>
+    </message>
+    <message>
+      <source>Exit unavailable — stop and clear space on either side</source>
+      <translation>الخروج غير متاح — توقف واترك مساحة على أحد الجانبين</translation>
+    </message>
+    <message>
       <source>Motorbike</source>
       <translation>دراجة نارية</translation>
     </message>
@@ -411,8 +423,8 @@ Click to choose colors</source>
       <translation>انقر لوضع مركبة · Enter: SHERP · 2: اختبار المدخل · Tab / Esc: إغلاق</translation>
     </message>
     <message>
-      <source>Cannot board or exit — stop and approach a SHERP entrance or the side of a motorbike</source>
-      <translation>تعذر الصعود أو النزول — توقف واقترب من مدخل SHERP أو جانب الدراجة النارية</translation>
+      <source>Cannot board or exit — stop and approach a SHERP entrance or the side of a motorbike or buggy</source>
+      <translation>يتعذر الركوب أو الخروج — توقف واقترب من مدخل SHERP أو جانب الدراجة النارية أو العربة الصحراوية</translation>
     </message>
     <message>
       <source>Pan joystick

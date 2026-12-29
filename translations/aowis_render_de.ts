@@ -335,6 +335,18 @@ Klicken, um Farben zu wählen</translation>
       <translation>SHERP</translation>
     </message>
     <message>
+      <source>Buggy</source>
+      <translation>Buggy</translation>
+    </message>
+    <message>
+      <source>Driving buggy — C: camera · M: map · Enter: exit · Esc: return to map</source>
+      <translation>Buggy fahren — C: Kamera · M: Karte · Eingabe: aussteigen · Esc: zurück zur Karte</translation>
+    </message>
+    <message>
+      <source>Exit unavailable — stop and clear space on either side</source>
+      <translation>Aussteigen nicht möglich — anhalten und seitlich Platz schaffen</translation>
+    </message>
+    <message>
       <source>Motorbike</source>
       <translation>Motorrad</translation>
     </message>
@@ -403,8 +415,8 @@ Klicken, um Farben zu wählen</translation>
       <translation>Zum Platzieren klicken · Eingabe: SHERP · 2: Eingang testen · Tab / Esc: schließen</translation>
     </message>
     <message>
-      <source>Cannot board or exit — stop and approach a SHERP entrance or the side of a motorbike</source>
-      <translation>Ein-/Aussteigen nicht möglich — anhalten und zum SHERP-Eingang oder an die Seite des Motorrads gehen</translation>
+      <source>Cannot board or exit — stop and approach a SHERP entrance or the side of a motorbike or buggy</source>
+      <translation>Ein-/Aussteigen nicht möglich — anhalten und einen SHERP-Einstieg oder die Seite eines Motorrads oder Buggys aufsuchen</translation>
     </message>
     <message>
       <source>Pan joystick

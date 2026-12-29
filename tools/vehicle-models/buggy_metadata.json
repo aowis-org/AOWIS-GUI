@@ -1,0 +1,86 @@
+{
+  "asset": "AOWIS Desert Expedition Buggy",
+  "units": "metres",
+  "gltf_axes": "+Y up, +Z forward, +X right",
+  "origin": "ground plane at mid-wheelbase",
+  "wheelbase_m": 2.6,
+  "front_track_m": 1.83,
+  "rear_track_m": 1.94,
+  "wheel_nodes": [
+    {
+      "node": "wheel_FL",
+      "pivot_gltf_m": [
+        -0.9150000214576721,
+        0.4350000023841858,
+        1.2999999523162842
+      ],
+      "radius_nominal_m": 0.435,
+      "width_m": 0.275,
+      "steering": true,
+      "driven": false
+    },
+    {
+      "node": "wheel_FR",
+      "pivot_gltf_m": [
+        0.9150000214576721,
+        0.4350000023841858,
+        1.2999999523162842
+      ],
+      "radius_nominal_m": 0.435,
+      "width_m": 0.275,
+      "steering": true,
+      "driven": false
+    },
+    {
+      "node": "wheel_RL",
+      "pivot_gltf_m": [
+        -0.9700000286102295,
+        0.45500001311302185,
+        -1.2999999523162842
+      ],
+      "radius_nominal_m": 0.455,
+      "width_m": 0.32,
+      "steering": false,
+      "driven": true
+    },
+    {
+      "node": "wheel_RR",
+      "pivot_gltf_m": [
+        0.9700000286102295,
+        0.45500001311302185,
+        -1.2999999523162842
+      ],
+      "radius_nominal_m": 0.455,
+      "width_m": 0.32,
+      "steering": false,
+      "driven": true
+    }
+  ],
+  "driver_seat_center_gltf_m": [
+    -0.34,
+    0.74,
+    -0.08
+  ],
+  "driver_eye_nominal_gltf_m": [
+    -0.34,
+    1.39,
+    -0.29
+  ],
+  "notes": "Visual asset only; wheel local X axes are aligned to vehicle right. Steering/suspension geometry static, no Jolt or rendering integration. Nominal tire radius excludes small mesh tolerances.",
+  "verified_dimensions_width_height_length_m": [
+    2.2978007793426514,
+    2.1432848791591823,
+    4.000588893890381
+  ],
+  "verified_bounds_min_m": [
+    -1.1489003896713257,
+    -0.002564511727541685,
+    -1.9709243774414062
+  ],
+  "verified_bounds_max_m": [
+    1.1489003896713257,
+    2.1407203674316406,
+    2.0296645164489746
+  ],
+  "verified_triangles": 192736
+}

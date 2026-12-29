@@ -94,6 +94,9 @@
         <file alias="motorbike-rider.glb">assets/vehicles/motorbike-rider.glb</file>
         <file alias="sherp-preview.png">assets/vehicles/sherp-preview.png</file>
         <file alias="motorbike-preview.png">assets/vehicles/motorbike-preview.png</file>
+        <file alias="buggy.glb">assets/vehicles/buggy.glb</file>
+        <file alias="buggy-driver.glb">assets/vehicles/buggy-driver.glb</file>
+        <file alias="buggy-preview.png">assets/vehicles/buggy-preview.png</file>
     </qresource>
     <qresource prefix="/examples/epanet/">
         <file alias="NET3.INP">assets/examples/epanet/NET3.INP</file>
