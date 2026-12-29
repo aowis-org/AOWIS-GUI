@@ -37,6 +37,9 @@ private:
     void retranslate();
     void refresh();
     void refreshCalculation(const Storm &storm);
+    void calculateClicked();
+    // The user has to agree to a calculation in chunks.
+    void askForChunks();
     void refreshGrid(int coarsening);
     void refreshResult();
     void refreshBasin();

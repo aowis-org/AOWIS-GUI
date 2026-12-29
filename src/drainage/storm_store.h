@@ -60,7 +60,8 @@ public:
     void removeSelected();
     // Fields of the server's storm object; see stormAreaChange() and others.
     void edit(const QJsonObject &changes);
-    void calculate();
+    // Without allow_chunks the server refuses a storm that needs them.
+    void calculate(bool allow_chunks = false);
     void cancelCalculation();
 
     using Method = HydrologyServerClient::Method;
@@ -76,6 +77,9 @@ public:
 signals:
     void changed();
     void outlinesChanged();
+    // The memory was enough when the calculation was requested, but no longer is.
+    // The estimate has the new numbers.
+    void chunksNeeded();
     // The new storm is picked and wants a name.
     void created();
 
@@ -155,4 +159,6 @@ private:
     // The settings that were last asked about, and the answer.
     QJsonObject estimate_basis;
     std::optional<StormEstimate> expected;
+    // The next estimate decides about chunksNeeded().
+    bool chunks_refused = false;
 };

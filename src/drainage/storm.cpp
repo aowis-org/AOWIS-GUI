@@ -79,7 +79,7 @@ Storm::Result resultFromJson(const QJsonObject &json)
     return result;
 }
 
-// More the server cannot number, whatever its configuration says.
+// More an older server cannot number, whatever its configuration says.
 constexpr double MaximumServerCells = 4294967280.0;
 
 std::optional<double> numberFromJson(const QJsonObject &json, const QString &name)
@@ -179,6 +179,14 @@ StormEstimate StormEstimate::fromJson(const QJsonObject &json)
         estimate.obstacle = Obstacle::Memory;
     else if (obstacle == QStringLiteral("disk"))
         estimate.obstacle = Obstacle::Disk;
+    if (const QJsonValue value = json.value(QStringLiteral("chunks")); value.isObject())
+    {
+        const QJsonObject chunks = value.toObject();
+        estimate.chunks = Chunks{chunks.value(QStringLiteral("seconds")).toDouble(),
+                                 chunks.value(QStringLiteral("measured")).toBool(),
+                                 chunks.value(QStringLiteral("disk_bytes")).toDouble(),
+                                 chunks.value(QStringLiteral("feasible")).toBool()};
+    }
     if (json.value(QStringLiteral("suggested_grid_coarsening")).isDouble())
         estimate.suggested_grid_coarsening =
             json.value(QStringLiteral("suggested_grid_coarsening")).toInt();
@@ -295,6 +303,50 @@ QString stormPlaceProblemText(const Storm &storm)
         ? QCoreApplication::translate("Storm", "This storm is being moved to another storage place.") : QString();
 }
 
+namespace
+{
+QStringList timeLines(double seconds, bool measured)
+{
+    QStringList lines{QCoreApplication::translate("Storm", "Estimated time: %1").arg(durationText(seconds))};
+    if (!measured)
+        lines << QCoreApplication::translate(
+            "Storm", "This is a rough guess until a first calculation has finished.");
+    return lines;
+}
+
+// The way to do without chunks, if there is one.
+QStringList wholeStormLines(const StormEstimate &estimate)
+{
+    if (!estimate.suggested_grid_coarsening)
+        return {};
+    return {QCoreApplication::translate(
+        "Storm", "From a cell size of %1 m it fits into the memory. That is faster, but less detailed.")
+        .arg(*estimate.suggested_grid_coarsening * StormNativeCellMetres)};
+}
+} // namespace
+
+bool stormNeedsChunks(const QString &server_error)
+{
+    return server_error.contains(QStringLiteral("Storm needs chunks"));
+}
+
+QString stormChunksQuestion(const StormEstimate &estimate)
+{
+    if (!estimate.chunks)
+        return QString();
+    QStringList paragraphs{QCoreApplication::translate(
+        "Storm", "This storm is too large to be calculated in one go. It can be calculated in chunks: "
+                 "the result is the same, but it takes longer and needs disk space meanwhile.")};
+    paragraphs << (QStringList{QCoreApplication::translate("Storm", "Memory in one go: %1")
+                       .arg(needText(estimate.memory_bytes, estimate.memory_available_bytes)),
+                   QCoreApplication::translate("Storm", "Disk in chunks: %1")
+                       .arg(needText(estimate.chunks->disk_bytes, estimate.disk_available_bytes))}
+                   + timeLines(estimate.chunks->seconds, estimate.chunks->measured))
+                      .join(QLatin1Char('\n'));
+    paragraphs << wholeStormLines(estimate);
+    return paragraphs.join(QStringLiteral("\n\n"));
+}
+
 QString stormEstimateText(const StormEstimate &estimate)
 {
     using Obstacle = StormEstimate::Obstacle;
@@ -304,17 +356,25 @@ QString stormEstimateText(const StormEstimate &estimate)
     const QString memory = QCoreApplication::translate("Storm", "Memory: %1")
         .arg(needText(estimate.memory_bytes, estimate.memory_available_bytes));
     const QString disk = QCoreApplication::translate("Storm", "Disk: %1")
-        .arg(needText(estimate.disk_bytes, estimate.disk_available_bytes));
+        .arg(needText(estimate.chunks ? estimate.chunks->disk_bytes : estimate.disk_bytes,
+                      estimate.disk_available_bytes));
     if (estimate.obstacle == Obstacle::None)
     {
-        lines << QCoreApplication::translate("Storm", "Estimated time: %1").arg(durationText(estimate.seconds));
-        if (!estimate.measured)
-            lines << QCoreApplication::translate(
-                "Storm", "This is a rough guess until a first calculation has finished.");
-        lines << cells << memory << disk;
+        lines << timeLines(estimate.seconds, estimate.measured) << cells << memory << disk;
         return lines.join(QLatin1Char('\n'));
     }
-    if (estimate.obstacle == Obstacle::Memory)
+    if (estimate.needsChunks())
+    {
+        lines << QCoreApplication::translate("Storm", "Too large for one go, but possible in chunks.")
+              << timeLines(estimate.chunks->seconds, estimate.chunks->measured)
+              << cells << memory << disk << wholeStormLines(estimate);
+        return lines.join(QLatin1Char('\n'));
+    }
+    if (estimate.chunks)
+        lines << QCoreApplication::translate(
+                     "Storm", "Too large for the server's free memory, and in chunks for its free disk space.")
+              << cells << memory << disk;
+    else if (estimate.obstacle == Obstacle::Memory)
         lines << QCoreApplication::translate("Storm", "Too large for the server's free memory.") << cells << memory;
     else if (estimate.obstacle == Obstacle::Disk)
         lines << QCoreApplication::translate("Storm", "Too large for the server's free disk space.") << cells << disk;
@@ -337,6 +397,9 @@ QString stormEstimateText(const StormEstimate &estimate)
 QString stormFailureText(const Storm &storm)
 {
     // The server's messages are English; the ones about size need an action.
+    if (stormNeedsChunks(storm.error))
+        return QCoreApplication::translate(
+            "Storm", "Too little memory was free when the calculation began. Calculate again to do it in chunks.");
     if (storm.error.startsWith(QStringLiteral("Too many DEM cells"))
         || storm.error.startsWith(QStringLiteral("Native analysis exceeds configured cell limit"))
         || storm.error.startsWith(QStringLiteral("Storm too large")))

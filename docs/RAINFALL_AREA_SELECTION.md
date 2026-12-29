@@ -187,6 +187,11 @@ estimate, not standing water.
   disk space. The estimate is read again when the area or the cell size changes. What
   does not fit cannot be started; the text names a cell size that would. Older servers
   have no estimate, and the storm can be calculated without it.
+- A storm that needs more memory than the server has free can be calculated in chunks, if
+  the server offers it (`chunks` in the estimate). Calculate then asks first and says why,
+  how long it takes, how much disk space it needs and from which cell size it would fit.
+  The consent goes along with the request. If the memory has only become too small since
+  the estimate, the server refuses without it and the question comes then.
 - A running calculation shows its percentage and the remaining time. Abort stops it.
 - A result with more than 25 million cells is downloaded in blocks (`stride`). The map
   then shows the maximum of each block, and for flow directions the link of its middle

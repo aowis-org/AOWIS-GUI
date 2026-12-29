@@ -308,6 +308,35 @@ int main(int argc, char **argv)
     client.start();
     check(waitFor([&] { return !estimate->isHidden(); }) && !calculate->isEnabled()
               && estimate->text().contains(QStringLiteral("60 m")), "what does not fit cannot be started");
+    // Too large for the memory: the user is asked before it is done in chunks.
+    server.estimate = HydrologyFixture::Server::chunksEstimate();
+    server.needs_chunks = true;
+    server.finish_calculations = false;
+    client.start();
+    check(waitFor([&] { return calculate->isEnabled()
+                                   && estimate->text().contains(QStringLiteral("possible in chunks")); }),
+          "chunks are offered");
+    const auto answerChunks = [&](QMessageBox::ButtonRole role)
+    {
+        QMessageBox *box = inspector.findChild<QMessageBox *>();
+        if (box == nullptr || !box->text().contains(QStringLiteral("40.0 GB")))
+            return false;
+        for (QAbstractButton *button : box->buttons())
+            if (box->buttonRole(button) == role)
+                button->click();
+        return waitFor([&] { return inspector.findChild<QMessageBox *>() == nullptr; });
+    };
+    server.calls.clear();
+    calculate->click();
+    check(answerChunks(QMessageBox::RejectRole) && !waitFor([&] { return !abort_calculation->isHidden(); }, 300)
+              && server.count(QStringLiteral("POST"), QStringLiteral("/calculation")) == 0, "nothing starts without the consent");
+    calculate->click();
+    check(answerChunks(QMessageBox::AcceptRole) && waitFor([&] { return !abort_calculation->isHidden(); }),
+          "calculated in chunks after the consent");
+    abort_calculation->click();
+    check(waitFor([&] { return !calculate->isHidden(); }), "chunks aborted");
+    server.needs_chunks = false;
+    server.finish_calculations = true;
     server.estimate = QJsonObject();
     const int coarser = grid->findData(2);
     grid->setCurrentIndex(coarser);

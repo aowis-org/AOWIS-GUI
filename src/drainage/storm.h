@@ -81,10 +81,24 @@ struct StormEstimate
     std::optional<double> memory_available_bytes;
     double disk_bytes = 0.0;
     std::optional<double> disk_available_bytes;
-    // Why the server would refuse the calculation.
+    // Why the server would refuse the calculation in one go.
     Obstacle obstacle = Obstacle::None;
+    // Piece by piece instead, when the memory is the obstacle. Older servers cannot.
+    struct Chunks
+    {
+        double seconds = 0.0;
+        bool measured = false;
+        double disk_bytes = 0.0;
+        // The disk has enough space.
+        bool feasible = false;
+    };
+    std::optional<Chunks> chunks;
     // The finest coarser grid that it would accept.
     std::optional<int> suggested_grid_coarsening;
+
+    // The server wants the user to agree first.
+    bool needsChunks() const { return this->chunks && this->chunks->feasible; }
+    bool feasible() const { return this->obstacle == Obstacle::None || needsChunks(); }
 
     static StormEstimate fromJson(const QJsonObject &json);
 };
@@ -113,5 +127,9 @@ QString stormPlaceText(const Storm &storm);
 // Why it cannot be calculated or deleted because of its storage place.
 QString stormPlaceProblemText(const Storm &storm);
 QString stormEstimateText(const StormEstimate &estimate);
+// What to ask the user before a calculation in chunks.
+QString stormChunksQuestion(const StormEstimate &estimate);
+// The server refused or gave up because the user has not agreed to chunks.
+bool stormNeedsChunks(const QString &server_error);
 // Why the last calculation failed.
 QString stormFailureText(const Storm &storm);

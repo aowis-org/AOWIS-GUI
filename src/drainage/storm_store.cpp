@@ -391,6 +391,7 @@ void StormStore::updateEstimate()
         this->estimate_timer.stop();
         this->estimate_basis = {};
         this->expected.reset();
+        this->chunks_refused = false;
         return;
     }
     if (basis == this->estimate_basis)
@@ -415,7 +416,12 @@ void StormStore::receiveEstimate(const Reply &reply, const QJsonObject &basis)
         this->expected = StormEstimate::fromJson(reply.object);
     if (reply.ok() ? this->expected->obstacle != StormEstimate::Obstacle::None : temporary(reply))
         this->estimate_timer.start(EstimateRetryIntervalMs);
+    const bool ask = std::exchange(this->chunks_refused, false) && this->expected && this->expected->needsChunks();
+    if (ask)
+        this->failure.clear();
     emit changed();
+    if (ask)
+        emit chunksNeeded();
 }
 
 void StormStore::schedulePoll()
@@ -605,13 +611,30 @@ void StormStore::saveEdits()
     });
 }
 
-void StormStore::calculate()
+void StormStore::calculate(bool allow_chunks)
 {
     if (!this->current)
         return;
     saveEdits();
-    send(Method::Post, stormPath(QStringLiteral("/calculation")), {},
-         [this](const Reply &reply) { adoptOrFail(reply); });
+    const QJsonObject body = allow_chunks
+        ? QJsonObject{{QStringLiteral("allow_chunks"), true}} : QJsonObject();
+    send(Method::Post, stormPath(QStringLiteral("/calculation")), body, [this](const Reply &reply)
+    {
+        if (!reply.ok() && stormNeedsChunks(reply.error))
+        {
+            // Asked for again below, for the question to the user.
+            this->chunks_refused = true;
+            this->estimate_basis = {};
+            Storm refused;
+            refused.error = reply.error;
+            Reply explained = reply;
+            explained.error = stormFailureText(refused);
+            adoptOrFail(explained);
+            updateEstimate();
+            return;
+        }
+        adoptOrFail(reply);
+    });
 }
 
 void StormStore::cancelCalculation()

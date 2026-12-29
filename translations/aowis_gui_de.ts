@@ -10921,6 +10921,34 @@ Regenereignisse werden gespeichert in: %2</translation>
   <context>
     <name>Storm</name>
     <message>
+      <source>This storm is too large to be calculated in one go. It can be calculated in chunks: the result is the same, but it takes longer and needs disk space meanwhile.</source>
+      <translation>Dieses Regenereignis ist zu groß, um in einem Durchgang berechnet zu werden. Es kann in Teilstücken berechnet werden: Das Ergebnis ist dasselbe, aber es dauert länger und braucht solange Festplattenplatz.</translation>
+    </message>
+    <message>
+      <source>Memory in one go: %1</source>
+      <translation>Speicher in einem Durchgang: %1</translation>
+    </message>
+    <message>
+      <source>Disk in chunks: %1</source>
+      <translation>Festplatte in Teilstücken: %1</translation>
+    </message>
+    <message>
+      <source>From a cell size of %1 m it fits into the memory. That is faster, but less detailed.</source>
+      <translation>Ab einer Zellgröße von %1 m passt es in den Speicher. Das ist schneller, aber weniger genau.</translation>
+    </message>
+    <message>
+      <source>Too large for one go, but possible in chunks.</source>
+      <translation>Zu groß für einen Durchgang, aber in Teilstücken möglich.</translation>
+    </message>
+    <message>
+      <source>Too large for the server's free memory, and in chunks for its free disk space.</source>
+      <translation>Zu groß für den freien Speicher des Servers und in Teilstücken für seinen freien Festplattenplatz.</translation>
+    </message>
+    <message>
+      <source>Too little memory was free when the calculation began. Calculate again to do it in chunks.</source>
+      <translation>Zu Beginn der Berechnung war zu wenig Speicher frei. Berechnen Sie erneut, um es in Teilstücken zu tun.</translation>
+    </message>
+    <message>
       <source>%1 GB</source>
       <translation>%1 GB</translation>
     </message>
@@ -11170,6 +11198,14 @@ Regenereignisse werden gespeichert in: %2</translation>
   </context>
   <context>
     <name>StormInspector</name>
+    <message>
+      <source>Calculate in chunks?</source>
+      <translation>In Teilstücken berechnen?</translation>
+    </message>
+    <message>
+      <source>Calculate in chunks</source>
+      <translation>In Teilstücken berechnen</translation>
+    </message>
     <message>
       <source>Strongest stream near your click, about %1 m away.</source>
       <translation>Stärkster Wasserlauf nahe Ihrem Klick, etwa %1 m entfernt.</translation>

@@ -17,6 +17,7 @@
 #include <QLabel>
 #include <QLineEdit>
 #include <QLocale>
+#include <QMessageBox>
 #include <QProgressBar>
 #include <QPushButton>
 #include <QScopedValueRollback>
@@ -172,7 +173,8 @@ void StormInspector::connectControls()
     connect(this->view, &StormResultView::heatmapChanged, this, &StormInspector::refreshResult);
     connect(this->view, &StormResultView::toolsChanged, this, &StormInspector::refreshResult);
     connect(this->name, &QLineEdit::editingFinished, this, &StormInspector::saveName);
-    connect(this->calculate_button, &QPushButton::clicked, this->storms, &StormStore::calculate);
+    connect(this->calculate_button, &QPushButton::clicked, this, &StormInspector::calculateClicked);
+    connect(this->storms, &StormStore::chunksNeeded, this, &StormInspector::askForChunks);
     connect(this->abort_button, &QPushButton::clicked, this->storms, &StormStore::cancelCalculation);
     connect(this->basin_button, &QPushButton::clicked, this, &StormInspector::basinClicked);
     connect(this->basin_strength, &QSlider::valueChanged, this->view,
@@ -332,7 +334,7 @@ void StormInspector::refreshCalculation(const Storm &storm)
 {
     const bool calculating = storm.state == Storm::State::Calculating;
     const StormEstimate *expected = this->storms->estimate();
-    const bool fits = expected == nullptr || expected->obstacle == StormEstimate::Obstacle::None;
+    const bool fits = expected == nullptr || expected->feasible();
     refreshGrid(this->editable || !storm.result ? storm.grid_coarsening : storm.result->grid_coarsening);
     this->estimate->setText(expected != nullptr ? stormEstimateText(*expected) : QString());
     this->estimate->setVisible(this->editable && expected != nullptr);
@@ -347,6 +349,37 @@ void StormInspector::refreshCalculation(const Storm &storm)
         this->progress->setValue(int(std::lround(*storm.progress * ProgressSteps)));
     this->progress->setVisible(calculating);
     setTextOrHide(this->status, this->editable ? editorStatusText(storm) : monitorStatusText(storm));
+}
+
+void StormInspector::calculateClicked()
+{
+    const StormEstimate *expected = this->storms->estimate();
+    if (expected != nullptr && expected->needsChunks())
+        askForChunks();
+    else
+        this->storms->calculate();
+}
+
+void StormInspector::askForChunks()
+{
+    const StormEstimate *expected = this->storms->estimate();
+    // The Monitor has an inspector as well.
+    if (!this->editable || !isVisible() || expected == nullptr)
+        return;
+    QMessageBox *box = new QMessageBox(QMessageBox::Question, tr("Calculate in chunks?"),
+        stormChunksQuestion(*expected), QMessageBox::NoButton, this);
+    box->setAttribute(Qt::WA_DeleteOnClose);
+    box->setTextFormat(Qt::PlainText);
+    const QPushButton *confirm = box->addButton(tr("Calculate in chunks"), QMessageBox::AcceptRole);
+    QPushButton *cancel = box->addButton(QMessageBox::Cancel);
+    box->setDefaultButton(cancel);
+    box->setEscapeButton(cancel);
+    connect(confirm, &QPushButton::clicked, this, [this, id = this->storms->selectedId()]
+    {
+        if (this->storms->selectedId() == id)
+            this->storms->calculate(true);
+    });
+    box->open();
 }
 
 void StormInspector::refreshGrid(int coarsening)

@@ -295,6 +295,41 @@ void checkEstimates(HydrologyFixture::Server &server, HydrologyServerClient &cli
     server.estimate = QJsonObject();
     check(waitFor([&] { return store.estimate() && store.estimate()->obstacle == Obstacle::None; }),
           "asked again until it fits");
+
+    // --- In chunks ---
+    int asked = 0;
+    const QMetaObject::Connection counting = QObject::connect(&store, &StormStore::chunksNeeded, [&asked] { ++asked; });
+    // Less memory is free than the estimate still says.
+    server.estimate = HydrologyFixture::Server::chunksEstimate();
+    server.needs_chunks = true;
+    store.calculate();
+    check(waitFor([&] { return asked == 1; }) && store.estimate()->needsChunks() && store.error().isEmpty()
+              && store.selected()->state != Storm::State::Calculating, "asks before a calculation in chunks");
+    waitFor([] { return false; }, 300);
+    check(asked == 1, "asks once");
+    const QString question = stormChunksQuestion(*store.estimate());
+    check(question.contains(QStringLiteral("40.0 GB")) && question.contains(QStringLiteral("50.0 GB"))
+              && question.contains(QStringLiteral("2 h")) && question.contains(QStringLiteral("90 m"))
+              && question.contains(QStringLiteral("rough guess")), "says why and what it costs");
+    server.finish_calculations = false;
+    store.calculate(true);
+    check(waitFor([&] { return store.selected()->state == Storm::State::Calculating; }), "starts with the consent");
+    store.cancelCalculation();
+    check(waitFor([&] { return store.selected()->state != Storm::State::Calculating; }), "chunks aborted");
+    server.finish_calculations = true;
+    server.needs_chunks = false;
+    QObject::disconnect(counting);
+    // A disk that is too small for the chunks.
+    QJsonObject small_disk = HydrologyFixture::Server::chunksEstimate();
+    QJsonObject chunks = small_disk.value(QStringLiteral("chunks")).toObject();
+    chunks.insert(QStringLiteral("feasible"), false);
+    small_disk.insert(QStringLiteral("chunks"), chunks);
+    const StormEstimate refused = StormEstimate::fromJson(
+        HydrologyFixture::Server::merged(HydrologyFixture::Server::feasibleEstimate(), small_disk));
+    check(!refused.feasible() && stormEstimateText(refused).contains(QStringLiteral("50.0 GB")), "no disk space for chunks");
+    server.estimate = QJsonObject();
+    client.start();
+    check(waitFor([&] { return store.estimate() && store.estimate()->obstacle == Obstacle::None; }), "fits again");
     server.calls.clear();
     store.edit(stormGridChange(3));
     check(store.selected()->grid_coarsening == 3 && waitFor([&] { return store.estimate() != nullptr; })

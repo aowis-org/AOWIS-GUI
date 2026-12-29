@@ -94,6 +94,8 @@ public:
     bool finish_calculations = true;
     // Not empty: calculations fail with this.
     QString calculation_error;
+    // Refuses calculations without the user's consent to chunks.
+    bool needs_chunks = false;
     // Answers the next request of this method with this status instead.
     QString refuse_method;
     int refuse_status = 0;
@@ -302,6 +304,7 @@ private:
         return json(this->move, method == QStringLiteral("POST") ? 202 : 200);
     }
 
+public:
     static QJsonObject merged(QJsonObject object, const QJsonObject &changes)
     {
         for (QJsonObject::const_iterator field = changes.begin(); field != changes.end(); ++field)
@@ -320,6 +323,19 @@ private:
                 {QStringLiteral("suggested_grid_coarsening"), QJsonValue::Null}};
     }
 
+    // Too large for the memory, but not in chunks.
+    static QJsonObject chunksEstimate()
+    {
+        return {{QStringLiteral("feasible"), false}, {QStringLiteral("obstacle"), QStringLiteral("memory")},
+                {QStringLiteral("memory_bytes"), 40.0e9},
+                {QStringLiteral("suggested_grid_coarsening"), 3},
+                {QStringLiteral("chunks"), QJsonObject{
+                    {QStringLiteral("seconds"), 7200.0}, {QStringLiteral("terrain_seconds"), 6000.0},
+                    {QStringLiteral("measured"), false}, {QStringLiteral("disk_bytes"), 50.0e9},
+                    {QStringLiteral("feasible"), true}}}};
+    }
+
+private:
     // The settings that decide whether a result is outdated.
     static QJsonObject settings(const QJsonObject &storm)
     {
@@ -423,6 +439,8 @@ private:
                     return error(409, QStringLiteral("No active storm calculation"));
                 storm = judged(storm);
             }
+            else if (this->needs_chunks && !body.value(QStringLiteral("allow_chunks")).toBool())
+                return error(409, QStringLiteral("Storm needs chunks: 40 GB of memory"));
             else if (storm.value(QStringLiteral("state")) != QStringLiteral("ready"))
             {
                 storm.insert(QStringLiteral("state"), QStringLiteral("calculating"));
