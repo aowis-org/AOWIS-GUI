@@ -128,7 +128,7 @@ windows can be opened for diagnostics with `AOWIS_BGFX_THREE_VIEW_PROBE=1`.
 See [Render integration](docs/render-integration.md),
 [Rendering architecture](docs/rendering-architecture.md), the
 [Maps workspace](docs/map-workspace-architecture.md), the
-[map host guide](src/map/bgfx/README.md) and Render's own `README.md` and
+[map host guide](src/map/host/README.md) and Render's own `README.md` and
 `docs/`.
 
 After updating the Render gitlink, build and test with the strict gate:

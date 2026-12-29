@@ -29,7 +29,7 @@
 #include "map/core/map_widget.h"
 #include "map/core/map_navigation_widget.h"
 #include "map/editor/map_canvas_widget.h"
-#include "map/bgfx/map_bgfx_surface.h"
+#include "map/host/map_bgfx_surface.h"
 #include "map/editor/map_editor_controller.h"
 #include "entity_inspector/entity_inspector_dock.h"
 #include "network/hydraulic_data.h"

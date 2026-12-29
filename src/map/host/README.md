@@ -1,4 +1,4 @@
-# GUI map host (`src/map/bgfx`)
+# GUI map host (`src/map/host`)
 
 The map is drawn by AOWIS-GUI-Render's `MapBgfxMapView` (`AOWIS::RenderMap`,
 pinned at `external/AOWIS-GUI-Render`). How it renders, the HUD, labels,
@@ -6,7 +6,8 @@ imagery, terrain, the globe network, shaders and the bgfx build are
 documented in Render's `docs/renderer.md`; embedding and GPU lifecycle in its
 `docs/host-integration.md`.
 
-This folder holds what the GUI adds as a host:
+This folder holds what the GUI adds as a host. It contains no renderer:
+`map/bgfx/…` includes always mean Render's sources.
 
 | File | Role |
 | --- | --- |

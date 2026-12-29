@@ -50,7 +50,7 @@ these guides describe how the GUI hosts it.
 | [Render integration](render-integration.md) | What the GUI adds to each Render library, build, the Render-then-GUI change workflow |
 | [Rendering architecture](rendering-architecture.md) | Maps, Projects graph and diagnostic windows on one bgfx device: view IDs, frames, ownership, depth, input loss |
 | [Maps workspace](map-workspace-architecture.md) | One shared map across five modes, controllers, diagnostics counters and acceptance |
-| [Map host guide](../src/map/bgfx/README.md) | `MapBgfxSurface`, input, editor overlay, 3D Editor icons and their measurement |
+| [Map host guide](../src/map/host/README.md) | `MapBgfxSurface`, input, editor overlay, 3D Editor icons and their measurement |
 | [Interface localization](renderer-localization.md) | Five languages, live Qt switching, GUI/Render ownership, RTL HUD layout and verification |
 | [Projects graph layout](project-graph-layout.md) | Cards, ancestry, picking, GPU fallback and BVH culling |
 | [Projects graph performance](project-graph-performance.md) | CPU benchmark method, scaling results and limits |

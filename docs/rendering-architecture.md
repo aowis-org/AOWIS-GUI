@@ -33,7 +33,7 @@ bgfx itself. The pieces, all in Render except the GUI hosts:
 | `BgfxNativeTargetRegistry` | The default swapchain and the secondary native framebuffers; each secondary resized and released on its own |
 | `BgfxNativeSurface` / `BgfxQtNativeSurface` | Toolkit-free native window descriptor; the Qt adapter fills it from a `QWindow` (X11, Wayland, Windows, macOS) |
 | `MapBgfxMapView` | The map: GPU content, imagery, terrain, HUD, labels, picking, diagnostic map windows |
-| `MapBgfxSurface` (GUI) | Qt Widgets host of the map view ([map host guide](../src/map/bgfx/README.md)) |
+| `MapBgfxSurface` (GUI) | Qt Widgets host of the map view ([map host guide](../src/map/host/README.md)) |
 | `BgfxCanvasView` | A 2D canvas for a host view that is not a map: native window, device or secondary swapchain, view ID, resizing, antialiasing, shapes and text, presenting |
 | `ProjectGraphBgfxViewport` (GUI) | Hosts the canvas for Projects: embeds its window, forwards input, keeps the spatial index and builds the draw lists; no bgfx calls |
 

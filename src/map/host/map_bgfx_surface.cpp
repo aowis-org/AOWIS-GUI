@@ -1,4 +1,4 @@
-#include "map/bgfx/map_bgfx_surface.h"
+#include "map/host/map_bgfx_surface.h"
 
 #include "config/gui_configuration.h"
 #include "map/core/map_model.h"
@@ -6,8 +6,8 @@
 #include "config/shortcut_registry.h"
 #include "config/unit_aware_view.h"
 #include "config/unit_profile_manager.h"
-#include "map/bgfx/map_bgfx_globe_hud_controller.h"
-#include "map/bgfx/map_bgfx_globe_model_images.h"
+#include "map/host/map_bgfx_globe_hud_controller.h"
+#include "map/host/map_bgfx_globe_model_images.h"
 #include "map/core/map_scale_distance.h"
 #include "map/core/map_scale_renderer.h"
 

@@ -1,4 +1,4 @@
-#include "map/bgfx/map_bgfx_editor_overlay.h"
+#include "map/host/map_bgfx_editor_overlay.h"
 #include "map/editor/map_canvas_projection.h"
 #include "map/editor/map_annotation_hit_area.h"
 #include "map/editor/map_annotation_selection.h"

@@ -1,4 +1,4 @@
-#include "map/bgfx/map_bgfx_editor_icons.h"
+#include "map/host/map_bgfx_editor_icons.h"
 
 #include "map/render/map_entity_pixmap_renderer.h"
 

@@ -41,38 +41,19 @@ for relative in \
     fi
 done
 
+# src/map/bgfx (renderers, shaders) exists only in Render. The GUI's own host
+# files are in src/map/host; a local src/map/bgfx would shadow Render's headers.
+if [[ -d src/map/bgfx ]] && find src/map/bgfx -type f -print -quit | grep -q .; then
+    echo 'GUI has files in src/map/bgfx: renderers belong in Render, host code in src/map/host' >&2
+    exit 1
+fi
+
 # Everything that has moved must be absent locally so the GUI cannot compile
 # or include an old copy accidentally. The only shader ownership is Render.
 for relative in \
     cmake/aowis_bgfx.cmake \
     cmake/aowis_bgfx_shaders.cmake \
     cmake/aowis_bgfx_shaderc.cmake \
-    src/map/bgfx/bgfx_device_manager.h \
-    src/map/bgfx/bgfx_frame_coordinator.h \
-    src/map/bgfx/bgfx_native_target_registry.h \
-    src/map/bgfx/map_bgfx_backend.h \
-    src/map/bgfx/map_bgfx_2d_imagery_gpu.h \
-    src/map/bgfx/map_bgfx_hud_gpu.h \
-    src/map/bgfx/map_bgfx_hud_canvas.h \
-    src/map/bgfx/map_bgfx_2d_projection.h \
-    src/map/bgfx/map_bgfx_three_view_camera.h \
-    src/map/bgfx/map_bgfx_globe_icon_index.h \
-    src/map/bgfx/map_bgfx_globe_height_cache.h \
-    src/map/bgfx/map_bgfx_globe_imagery.h \
-    src/map/bgfx/map_bgfx_pan_reuse.h \
-    src/map/bgfx/map_bgfx_2d_scene.h \
-    src/map/bgfx/map_bgfx_2d_scene_variants.h \
-    src/map/bgfx/map_bgfx_2d_mesh.h \
-    src/map/bgfx/map_bgfx_2d_gpu.cpp \
-    src/map/bgfx/map_bgfx_2d_gpu.h \
-    src/map/bgfx/map_bgfx_globe_gpu.h \
-    src/map/bgfx/map_bgfx_globe_gpu.cpp \
-    src/map/bgfx/map_bgfx_globe_buffer_pool.h \
-    src/map/bgfx/map_bgfx_globe_buffer_pool.cpp \
-    src/map/bgfx/map_bgfx_globe_resource_pool.h \
-    src/map/bgfx/map_bgfx_globe_resource_pool.cpp \
-    src/map/bgfx/map_bgfx_globe_texture_pixels.cpp \
-    src/map/bgfx/map_bgfx_globe_draw_plan.h \
     src/map/render/map_node_declutter.h \
     src/map/render/map_node_declutter.cpp \
     src/map/render/map_globe_render_instances.h \
@@ -80,14 +61,6 @@ for relative in \
     src/map/render/map_globe_surface_vertex.h \
     src/map/render/map_globe_tile_topology.h \
     src/map/render/map_globe_tile_topology.cpp \
-    src/map/bgfx/map_bgfx_globe_tile_index_pool.h \
-    src/map/bgfx/map_bgfx_globe_tile_index_pool.cpp \
-    src/map/bgfx/map_bgfx_globe_terrain_buffer_pool.h \
-    src/map/bgfx/map_bgfx_globe_terrain_buffer_pool.cpp \
-    src/map/bgfx/map_bgfx_globe_terrain_gpu.h \
-    src/map/bgfx/map_bgfx_globe_terrain_gpu.cpp \
-    src/map/bgfx/map_bgfx_globe_overlay_gpu.h \
-    src/map/bgfx/map_bgfx_globe_overlay_gpu.cpp \
     src/map/render/map_globe_flow_geometry.h \
     src/map/render/map_globe_flow_geometry.cpp \
     src/map/render/map_globe_link_geometry.h \
@@ -156,22 +129,7 @@ for relative in \
     src/map/render/map_tile_streaming_policy.h \
     src/map/render/map_render_types.h \
     src/map/render/map_network_render_symbology.h \
-    src/map/bgfx/map_bgfx_entity_style.h \
-    src/map/bgfx/map_bgfx_entity_style.cpp \
-    src/map/bgfx/map_bgfx_globe_network.h \
-    src/map/bgfx/map_bgfx_globe_network.cpp \
-    src/map/bgfx/map_bgfx_globe_surface.h \
-    src/map/bgfx/map_bgfx_globe_surface.cpp \
-    src/map/bgfx/map_bgfx_2d_symbology.h \
-    src/map/bgfx/map_bgfx_2d_snapshot_adapter.h \
-    src/map/bgfx/map_bgfx_2d_picking.h \
-    src/map/bgfx/map_bgfx_layer_visibility.h \
-    src/map/bgfx/map_bgfx_hud.h \
-    src/map/bgfx/map_bgfx_hud.cpp \
-    src/map/bgfx/map_bgfx_labels.h \
-    src/map/bgfx/map_bgfx_labels.cpp \
     src/map/core/map_frame_pacer.h \
-    src/map/bgfx/bgfx_qt_native_surface.h \
     src/services/rest_client.h \
     src/services/rest_client.cpp \
     src/services/interface_server_map_rest.h \
@@ -180,7 +138,6 @@ for relative in \
     src/map/core/map_provider_catalog.cpp \
     src/map/core/map_provider_fallback_resolution.h \
     tests/map_provider_fallback_resolution_test.cpp \
-    src/map/bgfx/bgfx_qt_native_surface.cpp \
     src/map/core/map_input_focus_policy.h \
     tests/map_input_focus_policy_test.cpp \
     tests/bgfx_entity_style_test.cpp \
@@ -282,11 +239,6 @@ if [[ -f "$render/src/map/bgfx/map_bgfx_globe_surface.cpp" ]]; then
         echo 'GUI globe draw path bypasses Render-owned shader/texture handles' >&2
         exit 1
     fi
-    if [[ -d src/map/bgfx/shaders ]] && \
-       find src/map/bgfx/shaders -type f -print -quit | grep -q .; then
-        echo 'GUI still contains Render-owned shaders' >&2
-        exit 1
-    fi
     if grep -Fq '"${CMAKE_CURRENT_SOURCE_DIR}/../AOWIS-GUI-Render"' CMakeLists.txt; then
         echo 'Implicit sibling checkout fallback remains in GUI CMake' >&2
         exit 1
@@ -377,7 +329,7 @@ if [[ -n "$bgfx_use" ]]; then
     exit 1
 fi
 if grep -Eq 'EM_JS|emscripten_' \
-    src/map/bgfx/map_bgfx_surface.h src/map/bgfx/map_bgfx_surface.cpp; then
+    src/map/host/map_bgfx_surface.h src/map/host/map_bgfx_surface.cpp; then
     echo 'GUI map surface drives the browser canvas instead of hosting MapBgfxMapView' >&2
     exit 1
 fi
@@ -385,7 +337,7 @@ if ! grep -Fq 'BgfxCanvasView canvas;' src/tabs/project_graph_bgfx_viewport.h; t
     echo 'Projects graph does not host the shared BgfxCanvasView' >&2
     exit 1
 fi
-if ! grep -Fq 'std::make_unique<MapBgfxMapView>(' src/map/bgfx/map_bgfx_surface.cpp; then
+if ! grep -Fq 'std::make_unique<MapBgfxMapView>(' src/map/host/map_bgfx_surface.cpp; then
     echo 'GUI map surface does not host the shared MapBgfxMapView' >&2
     exit 1
 fi

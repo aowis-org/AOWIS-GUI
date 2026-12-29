@@ -1,7 +1,7 @@
 #include "drainage/rainfall_legend_content.h"
 
 #include "drainage/rainfall_reliability.h"
-#include "map/bgfx/map_bgfx_legend_palettes.h"
+#include "map/host/map_bgfx_legend_palettes.h"
 
 #include <QStringList>
 

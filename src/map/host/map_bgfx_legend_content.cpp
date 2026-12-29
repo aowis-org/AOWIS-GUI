@@ -1,9 +1,9 @@
-#include "map/bgfx/map_bgfx_legend_content.h"
+#include "map/host/map_bgfx_legend_content.h"
 
 #include "config/unit_profile_manager.h"
 #include "entity_inspector/map_legend_metric_descriptors.h"
 #include "entity_inspector/map_legend_unit_presentation.h"
-#include "map/bgfx/map_bgfx_legend_palettes.h"
+#include "map/host/map_bgfx_legend_palettes.h"
 #include "network/hydraulic_data.h"
 
 #include <QCoreApplication>

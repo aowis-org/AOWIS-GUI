@@ -10,7 +10,7 @@ usage()
 Usage: ./compile_linux.sh [--shader-tools]
 
   --shader-tools  Also build the bgfx shader compiler and regenerate the
-                  committed shader binaries in src/map/bgfx/shaders/bin
+                  committed shader binaries in Render's src/map/bgfx/shaders/bin
                   (needed after editing a .sc file; commit the result).
                   The dx11 (Windows) family needs Wine on PATH.
 

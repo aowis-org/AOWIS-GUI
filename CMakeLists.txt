@@ -739,19 +739,19 @@ target_link_libraries(aowis-server-gui
 
 target_compile_definitions(aowis-server-gui PRIVATE AOWIS_PROJECTS_BGFX_BRIDGE=1)
 target_sources(aowis-server-gui PRIVATE
-    src/map/bgfx/map_bgfx_legend_content.h
-    src/map/bgfx/map_bgfx_legend_content.cpp
-    src/map/bgfx/map_bgfx_legend_palettes.h
-    src/map/bgfx/map_bgfx_editor_overlay.h
-    src/map/bgfx/map_bgfx_editor_overlay.cpp
-    src/map/bgfx/map_bgfx_editor_icons.h
-    src/map/bgfx/map_bgfx_editor_icons.cpp
-    src/map/bgfx/map_bgfx_globe_model_images.h
-    src/map/bgfx/map_bgfx_globe_model_images.cpp
-    src/map/bgfx/map_bgfx_globe_hud_controller.h
-    src/map/bgfx/map_bgfx_globe_hud_controller.cpp
-    src/map/bgfx/map_bgfx_surface.h
-    src/map/bgfx/map_bgfx_surface.cpp)
+    src/map/host/map_bgfx_legend_content.h
+    src/map/host/map_bgfx_legend_content.cpp
+    src/map/host/map_bgfx_legend_palettes.h
+    src/map/host/map_bgfx_editor_overlay.h
+    src/map/host/map_bgfx_editor_overlay.cpp
+    src/map/host/map_bgfx_editor_icons.h
+    src/map/host/map_bgfx_editor_icons.cpp
+    src/map/host/map_bgfx_globe_model_images.h
+    src/map/host/map_bgfx_globe_model_images.cpp
+    src/map/host/map_bgfx_globe_hud_controller.h
+    src/map/host/map_bgfx_globe_hud_controller.cpp
+    src/map/host/map_bgfx_surface.h
+    src/map/host/map_bgfx_surface.cpp)
 target_link_libraries(aowis-server-gui PRIVATE AOWIS::RenderCore AOWIS::RenderGeometry AOWIS::RenderGlobe
     AOWIS::RenderMap AOWIS::RenderQtSurface AOWIS::RenderMapRest)
 if(EMSCRIPTEN)
@@ -1724,7 +1724,7 @@ if(BUILD_TESTING AND NOT EMSCRIPTEN)
     # Map editor on bgfx (Phase 2) without a GPU: what the overlay builder
     # draws for each editor state, positioned with the continuous camera.
     add_executable(aowis-bgfx-editor-overlay-tests tests/bgfx_editor_overlay_test.cpp
-        src/map/bgfx/map_bgfx_editor_overlay.cpp)
+        src/map/host/map_bgfx_editor_overlay.cpp)
     target_include_directories(aowis-bgfx-editor-overlay-tests PRIVATE
         ${CMAKE_CURRENT_SOURCE_DIR}/src
         ${CMAKE_CURRENT_SOURCE_DIR}/external/AOWIS-MODEL/include)

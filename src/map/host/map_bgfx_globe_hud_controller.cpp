@@ -1,4 +1,4 @@
-#include "map/bgfx/map_bgfx_globe_hud_controller.h"
+#include "map/host/map_bgfx_globe_hud_controller.h"
 
 #include "config/shortcut_registry.h"
 

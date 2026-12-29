@@ -24,7 +24,7 @@ height behavior, see the [Distribution Editor guide](distribution-editor.md).
 This page focuses on the shared map workspace and renderer ownership.
 
 The workspace keeps one persistent native bgfx viewport: Render's
-`MapBgfxMapView`, hosted by `MapBgfxSurface` ([map host guide](../src/map/bgfx/README.md)).
+`MapBgfxMapView`, hosted by `MapBgfxSurface` ([map host guide](../src/map/host/README.md)).
 Device, view-ID and frame rules shared with the Projects graph are in
 [Rendering architecture](rendering-architecture.md).
 
@@ -290,7 +290,7 @@ its former 250% limit.
 
 The 3D Editor's icon index, terrain-height cache, draw order and how to
 measure them are described in the
-[map host guide](../src/map/bgfx/README.md#3d-editor-icon-visibility).
+[map host guide](../src/map/host/README.md#3d-editor-icon-visibility).
 
 ## Known issue: rare `std::bad_alloc` on close
 

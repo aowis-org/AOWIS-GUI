@@ -41,7 +41,7 @@ fi
 PROJECT_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd -P)
 cd "$PROJECT_DIR"
 
-# bgfx shaders are pre-compiled and committed (src/map/bgfx/shaders/bin,
+# bgfx shaders are pre-compiled and committed (Render's src/map/bgfx/shaders/bin,
 # cmake/aowis_bgfx_shaders.cmake): no shader compiler is built here. After
 # shader changes, regenerate them with a native build
 # (./compile_linux.sh --shader-tools) and commit them.

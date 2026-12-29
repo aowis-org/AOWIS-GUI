@@ -1,7 +1,7 @@
 #ifndef MAP_BGFX_EDITOR_ICONS_H
 #define MAP_BGFX_EDITOR_ICONS_H
 
-#include "map/bgfx/map_bgfx_editor_overlay.h"
+#include "map/host/map_bgfx_editor_overlay.h"
 
 #include <QHash>
 #include <QImage>

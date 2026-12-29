@@ -30,11 +30,11 @@
 #include "map/data/map_terrain_repository.h"
 #include "map/render/map_network_symbology_resolver.h"
 #include "map/render/map_render_types.h"
-#include "map/bgfx/map_bgfx_globe_hud_controller.h"
-#include "map/bgfx/map_bgfx_editor_icons.h"
-#include "map/bgfx/map_bgfx_editor_overlay.h"
-#include "map/bgfx/map_bgfx_legend_content.h"
-#include "map/bgfx/map_bgfx_surface.h"
+#include "map/host/map_bgfx_globe_hud_controller.h"
+#include "map/host/map_bgfx_editor_icons.h"
+#include "map/host/map_bgfx_editor_overlay.h"
+#include "map/host/map_bgfx_legend_content.h"
+#include "map/host/map_bgfx_surface.h"
 
 #include <QAbstractButton>
 #include <QColor>

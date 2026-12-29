@@ -225,7 +225,7 @@ Standalone and WebAssembly acceptance are separate from component tests.
 | `src/map/editor/map_canvas_projection.h` | 2D and globe coordinate/hit adapters |
 | `src/map/editor/map_editor_visual_state.h` | Shared overlay/preview state |
 | `src/map/editor/map_editor_controller.*` | Routes map input, view-specific rectangle selection and cache selection |
-| `src/map/bgfx/map_bgfx_editor_overlay.*` | GPU HUD icons, previews, selections and sprite hit rectangles |
+| `src/map/host/map_bgfx_editor_overlay.*` | GPU HUD icons, previews, selections and sprite hit rectangles |
 | `src/tabs/tab_map_editor_container.cpp` | Editor controls, surface integration and overlay callbacks |
 | `src/map/editor/map_editor_guide_dock.cpp` | In-app instructions in the right dock |
 
