@@ -1,0 +1,28 @@
+{
+  "asset": "AOWIS Expedition Motorbike",
+  "units": "metres",
+  "gltf_axes": "+Y up, +Z forward, +X right",
+  "origin": "ground plane at mid-wheelbase",
+  "wheelbase_m": 1.6,
+  "rider_eye_gltf_m": [
+    0,
+    1.64,
+    -0.145
+  ],
+  "verified_dimensions_width_height_length_m": [
+    0.9818,
+    1.5077,
+    2.3419
+  ],
+  "verified_bounds_min_m": [
+    -0.4909,
+    0.0003,
+    -1.1631
+  ],
+  "verified_bounds_max_m": [
+    0.4909,
+    1.508,
+    1.1788
+  ],
+  "verified_triangles": 246072
+}

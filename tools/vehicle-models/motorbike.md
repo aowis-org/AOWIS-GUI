@@ -1,5 +1,5 @@
 # Expedition motorcycle
-The original AOWIS expedition motorcycle is stored as the self-contained binary
+The AOWIS expedition motorcycle, a big boxer twin with shaft drive, is stored as the self-contained binary
 glTF asset `assets/vehicles/motorbike.glb`, available as
 `:/vehicles/motorbike.glb` through the GUI Qt resource collection. The walk-mode
 vehicle chooser uses the supplied 480 × 400 PNG previews beside that asset.
@@ -18,28 +18,26 @@ the handlebar, front fork, and wheels are independently articulated.
 The combined bike/rider mass (320 kg), spring tuning and engine settings are
 provisional game controls, not manufacturer specifications.
 
-The generator retains separately transformable steering, front suspension,
-front and rear wheels, rear swingarm, and side stand. Its model is approximately
-2.31 m × 0.97 m × 1.51 m, with a 1.60 m wheelbase, 207,976 triangles and 23 materials.
+Steering, front fork, both wheels, swingarm, drive hub and rear shock are separate
+nodes. Their names are read by `mapGlobeMotorbikeWheelRig()` in Render; the parts
+named `suspension_R_<part>` follow the rear wheel (see "Buggies" in Render's
+`docs/host-integration.md`). The model has a 1.60 m wheelbase and 246,072 triangles;
+dimensions are in `motorbike_metadata.json`. Design: finned boxer engine, crash bars,
+spoked wheels, aluminium cases, luggage roll, additional lamps, navigation device. It
+is our own design without brand marks, not a replica.
 
-Regenerate the original visual model with Blender 4.3+ (no external assets):
-```sh
-blender -b -P tools/vehicle-models/generate_motorcycle.py -- --output-dir /tmp/aowis-motorbike --no-render
-python3 tools/vehicle-models/prepare_motorbike_glb.py \
-    /tmp/aowis-motorbike/aowis_expedition_motorcycle.glb assets/vehicles/motorbike.glb
-```
-The second step adapts the generator axes to the SHERP-compatible renderer
-convention (+X right, +Y up, +Z forward) using a scene-root transform, preserving
-the visual sides of the motorcycle on the globe. It also converts its smoked
-windscreen to an alpha-blended material for the existing non-PBR GLB shader.
-The original editable scene, cockpit and suspension pivots remain intact; no
-mesh or material data is fetched externally. Only the GLB and previews are
-needed at runtime.
+- `motorbike_layout.py`: axles, steering head, grips, pegs and the rider's joints
+- `generate_motorbike.py`: the bike, `generate_motorbike_rider.py`: the rider
+- `vehicle_kit.py`: modelling tools and baked shading, shared with the desert buggy
+- `vehicle_person.py`: the helmeted figure, shared with the buggy's driver
 
-To regenerate the separately posed chase-camera rider (all geometry is original,
-no external assets):
+Regenerate with Blender 4.0+ and NumPy from the GUI repository root (no external
+assets):
 ```sh
-blender -b -P tools/vehicle-models/generate_motorbike_rider.py -- assets/vehicles/motorbike-rider.glb
+blender -b -t 8 -P tools/vehicle-models/generate_motorbike.py -- --output-dir /tmp/aowis-motorbike --view preview --samples 96
+cp /tmp/aowis-motorbike/motorbike.glb assets/vehicles/motorbike.glb
+cp /tmp/aowis-motorbike/metadata.json tools/vehicle-models/motorbike_metadata.json
+convert /tmp/aowis-motorbike/preview.png -resize 480x400! -strip assets/vehicles/motorbike-preview.png
+blender -b -P tools/vehicle-models/generate_motorbike_rider.py -- "$(pwd)/assets/vehicles/motorbike-rider.glb"
 ```
-The rider GLB uses the existing motorcycle's +X right, +Y up, +Z forward
-coordinates directly and is available at `:/vehicles/motorbike-rider.glb`.
+The windscreen is the only transparent material (alpha blend).

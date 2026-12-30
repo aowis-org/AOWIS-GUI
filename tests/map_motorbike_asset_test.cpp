@@ -26,9 +26,9 @@ int main(int argc, char **argv)
     const auto near = [](double actual, double expected) {
         return std::abs(actual - expected) < 0.02;
     };
-    if (!near(bounds->maximum.x - bounds->minimum.x, 0.974)
-        || !near(bounds->maximum.y - bounds->minimum.y, 1.507)
-        || !near(bounds->maximum.z - bounds->minimum.z, 2.310)
+    if (!near(bounds->maximum.x - bounds->minimum.x, 0.982)
+        || !near(bounds->maximum.y - bounds->minimum.y, 1.508)
+        || !near(bounds->maximum.z - bounds->minimum.z, 2.342)
         || mapGlobeVehicleWheelRig(bike) || mapGlobeVehicleEntranceRig(bike))
         return 1;
 
@@ -47,7 +47,7 @@ int main(int argc, char **argv)
     }
     int glass = 0;
     for (const MapGlobeVehicleMaterial &material : bike.materials)
-        if (material.alphaMode == QStringLiteral("BLEND") && near(material.baseColor.w(), 0.32))
+        if (material.alphaMode == QStringLiteral("BLEND") && near(material.baseColor.w(), 0.30))
             ++glass;
     const auto rig = mapGlobeMotorbikeWheelRig(bike);
     if (!rig || !rig->collisionShape.motorcycle || rig->collisionShape.wheelCount()!=2
@@ -55,6 +55,12 @@ int main(int argc, char **argv)
         || !near(rig->collisionShape.wheels[1].radius,.347)
         || !near(rig->pivots[0].z(),.805) || !near(rig->pivots[1].z(),-.795))
         return 1;
+    // Swingarm, drive hub and shock follow the rear wheel.
+    if (rig->suspensionParts.size() != 3)
+        return 1;
+    for (const MapGlobeSuspensionPart &part : rig->suspensionParts)
+        if (part.wheel != 1)
+            return 1;
     MapGlobeVehicleAsset rider;
     if (!mapGlobeLoadVehicleAsset(assets.filePath(QStringLiteral("motorbike-rider.glb")), rider,error))
         return 1;
@@ -63,7 +69,7 @@ int main(int argc, char **argv)
         || riderBounds->minimum.y > .48 || riderBounds->minimum.y < .35)
         return 1;
     const QSize previewSize(480, 400);
-    if (!front || !rear || triangles != 207976 || bike.materials.size() != 23 || glass != 1
+    if (!front || !rear || triangles != 246072 || bike.materials.size() != 27 || glass != 1
         || QImage(assets.filePath(QStringLiteral("sherp-preview.png"))).size() != previewSize
         || QImage(assets.filePath(QStringLiteral("motorbike-preview.png"))).size() != previewSize)
         return 1;
