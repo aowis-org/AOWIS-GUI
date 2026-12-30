@@ -347,7 +347,7 @@ QString assetPackDirectory()
 #endif
 }
 
-QByteArray characterFromAssetPacks(const QString &directory)
+QByteArray characterFromAssetPacks(const QString &directory, int skip)
 {
     const QDir folder(directory);
     if (directory.isEmpty() || !folder.exists())
@@ -362,6 +362,8 @@ QByteArray characterFromAssetPacks(const QString &directory)
         }
         QString error;
         const QByteArray figure = figureIn(file.readAll(), error);
+        if (!figure.isEmpty() && skip-- > 0)
+            continue;
         if (!figure.isEmpty())
         {
             qInfo() << "Walking figure from" << pack.filePath();

@@ -28,4 +28,6 @@ cd Microsoft-Rocketbox && git sparse-checkout set --no-cone \
 blender -b -P tools/character-models/build_explorer.py -- --rocketbox <checkout> --output assets/characters/explorer.glb
 ```
 
+The companion called with 0 is the figure of the second asset pack, or the explorer.
+
 Written with Blender 4.0.

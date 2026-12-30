@@ -367,12 +367,12 @@ Click to choose colors</source>
       <translation>المشي — C: الكاميرا · M: الخريطة · Tab: المركبات · Enter: صعود · Esc: العودة إلى الخريطة</translation>
     </message>
     <message>
-      <source>Left drag: look · %1: move · Shift: run · Space: jump</source>
-      <translation>السحب بالزر الأيسر: النظر · %1: الحركة · Shift: الجري · Space: القفز</translation>
+      <source>Left drag: look · %1: move · Shift: run · Ctrl: crouch · Space: jump · 0: companion</source>
+      <translation>السحب بالزر الأيسر: النظر · %1: الحركة · Shift: الجري · Ctrl: الانحناء · Space: القفز · 0: المرافق</translation>
     </message>
     <message>
-      <source>Mouse: look · %1: move · Shift: run · Space: jump</source>
-      <translation>الفأرة: النظر · %1: الحركة · Shift: الجري · Space: القفز</translation>
+      <source>Mouse: look · %1: move · Shift: run · Ctrl: crouch · Space: jump · 0: companion</source>
+      <translation>الفأرة: النظر · %1: الحركة · Shift: الجري · Ctrl: الانحناء · Space: القفز · 0: المرافق</translation>
     </message>
     <message>
       <source>Approaching entrance</source>

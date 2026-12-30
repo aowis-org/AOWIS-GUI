@@ -46,6 +46,14 @@ namespace
 {
 
 constexpr int PanFrameIntervalMs = 16;
+// Ctrl as labelled on the keyboard; on a Mac Qt calls that Meta.
+#ifdef Q_OS_MACOS
+constexpr Qt::Key CrouchKey = Qt::Key_Meta;
+constexpr Qt::KeyboardModifier CrouchModifier = Qt::MetaModifier;
+#else
+constexpr Qt::Key CrouchKey = Qt::Key_Control;
+constexpr Qt::KeyboardModifier CrouchModifier = Qt::ControlModifier;
+#endif
 constexpr int EdgePanMarginPixels = 2;
 constexpr int EdgePanPollIntervalMs = 50;
 constexpr double PanMaximumSpeedPixelsPerSecond = 900.0;
@@ -375,6 +383,7 @@ void MapWidget::stopAllPanMovement()
     updateKeyboardPanIndicator();
     this->pan_fast_modifier_pressed = false;
     this->handbrake_key_pressed = false;
+    this->crouch_key_pressed = false;
     this->zoom_in_key_pressed = false;
     this->zoom_out_key_pressed = false;
     cancelSmoothZoom();
@@ -731,6 +740,7 @@ void MapWidget::advanceWalking(qreal elapsed_seconds)
     {
         MapGlobeWalking state = *this->walking;
         state.setHandbrake(this->handbrake_key_pressed);
+        state.setCrouch(this->crouch_key_pressed);
         this->walking->takeJumpRequest();
         const MapGlobeWalkingStep step = this->walking_physics_stepper(
             state, -direction.x(), direction.y(), elapsed_seconds, running);
@@ -757,8 +767,9 @@ void MapWidget::advanceWalking(qreal elapsed_seconds)
         return;
 
     // Hosts/builds without physics continue to use the kinematic controller.
+    const bool crouching = this->walking->advanceCrouch(this->crouch_key_pressed, elapsed_seconds);
     const bool moved = this->walking->move(-direction.x(), direction.y(),
-                                           elapsed_seconds, running);
+                                           elapsed_seconds, running) || crouching;
     bool ground_changed = false;
     if (moved || !this->walking_ground_clock.isValid()
         || this->walking_ground_clock.elapsed() >= 100)
@@ -867,31 +878,34 @@ bool MapWidget::sameNavigationKey(const NavigationKeyIdentity &first,
 
 bool MapWidget::pressKeyboardPanKey(QKeyEvent *event)
 {
+    // Movement keys also work while the crouch key is held.
+    const Qt::KeyboardModifiers extra_modifiers = walkingModeActive()
+        ? Qt::ShiftModifier | CrouchModifier : Qt::KeyboardModifiers(Qt::ShiftModifier);
     const Qt::KeyboardModifiers arrow_modifiers =
-        event->modifiers() & ~(Qt::ShiftModifier | Qt::KeypadModifier);
+        event->modifiers() & ~(extra_modifiers | Qt::KeypadModifier);
 
     bool *pressed = nullptr;
     NavigationKeyIdentity *identity = nullptr;
     if ((event->key() == Qt::Key_Left && arrow_modifiers == Qt::NoModifier)
-        || guiShortcutMatches(event, guiShortcutRegistry().shortcut(GuiShortcutId::MapPanLeft), Qt::ShiftModifier))
+        || guiShortcutMatches(event, guiShortcutRegistry().shortcut(GuiShortcutId::MapPanLeft), extra_modifiers))
     {
         pressed = &this->pan_key_left_pressed;
         identity = &this->pan_key_left_identity;
     }
     else if ((event->key() == Qt::Key_Right && arrow_modifiers == Qt::NoModifier)
-             || guiShortcutMatches(event, guiShortcutRegistry().shortcut(GuiShortcutId::MapPanRight), Qt::ShiftModifier))
+             || guiShortcutMatches(event, guiShortcutRegistry().shortcut(GuiShortcutId::MapPanRight), extra_modifiers))
     {
         pressed = &this->pan_key_right_pressed;
         identity = &this->pan_key_right_identity;
     }
     else if ((event->key() == Qt::Key_Up && arrow_modifiers == Qt::NoModifier)
-             || guiShortcutMatches(event, guiShortcutRegistry().shortcut(GuiShortcutId::MapPanUp), Qt::ShiftModifier))
+             || guiShortcutMatches(event, guiShortcutRegistry().shortcut(GuiShortcutId::MapPanUp), extra_modifiers))
     {
         pressed = &this->pan_key_up_pressed;
         identity = &this->pan_key_up_identity;
     }
     else if ((event->key() == Qt::Key_Down && arrow_modifiers == Qt::NoModifier)
-             || guiShortcutMatches(event, guiShortcutRegistry().shortcut(GuiShortcutId::MapPanDown), Qt::ShiftModifier))
+             || guiShortcutMatches(event, guiShortcutRegistry().shortcut(GuiShortcutId::MapPanDown), extra_modifiers))
     {
         pressed = &this->pan_key_down_pressed;
         identity = &this->pan_key_down_identity;
@@ -1204,6 +1218,8 @@ bool MapWidget::handleKeyPressEvent(QKeyEvent *event)
             }
             else if (event->key() == Qt::Key_Shift)
                 this->pan_fast_modifier_pressed = true;
+            else if (event->key() == CrouchKey)
+                this->crouch_key_pressed = true;
             else if (pressKeyboardPanKey(event))
                 this->pan_fast_modifier_pressed = event->modifiers().testFlag(Qt::ShiftModifier);
             break;
@@ -1321,6 +1337,14 @@ bool MapWidget::handleKeyReleaseEvent(QKeyEvent *event)
     {
         if (!event->isAutoRepeat())
             this->handbrake_key_pressed = false;
+        event->accept();
+        return true;
+    }
+
+    if (event->key() == CrouchKey && walkingModeActive())
+    {
+        if (!event->isAutoRepeat())
+            this->crouch_key_pressed = false;
         event->accept();
         return true;
     }

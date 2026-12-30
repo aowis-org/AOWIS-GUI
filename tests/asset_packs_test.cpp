@@ -90,6 +90,7 @@ int main(int argc, char **argv)
     check(characterFromAssetPacks(folder.path()) == figure, "compressed, in a sub-directory");
     write(folder.filePath("M.zip"), zip({{"other.glb", other}}, false));
     check(characterFromAssetPacks(folder.path()) == other, "stored, first by name");
+    check(characterFromAssetPacks(folder.path(), 1) == figure && characterFromAssetPacks(folder.path(), 2).isEmpty(), "second pack for the companion");
     QByteArray damaged = zip({{"figure.glb", figure}}, true);
     damaged[damaged.size() / 2] = char(damaged.at(damaged.size() / 2) ^ 0x55);
     write(folder.filePath("c.zip"), damaged);
