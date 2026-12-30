@@ -81,6 +81,9 @@ public:
     // A lost key/button release must never leave continuous map navigation
     // running after focus moves to another window or application.
     void cancelNavigationInput();
+    // The same for focus and activation events, which a click within the map
+    // can cause too. A walk only ends if the focus is still gone a moment later.
+    void inputFocusLost();
 
     // Ground exploration on the active monitor globe. No project entities are
     // created. The cursor is captured until Escape, focus loss or tab change.
@@ -205,6 +208,7 @@ private:
     void advanceWalking(qreal elapsed_seconds);
     void advanceWalkTransition(qreal elapsed_seconds);
     void finishWalkingMode(bool restore_cursor_position);
+    bool inputFocusInside() const;
     void publishWalkingPose(bool position_changed);
     bool hasKeyboardZoomInput() const;
     QPointF viewportCenter() const;
@@ -330,6 +334,7 @@ private:
     QPointF pan_velocity;
     QPointF pan_fractional_delta;
     QTimer *pan_timer = nullptr;
+    QTimer *walking_focus_timer = nullptr;
     QElapsedTimer pan_elapsed_timer;
     QTimer *edge_pan_poll_timer = nullptr;
 

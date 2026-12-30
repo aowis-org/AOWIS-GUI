@@ -232,7 +232,7 @@ void MapCanvasWidget::keyReleaseEvent(QKeyEvent *event)
 
 void MapCanvasWidget::cancelActiveInput()
 {
-    this->map->cancelNavigationInput();
+    this->map->inputFocusLost();
     // The editor may have captured a press without receiving its release.
     // Cancel only in-progress drags; do not discard an armed placement tool
     // or a completed selection merely because the user alt-tabbed.

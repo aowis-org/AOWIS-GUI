@@ -1,6 +1,7 @@
 #include "map/core/map_widget.h"
 #include "map/core/map_vehicle_menu_input.h"
 #include "map/core/map_input_focus_policy.h"
+#include "map/core/map_input_focus_window.h"
 #include "map/core/map_zoom_animation.h"
 #include "map/render/map_globe_camera.h"
 #include "config/gui_configuration.h"
@@ -56,6 +57,7 @@ constexpr Qt::KeyboardModifier CrouchModifier = Qt::ControlModifier;
 #endif
 constexpr int EdgePanMarginPixels = 2;
 constexpr int EdgePanPollIntervalMs = 50;
+constexpr int WalkingFocusGraceMs = 250;
 constexpr double PanMaximumSpeedPixelsPerSecond = 900.0;
 constexpr double PanFastSpeedMultiplier = 2.0;
 constexpr double PanFastAccelerationMultiplier = 1.75;
@@ -118,7 +120,7 @@ MapWidget::MapWidget(MapModel *model, MapTileRepository *tile_repository, GpsPro
             [this](Qt::ApplicationState state)
     {
         if (mapApplicationInputFocusLost(state))
-            cancelNavigationInput();
+            inputFocusLost();
     });
 }
 
@@ -302,6 +304,15 @@ void MapWidget::initPanAnimation()
     this->pan_timer->setInterval(PanFrameIntervalMs);
     this->pan_timer->setTimerType(Qt::PreciseTimer);
     connect(this->pan_timer, &QTimer::timeout, this, &MapWidget::updatePanAnimation);
+
+    this->walking_focus_timer = new QTimer(this);
+    this->walking_focus_timer->setSingleShot(true);
+    this->walking_focus_timer->setInterval(WalkingFocusGraceMs);
+    connect(this->walking_focus_timer, &QTimer::timeout, this, [this]
+    {
+        if (walkingModeActive() && !inputFocusInside())
+            cancelNavigationInput();
+    });
 
     this->edge_pan_poll_timer = new QTimer(this);
     this->edge_pan_poll_timer->setInterval(EdgePanPollIntervalMs);
@@ -1444,6 +1455,33 @@ bool MapWidget::handleKeyReleaseEvent(QKeyEvent *event)
     return true;
 }
 
+void MapWidget::inputFocusLost()
+{
+    if (!walkingModeActive())
+    {
+        cancelNavigationInput();
+        return;
+    }
+    // A click in the map can hand the focus back and forth between the
+    // program's window and the native one embedded in it (Windows, some
+    // Wayland compositors), even with a moment without any focus between
+    // them, and also after a short click is over.
+    if (!this->walking_focus_timer->isActive())
+        this->walking_focus_timer->start();
+}
+
+bool MapWidget::inputFocusInside() const
+{
+    const QWidget *top_level = window();
+    if (top_level != nullptr && mapInputFocusWithin(top_level->windowHandle()))
+        return true;
+#ifndef Q_OS_WASM
+    return mapInputFocusWithin(this->orbit_pointer_lock_window.data());
+#else
+    return false;
+#endif
+}
+
 void MapWidget::cancelNavigationInput()
 {
     if (walkingModeActive())
@@ -1522,7 +1560,7 @@ void MapWidget::keyReleaseEvent(QKeyEvent *event)
 
 void MapWidget::focusOutEvent(QFocusEvent *event)
 {
-    cancelNavigationInput();
+    inputFocusLost();
     QWidget::focusOutEvent(event);
 }
 
