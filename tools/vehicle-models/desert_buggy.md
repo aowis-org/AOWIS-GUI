@@ -41,7 +41,9 @@ python3 tools/vehicle-models/validate_desert_buggy_glb.py assets/vehicles/desert
 
 `--view all` renders the model from several sides instead, `--driver FILE`
 puts the driver in. The GLB has no required extensions, no lights and no
-studio geometry; 328,664 triangles in 44 primitives. The GUI asset test
+studio geometry; 328,664 triangles in 93 primitives. The GUI asset test
 verifies the loading, the rig and the preview image. The driver has a fixed
-pose, and the control arms and shocks are decorative; the four wheels steer,
-spin and move with the simulated suspension.
+pose. The four wheels steer, spin and move with the simulated suspension;
+arms, hubs, shafts, tie rods, springs, dampers and straps follow them as
+nodes named `suspension_<wheel>_<part>` (see "Buggies" in Render's
+`docs/host-integration.md`).

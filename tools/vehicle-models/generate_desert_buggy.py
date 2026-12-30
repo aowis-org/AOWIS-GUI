@@ -140,7 +140,24 @@ def assembly_at(forward, up):
     origin = V(0, forward, up)
 
 
+# Suspension parts that follow a wheel: name -> (fixed point, following point).
+# The app lifts each point of a part by a share of the wheel's travel: none at
+# the fixed point, all of it at the following point, in proportion between and
+# beyond. Without a following point the whole part moves with the wheel.
+suspension = {}
+current_part = CHASSIS
+
+
+def part(name, fixed=None, following=None):
+    """What follows belongs to this suspension part; without a name to the chassis."""
+    global current_part
+    current_part = name or CHASSIS
+    if name:
+        suspension[name] = (Vector(fixed), Vector(following) if following is not None else None)
+
+
 def target(material, group):
+    group = current_part if group == CHASSIS else group
     return parts.setdefault((group, material), bmesh.new())
 
 
@@ -587,6 +604,7 @@ def coilover(a, b, reservoir=None):
         rod(p - Vector((0, .026, 0)), p + Vector((0, .026, 0)), .016, STEEL, sides=16)
         rod(p - Vector((0, .036, 0)), p + Vector((0, .036, 0)), .007, STEEL, sides=8)
     if reservoir is not None:
+        part(None)
         bottom, top = [Vector(p) for p in reservoir]
         rod(bottom, top, .024, ALUM, sides=20)
         for p, direction in ((bottom, bottom - top), (top, top - bottom)):
@@ -606,10 +624,13 @@ for name, side, front in [('wheel_FL', -1, True), ('wheel_FR', 1, True), ('wheel
     inner = x - side * (width / 2 + .012)
     if front:
         # Double wishbones, kingpin, rack steering.
+        tag = 'suspension_' + name[-2:]
         low, high = V(inner, f, radius - .115), V(inner - side * .012, f - .015, radius + .13)
+        part(tag + '_hub', centre)
         rod(low, high, .024, CAST, sides=18)
         rod(V(inner, f, radius), centre, .040, CAST, sides=20)
         lathe(V(inner - side * .01, f, radius), (side, 0, 0), [(0, .050), (.02, .072), (.04, .072), (.05, .058)], CAST, sides=28)
+        part(tag + '_arms', V(side * .345, f, radius), V(inner, f, radius))
         for hinge_u, hinge_x, joint, size in ((.475, .33, low, .017), (.70, .335, high, .014)):
             fore, aft = V(side * hinge_x, f + .16, hinge_u), V(side * (hinge_x + .035), f - .20, hinge_u)
             pipe([fore, fore.lerp(joint, .6), joint], size, FRAME, corner=.05)
@@ -620,45 +641,73 @@ for name, side, front in [('wheel_FL', -1, True), ('wheel_FR', 1, True), ('wheel
                 rod(p - Vector((0, .030, 0)), p + Vector((0, .030, 0)), .023, BLACK, sides=18)
         rack = V(side * .24, f - .10, .56)
         arm = V(inner - side * .02, f - .105, radius + .02)
-        rod(rack, arm, .0095, STEEL, sides=12)
+        part(tag + '_hub', centre)
         rod(V(inner - side * .01, f, radius + .02), arm, .015, CAST)
+        box(V(inner - side * .015, f - .085, radius + .055), (.060, .075, .105), CAST, .014)
+        part(tag + '_tie_rod', rack, V(arm.x, f - .10, .56))
+        rod(rack, arm, .0095, STEEL, sides=12)
         weld(arm, .013, STEEL)
         sweep([rack.lerp(arm, .02 + k * .012) for k in range(13)], lambda t: .021 + .006 * (round(t * 12) % 2), BLACK, sides=16)
-        coilover(low.lerp(V(side * .34, f, .475), .32) + Vector((0, 0, .02)), V(side * .482, f - .035, .985),
-                 (V(side * .535, f - .165, .80), V(side * .528, f - .150, .95)))
+        foot, eye = low.lerp(V(side * .34, f, .475), .32) + Vector((0, 0, .02)), V(side * .482, f - .035, .985)
+        share = (abs(foot.x) - .345) / (abs(inner) - .345)
+        part(tag + '_coilover', eye, eye + Vector((0, 0, (foot.z - eye.z) / share)))
+        coilover(foot, eye, (V(side * .535, f - .165, .80), V(side * .528, f - .150, .95)))
+        part(None)
         # Shock tower: a hoop standing over the bonnet's edge.
         pipe([V(side * .455, f - .30, .775), V(side * .482, f - .10, 1.005), V(side * .482, f + .03, 1.005), V(side * .400, f + .235, .665)], .019, FRAME, corner=.06)
-        box(V(inner - side * .015, f - .085, radius + .055), (.060, .075, .105), CAST, .014)
+        part(tag + '_hose', V(side * .40, f, radius), V(inner, f, radius))
         sweep(bend([V(inner - side * .02, f - .09, radius + .10), V(side * .56, f - .16, .74), V(side * .40, f - .20, .66)], .08, .03), .0055, BLACK, sides=8)
+        part(None)
     else:
         # Long trailing arm, coilover plus bypass damper, exposed half shaft.
         hub = V(inner, f, radius)
+        tag = 'suspension_' + name[-2:]
         pivot = V(side * .50, TAIL_F - .60, .42)
+        level = V(0, f, pivot.z)
+        part(tag + '_arm', V(0, TAIL_F - .60, pivot.z), level)
         pipe([pivot, V(side * .58, TAIL_F - .98, .40), hub + Vector((0, 0, -.045))], .030, FRAME, corner=.12)
-        pipe([V(side * .34, TAIL_F - .80, .45), V(side * .50, TAIL_F - 1.10, .42), hub + Vector((0, 0, -.045))], .022, FRAME, corner=.10)
-        box(hub + Vector((-side * .02, 0, -.02)), (.055, .17, .20), FRAME, .022)
         rod(pivot - Vector((.045, 0, 0)), pivot + Vector((.045, 0, 0)), .036, BLACK, sides=22)
+        part(tag + '_link', V(0, TAIL_F - .80, pivot.z), level)
+        pipe([V(side * .34, TAIL_F - .80, .45), V(side * .50, TAIL_F - 1.10, .42), hub + Vector((0, 0, -.045))], .022, FRAME, corner=.10)
+        part(tag + '_hub', centre)
+        box(hub + Vector((-side * .02, 0, -.02)), (.055, .17, .20), FRAME, .022)
         lathe(hub - Vector((side * .05, 0, 0)), (side, 0, 0), [(0, .045), (.02, .075), (.05, .080), (.062, .055)], CAST, sides=30)
         rod(hub, centre, .042, CAST, sides=20)
         shaft_in = V(side * .135, f, .50)
         shaft_out = hub - Vector((side * .05, 0, 0))
+        part(tag + '_shaft', shaft_in, V(shaft_out.x, f, shaft_in.z))
         rod(shaft_in, shaft_out, .0165, STEEL, sides=16)
         for start, towards in ((shaft_in, shaft_out), (shaft_out, shaft_in)):
             sweep([start.lerp(towards, k * .022) for k in range(9)], lambda t: (.052 - .026 * t) + .004 * (round(t * 8) % 2), BLACK, sides=22)
-        coilover(V(side * .655, TAIL_F - 1.20, .455), V(side * .545, TAIL_F - .98, 1.21), (V(side * .60, TAIL_F - .865, 1.02), V(side * .585, TAIL_F - .86, 1.19)))
+
+        def share(point):
+            """How far the trailing arm moves this point, relative to the wheel."""
+            return (point - pivot).y / (level - pivot).y
+
+        def upright(suffix, foot, eye):
+            part(tag + suffix, eye, eye + Vector((0, 0, (foot.z - eye.z) / share(foot))))
+
+        foot, eye = V(side * .655, TAIL_F - 1.20, .455), V(side * .545, TAIL_F - .98, 1.21)
+        upright('_coilover', foot, eye)
+        coilover(foot, eye, (V(side * .60, TAIL_F - .865, 1.02), V(side * .585, TAIL_F - .86, 1.19)))
         top, bottom = V(side * .50, TAIL_F - 1.56, 1.10), V(side * .665, TAIL_F - 1.47, .47)
+        upright('_damper', bottom, top)
         rod(bottom, bottom.lerp(top, .45), .012, STEEL)
         rod(bottom.lerp(top, .36), top, .030, ALUM, sides=22)
         d = (top - bottom).normalized()
         for k, (t, l) in enumerate(((.42, .30), (.46, .25), (.40, .35))):
             offset = Matrix.Rotation(radians(120 * k + 40), 3, d) @ d.cross(Vector((0, 0, 1))).normalized() * .040
             rod(bottom.lerp(top, t) + offset, bottom.lerp(top, t + l) + offset, .0085, STEEL, sides=10)
+        part(None)
         weld(top, .020)
         rod(V(side * .545, TAIL_F - .98, 1.21), V(side * .50, TAIL_F - 1.03, 1.30), .017, FRAME)
         rod(top, V(side * .44, TAIL_F - 1.70, 1.02), .017, FRAME)
+        part(tag + '_hub', centre)
         box(V(inner - side * .035, f + .115, radius + .06), (.060, .080, .110), CAST, .014)
         # Limiting strap.
+        upright('_strap', V(side * .60, TAIL_F - 1.27, .50), V(side * .50, TAIL_F - 1.36, 1.10))
         strap([V(side * .60, TAIL_F - 1.27, .50), V(side * .56, TAIL_F - 1.30, .78), V(side * .50, TAIL_F - 1.36, 1.10)], .035, BELT)
+        part(None)
 rod(V(-.24, layout.HALF_WHEELBASE - .10, .56), V(.24, layout.HALF_WHEELBASE - .10, .56), .021, CAST, sides=18)
 
 
@@ -1047,6 +1096,11 @@ centres = {CHASSIS: Vector()}
 for name, centre, *_ in wheel_nodes:
     nodes[name] = empty(name, centre, root)
     centres[name] = centre
+for name, (fixed, following) in suspension.items():
+    nodes[name] = empty(name, fixed, root)
+    centres[name] = fixed
+    if following is not None:
+        empty(name + '_follow', following, nodes[name])
 materials = {name: make_material(name) for name in MATERIALS}
 objects = []
 for (group, material), mesh in parts.items():
@@ -1117,7 +1171,9 @@ def noise(p):
 
 
 # The wheels turn, so they only shade themselves; the body ignores them.
-trees = {group: collision_tree({group}) for group in nodes}
+body = collision_tree({CHASSIS, *suspension})
+turning_groups = {name for name, *_ in wheel_nodes}
+trees = {group: collision_tree({group}) if group in turning_groups else body for group in nodes}
 for group, material, o in objects:
     data = o.data
     normals = [Vector() for _ in data.vertices]
@@ -1125,7 +1181,7 @@ for group, material, o in objects:
         for i in polygon.vertices:
             normals[i] += polygon.normal * polygon.area
     values = []
-    turning = group != CHASSIS
+    turning = group in turning_groups
     for v in data.vertices:
         p = centres[group] + v.co
         n = normals[v.index].normalized() if normals[v.index].length > 0 else Vector((0, 0, 1))

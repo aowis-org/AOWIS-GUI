@@ -31,5 +31,27 @@ int main(int argc, char **argv)
         || driverBounds->minimum.x>-.50 || driverBounds->maximum.x>.03
         || QImage(assets.filePath(QStringLiteral("desert-buggy-preview.png"))).size()!=QSize(480,400))
         return 1;
+    // Arms, shafts, springs and dampers follow their wheels: fixed at the
+    // frame, moving along at the wheel.
+    if (rig->suspensionParts.size() != 24 || !rig->nodeSuspension.contains(23))
+    {
+        std::fprintf(stderr,"Desert buggy: %d suspension parts\n",int(rig->suspensionParts.size()));
+        return 1;
+    }
+    for (qsizetype i = 0; i < buggy.nodes.size(); ++i)
+    {
+        const MapGlobeVehicleNode &node = buggy.nodes.at(i);
+        const int part = rig->nodeSuspension.at(i);
+        if (part < 0 || node.mesh >= 0) continue;
+        const QVector3D p = node.transform.map(QVector3D{});
+        const QVector3D enu(p.x(),p.z(),p.y());
+        const double raised = double(rig->suspensionParts[std::size_t(part)].transform(.1).map(enu).z() - enu.z());
+        const bool moves = node.name.endsWith(QStringLiteral("_follow")) || node.name.endsWith(QStringLiteral("_hub"));
+        if (std::abs(raised - (moves ? .1 : 0.0)) > .001)
+        {
+            std::fprintf(stderr,"Desert buggy: %s moves %.3f\n",qPrintable(node.name),raised);
+            return 1;
+        }
+    }
     return 0;
 }
