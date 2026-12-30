@@ -1983,6 +1983,11 @@ if(BUILD_TESTING AND NOT EMSCRIPTEN)
     add_test(NAME aowis-map-sherp-asset COMMAND aowis-map-sherp-asset-tests
         "${CMAKE_CURRENT_SOURCE_DIR}/assets/vehicles")
     set_tests_properties(aowis-map-sherp-asset PROPERTIES LABELS "aowis")
+    add_executable(aowis-map-explorer-asset-tests tests/map_explorer_asset_test.cpp)
+    target_link_libraries(aowis-map-explorer-asset-tests PRIVATE Qt6::Core Qt6::Gui AOWIS::RenderGlobe)
+    add_test(NAME aowis-map-explorer-asset COMMAND aowis-map-explorer-asset-tests
+        "${CMAKE_CURRENT_SOURCE_DIR}/assets/characters")
+    set_tests_properties(aowis-map-explorer-asset PROPERTIES LABELS "aowis")
     add_executable(aowis-map-motorbike-asset-tests tests/map_motorbike_asset_test.cpp)
     target_link_libraries(aowis-map-motorbike-asset-tests PRIVATE
         Qt6::Core Qt6::Gui AOWIS::RenderGlobe)

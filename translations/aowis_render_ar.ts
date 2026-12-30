@@ -363,8 +363,8 @@ Click to choose colors</source>
       <translation>دراجة نارية</translation>
     </message>
     <message>
-      <source>Walking — M: map · Tab: vehicles · Enter: board · Esc: return to map</source>
-      <translation>المشي — M: الخريطة · Tab: المركبات · Enter: صعود · Esc: العودة إلى الخريطة</translation>
+      <source>Walking — C: camera · M: map · Tab: vehicles · Enter: board · Esc: return to map</source>
+      <translation>المشي — C: الكاميرا · M: الخريطة · Tab: المركبات · Enter: صعود · Esc: العودة إلى الخريطة</translation>
     </message>
     <message>
       <source>Left drag: look · %1: move · Shift: run · Space: jump</source>

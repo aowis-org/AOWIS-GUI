@@ -355,8 +355,8 @@ Cliquer pour choisir les couleurs</translation>
       <translation>Moto</translation>
     </message>
     <message>
-      <source>Walking — M: map · Tab: vehicles · Enter: board · Esc: return to map</source>
-      <translation>À pied — M : carte · Tab : véhicules · Entrée : monter · Échap : retour à la carte</translation>
+      <source>Walking — C: camera · M: map · Tab: vehicles · Enter: board · Esc: return to map</source>
+      <translation>À pied — C : caméra · M : carte · Tab : véhicules · Entrée : monter · Échap : retour à la carte</translation>
     </message>
     <message>
       <source>Left drag: look · %1: move · Shift: run · Space: jump</source>
