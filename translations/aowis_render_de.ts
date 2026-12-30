@@ -323,8 +323,8 @@ Klicken, um Farben zu wählen</translation>
       <translation>Absteigen nicht möglich — anhalten und seitlich Platz schaffen</translation>
     </message>
     <message>
-      <source>%1: ride · Forward: throttle · Backward: brake, then walk back · Shift: faster · Space: handbrake</source>
-      <translation>%1: fahren · Vorwärts: Gas · Rückwärts: Bremse, dann rückwärts schieben · Umschalt: schneller · Leertaste: Handbremse</translation>
+      <source>%1: ride · Forward: throttle · Backward: brake, then walk back · Shift: faster · Space: handbrake · Right button: zoom</source>
+      <translation>%1: fahren · Vorwärts: Gas · Rückwärts: Bremse, dann rückwärts schieben · Umschalt: schneller · Leertaste: Handbremse · Rechte Taste: Zoom</translation>
     </message>
     <message>
       <source>Vehicles</source>
@@ -359,12 +359,12 @@ Klicken, um Farben zu wählen</translation>
       <translation>Zu Fuß — C: Kamera · M: Karte · Tab: Fahrzeuge · Eingabe: einsteigen · Esc: zurück zur Karte</translation>
     </message>
     <message>
-      <source>Left drag: look · %1: move · Shift: run · Ctrl: crouch · Space: jump · 0 / 9: companions</source>
-      <translation>Linke Maustaste ziehen: umsehen · %1: bewegen · Umschalt: rennen · Strg: ducken · Leertaste: springen · 0 / 9: Begleiter</translation>
+      <source>Left drag: look · Right button: zoom · %1: move · Shift: run · Ctrl: crouch · Space: jump · 0 / 9: companions</source>
+      <translation>Linke Maustaste ziehen: umsehen · Rechte Taste: Zoom · %1: bewegen · Umschalt: rennen · Strg: ducken · Leertaste: springen · 0 / 9: Begleiter</translation>
     </message>
     <message>
-      <source>Mouse: look · %1: move · Shift: run · Ctrl: crouch · Space: jump · 0 / 9: companions</source>
-      <translation>Maus: umsehen · %1: bewegen · Umschalt: rennen · Strg: ducken · Leertaste: springen · 0 / 9: Begleiter</translation>
+      <source>Mouse: look · Right button: zoom · %1: move · Shift: run · Ctrl: crouch · Space: jump · 0 / 9: companions</source>
+      <translation>Maus: umsehen · Rechte Taste: Zoom · %1: bewegen · Umschalt: rennen · Strg: ducken · Leertaste: springen · 0 / 9: Begleiter</translation>
     </message>
     <message>
       <source>Approaching entrance</source>
@@ -403,8 +403,8 @@ Klicken, um Farben zu wählen</translation>
       <translation>Ausstieg nicht möglich — vorne oder hinten Platz schaffen und Eingabe drücken</translation>
     </message>
     <message>
-      <source>%1: drive · Shift: faster · Space: handbrake · Mouse: look · Release keys: coast</source>
-      <translation>%1: fahren · Umschalt: schneller · Leertaste: Handbremse · Maus: umsehen · Tasten loslassen: ausrollen</translation>
+      <source>%1: drive · Shift: faster · Space: handbrake · Mouse: look · Right button: zoom · Release keys: coast</source>
+      <translation>%1: fahren · Umschalt: schneller · Leertaste: Handbremse · Maus: umsehen · Rechte Taste: Zoom · Tasten loslassen: ausrollen</translation>
     </message>
     <message>
       <source>Entrance test unavailable — approach a stopped SHERP · Tab / Esc: close</source>

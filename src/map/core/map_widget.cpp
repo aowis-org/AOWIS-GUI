@@ -384,6 +384,7 @@ void MapWidget::stopAllPanMovement()
     this->pan_fast_modifier_pressed = false;
     this->handbrake_key_pressed = false;
     this->crouch_key_pressed = false;
+    this->walking_zoom.setHeld(false);
     this->zoom_in_key_pressed = false;
     this->zoom_out_key_pressed = false;
     cancelSmoothZoom();
@@ -670,6 +671,7 @@ void MapWidget::finishWalkingMode(bool restore_cursor_position)
     const bool was_transition = this->walk_transition.has_value();
     this->walk_transition.reset();
     this->walking.reset();
+    this->walking_zoom.reset();
     if (this->vehicle_menu_open)
         setVehicleMenuOpen(false);
     endView3dOrbit(restore_cursor_position);
@@ -732,6 +734,16 @@ void MapWidget::advanceWalking(qreal elapsed_seconds)
     {
         stopWalkingMode(false);
         return;
+    }
+    if (this->walking->boardingVehicle())
+        this->walking_zoom.setHeld(false);
+    const bool zooming = this->walking_zoom.advance(elapsed_seconds);
+    this->walking->setEyesShare(this->walking_zoom.share());
+    if (zooming)
+    {
+        publishWalkingPose(false);
+        if (!walkingModeActive())
+            return;
     }
     const QPointF direction = (this->vehicle_menu_open || this->walking->boardingVehicle())
         ? QPointF() : keyboardPanDirection();
@@ -800,7 +812,9 @@ void MapWidget::publishWalkingPose(bool position_changed)
     if (!walkingModeActive())
         return;
     const MapGlobeWalking state = *this->walking;
-    this->m_model->setGlobeEyePose(state.eyePose());
+    MapGlobeEyePose pose = state.eyePose();
+    pose.magnification *= this->walking_zoom.factor();
+    this->m_model->setGlobeEyePose(pose);
     if (!position_changed || !walkingModeActive())
         return;
     this->m_model->setCenter(state.longitudeDeg(), state.latitudeDeg(), size());
@@ -1584,7 +1598,11 @@ void MapWidget::handleWheelEvent(QWheelEvent *event)
             const double steps = event->angleDelta().y() != 0
                 ? double(event->angleDelta().y()) / 120.0
                 : double(event->pixelDelta().y()) / 240.0;
-            this->walking->zoomChaseCamera(steps * guiConfiguration().map_navigation.scroll_zoom_sensitivity);
+            const double sensitive_steps = steps * guiConfiguration().map_navigation.scroll_zoom_sensitivity;
+            if (this->walking_zoom.held())
+                this->walking_zoom.turn(sensitive_steps);
+            else
+                this->walking->zoomChaseCamera(sensitive_steps);
         }
         event->accept();
         return;
@@ -1798,7 +1816,8 @@ void MapWidget::applyView3dOrbitPointerDelta(const QPoint &delta)
         if (walkingModeActive() && !this->vehicle_menu_open)
         {
             const double degrees_per_pixel = MapModel::ViewGlobeLookDegreesPerPixel
-                * guiConfiguration().map_navigation.orbit_3d_sensitivity;
+                * guiConfiguration().map_navigation.orbit_3d_sensitivity
+                / this->walking_zoom.factor();
             if (this->walking->look(delta.x() * degrees_per_pixel, -delta.y() * degrees_per_pixel))
                 publishWalkingPose(false);
         }
@@ -1882,6 +1901,10 @@ bool MapWidget::eventFilter(QObject *watched, QEvent *event)
     }
     if (this->view_3d_orbit_active && event != nullptr)
     {
+        // With the pointer locked the release may not be sent to the map.
+        if (this->view_3d_orbit_input == View3dOrbitInput::Walking && event->type() == QEvent::MouseButtonRelease
+            && static_cast<QMouseEvent *>(event)->button() == Qt::RightButton)
+            this->walking_zoom.setHeld(false);
         if (this->view_3d_orbit_input == View3dOrbitInput::MiddleMouse
             && event->type() == QEvent::MouseButtonRelease)
         {
@@ -1948,8 +1971,13 @@ bool MapWidget::handleMousePressEvent(QMouseEvent *event)
 
     if (walkingModeActive())
     {
-        if (!this->walk_transition && !this->vehicle_menu_open && event->button() == Qt::RightButton)
-            this->walking->resetChaseCamera();
+        if (!this->walk_transition && !this->vehicle_menu_open)
+        {
+            if (event->button() == Qt::RightButton && !this->walking->boardingVehicle())
+                this->walking_zoom.setHeld(true);
+            else if (event->button() == Qt::MiddleButton)
+                this->walking->resetChaseCamera();
+        }
         // Start a new drag without changing heading on hosts that lack
         // unbounded relative input.
 #ifdef Q_OS_WASM
@@ -2008,6 +2036,8 @@ bool MapWidget::handleMouseReleaseEvent(QMouseEvent *event)
         return false;
     if (walkingModeActive())
     {
+        if (event->button() == Qt::RightButton)
+            this->walking_zoom.setHeld(false);
         event->accept();
         return true;
     }
@@ -2167,6 +2197,10 @@ bool MapWidget::handleMouseMoveEvent(QMouseEvent *event)
 #else
         const QPoint delta = position - this->view_3d_orbit_last_position;
         this->view_3d_orbit_last_position = position;
+        // The browser reports a second button only with the next movement.
+        if (walkingModeActive())
+            this->walking_zoom.setHeld(event->buttons().testFlag(Qt::RightButton) && !this->walk_transition
+                                       && !this->walking->boardingVehicle());
         // The web host does not yet request browser pointer lock. Repeated
         // left drags allow a full turn while keeping the pointer visible.
         if (!walkingModeActive() || event->buttons().testFlag(Qt::LeftButton))

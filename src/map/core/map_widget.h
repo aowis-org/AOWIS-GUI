@@ -21,6 +21,7 @@
 #include "map/core/map_cached_terrain_altitude.h"
 #include "map/core/map_zoom_animation.h"
 #include "map/render/map_globe_walking.h"
+#include "map/render/map_globe_walking_zoom.h"
 #include "map/render/map_globe_vehicle_kind.h"
 #include "map/render/map_globe_walk_transition.h"
 #include "map/data/map_tile_repository.h"
@@ -300,6 +301,7 @@ private:
     WalkingGroundResolver walking_ground_resolver;
     WalkingPhysicsStepper walking_physics_stepper;
     std::optional<MapGlobeWalking> walking;
+    MapGlobeWalkingZoom walking_zoom;
     std::optional<MapGlobeWalkTransition> walk_transition;
     QElapsedTimer walking_ground_clock;
     QElapsedTimer walking_request_clock;

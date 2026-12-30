@@ -323,8 +323,8 @@ Cliquer pour choisir les couleurs</translation>
       <translation>Descente impossible — arrêter et dégager un côté</translation>
     </message>
     <message>
-      <source>%1: ride · Forward: throttle · Backward: brake, then walk back · Shift: faster · Space: handbrake</source>
-      <translation>%1 : conduire · Avant : accélérer · Arrière : freiner, puis reculer à pied · Maj : plus vite · Espace : frein à main</translation>
+      <source>%1: ride · Forward: throttle · Backward: brake, then walk back · Shift: faster · Space: handbrake · Right button: zoom</source>
+      <translation>%1 : conduire · Avant : accélérer · Arrière : freiner, puis reculer à pied · Maj : plus vite · Espace : frein à main · Bouton droit : zoom</translation>
     </message>
     <message>
       <source>Vehicles</source>
@@ -359,12 +359,12 @@ Cliquer pour choisir les couleurs</translation>
       <translation>À pied — C : caméra · M : carte · Tab : véhicules · Entrée : monter · Échap : retour à la carte</translation>
     </message>
     <message>
-      <source>Left drag: look · %1: move · Shift: run · Ctrl: crouch · Space: jump · 0 / 9: companions</source>
-      <translation>Glisser à gauche : regarder · %1 : se déplacer · Maj : courir · Ctrl : s’accroupir · Espace : sauter · 0 / 9 : compagnons</translation>
+      <source>Left drag: look · Right button: zoom · %1: move · Shift: run · Ctrl: crouch · Space: jump · 0 / 9: companions</source>
+      <translation>Glisser à gauche : regarder · Bouton droit : zoom · %1 : se déplacer · Maj : courir · Ctrl : s’accroupir · Espace : sauter · 0 / 9 : compagnons</translation>
     </message>
     <message>
-      <source>Mouse: look · %1: move · Shift: run · Ctrl: crouch · Space: jump · 0 / 9: companions</source>
-      <translation>Souris : regarder · %1 : se déplacer · Maj : courir · Ctrl : s’accroupir · Espace : sauter · 0 / 9 : compagnons</translation>
+      <source>Mouse: look · Right button: zoom · %1: move · Shift: run · Ctrl: crouch · Space: jump · 0 / 9: companions</source>
+      <translation>Souris : regarder · Bouton droit : zoom · %1 : se déplacer · Maj : courir · Ctrl : s’accroupir · Espace : sauter · 0 / 9 : compagnons</translation>
     </message>
     <message>
       <source>Approaching entrance</source>
@@ -403,8 +403,8 @@ Cliquer pour choisir les couleurs</translation>
       <translation>Sortie impossible — dégagez l'avant ou l'arrière, puis appuyez sur Entrée</translation>
     </message>
     <message>
-      <source>%1: drive · Shift: faster · Space: handbrake · Mouse: look · Release keys: coast</source>
-      <translation>%1 : conduire · Maj : plus vite · Espace : frein à main · Souris : regarder · Relâcher les touches : roue libre</translation>
+      <source>%1: drive · Shift: faster · Space: handbrake · Mouse: look · Right button: zoom · Release keys: coast</source>
+      <translation>%1 : conduire · Maj : plus vite · Espace : frein à main · Souris : regarder · Bouton droit : zoom · Relâcher les touches : roue libre</translation>
     </message>
     <message>
       <source>Entrance test unavailable — approach a stopped SHERP · Tab / Esc: close</source>
