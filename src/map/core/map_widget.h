@@ -299,6 +299,8 @@ private:
     bool pan_fast_modifier_pressed = false;
     bool handbrake_key_pressed = false;
     bool crouch_key_pressed = false;
+    // Stays until another one is chosen (Z, X).
+    MapGlobeStance walking_stance = MapGlobeStance::Upright;
     ScreenCoordinateResolver render_surface_screen_coordinate_resolver;
     GlobeSurfacePointResolver render_surface_globe_surface_point_resolver;
     CachedTerrainElevationResolver cached_terrain_elevation_resolver;

@@ -359,12 +359,12 @@ Cliquer pour choisir les couleurs</translation>
       <translation>À pied — C : caméra · M : carte · Tab : véhicules · Entrée : monter · Échap : retour à la carte</translation>
     </message>
     <message>
-      <source>Left drag: look · Right button: zoom · %1: move · Shift: run · Ctrl: crouch · Space: jump · 0 / 9: companions</source>
-      <translation>Glisser à gauche : regarder · Bouton droit : zoom · %1 : se déplacer · Maj : courir · Ctrl : s’accroupir · Espace : sauter · 0 / 9 : compagnons</translation>
+      <source>Left drag: look · Right button: zoom · %1: move · Shift: run · Ctrl: crouch · X: all fours · Z: prone · Space: jump · 0 / 9: companions</source>
+      <translation>Glisser à gauche : regarder · Bouton droit : zoom · %1 : se déplacer · Maj : courir · Ctrl : s’accroupir · X : à quatre pattes · Z : ramper · Espace : sauter · 0 / 9 : compagnons</translation>
     </message>
     <message>
-      <source>Mouse: look · Right button: zoom · %1: move · Shift: run · Ctrl: crouch · Space: jump · 0 / 9: companions</source>
-      <translation>Souris : regarder · Bouton droit : zoom · %1 : se déplacer · Maj : courir · Ctrl : s’accroupir · Espace : sauter · 0 / 9 : compagnons</translation>
+      <source>Mouse: look · Right button: zoom · %1: move · Shift: run · Ctrl: crouch · X: all fours · Z: prone · Space: jump · 0 / 9: companions</source>
+      <translation>Souris : regarder · Bouton droit : zoom · %1 : se déplacer · Maj : courir · Ctrl : s’accroupir · X : à quatre pattes · Z : ramper · Espace : sauter · 0 / 9 : compagnons</translation>
     </message>
     <message>
       <source>Approaching entrance</source>

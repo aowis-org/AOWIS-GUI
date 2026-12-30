@@ -1,4 +1,5 @@
 #include "map/render/map_globe_character.h"
+#include "map/render/map_globe_character_face.h"
 #include "map/render/map_globe_character_seat.h"
 #include "map/render/map_globe_walking_motion.h"
 #include <QCoreApplication>
@@ -80,7 +81,7 @@ int main(int argc, char **argv)
         return 1;
     }
     const std::optional<MapGlobeVehicleBounds> bounds = mapGlobeVehicleBounds(asset);
-    if (!bounds || asset.skin.nodes.size() != 52 || asset.clips.size() != 4
+    if (!bounds || asset.skin.nodes.size() != 67 || asset.clips.size() != 6
         || bounds->minimum.y < -0.01 || bounds->maximum.y < 1.80 || bounds->maximum.y > 1.90)
     {
         std::fprintf(stderr, "Explorer asset: size, skeleton or clips changed\n");
@@ -91,7 +92,8 @@ int main(int argc, char **argv)
             if (primitive.joints.size() != std::size_t(primitive.vertices.size()))
                 return 1;
     // Photographed skin and cloth with relief and roughness.
-    for (const MapGlobeVehicleMaterial &material : asset.materials)
+    // After them come the eyes.
+    for (const MapGlobeVehicleMaterial &material : asset.materials.first(std::min<qsizetype>(2, asset.materials.size())))
         if (material.baseColorImage < 0 || asset.images.at(material.baseColorImage).width() != 2048
             || material.normalImage < 0 || material.roughnessImage < 0 || !material.skinInRoughnessAlpha)
         {
@@ -101,6 +103,15 @@ int main(int argc, char **argv)
     if (!QFile::exists(QDir(QString::fromLocal8Bit(argv[1])).filePath(QStringLiteral("ROCKETBOX-LICENSE.txt"))))
     {
         std::fprintf(stderr, "The figure may only be passed on with its licence\n");
+        return 1;
+    }
+    MapGlobeCharacterFace face;
+    face.bind(asset, 1);
+    const qsizetype eyeballs = std::count_if(asset.materials.begin(), asset.materials.end(),
+                                             [](const MapGlobeVehicleMaterial &material) { return material.eye > 0.0f; });
+    if (!face.alive() || eyeballs != 1)
+    {
+        std::fprintf(stderr, "Explorer asset: the face cannot move\n");
         return 1;
     }
     // Also the driver of every vehicle, holding what there is to hold.
@@ -124,5 +135,31 @@ int main(int argc, char **argv)
     using namespace MapGlobeWalkingMotion;
     const bool walks = gaitFits(asset, WalkSpeedMps, 0.25);
     const bool runs = gaitFits(asset, RunSpeedMps, 0.9);
-    return walks && runs ? 0 : 1;
+    // On the ground: long and low, never far below it, and the loops close.
+    bool crawls = true;
+    for (const MapGlobeStance stance : {MapGlobeStance::AllFours, MapGlobeStance::Prone})
+    {
+        MapGlobePosture posture;
+        posture.settle(stance);
+        MapGlobeCharacterAnimator animator;
+        animator.useStridesOf(asset);
+        animator.reset(0.0);
+        animator.setPosture(posture);
+        float lowest = 9.0f, highest = -9.0f;
+        for (int i = 0; i < 120; ++i)
+        {
+            animator.advance(1.0 / 60, 0.0, ProneSpeedMps / 60, false);
+            const std::vector<QMatrix4x4> pose = animator.skinMatrices(asset);
+            for (std::size_t joint = 0; joint < pose.size(); ++joint)
+            {
+                const float y = pose[joint].map(asset.nodes.at(asset.skin.nodes[joint]).transform.map(QVector3D())).y();
+                lowest = std::min(lowest, y);
+                highest = std::max(highest, y);
+            }
+        }
+        const float most = stance == MapGlobeStance::Prone ? 0.50f : 0.85f;
+        std::printf("%s: joints from %.3f to %.3f m\n", stance == MapGlobeStance::Prone ? "prone" : "all fours", lowest, highest);
+        crawls = crawls && lowest > -0.03f && highest < most;
+    }
+    return walks && runs && crawls ? 0 : 1;
 }

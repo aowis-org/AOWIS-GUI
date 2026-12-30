@@ -569,6 +569,7 @@ bool MapWidget::startWalkingMode(const QPointF &activation_position)
     MapGlobeCamera camera;
     camera.syncFromMapModel(*this->m_model);
     this->walking.emplace(lon, lat, height, -this->m_model->viewGlobeYawDeg());
+    this->walking_stance = MapGlobeStance::Upright;
     this->walking_ground_clock.invalidate();
     this->walking_request_clock.invalidate();
 
@@ -770,6 +771,7 @@ void MapWidget::advanceWalking(qreal elapsed_seconds)
         MapGlobeWalking state = *this->walking;
         state.setHandbrake(this->handbrake_key_pressed);
         state.setCrouch(this->crouch_key_pressed);
+        state.setStance(this->walking_stance);
         this->walking->takeJumpRequest();
         const MapGlobeWalkingStep step = this->walking_physics_stepper(
             state, -direction.x(), direction.y(), elapsed_seconds, running);
@@ -796,7 +798,10 @@ void MapWidget::advanceWalking(qreal elapsed_seconds)
         return;
 
     // Hosts/builds without physics continue to use the kinematic controller.
-    const bool crouching = this->walking->advanceCrouch(this->crouch_key_pressed, elapsed_seconds);
+    this->walking->setStance(this->walking_stance);
+    bool crouching = this->walking->advanceCrouch(
+        this->crouch_key_pressed && this->walking_stance == MapGlobeStance::Upright, elapsed_seconds);
+    crouching = this->walking->advancePosture(this->walking->stance(), elapsed_seconds) || crouching;
     const bool moved = this->walking->move(-direction.x(), direction.y(),
                                            elapsed_seconds, running) || crouching;
     bool ground_changed = false;
@@ -1231,6 +1236,7 @@ bool MapWidget::handleKeyPressEvent(QKeyEvent *event)
                 if (toggled)
                 {
                     *this->walking = state;
+                    this->walking_stance = MapGlobeStance::Upright;
                     publishWalkingPose(true);
                 }
                 ensurePanAnimationRunning();
@@ -1244,15 +1250,30 @@ bool MapWidget::handleKeyPressEvent(QKeyEvent *event)
             {
                 // Seated: handbrake while held. On foot: jump.
                 this->handbrake_key_pressed = this->walking->drivingVehicle();
-                if (!event->isAutoRepeat() && this->walking_physics_stepper)
+                // From the ground it gets up first.
+                if (!event->isAutoRepeat() && this->walking_stance != MapGlobeStance::Upright
+                    && !this->walking->drivingVehicle())
+                    this->walking_stance = MapGlobeStance::Upright;
+                else if (!event->isAutoRepeat() && this->walking_physics_stepper)
                     this->walking->requestJump();
             }
             else if (event->key() == Qt::Key_Shift)
                 this->pan_fast_modifier_pressed = true;
             else if (event->key() == CrouchKey)
+            {
                 this->crouch_key_pressed = true;
+                this->walking_stance = MapGlobeStance::Upright;
+            }
             else if (pressKeyboardPanKey(event))
                 this->pan_fast_modifier_pressed = event->modifiers().testFlag(Qt::ShiftModifier);
+            else if ((event->key() == Qt::Key_Z || event->key() == Qt::Key_X) && !event->isAutoRepeat()
+                     && !(event->modifiers() & (Qt::ControlModifier | Qt::AltModifier | Qt::MetaModifier))
+                     && !this->walking->drivingVehicle() && !this->walking->boardingVehicle())
+            {
+                // Flat on the ground, or on hands and knees; the same key again gets up.
+                const MapGlobeStance chosen = event->key() == Qt::Key_Z ? MapGlobeStance::Prone : MapGlobeStance::AllFours;
+                this->walking_stance = this->walking_stance == chosen ? MapGlobeStance::Upright : chosen;
+            }
             break;
         }
         event->accept();

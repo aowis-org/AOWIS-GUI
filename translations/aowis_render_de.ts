@@ -359,12 +359,12 @@ Klicken, um Farben zu wählen</translation>
       <translation>Zu Fuß — C: Kamera · M: Karte · Tab: Fahrzeuge · Eingabe: einsteigen · Esc: zurück zur Karte</translation>
     </message>
     <message>
-      <source>Left drag: look · Right button: zoom · %1: move · Shift: run · Ctrl: crouch · Space: jump · 0 / 9: companions</source>
-      <translation>Linke Maustaste ziehen: umsehen · Rechte Taste: Zoom · %1: bewegen · Umschalt: rennen · Strg: ducken · Leertaste: springen · 0 / 9: Begleiter</translation>
+      <source>Left drag: look · Right button: zoom · %1: move · Shift: run · Ctrl: crouch · X: all fours · Z: prone · Space: jump · 0 / 9: companions</source>
+      <translation>Linke Maustaste ziehen: umsehen · Rechte Taste: Zoom · %1: bewegen · Umschalt: rennen · Strg: ducken · X: auf allen vieren · Z: robben · Leertaste: springen · 0 / 9: Begleiter</translation>
     </message>
     <message>
-      <source>Mouse: look · Right button: zoom · %1: move · Shift: run · Ctrl: crouch · Space: jump · 0 / 9: companions</source>
-      <translation>Maus: umsehen · Rechte Taste: Zoom · %1: bewegen · Umschalt: rennen · Strg: ducken · Leertaste: springen · 0 / 9: Begleiter</translation>
+      <source>Mouse: look · Right button: zoom · %1: move · Shift: run · Ctrl: crouch · X: all fours · Z: prone · Space: jump · 0 / 9: companions</source>
+      <translation>Maus: umsehen · Rechte Taste: Zoom · %1: bewegen · Umschalt: rennen · Strg: ducken · X: auf allen vieren · Z: robben · Leertaste: springen · 0 / 9: Begleiter</translation>
     </message>
     <message>
       <source>Approaching entrance</source>
