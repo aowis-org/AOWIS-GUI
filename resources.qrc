@@ -90,6 +90,7 @@
     </qresource>
     <qresource prefix="/characters/">
         <file alias="explorer.glb">assets/characters/explorer.glb</file>
+        <file alias="ROCKETBOX-LICENSE.txt">assets/characters/ROCKETBOX-LICENSE.txt</file>
     </qresource>
     <qresource prefix="/vehicles/">
         <file alias="sherp.glb">assets/vehicles/sherp.glb</file>

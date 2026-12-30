@@ -1,18 +1,30 @@
 # The player's figure
 
 `assets/characters/explorer.glb` (`:/characters/explorer.glb`) is the walking
-player as seen by the camera behind him: an original explorer-scientist, built
-completely by `generate_explorer.py`. No downloaded geometry, scans or logos.
+player as seen by the camera behind him. Man, photo textures and motion capture
+come from the [Microsoft Rocketbox Avatar Library](https://github.com/microsoft/Microsoft-Rocketbox)
+(MIT licence, (c) 2020 Microsoft). The licence text must stay with the figure:
+`assets/characters/ROCKETBOX-LICENSE.txt`, also embedded in the application.
+The bush hat is our own, in the cloth of his clothes.
 
-- 80,000 triangles, about 1.84 m to the top of the hat, 19 joints, up to four
-  weights per vertex. Metres, +Y up, +Z forwards.
-- Clips `idle`, `walk`, `run`, `air`: loops on the spot, phase 0 of the gaits is
-  the landing right heel. Legs are solved from foot paths that move with the
-  ground, so the feet do not slide.
-- The strides `WALK` and `RUN` in the generator must match `WalkStrideM` and
-  `RunStrideM` in Render's `map_globe_character.h`. The test
-  `aowis-map-explorer-asset` measures sliding and depth of the feet.
+`build_explorer.py` makes the GLB from a checkout of the library:
+
+- avatar `Male_Adult_05`, 11,800 triangles, 1.86 m with hat, 52 joints (the
+  bones of the face are merged into the head). Metres, +X right, +Y up, +Z forwards.
+- clips `idle` (`m_idle_neutral_01`), `walk` (`m_walk_fast_02`) and `run`
+  (`m_run_fast_01`): loops on the spot, phase 0 of the gaits is the landing right
+  heel. The library has no jump; `air` is the flight phase of the run, eased
+  towards standing.
+- colour 2048, relief and roughness 1024 pixels. Roughness comes from the
+  specular photos, the share of skin (alpha) from colour and position.
+- The strides it prints must match `WalkStrideM` and `RunStrideM` in Render's
+  `map_globe_character.h`; the test `aowis-map-explorer-asset` measures sliding.
 
 ```bash
-blender -b -P tools/character-models/generate_explorer.py -- --output assets/characters/explorer.glb [--render /tmp/explorer]
+git clone --filter=blob:none --sparse https://github.com/microsoft/Microsoft-Rocketbox
+cd Microsoft-Rocketbox && git sparse-checkout set --no-cone \
+    'Assets/Avatars/Adults/Male_Adult_05/' 'm_walk_fast_02.max.fbx' 'm_run_fast_01.max.fbx' 'm_idle_neutral_01.max.fbx'
+blender -b -P tools/character-models/build_explorer.py -- --rocketbox <checkout> --output assets/characters/explorer.glb
 ```
+
+Written with Blender 4.0.

@@ -2,6 +2,7 @@
 #include "map/render/map_globe_walking_motion.h"
 #include <QCoreApplication>
 #include <QDir>
+#include <QFile>
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
@@ -18,28 +19,36 @@ int slot(const MapGlobeVehicleAsset &asset, const QString &name)
 }
 
 // Speed of the lowest point of either sole relative to the ground, averaged
-// over a loop, and the deepest and highest it gets.
+// over a loop, and the deepest it gets.
 bool gaitFits(const MapGlobeVehicleAsset &asset, double speed, double most_slip)
 {
     const std::array<int, 4> bones{slot(asset, QStringLiteral("foot_R")), slot(asset, QStringLiteral("toe_R")),
                                    slot(asset, QStringLiteral("foot_L")), slot(asset, QStringLiteral("toe_L"))};
     if (*std::min_element(bones.begin(), bones.end()) < 0)
         return false;
-    // Heel, ball and tip of the soles at rest, in GLB axes.
-    const std::array<std::vector<QVector3D>, 4> soles{{{{.102f, 0, -.085f}, {.104f, 0, .09f}}, {{.108f, 0, .12f}, {.11f, .005f, .17f}},
-                                                       {{-.102f, 0, -.085f}, {-.104f, 0, .09f}}, {{-.108f, 0, .12f}, {-.11f, .005f, .17f}}}};
+    // Where the soles touch the ground at rest, in GLB axes.
+    std::array<std::vector<QVector3D>, 4> soles;
+    for (const QVector<MapGlobeVehiclePrimitive> &mesh : asset.meshes)
+        for (const MapGlobeVehiclePrimitive &primitive : mesh)
+            for (std::size_t i = 0; i < primitive.joints.size(); ++i)
+                for (std::size_t bone = 0; bone < bones.size(); ++bone)
+                    if (primitive.vertices[qsizetype(i)].position.y() < 0.012f
+                        && primitive.joints[i][0] == bones[bone] && primitive.weights[i][0] > 0.8f)
+                        soles[bone].push_back(primitive.vertices[qsizetype(i)].position);
     MapGlobeCharacterAnimator animator;
     animator.reset(0.0);
     for (int i = 0; i < 600; ++i)
         animator.advance(0.005, 0.0, 0.005 * speed, false);
     double slip = 0.0, touching = 0.0, lowest = 1.0;
-    std::array<std::array<QVector3D, 2>, 4> before;
+    std::array<std::vector<QVector3D>, 4> before;
+    for (std::size_t bone = 0; bone < bones.size(); ++bone)
+        before[bone].resize(soles[bone].size());
     for (int i = 0; i < 400; ++i)
     {
         animator.advance(0.0025, 0.0, 0.0025 * speed, false);
         const std::vector<QMatrix4x4> pose = animator.skinMatrices(asset);
         for (std::size_t bone = 0; bone < bones.size(); ++bone)
-            for (std::size_t k = 0; k < 2; ++k)
+            for (std::size_t k = 0; k < soles[bone].size(); ++k)
             {
                 const QVector3D p = pose[std::size_t(bones[bone])].map(soles[bone][k]);
                 lowest = std::min(lowest, double(p.y()));
@@ -70,7 +79,7 @@ int main(int argc, char **argv)
         return 1;
     }
     const std::optional<MapGlobeVehicleBounds> bounds = mapGlobeVehicleBounds(asset);
-    if (!bounds || asset.skin.nodes.size() != 19 || asset.clips.size() != 4
+    if (!bounds || asset.skin.nodes.size() != 52 || asset.clips.size() != 4
         || bounds->minimum.y < -0.01 || bounds->maximum.y < 1.80 || bounds->maximum.y > 1.90)
     {
         std::fprintf(stderr, "Explorer asset: size, skeleton or clips changed\n");
@@ -80,6 +89,19 @@ int main(int argc, char **argv)
         for (const MapGlobeVehiclePrimitive &primitive : mesh)
             if (primitive.joints.size() != std::size_t(primitive.vertices.size()))
                 return 1;
+    // Photographed skin and cloth with relief and roughness.
+    for (const MapGlobeVehicleMaterial &material : asset.materials)
+        if (material.baseColorImage < 0 || asset.images.at(material.baseColorImage).width() != 2048
+            || material.normalImage < 0 || material.roughnessImage < 0 || !material.skinInRoughnessAlpha)
+        {
+            std::fprintf(stderr, "Explorer asset: textures changed\n");
+            return 1;
+        }
+    if (!QFile::exists(QDir(QString::fromLocal8Bit(argv[1])).filePath(QStringLiteral("ROCKETBOX-LICENSE.txt"))))
+    {
+        std::fprintf(stderr, "The figure may only be passed on with its licence\n");
+        return 1;
+    }
     using namespace MapGlobeWalkingMotion;
     const bool walks = gaitFits(asset, WalkSpeedMps, 0.25);
     const bool runs = gaitFits(asset, RunSpeedMps, 0.9);
