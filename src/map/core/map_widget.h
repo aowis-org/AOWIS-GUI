@@ -33,6 +33,7 @@
 #else
 #include "gps/gps_provider.h"
 #include "map/core/map_wayland_pointer_lock.h"
+#include "map/core/map_windows_pointer_pin.h"
 
 #include <QWindow>
 #endif
@@ -238,6 +239,10 @@ private:
         const QPoint &position, const QPoint &global_position, View3dOrbitInput input);
     void endView3dOrbit(bool restore_cursor_position = true);
     void applyView3dOrbitPointerDelta(const QPoint &delta);
+#ifndef Q_OS_WASM
+    // Relative motion of a captured pointer, whole pixels at a time.
+    void applyView3dOrbitRelativeMotion(const QPointF &motion);
+#endif
     // Deflection of the joystick, |deflection| <= 1, screen directions.
     QPointF joystickDeflection() const;
     // Emits keyboardPanChanged() when the held pan keys' direction changed.
@@ -268,6 +273,7 @@ private:
     QPoint view_3d_orbit_anchor_global;
     QPointF view_3d_orbit_relative_fractional_delta;
     MapWaylandPointerLock view_3d_orbit_wayland_pointer_lock;
+    MapWindowsPointerPin view_3d_orbit_windows_pointer_pin;
     bool view_3d_orbit_pointer_warp_enabled = false;
     bool view_3d_orbit_mouse_grabbed = false;
     bool view_3d_orbit_cursor_hidden = false;

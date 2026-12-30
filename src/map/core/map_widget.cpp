@@ -346,6 +346,12 @@ void MapWidget::advanceNavigationFrame(double elapsed_seconds)
 {
     if (!this->external_navigation_frame_driver)
         return;
+#ifndef Q_OS_WASM
+    // Also between two move events: brings the cursor back to the middle and
+    // renews the confinement if Windows has dropped it.
+    if (this->view_3d_orbit_active && this->view_3d_orbit_windows_pointer_pin.isPinned())
+        applyView3dOrbitRelativeMotion(this->view_3d_orbit_windows_pointer_pin.takeMotion());
+#endif
     advanceNavigation(qBound<qreal>(0.0, qreal(elapsed_seconds), 0.05));
 }
 
@@ -1719,23 +1725,21 @@ void MapWidget::beginView3dOrbit(
                     return;
                 }
 
-                this->view_3d_orbit_relative_fractional_delta += delta;
-                const int delta_x = int(std::trunc(
-                    this->view_3d_orbit_relative_fractional_delta.x()));
-                const int delta_y = int(std::trunc(
-                    this->view_3d_orbit_relative_fractional_delta.y()));
-                const QPoint whole_delta(delta_x, delta_y);
-                if (whole_delta.isNull())
-                    return;
-
-                this->view_3d_orbit_relative_fractional_delta -= QPointF(whole_delta);
-                applyView3dOrbitPointerDelta(whole_delta);
+                applyView3dOrbitRelativeMotion(delta);
             });
     }
 
-    this->view_3d_orbit_pointer_warp_enabled = !wayland_platform;
+    // Windows: the system itself keeps the cursor inside the map. Warping
+    // alone let a fast movement escape to other windows and monitors.
+    QWindow *pin_window = this->orbit_pointer_lock_window.data();
+    if (pin_window == nullptr && window() != nullptr)
+        pin_window = window()->windowHandle();
+    const bool windows_pointer_pinned = this->view_3d_orbit_windows_pointer_pin.pin(pin_window);
 
-    // X11/Windows/macOS can keep the hidden cursor pinned to the orbit start.
+    this->view_3d_orbit_pointer_warp_enabled = !wayland_platform && !windows_pointer_pinned;
+
+    // X11/macOS (and Windows if the cursor cannot be confined) can keep the
+    // hidden cursor pinned to the orbit start.
     // Wayland deliberately forbids client-side cursor warping, so use the
     // pointer-constraints + relative-pointer protocols there. That gives us
     // unbounded relative motion even when the physical pointer would otherwise
@@ -1755,6 +1759,20 @@ void MapWidget::beginView3dOrbit(
     }
 #endif
 }
+
+#ifndef Q_OS_WASM
+void MapWidget::applyView3dOrbitRelativeMotion(const QPointF &motion)
+{
+    this->view_3d_orbit_relative_fractional_delta += motion;
+    const QPoint whole_delta(int(std::trunc(this->view_3d_orbit_relative_fractional_delta.x())),
+                             int(std::trunc(this->view_3d_orbit_relative_fractional_delta.y())));
+    if (whole_delta.isNull())
+        return;
+
+    this->view_3d_orbit_relative_fractional_delta -= QPointF(whole_delta);
+    applyView3dOrbitPointerDelta(whole_delta);
+}
+#endif
 
 void MapWidget::endView3dOrbit(bool restore_cursor_position)
 {
@@ -1788,6 +1806,7 @@ void MapWidget::endView3dOrbit(bool restore_cursor_position)
 #ifndef Q_OS_WASM
     if (this->view_3d_orbit_wayland_pointer_lock.isLocked())
         this->view_3d_orbit_wayland_pointer_lock.unlock(restore_cursor_position);
+    this->view_3d_orbit_windows_pointer_pin.release(restore_cursor_position);
 
     if (this->view_3d_orbit_mouse_grabbed)
     {
@@ -1984,6 +2003,7 @@ bool MapWidget::handleMousePressEvent(QMouseEvent *event)
         this->view_3d_orbit_last_position = event->position().toPoint();
 #else
         if (!this->view_3d_orbit_pointer_warp_enabled
+            && !this->view_3d_orbit_windows_pointer_pin.isPinned()
             && !this->view_3d_orbit_wayland_pointer_lock.isLocked())
             this->view_3d_orbit_last_global_position = event->globalPosition().toPoint();
 #endif
@@ -2166,6 +2186,12 @@ bool MapWidget::handleMouseMoveEvent(QMouseEvent *event)
             // Relative motion is delivered directly by the Wayland protocol.
             // Absolute QMouseEvent positions intentionally stay fixed while the
             // compositor lock is active, so there is nothing to consume here.
+            event->accept();
+            return true;
+        }
+        if (this->view_3d_orbit_windows_pointer_pin.isPinned())
+        {
+            applyView3dOrbitRelativeMotion(this->view_3d_orbit_windows_pointer_pin.takeMotion());
             event->accept();
             return true;
         }

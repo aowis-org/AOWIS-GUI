@@ -166,8 +166,11 @@ Space is the handbrake (fixed, like Enter for getting in and out and C for
 the camera). `MapWidget` passes the held key to Render before each physics
 step and releases it together with the movement keys on focus loss.
 
-On native desktop, first-person mouse look uses the existing Wayland
-relative-pointer lock or the cursor-warp path on other platforms. If
+On native desktop, first-person mouse look, globe orbit, free look and the
+HUD joystick use the Wayland relative-pointer lock, on Windows a cursor
+confined to the map by the system (`MapWindowsPointerPin`, `ClipCursor`), and
+the cursor-warp path elsewhere. On Windows warping alone is not enough: the
+cursor can leave the window between two events. If
 Wayland relative input is unavailable, use repeated left drags to turn.
 The WebAssembly host also uses repeated left drags for now; it does not
 request browser pointer lock. Escape returns to orbit near the current

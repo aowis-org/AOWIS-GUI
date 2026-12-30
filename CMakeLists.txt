@@ -580,6 +580,8 @@ qt_add_executable(aowis-server-gui
     src/map/core/map_wayland_pointer_lock.h
     src/map/core/map_widget.cpp
     src/map/core/map_widget.h
+    src/map/core/map_windows_pointer_pin.cpp
+    src/map/core/map_windows_pointer_pin.h
 
     # Map editor
     src/map/editor/map_canvas_devicelinks.cpp
