@@ -857,8 +857,8 @@ for name, group in by_material.items():
 # --- Clips -----------------------------------------------------------------------------------------
 # Every pose gives a turn in the figure's axes per bone, relative to its parent.
 # Turning about +x by a positive angle moves a hanging limb forwards.
-WALK = {'stride': 1.36, 'speed': 1.6, 'stance': .59}
-RUN = {'stride': 2.70, 'speed': 4.5, 'stance': .29}
+WALK = {'stride': 1.54, 'speed': 2.2, 'stance': .56}
+RUN = {'stride': 3.50, 'speed': 7.0, 'stance': .22}
 
 
 def turn(x=0.0, y=0.0, z=0.0):
@@ -926,10 +926,10 @@ def gait(kind, phase):
     if run:
         height = .912 + .032 * -cos(beat - 2 * pi * stance)        # highest in flight, lowest at mid-stance
         hips = V(.010 * cos(sway - pi * stance), .0, height)
-        pose.set('hips', turn(x=-9, y=2.5 * cos(sway - pi * stance), z=-9 * cos(sway)), hips)
+        pose.set('hips', turn(x=-12, y=2.5 * cos(sway - pi * stance), z=-9 * cos(sway)), hips)
         pose.set('spine', turn(x=-3, z=7 * cos(sway)))
         pose.set('chest', turn(x=-3, z=9 * cos(sway)))
-        pose.set('neck', turn(x=5, z=-3 * cos(sway)))
+        pose.set('neck', turn(x=7, z=-3 * cos(sway)))
         pose.set('head', turn(x=8, z=-4 * cos(sway)))
     else:
         height = .946 + .016 * -cos(beat - .25)
@@ -969,10 +969,10 @@ def gait(kind, phase):
             slope = -travel * (1 - stance) / stance
             h00, h10, h01, h11 = 2 * q ** 3 - 3 * q * q + 1, q ** 3 - 2 * q * q + q, -2 * q ** 3 + 3 * q * q, q ** 3 - q * q
             f = h00 * -start.y + h10 * slope + h01 * -end.y + h11 * slope
-            lift = (.27 if run else .055) * sin(pi * min(1, q * 1.05)) ** 1.3 * (1 - (.45 if run else .25) * q)
+            lift = (.34 if run else .055) * sin(pi * min(1, q * 1.05)) ** 1.3 * (1 - (.45 if run else .25) * q)
             u = start.z + (end.z - start.z) * smooth(q) + lift
             ankle = V(start.x + (0), f, u)
-            middle = -62 if run else -20
+            middle = -78 if run else -20
             pitch = p0 + (middle - p0) * smooth(q / .35) if q < .35 else middle + (p1 - middle) * smooth((q - .35) / .60)
             toe = max(0.0, -p0) * (1 - smooth(q / .25))
         pose.leg(side, ankle, pitch)
@@ -981,12 +981,12 @@ def gait(kind, phase):
         swing = -cos(sway + (0 if side == 'R' else pi) + (-.15 if run else -.25))
         side_out = s * 6                             # rest pose is away from the body: bring it in
         if run:
-            pose.set(f'upper_arm_{side}', turn(z=-s * 6) @ turn(x=-18 + 34 * swing) @ turn(y=s * 8))
+            pose.set(f'upper_arm_{side}', turn(z=-s * 6) @ turn(x=-18 + 42 * swing) @ turn(y=s * 8))
             pose.set(f'forearm_{side}', turn(z=-s * 22) @ turn(x=96 + 10 * swing))
             pose.set(f'hand_{side}', turn(x=4))
         else:
-            pose.set(f'upper_arm_{side}', turn(x=1 + 18 * swing) @ turn(y=side_out))
-            pose.set(f'forearm_{side}', turn(z=-s * 8) @ turn(x=12 + 8 * max(-.4, swing)))
+            pose.set(f'upper_arm_{side}', turn(x=1 + 24 * swing) @ turn(y=side_out))
+            pose.set(f'forearm_{side}', turn(z=-s * 8) @ turn(x=16 + 12 * max(-.4, swing)))
             pose.set(f'hand_{side}', turn(x=3 + 4 * swing))
     return pose
 
