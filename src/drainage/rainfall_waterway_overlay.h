@@ -41,7 +41,8 @@ inline void drawArrow(MapBgfxHudCanvas *canvas, const QPointF &centre, const QPo
 }
 
 // They hardly grow with the scale of the lines, just enough to stand out from
-// a wide one. On the globe, those out of sight are left out.
+// a wide one. On the globe (with a sight), those out of sight are left out, and
+// mountains, vehicles and all else in front hide them.
 inline void drawArrows(MapBgfxHudCanvas *canvas, const std::vector<RainfallWaterwayArrows::Arrow> &arrows,
                        double usual_area, double line_scale, const QSizeF &viewport,
                        const RainfallSelectionOverlay::Project &project,
@@ -65,9 +66,11 @@ inline void drawArrows(MapBgfxHudCanvas *canvas, const std::vector<RainfallWater
         if (!std::isfinite(distance) || distance < 0.5) continue;
         // Also those just outside, so that nothing changes at the edge.
         if (!spaced.add(centre) || !screen.contains(centre)) continue;
+        if (sight != nullptr) canvas->beginGroundMark(arrow.centre.longitude, arrow.centre.latitude);
         drawArrow(canvas, centre, direction / distance,
                   RainfallWaterwayLines::arrowLength(arrow.area, usual_area) * arrow_scale);
     }
+    canvas->endGroundMark();
 }
 
 // What the map shows, for reading the waterways there.

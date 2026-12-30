@@ -103,6 +103,8 @@ inline void draw(MapBgfxHudCanvas *canvas, const RainfallResultTools &tools,
                 const double length=std::hypot(delta.x(),delta.y());
                 if (!std::isfinite(length) || length<.001) continue;
                 if (globe && !spaced.add(p)) continue;
+                // Hidden by the mountains and vehicles in front.
+                if (globe) canvas->beginGroundMark(center(g,cell).longitude,center(g,cell).latitude);
                 const QPointF d=delta/length, n(-d.y(),d.x());
                 const double size=MapFlowChevron::DefaultLengthPixels;
                 const auto chevron=MapFlowChevron::shape(p,d,n,size);
@@ -117,6 +119,7 @@ inline void draw(MapBgfxHudCanvas *canvas, const RainfallResultTools &tools,
                 }
             }
         }
+        canvas->endGroundMark();
     }
     if (tools.selected) {
         QPointF p;

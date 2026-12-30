@@ -65,8 +65,6 @@ MapBgfxSurface::MapBgfxSurface(MapModel *model, QWidget *parent)
                                      QImage(QStringLiteral(":/vehicles/desert-buggy-preview.png")));
     // Another walking figure from the user's asset packs, if there is one.
     this->view->setPlayerFigureSource([]() { return characterFromAssetPacks(); });
-    // The companion is the figure of the second pack, else the explorer.
-    this->view->setCompanionFigureSource([]() { return characterFromAssetPacks(assetPackDirectory(), 1); });
     // A scale bar in the user's distance unit from the continuous camera.
     this->view->setHudScaleProvider([](double lon0, double lat0, double lon1, double lat1,
                                        double bar_px)

@@ -359,12 +359,12 @@ Haga clic para elegir los colores</translation>
       <translation>A pie — C: cámara · M: mapa · Tab: vehículos · Intro: subir · Esc: volver al mapa</translation>
     </message>
     <message>
-      <source>Left drag: look · %1: move · Shift: run · Ctrl: crouch · Space: jump · 0: companion</source>
-      <translation>Arrastrar con el botón izquierdo: mirar · %1: moverse · Mayús: correr · Ctrl: agacharse · Espacio: saltar · 0: acompañante</translation>
+      <source>Left drag: look · %1: move · Shift: run · Ctrl: crouch · Space: jump · 0 / 9: companions</source>
+      <translation>Arrastrar con el botón izquierdo: mirar · %1: moverse · Mayús: correr · Ctrl: agacharse · Espacio: saltar · 0 / 9: acompañantes</translation>
     </message>
     <message>
-      <source>Mouse: look · %1: move · Shift: run · Ctrl: crouch · Space: jump · 0: companion</source>
-      <translation>Ratón: mirar · %1: moverse · Mayús: correr · Ctrl: agacharse · Espacio: saltar · 0: acompañante</translation>
+      <source>Mouse: look · %1: move · Shift: run · Ctrl: crouch · Space: jump · 0 / 9: companions</source>
+      <translation>Ratón: mirar · %1: moverse · Mayús: correr · Ctrl: agacharse · Espacio: saltar · 0 / 9: acompañantes</translation>
     </message>
     <message>
       <source>Approaching entrance</source>

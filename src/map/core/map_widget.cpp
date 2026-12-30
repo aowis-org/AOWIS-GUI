@@ -1871,6 +1871,15 @@ bool MapWidget::eventFilter(QObject *watched, QEvent *event)
             return handleKeyPressEvent(static_cast<QKeyEvent *>(event));
     }
 #ifndef Q_OS_WASM
+    // While the walker holds the pointer (grabMouse() on X11, Windows and
+    // macOS) the window system gives the wheel to the main window, at the spot
+    // of the hidden pointer, and it never reached the map: take it here.
+    if (this->view_3d_orbit_active && this->view_3d_orbit_input == View3dOrbitInput::Walking
+        && walkingModeActive() && event != nullptr && event->type() == QEvent::Wheel)
+    {
+        handleWheelEvent(static_cast<QWheelEvent *>(event));
+        return true;
+    }
     if (this->view_3d_orbit_active && event != nullptr)
     {
         if (this->view_3d_orbit_input == View3dOrbitInput::MiddleMouse
