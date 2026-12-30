@@ -31,5 +31,11 @@ int main(int argc, char **argv)
         || driverBounds->minimum.x>-.50 || driverBounds->maximum.x>-.06
         || QImage(assets.filePath(QStringLiteral("buggy-preview.png"))).size()!=QSize(480,400))
         return 1;
+    // Arms, shafts, springs and rear mudguards follow their wheels.
+    if (rig->suspensionParts.size() != 22)
+    {
+        std::fprintf(stderr,"Buggy: %d suspension parts\n",int(rig->suspensionParts.size()));
+        return 1;
+    }
     return 0;
 }

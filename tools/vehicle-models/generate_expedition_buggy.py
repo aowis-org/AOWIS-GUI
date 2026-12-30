@@ -47,6 +47,17 @@ def root(name,loc=(0,0,0),parent=None):
  if parent:o.parent=parent
  o.matrix_world=Matrix.Translation(Vector(loc));bpy.context.view_layer.update();return o
 CH=root('00 CHASSIS | origin at ground center');G=CH
+def part(name=None,fixed=(0,0,0),follow=None):
+ # What follows moves with a wheel: not at the fixed point, fully at the
+ # following point, in proportion between (see "Buggies" in Render's
+ # docs/host-integration.md). Without a name back to the chassis.
+ global G
+ if name is None:G=CH;return
+ G=bpy.data.objects.get(name)
+ if G is None:
+  G=root(name,fixed,CH)
+  if follow is not None:root(name+'_follow',follow,G)
+def upright_part(name,foot,eye,share):part(name,eye,Vector(eye)+Vector((0,0,(foot[2]-eye[2])/share)))
 
 def mesh(name,verts,faces,mat,group=None,smooth=False):
  me=bpy.data.meshes.new(name);me.from_pydata(verts,[],faces);me.update()
@@ -199,41 +210,52 @@ def shock(name,a,b):
  for t in (.12,.85):tube(name+' spring perch',a+d*(l*t-.008),a+d*(l*t+.008),.076,ALUM,24)
  points=[a+d*l*(.13+.70*i/160)+.066*(cos(i/160*2*pi*7)*u+sin(i/160*2*pi*7)*v) for i in range(161)]
  sweep(name+' 7-turn bronze coil',points,.008,COIL,n=8)
- tube(name+' remote reservoir',b+Vector((0,.085,-.14)),b+Vector((0,.085,.035)),.035,ALUM,18)
+ part();tube(name+' remote reservoir',b+Vector((0,.085,-.14)),b+Vector((0,.085,.035)),.035,ALUM,18)
 for front,y,r,w,track in [(True,-1.30,.435,.275,1.83),(False,1.30,.455,.320,1.94)]:
  for s,side in [(-1,'L'),(1,'R')]:
   c=Vector((s*track/2,y,r));tag=('F' if front else 'R')+side
   g=root('wheel_'+tag,c,CH);wheel_specs.append({'node':'wheel_'+tag,'pivot_gltf_m':[float(c.x),float(c.z),float(-c.y)],'radius_nominal_m':r,'width_m':w,'steering':front,'driven':not front})
   wheel(tag,c,r,w,g)
   kn=Vector((s*(track/2-w*.5-.028),y,r));lo=kn+Vector((0,0,-.12));hi=kn+Vector((0,0,.135))
+  sp='suspension_'+tag;part(sp+'_hub',c)
   tube(tag+' upright',lo,hi,.052,ENGINE,20)
   tube(tag+' fixed hub spindle',kn,c,.061,ENGINE,20)
   box(tag+' brake caliper',(kn.x,y+.12,r+.03),(.084,.108,.13),ENGINE,.017)
   if front:
+   part(sp+'_arms',(s*.395,y,r),kn)
    for z,outer in [(.39,lo),(.74,hi)]:
     x=s*(.39 if z<.5 else .40)
     a=(x,y-.25,z);b=(x,y+.25,z)
     tube(tag+' wishbone forward arm',a,outer,.026,FRAME);tube(tag+' wishbone rear arm',b,outer,.026,FRAME);tube(tag+' wishbone crossbrace',a,b,.022,FRAME)
     for pp in [a,b]:tube(tag+' arm rubber bushing',(pp[0],pp[1]-.035,pp[2]),(pp[0],pp[1]+.035,pp[2]),.040,BLACK,16)
+   part(sp+'_tie_rod',(s*.35,y,r),kn)
    tube(tag+' steering tie rod',(s*.35,y+.17,.58),(kn.x,y+.105,r+.045),.015,STEEL)
-   shock(tag+' front damper',lo+Vector((-s*.055,.04,.04)),(s*.45,y+.055,.98))
+   foot,eye=lo+Vector((-s*.055,.04,.04)),(s*.45,y+.055,.98)
+   upright_part(sp+'_coilover',foot,eye,(abs(foot.x)-.395)/(abs(kn.x)-.395))
+   shock(tag+' front damper',foot,eye)
   else:
-   tube(tag+' trailing arm',(s*.58,.56,.49),lo,.042,FRAME);tube(tag+' trailing link',(s*.42,.65,.60),hi,.034,FRAME);tube(tag+' lateral link',(s*.40,y+.12,.50),lo,.025,STEEL)
-   tube(tag+' rear half shaft',(s*.18,y,.55),kn,.031,STEEL)
+   part(sp+'_arm',(s*.58,.56,r),(s*.58,y,r));tube(tag+' trailing arm',(s*.58,.56,.49),lo,.042,FRAME)
+   part(sp+'_link',(s*.42,.65,r),(s*.42,y,r));tube(tag+' trailing link',(s*.42,.65,.60),hi,.034,FRAME)
+   part(sp+'_lateral_link',(s*.40,y,r),kn);tube(tag+' lateral link',(s*.40,y+.12,.50),lo,.025,STEEL)
+   part(sp+'_shaft',(s*.18,y,r),kn);tube(tag+' rear half shaft',(s*.18,y,.55),kn,.031,STEEL)
    for k in range(4):
     a=Vector((s*.19,y,.55)).lerp(kn,.08+k*.035);b=Vector((s*.19,y,.55)).lerp(kn,.10+k*.035);tube(tag+' CV boot rib',a,b,.045,BLACK,18)
-   shock(tag+' rear coilover',lo+Vector((-s*.055,-.035,.035)),(s*.52,y-.24,1.13))
+   foot,eye=lo+Vector((-s*.055,-.035,.035)),(s*.52,y-.24,1.13)
+   upright_part(sp+'_coilover',foot,eye,(foot.y-.56)/(y-.56))
+   shock(tag+' rear coilover',foot,eye)
 # Rear/forward narrow open fenders, leaving sidewalls and suspension visible.
 def mudguard(name,c,r,w,s):
- cx,cy,cz=c;vs=[];faces=[];n=24
+ cx,cy,cz=c;sp='suspension_R'+('L' if s<0 else 'R');part(sp+'_hub',c);vs=[];faces=[];n=24
  for j in range(n+1):
   t=(.23+.57*j/n)*pi
   for u in (-1,-.60,.60,1):
    rr=r+.075-.018*abs(u);vs.append((cx+u*w*.56,cy+rr*cos(t),cz+rr*sin(t)))
  for j in range(n):
   for k in range(3):a=j*4+k;faces.append((a,a+1,a+5,a+4))
- o=mesh(name,vs,faces,BLACK,CH,True);mod=o.modifiers.new('Molded guard thickness','SOLIDIFY');mod.thickness=.010;edge(o,.003)
+ o=mesh(name,vs,faces,BLACK,None,True);mod=o.modifiers.new('Molded guard thickness','SOLIDIFY');mod.thickness=.010;edge(o,.003)
+ part(sp+'_guard',(s*.46,cy,cz),(cx-s*w*.34,cy,cz))
  for yy in (-.20,.20):tube(name+' mount',(s*.46,cy+yy,cz+.51),(cx-s*w*.34,cy+yy,cz+.43),.014,FRAME)
+ part()
 # Floating rear fenders only; front wheels deliberately completely exposed.
 for s in (-1,1):mudguard('Rear floating splash guard',(s*.97,1.30,.455),.455,.32,s)
 # Ergonomic two-seat cabin. Each seat has a formed back, separate padded bolsters, harness slots.
@@ -382,7 +404,7 @@ for (parent,mat),obs in groups.items():
 for o in asset.objects:o.select_set(True)
 bpy.context.view_layer.objects.active=CH
 bpy.ops.export_scene.gltf(filepath=str(OUT/'aowis_desert_expedition_buggy.glb'),export_format='GLB',use_selection=True,export_apply=True,export_yup=True,export_materials='EXPORT',export_cameras=False,export_lights=False)
-metadata={'asset':'AOWIS Desert Expedition Buggy','units':'metres','gltf_axes':'+Y up, +Z forward, +X right','origin':'ground plane at mid-wheelbase','wheelbase_m':2.60,'front_track_m':1.83,'rear_track_m':1.94,'wheel_nodes':wheel_specs,'driver_seat_center_gltf_m':[-.34,.74,-.08],'driver_eye_nominal_gltf_m':[-.34,1.39,-.29],'notes':'Visual asset only; wheel local X axes are aligned to vehicle right. Steering/suspension geometry static, no Jolt or rendering integration. Nominal tire radius excludes small mesh tolerances.'}
+metadata={'asset':'AOWIS Desert Expedition Buggy','units':'metres','gltf_axes':'+Y up, +Z forward, +X right','origin':'ground plane at mid-wheelbase','wheelbase_m':2.60,'front_track_m':1.83,'rear_track_m':1.94,'wheel_nodes':wheel_specs,'driver_seat_center_gltf_m':[-.34,.74,-.08],'driver_eye_nominal_gltf_m':[-.34,1.39,-.29],'notes':'Visual asset only; wheel local X axes are aligned to vehicle right. Suspension parts are nodes named suspension_<wheel>_<part> that follow their wheel. Nominal tire radius excludes small mesh tolerances.'}
 (OUT/'buggy_metadata.json').write_text(json.dumps(metadata,indent=2)+'\n')
 if not args.no_render:
  for n,c in [('front',hero),('rear',rear),('side',side)]:

@@ -23,9 +23,11 @@ python3 tools/vehicle-models/validate_buggy_glb.py assets/vehicles/buggy.glb
 ```
 
 The written standalone GLB has no required extensions and no preview
-studio geometry. The initial model has 192,736 triangles and 44 material/
+studio geometry. The initial model has 192,736 triangles and 83 material/
 assembly primitives. The GUI asset test verifies the loading, rig and
 preview image. The physics model and camera integration live in
-AOWIS-GUI-Render. The driver has a fixed pose, and the exposed control
-arms and shocks are decorative; the four wheels are independently
-steered/spun and move with the simulated suspension.
+AOWIS-GUI-Render. The driver has a fixed pose. The four wheels are
+independently steered and spun and move with the simulated suspension; arms,
+hubs, shafts, tie rods, springs and rear mudguards follow them as nodes named
+`suspension_<wheel>_<part>` (see "Buggies" in Render's
+`docs/host-integration.md`).
