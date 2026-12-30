@@ -1978,6 +1978,11 @@ if(BUILD_TESTING AND NOT EMSCRIPTEN)
     add_test(NAME aowis-map-desert-buggy-asset COMMAND aowis-map-desert-buggy-asset-tests
         "${CMAKE_CURRENT_SOURCE_DIR}/assets/vehicles")
     set_tests_properties(aowis-map-desert-buggy-asset PROPERTIES LABELS "aowis")
+    add_executable(aowis-map-sherp-asset-tests tests/map_sherp_asset_test.cpp)
+    target_link_libraries(aowis-map-sherp-asset-tests PRIVATE Qt6::Core Qt6::Gui AOWIS::RenderGlobe)
+    add_test(NAME aowis-map-sherp-asset COMMAND aowis-map-sherp-asset-tests
+        "${CMAKE_CURRENT_SOURCE_DIR}/assets/vehicles")
+    set_tests_properties(aowis-map-sherp-asset PROPERTIES LABELS "aowis")
     add_executable(aowis-map-motorbike-asset-tests tests/map_motorbike_asset_test.cpp)
     target_link_libraries(aowis-map-motorbike-asset-tests PRIVATE
         Qt6::Core Qt6::Gui AOWIS::RenderGlobe)

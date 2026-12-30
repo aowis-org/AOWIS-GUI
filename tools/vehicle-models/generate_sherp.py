@@ -15,6 +15,9 @@ import bmesh
 import numpy as np
 from mathutils import Vector, Matrix
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import sherp_exterior
+
 P = argparse.ArgumentParser()
 P.add_argument("--output", type=Path, required=True)
 P.add_argument("--blend", type=Path)
@@ -22,6 +25,8 @@ P.add_argument("--fit-blend", type=Path, help="Save a separate editable scene wi
 P.add_argument("--preview", type=Path)
 P.add_argument("--entry-blend", type=Path, help="Save a separate editable open-door inspection scene.")
 P.add_argument("--entry-preview", type=Path, help="Render closed and fully deployed entrance inspection views.")
+P.add_argument("--card", type=Path, help="Render the picture for the vehicle menu (scale it to 480x400).")
+P.add_argument("--occlusion-rays", type=int, default=48)
 args = P.parse_args(sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else [])
 bpy.ops.object.select_all(action="SELECT")
 bpy.ops.object.delete(use_global=False)
@@ -119,7 +124,7 @@ def material(name, color, metallic=0, rough=.5, variation=0, alpha=1):
     bs.inputs["Roughness"].default_value = rough
     bs.inputs["Alpha"].default_value = alpha
     if alpha < 1:
-        m.surface_render_method = "DITHERED"
+        m.blend_method = "BLEND"
     if variation:
         # Tileable, lightly mottled physically based base colour. Image is packed
         # and subsequently embedded by the binary glTF exporter.
@@ -142,6 +147,7 @@ def material(name, color, metallic=0, rough=.5, variation=0, alpha=1):
     return m
 
 paint = material("Expedition ochre - painted aluminium","B88C4B",.34,.49,.09)
+roofpaint = material("Roof - warm white paint","C9C1AC",.10,.45)
 paint_dark = material("Lower ochre panels","8E6539",.30,.56,.14)
 black = material("Charcoal powder-coated steel","32383A",.47,.56,.14)
 hullmat = material("Protective hull coating","25292A",.17,.73,.19)
@@ -162,6 +168,7 @@ white = material("Headlight optics","DDE5E6",.28,.2)
 red = material("Tail light lenses","AB201A",.2,.25)
 amber = material("Amber side markers","D48B24",.18,.27)
 accent = material("Safety accent","E7AD43",.1,.42)
+WHEELS = {"wheel_FL":(-.95,-.90,.80),"wheel_FR":(.95,-.90,.80),"wheel_RL":(-.95,.90,.80),"wheel_RR":(.95,.90,.80)}
 # Each assembly is joined into one mesh; static pieces are still editable
 # via separate assemblies, materials and reproducible geometry below.
 def active(o):
@@ -308,8 +315,8 @@ cube("Front footwell floor",(0,-.84,1.02),(1.22,1.34,.070),black,.014)
 cube("Rear cargo floor",(0,.765,1.275),(1.22,1.56,.07),black,.016)
 cube("Front to rear floor riser",(0,-.015,1.18),(1.22,.065,.25),hullmat,.008)
 for side in [-1,1]:
-    cube("Footwell inner wall",(side*.62,-.80,1.32),(.045,1.25,.58),lining,.012)
-    cube("Rear lower inner wall",(side*.62,.765,1.45),(.045,1.56,.27),lining,.012)
+    cube("Footwell inner wall",(side*.62,-.80,1.32),(.045,1.25,.58),hullmat,.012)
+    cube("Rear lower inner wall",(side*.62,.765,1.45),(.045,1.56,.27),hullmat,.012)
 # Mudguards: profiled plate drops into a step in the gap between the wheels.
 for side in [-1,1]:
     profile=[(-1.65,1.58),(-1.42,1.72),(-.42,1.72),(-.25,1.49),
@@ -358,7 +365,7 @@ for side in [-1,1]:
     crown=[(-1.31,2.13),(-.28,2.44),(1.0,2.44),(1.53,2.38)]
     for (ya,za),(yb,zb),(yc,zc),(yd,zd) in zip(shoulder,shoulder[1:],crown[1:],crown):
         plate("Upper chamfer",[(side*.755,ya,za),(side*.755,yb,zb),(side*.64,yc,zc),(side*.64,yd,zd)],
-              (side,0,1),.038,paint,.006)
+              (side,0,1),.038,roofpaint,.006)
     for i in range(4):
         j=(i+1)%4
         sideplate("Side glass gasket",[outer[i],outer[j],inner[j],inner[i]],trim,side*.777,.016,.001)
@@ -378,9 +385,9 @@ for side in [-1,1]:
     # Marker/bracket under side windows.
     cube("Side marker backing",(side*.778,-.55,1.71),(.048,.15,.07),black,.011)
     cube("Side amber marker",(side*.807,-.55,1.71),(.017,.117,.037),amber,.008)
-plate("Front roof slope",[(-.64,-1.31,2.13),(.64,-1.31,2.13),(.64,-.28,2.44),(-.64,-.28,2.44)],(0,-.32,.94),.045,paint,.012)
-plate("Main roof",[(-.64,-.28,2.44),(.64,-.28,2.44),(.64,1.0,2.44),(-.64,1.0,2.44)],(0,0,1),.045,paint,.012)
-plate("Tail roof slope",[(-.64,1.0,2.44),(.64,1.0,2.44),(.64,1.53,2.38),(-.64,1.53,2.38)],(0,.1,1),.045,paint,.012)
+plate("Front roof slope",[(-.64,-1.31,2.13),(.64,-1.31,2.13),(.64,-.28,2.44),(-.64,-.28,2.44)],(0,-.32,.94),.045,roofpaint,.012)
+plate("Main roof",[(-.64,-.28,2.44),(.64,-.28,2.44),(.64,1.0,2.44),(-.64,1.0,2.44)],(0,0,1),.045,roofpaint,.012)
+plate("Tail roof slope",[(-.64,1.0,2.44),(.64,1.0,2.44),(.64,1.53,2.38),(-.64,1.53,2.38)],(0,.1,1),.045,roofpaint,.012)
 # Broad, flat front-facing door mount; tail pillars and thresholds.
 def fy(z):return -1.64+.31*(z-1.0)
 front_normal=Vector((0,-1,.31)).normalized()
@@ -420,9 +427,6 @@ for a,b in [(-.64,ENTRY_LEFT),(ENTRY_RIGHT,.64)]:
 for side in [-1,1]:
     x=side*.51;z=1.44
     cube("Fixed headlamp housing",(x,fy(z)-.055,z),(.181,.075,.125),black,.015,(-math.atan(.31),0,0))
-    cube("Fixed headlamp clear lens",(x,fy(z)-.101,z),(.148,.025,.089),white,.009,(-math.atan(.31),0,0))
-    for off in [-.042,0,.042]:
-        cube("Headlamp lens divider",(x+off,fy(z)-.117,z),(.005,.008,.077),steel,.001,(-math.atan(.31),0,0))
 # Fixed vertical seal lands and latch receivers. No opaque panel in the
 # doorway beyond the structural sill; the driver switch console is left
 # of this slightly right-offset entrance.
@@ -982,62 +986,10 @@ for x in [-.12,0,.12]:
 print("Raised engine cover: overhead passage checked (9 longitudinal sightlines).")
 
 
-# Wheel: custom radial carcass and broad curved paddle lugs, not a generic car tyre.
-# The same mesh is reused by all four wheels and kept at an axle-centred pivot.
-before=snapshot()
-profile=[(-.25,.285),(-.286,.355),(-.303,.46),(-.31,.54),(-.292,.62),(-.25,.68),(-.17,.717),
-         (-.09,.735),(0,.741),(.09,.735),(.17,.717),(.25,.68),(.292,.62),(.31,.54),
-         (.303,.46),(.286,.355),(.25,.285)]
-# Close the inner rim cylinder; 80 circumferential segments.
-n=80;v=[];f=[]
-for x,r in profile:
-    for j in range(n):
-        a=2*math.pi*j/n;v.append((x,r*math.sin(a),r*math.cos(a)))
-for k in range(len(profile)):
-    nk=(k+1)%len(profile)
-    for j in range(n):f.append((k*n+j,k*n+(j+1)%n,nk*n+(j+1)%n,nk*n+j))
-def wheel_uv(v):
-    return (math.atan2(v.y,v.z)/math.tau%1,(v.x+.31)/.62)
-carcass=mesh("Inflated tyre casing",v,f,rubber,True,wheel_uv)
-# Repair cylindrical UV seam so interpolation stays local.
-for poly in carcass.data.polygons:
-    uv=carcass.data.uv_layers.active.data
-    us=[uv[i].uv.x for i in poly.loop_indices]
-    if max(us)-min(us)>.5:
-        for i in poly.loop_indices:
-            if uv[i].uv.x<.5:uv[i].uv.x+=1
-# Tread fins taper and sweep towards the shoulder. 24 individual paddle lugs.
-stations=[(-.275,.645,.681),(-.24,.681,.749),(-.15,.712,.789),(-.07,.732,.8),
-          (0,.736,.8),(.07,.732,.8),(.15,.712,.789),(.24,.681,.749),(.275,.645,.681)]
-for k in range(24):
-    ang=2*math.pi*k/24
-    vs=[];fs=[]
-    for x,root,tip in stations:
-        sweep=.16*(abs(x)/.275)**1.35
-        centre=ang+sweep
-        for r,a in [(root,centre-.058),(tip,centre-.030),(tip,centre+.007),(root,centre+.071)]:
-            vs.append((x,r*math.sin(a),r*math.cos(a)))
-    fs.append((0,3,2,1))
-    for i in range(len(stations)-1):
-        for j in range(4):fs.append((i*4+j,i*4+(j+1)%4,(i+1)*4+(j+1)%4,(i+1)*4+j))
-    fs.append(tuple(range(len(vs)-4,len(vs))))
-    mesh("Moulded paddle lug",vs,fs,treadmat,radius=.006)
-# Axle centre and beadlock ring, outer face only. Inner hub plain.
-cylinder("Wheel barrel",(0,0,0),.288,.53,hubmat,(1,0,0),48,.018)
-cylinder("Outer beadlock disc",(.270,0,0),.335,.031,steel,(1,0,0),64,.006)
-cylinder("Inset wheel cover",(.284,0,0),.274,.025,hubmat,(1,0,0),64,.012)
-cylinder("Raised wheel centre",(.297,0,0),.151,.019,black,(1,0,0),48,.010)
-cylinder("Hub cap",(.305,0,0),.104,.010,hubmat,(1,0,0),48,.009)
-# Beadlock fasteners surround the recessed cover.
-for k in range(16):
-    a=math.tau*k/16
-    cylinder("Beadlock bolt",(.287,.306*math.sin(a),.306*math.cos(a)),.013,.014,hubmat,(1,0,0),8,.002)
-cylinder("Inner wheel disc",(-.27,0,0),.278,.036,hubmat,(-1,0,0),48,.008)
-wheel=assembly("wheel_FR",before)
-wheel.location=(.95,-.90,.80)
-for name,loc,angle in [("wheel_FL",(-.95,-.90,.80),math.pi),("wheel_RR",(.95,.90,.80),0),("wheel_RL",(-.95,.90,.80),math.pi)]:
-    o=wheel.copy();o.data=wheel.data;o.name=name;scene.collection.objects.link(o)
-    o.location=loc;o.rotation_euler.z=angle
+# Wheels: an axle-centred node each; their meshes and the exterior equipment
+# come from sherp_exterior.py. The fit checks below only need the rims' size.
+for name,loc in WHEELS.items():
+    o=bpy.data.objects.new(name,None);scene.collection.objects.link(o);o.location=loc
 
 # Root has its origin on the ground, at the centre between the axles.
 root=bpy.data.objects.new("sherp",None);scene.collection.objects.link(root)
@@ -1195,12 +1147,18 @@ for x in POD_DIAL_X:
         assert obj=="interior" and mat in (dialmat,markmat,accent,steel) and abs(d-delta.length)<.015, (
             "Obstructed overhead gauge",x,dx,dz,obj,mat,d)
 print("Ceiling-mounted gauges fit the upward cockpit view; 20 actual dial sightlines passed.")
+# All checks above passed on the bare vehicle. Now its surface: wheels,
+# equipment, colours, contact shading and dust.
+sherp_exterior.finish(root, args.occlusion_rays)
 bpy.ops.object.select_all(action="SELECT")
 bpy.context.view_layer.objects.active=root
 args.output.parent.mkdir(parents=True,exist_ok=True)
 bpy.ops.export_scene.gltf(filepath=str(args.output.resolve()),export_format="GLB",
                           use_selection=True,export_yup=True,export_extras=True,
                           export_materials="EXPORT",export_animations=False)
+if args.card:
+    sherp_exterior.card(args.card)
+    sys.exit(0)
 if args.blend:
     args.blend.parent.mkdir(parents=True,exist_ok=True)
     bpy.ops.wm.save_as_mainfile(filepath=str(args.blend.resolve()))

@@ -9,8 +9,8 @@ This original, unbranded geometric interpretation of the classic
 short-wheelbase SHERP Pro is intended for real-time rendering, not
 engineering manufacturing. The colour scheme and surface details are artistic choices. The cabin
 layout follows published factory drawings; its dimensions are fitted
-to this original model and are not factory measurements. The geometry and ten small
-embedded albedo images were built procedurally; no external meshes,
+to this original model and are not factory measurements. The geometry and the small
+embedded colour ramps were built procedurally; no external meshes,
 artwork, photographs, logos or texture files are incorporated.
 
 ## Coordinate system and structure
@@ -23,19 +23,30 @@ artwork, photographs, logos or texture files are incorporated.
   width 2.52 m, height 2.52 m, wheelbase 1.80 m, track 1.90 m,
   radius 0.80 m.
 - `wheel_FL`, `wheel_FR`, `wheel_RL`, `wheel_RR` are independent
-  nodes sharing one mesh, with axle-centred origins. Their local X axis
-  is outward; transform or spin about this axis as appropriate for the side.
+  nodes with axle-centred origins and no rotation of their own; the
+  wheel's parts are their children.
 - The independently hinged front and rear upper and lower doors each
   include nested folding ladder sections and two pairs of strut parts.
   The rear additionally has two pairs of support cable segments.
   The exported GLB is in the closed, stowed driving pose; it contains
   no animation tracks.
-- `chassis`, `cabin_shell`, `interior`, and `exterior_fittings` are static
+- `chassis`, `cabin_shell`, `interior`, `exterior_fittings` and
+  `exterior_equipment` are static
   assemblies. Ground, cameras, lighting and the optional ergonomic reference are
   preview-only and are not present in the GLB.
-- 70,070 unique mesh triangles; 103,790 triangles when all wheel instances
-  are counted. No required glTF extensions; embedded PNGs, metallic/roughness
-  materials and alpha-blended glazing.
+- 315,521 triangles. No required glTF extensions; embedded PNGs,
+  metallic/roughness materials and alpha-blended glazing.
+
+## Surface and equipment
+
+`generate_sherp.py` builds and checks hull, cabin, entrances and controls.
+As its last step it calls `sherp_exterior.py`, which adds the tyres with
+their beadlock rims, lamps, mirrors, intake, exhaust, winch, solar panel,
+traction boards, cases and other expedition equipment, sets all colours
+(`PALETTE`) and bakes contact shading and dust with `vehicle_kit.py`.
+It does not touch hinges, openings or the overall size; the test
+`aowis-map-sherp-asset` guards those. The equipment has no collision
+boxes of its own.
 
 ## Cabin and physics alignment
 
@@ -170,6 +181,9 @@ From the GUI repository root, using Blender 4.3 or compatible:
 ```bash
 blender -b --python tools/vehicle-models/generate_sherp.py -- --output assets/vehicles/sherp.glb
 ```
+
+Add `--card /tmp/card.png` for the picture in the vehicle menu; scale it to
+480 × 400 and save it as `assets/vehicles/sherp-preview.png`.
 
 For an editable Blender scene, a separate scene containing the seated
 fit reference, and optional studio, cockpit, rear-passenger and

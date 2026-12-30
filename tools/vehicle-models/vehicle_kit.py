@@ -399,9 +399,8 @@ def suspension_nodes(asset, nodes, centres, root):
             empty(asset, name + '_follow', following, nodes[name])
 
 
-def bake(asset, nodes, centres, turning_groups, occlusion_rays):
-    """One object per moving group and material, below that group's node.
-    Turning groups only shade themselves; the others ignore them."""
+def build(asset, nodes, centres):
+    """One object per moving group and material, below that group's node."""
     used = {material for _, material in parts}
     materials = {name: make_material(name) for name in MATERIALS if name in used}
     objects = []
@@ -431,14 +430,28 @@ def bake(asset, nodes, centres, turning_groups, occlusion_rays):
         bpy.ops.object.modifier_apply(modifier=weighted.name)
         objects.append((group, material, o))
     bpy.context.view_layer.update()
+    return objects
 
+
+def bake(asset, nodes, centres, turning_groups, occlusion_rays):
+    """Builds and shades all parts. Turning groups only shade themselves; the
+    others ignore them."""
+    objects = build(asset, nodes, centres)
+    shade(objects, nodes, centres, turning_groups, occlusion_rays)
+    return objects
+
+
+def shade(objects, nodes, centres, turning_groups, occlusion_rays):
+    """Bakes openness and dust into the texture coordinates of (group, material,
+    object) entries. Transparent faces cast no shade."""
     def collision_tree(groups):
         points, faces = [], []
         for group, _, o in objects:
             if group in groups:
                 offset = len(points)
                 points.extend(centres[group] + v.co for v in o.data.vertices)
-                faces.extend([offset + i for i in p.vertices] for p in o.data.polygons)
+                faces.extend([offset + i for i in p.vertices] for p in o.data.polygons
+                             if not o.data.materials[p.material_index].blend_method == 'BLEND')
         return BVHTree.FromPolygons(points, faces)
 
     # Cosine-distributed directions around +Z.
@@ -497,7 +510,6 @@ def bake(asset, nodes, centres, turning_groups, occlusion_rays):
         layer = data.uv_layers.new(name='occlusion and dust')
         for loop in data.loops:
             layer.data[loop.index].uv = values[loop.vertex_index]
-    return objects
 
 
 def render_studio(samples, views):
