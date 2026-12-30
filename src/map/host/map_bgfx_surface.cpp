@@ -1,5 +1,6 @@
 #include "map/host/map_bgfx_surface.h"
 
+#include "config/asset_packs.h"
 #include "config/gui_configuration.h"
 #include "map/core/map_model.h"
 #include "config/gui_preferences.h"
@@ -62,6 +63,8 @@ MapBgfxSurface::MapBgfxSurface(MapModel *model, QWidget *parent)
                                      QImage(QStringLiteral(":/vehicles/motorbike-preview.png")),
                                      QImage(QStringLiteral(":/vehicles/buggy-preview.png")),
                                      QImage(QStringLiteral(":/vehicles/desert-buggy-preview.png")));
+    // Another walking figure from the user's asset packs, if there is one.
+    this->view->setPlayerFigureSource([]() { return characterFromAssetPacks(); });
     // A scale bar in the user's distance unit from the continuous camera.
     this->view->setHudScaleProvider([](double lon0, double lat0, double lon1, double lat1,
                                        double bar_px)

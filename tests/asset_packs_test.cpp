@@ -1,0 +1,107 @@
+#include "config/asset_packs.h"
+
+#include <QCoreApplication>
+#include <QDir>
+#include <QFile>
+#include <QTemporaryDir>
+
+#include <cstdio>
+
+// Figures are found in stored and compressed ZIP files, by file name;
+// everything else is skipped.
+namespace
+{
+int failures = 0;
+void check(bool ok, const char *what)
+{
+    if (ok)
+        return;
+    std::fprintf(stderr, "FAIL: %s\n", what);
+    ++failures;
+}
+void write(const QString &path, const QByteArray &bytes)
+{
+    QFile file(path);
+    check(file.open(QIODevice::WriteOnly) && file.write(bytes) == bytes.size(), "test file");
+}
+QByteArray number(quint32 value, int bytes)
+{
+    QByteArray result;
+    for (int i = 0; i < bytes; ++i)
+        result.append(char((value >> (8 * i)) & 0xffu));
+    return result;
+}
+QByteArray glb(const QByteArray &json, int payload)
+{
+    QByteArray text = json;
+    while (text.size() % 4)
+        text.append(' ');
+    QByteArray data;
+    for (int i = 0; i < payload; ++i)
+        data.append(char((i * i / 7) & 0x3f));
+    return "glTF" + number(2, 4) + number(quint32(28 + text.size() + data.size()), 4) + number(quint32(text.size()), 4) + "JSON" + text
+        + number(quint32(data.size()), 4) + QByteArray("BIN\0", 4) + data;
+}
+quint32 crcOf(const QByteArray &bytes)
+{
+    quint32 crc = 0xffffffffu;
+    for (char byte : bytes)
+    {
+        crc ^= quint8(byte);
+        for (int bit = 0; bit < 8; ++bit)
+            crc = (crc >> 1) ^ ((crc & 1u) ? 0xedb88320u : 0u);
+    }
+    return ~crc;
+}
+QByteArray zip(const QList<std::pair<QByteArray, QByteArray>> &entries, bool compressed)
+{
+    QByteArray files, directory;
+    for (const std::pair<QByteArray, QByteArray> &entry : entries)
+    {
+        // zlib's format is raw DEFLATE between two header and four check bytes;
+        // qCompress puts the size in front.
+        const QByteArray packed = qCompress(entry.second, 9);
+        const QByteArray data = compressed ? packed.mid(6, packed.size() - 10) : entry.second;
+        const QByteArray common = number(0, 2) + number(compressed ? 8 : 0, 2) + number(0, 4) + number(crcOf(entry.second), 4)
+            + number(quint32(data.size()), 4) + number(quint32(entry.second.size()), 4) + number(quint32(entry.first.size()), 2);
+        directory += number(0x02014b50u, 4) + number(20, 2) + number(20, 2) + common + number(0, 2) + number(0, 2) + number(0, 2)
+            + number(0, 2) + number(0, 4) + number(quint32(files.size()), 4) + entry.first;
+        files += number(0x04034b50u, 4) + number(20, 2) + common + number(0, 2) + entry.first + data;
+    }
+    return files + directory + number(0x06054b50u, 4) + number(0, 4) + number(quint32(entries.size()), 2)
+        + number(quint32(entries.size()), 2) + number(quint32(directory.size()), 4) + number(quint32(files.size()), 4) + number(0, 2);
+}
+}
+
+int main(int argc, char **argv)
+{
+    QCoreApplication app(argc, argv);
+    const QByteArray figure = glb(R"({"skins":[{}],"animations":[{}]})", 70000);
+    const QByteArray other = glb(R"({"skins":[{}],"animations":[{}],"extras":2})", 900);
+    const QByteArray chair = glb(R"({"meshes":[{}]})", 500);
+    QTemporaryDir temporary;
+    const QDir folder(temporary.path());
+    check(characterFromAssetPacks(folder.filePath("missing")).isEmpty() && characterFromAssetPacks(folder.path()).isEmpty(), "nothing there");
+    write(folder.filePath("a-broken.zip"), "This is no archive, only some text that is long enough.");
+    write(folder.filePath("b-chair.zip"), zip({{"readme.txt", "hello"}, {"chair.glb", chair}}, true));
+    write(folder.filePath("figure.glb"), figure); // not in a pack
+    check(characterFromAssetPacks(folder.path()).isEmpty(), "no figure");
+    write(folder.filePath("n.zip"), zip({{"LICENSE.txt", "text"}, {"models/chair.glb", chair}, {"models/Lady.GLB", figure}}, true));
+    check(characterFromAssetPacks(folder.path()) == figure, "compressed, in a sub-directory");
+    write(folder.filePath("M.zip"), zip({{"other.glb", other}}, false));
+    check(characterFromAssetPacks(folder.path()) == other, "stored, first by name");
+    QByteArray damaged = zip({{"figure.glb", figure}}, true);
+    damaged[damaged.size() / 2] = char(damaged.at(damaged.size() / 2) ^ 0x55);
+    write(folder.filePath("c.zip"), damaged);
+    write(folder.filePath("d.zip"), zip({{"figure.glb", figure}}, true).chopped(400));
+    check(characterFromAssetPacks(folder.path()) == other, "damaged packs are skipped");
+    // An archive of a common ZIP program, if the caller has one.
+    if (argc == 3)
+    {
+        QFile expected(QString::fromLocal8Bit(argv[2]));
+        check(expected.open(QIODevice::ReadOnly) && characterFromAssetPacks(QString::fromLocal8Bit(argv[1])) == expected.readAll(), "real pack");
+    }
+    if (failures == 0)
+        std::puts("Asset pack tests passed");
+    return failures == 0 ? 0 : 1;
+}

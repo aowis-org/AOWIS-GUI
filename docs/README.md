@@ -10,6 +10,7 @@ acceptance; historical test evidence is dated where appropriate.
 |---|---|
 | [Projects workspace](projects-workspace.md) | Servers, project/branch/HEAD/revision navigation, Inspector, graph and deletion |
 | [Projects identities](dvmdb-uuidv7-gui-readiness.md) | UUID conventions and revision semantics used by the navigator and API clients |
+| [Asset packs](asset-packs.md) | ZIP files in the configuration directory, e.g. another walking figure |
 | [Personal working databases](working-repository-configuration.md) | Server designation, embedded/REST targets and checkout boundary |
 | [DVMDB quickstart](dvmdb-quickstart.md) | Project creation, open/import/export, autosave and Commit |
 | [Distribution Editor](distribution-editor.md) | Shared 2D/3D hydraulic editing, terrain, UI and limitations |

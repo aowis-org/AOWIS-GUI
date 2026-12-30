@@ -365,6 +365,8 @@ qt_add_executable(aowis-server-gui
     src/config/project_server_duplicates.h
     src/config/gui_config_store.cpp
     src/config/gui_config_store.h
+    src/config/asset_packs.cpp
+    src/config/asset_packs.h
     src/config/wireguard_profile_storage.cpp
     src/config/wireguard_profile_storage.h
     src/config/personal_repository_storage.cpp
@@ -1983,6 +1985,12 @@ if(BUILD_TESTING AND NOT EMSCRIPTEN)
     add_test(NAME aowis-map-sherp-asset COMMAND aowis-map-sherp-asset-tests
         "${CMAKE_CURRENT_SOURCE_DIR}/assets/vehicles")
     set_tests_properties(aowis-map-sherp-asset PROPERTIES LABELS "aowis")
+    add_executable(aowis-asset-packs-tests tests/asset_packs_test.cpp
+        src/config/asset_packs.cpp src/config/gui_config_store.cpp)
+    target_include_directories(aowis-asset-packs-tests PRIVATE src)
+    target_link_libraries(aowis-asset-packs-tests PRIVATE Qt6::Core aowis::config)
+    add_test(NAME aowis-asset-packs COMMAND aowis-asset-packs-tests)
+    set_tests_properties(aowis-asset-packs PROPERTIES LABELS "aowis")
     add_executable(aowis-map-explorer-asset-tests tests/map_explorer_asset_test.cpp)
     target_link_libraries(aowis-map-explorer-asset-tests PRIVATE Qt6::Core Qt6::Gui AOWIS::RenderGlobe)
     add_test(NAME aowis-map-explorer-asset COMMAND aowis-map-explorer-asset-tests
