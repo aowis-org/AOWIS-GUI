@@ -1,4 +1,5 @@
 #include "map/render/map_globe_character.h"
+#include "map/render/map_globe_character_seat.h"
 #include "map/render/map_globe_walking_motion.h"
 #include <QCoreApplication>
 #include <QDir>
@@ -101,6 +102,24 @@ int main(int argc, char **argv)
     {
         std::fprintf(stderr, "The figure may only be passed on with its licence\n");
         return 1;
+    }
+    // Also the driver of every vehicle, holding what there is to hold.
+    for (const MapGlobeVehicleKind kind : {MapGlobeVehicleKind::Sherp, MapGlobeVehicleKind::Motorbike,
+                                           MapGlobeVehicleKind::Buggy, MapGlobeVehicleKind::DesertBuggy})
+    {
+        const MapGlobeSeat seat = mapGlobeSeat(kind);
+        const std::vector<QMatrix4x4> pose = mapGlobeSeatedPose(asset, seat, float(bounds->maximum.y));
+        for (std::size_t side = 0; side < 2; ++side)
+        {
+            const int palm = slot(asset, side == 0 ? QStringLiteral("finger2_L") : QStringLiteral("finger2_R"));
+            const float away = pose.empty() || palm < 0 ? 1.0f
+                : (pose[std::size_t(palm)].map(asset.nodes.at(asset.skin.nodes[std::size_t(palm)]).transform.map(QVector3D())) - seat.hands[side].grip).length();
+            if (away > 0.065f)
+            {
+                std::fprintf(stderr, "Explorer asset: in vehicle %d hand %d is %.3f m off\n", int(kind), int(side), double(away));
+                return 1;
+            }
+        }
     }
     using namespace MapGlobeWalkingMotion;
     const bool walks = gaitFits(asset, WalkSpeedMps, 0.25);

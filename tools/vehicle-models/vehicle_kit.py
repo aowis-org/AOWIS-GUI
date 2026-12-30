@@ -587,15 +587,8 @@ def export(asset, root, objects, centres, path):
     return lows, highs, triangles
 
 
-def render_views(studio, cameras, names, folder, person=None):
+def render_views(studio, cameras, names, folder):
     scene = bpy.context.scene
-    if person:
-        before = set(bpy.data.objects)
-        bpy.ops.import_scene.gltf(filepath=person)
-        for o in set(bpy.data.objects) - before:
-            for collection in list(o.users_collection):
-                collection.objects.unlink(o)
-            studio.objects.link(o)
     for name in names:
         scene.render.resolution_x, scene.render.resolution_y = (960, 800) if name == 'preview' else (1440, 1000)
         scene.camera = cameras[name]

@@ -61,13 +61,6 @@ int main(int argc, char **argv)
     for (const MapGlobeSuspensionPart &part : rig->suspensionParts)
         if (part.wheel != 1)
             return 1;
-    MapGlobeVehicleAsset rider;
-    if (!mapGlobeLoadVehicleAsset(assets.filePath(QStringLiteral("motorbike-rider.glb")), rider,error))
-        return 1;
-    const auto riderBounds = mapGlobeVehicleBounds(rider);
-    if (!riderBounds || riderBounds->maximum.y < 1.7 || riderBounds->maximum.y > 1.85
-        || riderBounds->minimum.y > .48 || riderBounds->minimum.y < .35)
-        return 1;
     const QSize previewSize(480, 400);
     if (!front || !rear || triangles != 246072 || bike.materials.size() != 27 || glass != 1
         || QImage(assets.filePath(QStringLiteral("sherp-preview.png"))).size() != previewSize

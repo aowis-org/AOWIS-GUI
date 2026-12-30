@@ -26,7 +26,6 @@ parser.add_argument('--output-dir', default='output')
 parser.add_argument('--no-render', action='store_true')
 parser.add_argument('--samples', type=int, default=48)
 parser.add_argument('--view', choices=['all', 'front', 'rear', 'side', 'preview'], default='all')
-parser.add_argument('--rider', help='also show this rider GLB in the renders')
 parser.add_argument('--occlusion-rays', type=int, default=48)
 args = parser.parse_args(sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else [])
 OUT = Path(args.output_dir).resolve()
@@ -741,4 +740,4 @@ metadata = {
 heavy = sorted(((len(o.data.loop_triangles), o.name) for _, _, o in objects), reverse=True)
 print('EXPORTED', triangles, 'triangles', metadata['verified_bounds_min_m'], metadata['verified_bounds_max_m'], heavy[:10], flush=True)
 if not args.no_render:
-    render_views(studio, cameras, ['front', 'rear', 'side'] if args.view == 'all' else [args.view], OUT, args.rider)
+    render_views(studio, cameras, ['front', 'rear', 'side'] if args.view == 'all' else [args.view], OUT)

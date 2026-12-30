@@ -1,7 +1,8 @@
 # The player's figure
 
-`assets/characters/explorer.glb` (`:/characters/explorer.glb`) is the walking
-player as seen by the camera behind him. Man, photo textures and motion capture
+`assets/characters/explorer.glb` (`:/characters/explorer.glb`) is the player as
+seen by the camera behind him, on foot and in the seats of all vehicles
+(`map_globe_character_seat.cpp` in Render bends him into them). Man, photo textures and motion capture
 come from the [Microsoft Rocketbox Avatar Library](https://github.com/microsoft/Microsoft-Rocketbox)
 (MIT licence, (c) 2020 Microsoft). The licence text must stay with the figure:
 `assets/characters/ROCKETBOX-LICENSE.txt`, also embedded in the application.

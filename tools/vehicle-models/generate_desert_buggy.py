@@ -32,7 +32,6 @@ parser.add_argument('--output-dir', default='output')
 parser.add_argument('--no-render', action='store_true')
 parser.add_argument('--samples', type=int, default=48)
 parser.add_argument('--view', choices=['all', 'front', 'rear', 'side', 'cabin', 'preview'], default='all')
-parser.add_argument('--driver', help='also show this driver GLB in the renders')
 parser.add_argument('--occlusion-rays', type=int, default=40)
 args = parser.parse_args(sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else [])
 OUT = Path(args.output_dir).resolve()
@@ -747,4 +746,4 @@ metadata = {
 heavy = sorted(((len(o.data.loop_triangles), o.name) for _, _, o in objects), reverse=True)
 print('EXPORTED', triangles, 'triangles', metadata['verified_dimensions_width_height_length_m'], heavy[:8], flush=True)
 if not args.no_render:
-    render_views(studio, cameras, ['front', 'rear', 'side', 'cabin'] if args.view == 'all' else [args.view], OUT, args.driver)
+    render_views(studio, cameras, ['front', 'rear', 'side', 'cabin'] if args.view == 'all' else [args.view], OUT)
