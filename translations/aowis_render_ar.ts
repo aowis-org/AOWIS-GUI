@@ -503,6 +503,10 @@ Click to choose colors</source>
       <translation>%1: القفز</translation>
     </message>
     <message>
+      <source>Remove all vehicles and people</source>
+      <translation>إزالة جميع المركبات والأشخاص</translation>
+    </message>
+    <message>
       <source>People</source>
       <translation>الأشخاص</translation>
     </message>

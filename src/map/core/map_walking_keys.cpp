@@ -35,13 +35,18 @@ bool mapWalkingKeyMatches(const QKeyEvent &event, GuiShortcutId id)
     }
     const Qt::Key key = sequence[0].key();
     const quint32 digit = digitScanCode(key);
-    if (event.key() != key && !(key == Qt::Key_Tab && event.key() == Qt::Key_Backtab)
+    // Some layouts and input methods report another key for a letter than the
+    // settings page got, but it still types the same.
+    const QString typed = event.text();
+    const bool same_text = typed.size() == 1 && typed.at(0).isPrint() && key < Qt::Key_Escape
+        && typed.at(0).toUpper() == QChar(char16_t(key)).toUpper();
+    if (event.key() != key && !same_text && !(key == Qt::Key_Tab && event.key() == Qt::Key_Backtab)
         && !(key == Qt::Key_Return && event.key() == Qt::Key_Enter)
         && (digit == 0 || event.nativeScanCode() != digit))
         return false;
     const Qt::KeyboardModifiers wanted = sequence[0].keyboardModifiers();
     const Qt::KeyboardModifiers held = event.modifiers();
-    const Qt::KeyboardModifiers extra = Qt::ShiftModifier | Qt::KeypadModifier
+    const Qt::KeyboardModifiers extra = Qt::ShiftModifier | Qt::KeypadModifier | Qt::GroupSwitchModifier
         | registry.holdModifier(GuiHoldModifierId::WalkRun) | registry.holdModifier(GuiHoldModifierId::WalkCrouch);
     return (held & wanted) == wanted && (held & ~(wanted | extra)) == Qt::NoModifier;
 }

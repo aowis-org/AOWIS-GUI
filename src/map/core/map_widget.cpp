@@ -1322,6 +1322,10 @@ bool MapWidget::handleKeyPressEvent(QKeyEvent *event)
                 const MapGlobeStance chosen = walking_action == GuiShortcutId::WalkProne ? MapGlobeStance::Prone : MapGlobeStance::AllFours;
                 this->walking_stance = this->walking_stance == chosen ? MapGlobeStance::Upright : chosen;
             }
+            else if (!walking_action && !event->isAutoRepeat() && !event->text().isEmpty())
+                qInfo().noquote() << QStringLiteral("Walking: no function for key \"%1\" (key 0x%2, code %3, modifiers 0x%4)")
+                    .arg(event->text(), QString::number(event->key(), 16), QString::number(event->nativeScanCode()),
+                         QString::number(int(event->modifiers()), 16));
             break;
         }
         event->accept();

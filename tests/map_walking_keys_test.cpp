@@ -60,6 +60,12 @@ int main(int argc, char **argv)
     check(keys.setShortcut(Id::WalkLeave, QKeySequence(), &error) && action(Qt::Key_Escape) == Id::WalkLeave, "always a way back");
     check(keys.setShortcut(Id::WalkInteract, QKeySequence(Qt::Key_F), &error) && action(Qt::Key_F) == Id::WalkInteract, "a key besides the click");
 
+    check(keys.setShortcut(Id::WalkCamera, QKeySequence(Qt::Key_Adiaeresis), &error) && action(Qt::Key_Adiaeresis) == Id::WalkCamera
+              && !action(Qt::Key_E), "letters outside ASCII");
+    check(mapWalkingAction(QKeyEvent(QEvent::KeyPress, Qt::Key_unknown, Qt::NoModifier, QStringLiteral("\u00e4"))) == Id::WalkCamera
+              && mapWalkingAction(QKeyEvent(QEvent::KeyPress, Qt::Key_Adiaeresis, Qt::GroupSwitchModifier)) == Id::WalkCamera,
+          "however the layout reports them");
+
     using Hold = GuiHoldModifierId;
     check(keys.holdModifier(Hold::WalkRun) == Qt::ShiftModifier, "Shift runs");
     check(!keys.setHoldModifier(Hold::WalkRun, Qt::ControlModifier, &error), "not the key for crouching");

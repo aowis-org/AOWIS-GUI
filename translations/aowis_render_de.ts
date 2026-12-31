@@ -495,6 +495,10 @@ Klicken, um Farben zu wählen</translation>
       <translation>%1: springen</translation>
     </message>
     <message>
+      <source>Remove all vehicles and people</source>
+      <translation>Alle Fahrzeuge und Personen entfernen</translation>
+    </message>
+    <message>
       <source>People</source>
       <translation>Personen</translation>
     </message>

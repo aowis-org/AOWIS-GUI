@@ -1334,6 +1334,10 @@ void MapMonitorContainer::handleBgfxHudAction(int action, int group, int value, 
         case MapBgfxHud::Action::SpawnPerson:
             this->map->spawnPersonFromMenu(value);
             break;
+        case MapBgfxHud::Action::RemovePlaced:
+            if (this->map->walkingModeActive() && this->map->walkingMenuOpen())
+                this->bgfx_surface->removeAllPlaced();
+            break;
         case MapBgfxHud::Action::ChoosePerson:
             this->map->choosePersonFromMenu(value);
             break;

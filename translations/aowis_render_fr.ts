@@ -495,6 +495,10 @@ Cliquez pour choisir les couleurs</translation>
       <translation>%1 : sauter</translation>
     </message>
     <message>
+      <source>Remove all vehicles and people</source>
+      <translation>Supprimer tous les véhicules et personnes</translation>
+    </message>
+    <message>
       <source>People</source>
       <translation>Personnes</translation>
     </message>
