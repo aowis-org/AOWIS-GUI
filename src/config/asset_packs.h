@@ -5,7 +5,7 @@
 
 // Assets that are not part of the application: ZIP files the user puts into
 // the folder "assets" of the GUI's configuration directory, for example
-// ~/.config/aowis/gui/assets/lady.zip. They are read where they are, never
+// ~/.config/aowis/gui/assets/figure.zip. They are read where they are, never
 // unpacked or changed.
 QString assetPackDirectory();
 

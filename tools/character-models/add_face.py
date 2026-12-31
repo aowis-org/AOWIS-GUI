@@ -7,7 +7,7 @@ the avatar's texture layout for the head and no turned eyes yet: run it once,
 after add_crawl_clips.py.
 
     blender -b -P face_shares.py -- Male_Adult_05.fbx shares.npz
-    python3 add_face.py --shares shares.npz --eyes explorer in.glb out.glb
+    python3 add_face.py --shares shares.npz in.glb out.glb
 """
 
 import argparse, io, json, math, struct
@@ -606,30 +606,6 @@ def build(path, dump, out, look):
     p['attributes']['JOINTS_0'] = put(J[used])
     p['attributes']['WEIGHTS_0'] = put(W[used])
     p['indices'] = put(new[I].ravel().astype('<u4'))
-    tree = cKDTree(H.P[used])
-    for q in j['meshes'][0]['primitives']:
-        nm = j['materials'][q['material']]['name']
-        if nm not in ('lashes', 'stud'):
-            continue
-        a = q['attributes']
-        P = acc(j, F.B, a['POSITION']).astype(float)
-        J0, W0_ = acc(j, F.B, a['JOINTS_0']).astype(int), acc(j, F.B, a['WEIGHTS_0']).astype(float)
-        if nm == 'stud':
-            k = np.full(len(P), tree.query(P.mean(0))[1])
-            a['JOINTS_0'] = put(J[used][k])
-            a['WEIGHTS_0'] = put(W[used][k])
-            continue
-        sh = {}
-        for S in 'RL':
-            e = E[S]
-            x = P[:, 0] - e.c[0]
-            mine = (P[:, 0] > 0) == (S == 'R')
-            phi = np.arctan2(P[:, 1] - e.c[1], P[:, 2] - e.c[2])
-            up = phi > (e.at(x, e.U) + e.at(x, e.L)) / 2
-            a_ = np.where(mine & up, e.at(x, e.top) / math.radians(CLOSE), 0)
-            sh.update(lid_weights(a_, S))
-            sh['lid_bottom_' + S] = np.where(mine & ~up, e.at(x, e.low) / math.radians(CLOSE_LOW), 0)
-        a['JOINTS_0'], a['WEIGHTS_0'] = map(put, four(J0, W0_, sh))
     # winding like the skin's
     T = H.I[::7]
     g = np.cross(H.P[T[:, 1]] - H.P[T[:, 0]], H.P[T[:, 2]] - H.P[T[:, 0]])
@@ -846,15 +822,11 @@ def build(path, dump, out, look):
 
 
 # Colours in linear light: outer part of the iris, ring around the pupil, rim; pupil as a share of the iris.
-EYES = {
-    'lady': dict(outer=(0.056, 0.064, 0.063), inner=(0.125, 0.074, 0.024), dark=(0.010, 0.012, 0.014), pupil=0.40),
-    'explorer': dict(outer=(0.072, 0.084, 0.052), inner=(0.092, 0.074, 0.030), dark=(0.012, 0.014, 0.010), pupil=0.33),
-}
+EYES = dict(outer=(0.072, 0.084, 0.052), inner=(0.092, 0.074, 0.030), dark=(0.012, 0.014, 0.010), pupil=0.33)
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument('--shares', required=True, help='written by face_shares.py from the avatar')
-    parser.add_argument('--eyes', choices=sorted(EYES), required=True)
     parser.add_argument('figure')
     parser.add_argument('output')
     args = parser.parse_args()
-    build(args.figure, args.shares, args.output, EYES[args.eyes])
+    build(args.figure, args.shares, args.output, EYES)

@@ -47,7 +47,7 @@ with cornea and painted iris. Render's `map_globe_character_face.h` moves them.
 
 ```bash
 blender -b -P tools/character-models/face_shares.py -- Male_Adult_05.fbx shares.npz
-python3 tools/character-models/add_face.py --shares shares.npz --eyes explorer explorer.glb assets/characters/explorer.glb
+python3 tools/character-models/add_face.py --shares shares.npz explorer.glb assets/characters/explorer.glb
 ```
 
 The companions called with 0 look like the player.

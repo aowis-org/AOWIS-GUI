@@ -562,7 +562,7 @@ def lowest(T, G, P, groups):
     O = {g: np.full(len(B), 9.0) for g in groups}
     for m in j['meshes']:
         for p in m['primitives']:
-            if j['materials'][p['material']]['name'] not in ('body', 'head', 'bodice', 'band'):
+            if j['materials'][p['material']]['name'] not in ('body', 'head'):
                 continue
             a = p['attributes']
             V = acc(j, f.B, a['POSITION']).astype(float)

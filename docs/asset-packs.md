@@ -1,6 +1,6 @@
 # Asset packs
 
-Large or personal assets do not belong into this repository. Put them as ZIP
+Large assets that are not part of the application do not belong into this repository. Put them as ZIP
 files into the folder `assets` of the configuration directory:
 
 | System | Folder |
@@ -15,7 +15,7 @@ such folder.
 **Walking figure:** the first pack by file name that contains a `.glb` with a
 skeleton and animations replaces the built-in explorer in the third-person
 camera (C while walking). The file name inside the archive does not matter. The
-requirements for the model, including simulated clothes, are in "The player's
+requirements for the model, including simulated clothing, are in "The player's
 figure" of Render's `docs/host-integration.md`. If the figure cannot be used,
 the log says why and the explorer walks. The folder is read once per map view, so
 restart the GUI after changing it.

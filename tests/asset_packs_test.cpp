@@ -86,7 +86,7 @@ int main(int argc, char **argv)
     write(folder.filePath("b-chair.zip"), zip({{"readme.txt", "hello"}, {"chair.glb", chair}}, true));
     write(folder.filePath("figure.glb"), figure); // not in a pack
     check(characterFromAssetPacks(folder.path()).isEmpty(), "no figure");
-    write(folder.filePath("n.zip"), zip({{"LICENSE.txt", "text"}, {"models/chair.glb", chair}, {"models/Lady.GLB", figure}}, true));
+    write(folder.filePath("n.zip"), zip({{"LICENSE.txt", "text"}, {"models/chair.glb", chair}, {"models/Figure.GLB", figure}}, true));
     check(characterFromAssetPacks(folder.path()) == figure, "compressed, in a sub-directory");
     write(folder.filePath("M.zip"), zip({{"other.glb", other}}, false));
     check(characterFromAssetPacks(folder.path()) == other, "stored, first by name");
