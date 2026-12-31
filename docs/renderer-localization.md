@@ -25,7 +25,7 @@ On selection the GUI loads **both** translation domains:
 | Catalogue | Presentation owner | Stable Qt context examples |
 | --- | --- | --- |
 | `translations/aowis_gui_{fr,ar,de,es}.ts` | MainWindow, Projects, editor, inspectors, Settings, simulation dialogs and GUI-supplied map labels | `MainWindow`, `ProjectsWidget`, `ProjectSourceReader`, `ProjectSourceWriter`, `EntityInspectorPresentation` |
-| `translations/aowis_render_{fr,ar,de,es}.ts` | bgfx map HUD text and tooltips supplied by Render | `MapBgfxHud` |
+| `translations/aowis_render_{fr,ar,de,es}.ts` | bgfx map HUD text and tooltips supplied by Render | `MapBgfxHud`, `MapCredits` |
 
 `.ts` sources are compiled into `.qm` resources for the application, including
 WebAssembly. CMake compiles them with Qt LinguistTools (`lrelease`) into the

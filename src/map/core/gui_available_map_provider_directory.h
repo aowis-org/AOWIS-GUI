@@ -35,6 +35,7 @@ public:
     QString sourceForZoom(const QString &id, int zoom) const override;
     int maximumSourceZoom(const QString &id) const override;
     bool sourceZoomRange(const QString &id, int *minimum_zoom, int *maximum_zoom) const override;
+    QString sourceUrl(const QString &source) const override;
     QString builtinProviderId(MapProvider provider) const override;
 
     // Refresh only the read-only available catalog, not the editable local

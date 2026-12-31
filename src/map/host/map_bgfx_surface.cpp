@@ -12,6 +12,7 @@
 #include "map/core/map_scale_distance.h"
 #include "map/core/map_scale_renderer.h"
 
+#include <QDesktopServices>
 #include <QEvent>
 #include <QFocusEvent>
 #include <QGuiApplication>
@@ -21,6 +22,7 @@
 #include <QKeyEvent>
 #include <QResizeEvent>
 #include <QShowEvent>
+#include <QUrl>
 #include <QVBoxLayout>
 #include <QWindow>
 
@@ -507,7 +509,14 @@ void MapBgfxSurface::resumeAfterNativeWindowChange()
 
 void MapBgfxSurface::setHudActionHandler(std::function<void(const MapBgfxHud::Command &)> handler)
 {
-    this->view->setHudActionHandler(std::move(handler));
+    // The credits' links are the same on every map.
+    this->view->setHudActionHandler([handler = std::move(handler)](const MapBgfxHud::Command &command)
+    {
+        if (command.action == MapBgfxHud::Action::OpenMapCredit)
+            QDesktopServices::openUrl(QUrl(command.url));
+        else if (handler)
+            handler(command);
+    });
 }
 
 void MapBgfxSurface::setHudGpsPosition(bool valid, double longitude_deg, double latitude_deg)

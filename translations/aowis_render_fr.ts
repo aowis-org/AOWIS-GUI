@@ -466,5 +466,32 @@ Click to choose colors</source>
       <translation>Couleurs : %1
 Cliquez pour choisir les couleurs</translation>
     </message>
+    <message>
+      <source>Click to open the terms of use in the browser.</source>
+      <translation>Cliquez pour ouvrir les conditions d’utilisation dans le navigateur.</translation>
+    </message>
+  </context>
+  <context>
+    <name>MapCredits</name>
+    <message>
+      <source>© OpenStreetMap contributors</source>
+      <translation>© les contributeurs d’OpenStreetMap</translation>
+    </message>
+    <message>
+      <source>Map style © OpenTopoMap (CC-BY-SA)</source>
+      <translation>Style de carte © OpenTopoMap (CC-BY-SA)</translation>
+    </message>
+    <message>
+      <source>Map style CyclOSM</source>
+      <translation>Style de carte CyclOSM</translation>
+    </message>
+    <message>
+      <source>Imagery © Google</source>
+      <translation>Images © Google</translation>
+    </message>
+    <message>
+      <source>Terrain © DLR, Airbus (Copernicus)</source>
+      <translation>Relief © DLR, Airbus (Copernicus)</translation>
+    </message>
   </context>
 </TS>

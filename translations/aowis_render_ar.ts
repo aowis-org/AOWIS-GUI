@@ -474,5 +474,32 @@ Click to choose colors</source>
       <translation>الألوان: %1
 انقر لاختيار الألوان</translation>
     </message>
+    <message>
+      <source>Click to open the terms of use in the browser.</source>
+      <translation>انقر لفتح شروط الاستخدام في المتصفح.</translation>
+    </message>
+  </context>
+  <context>
+    <name>MapCredits</name>
+    <message>
+      <source>© OpenStreetMap contributors</source>
+      <translation>© المساهمون في OpenStreetMap</translation>
+    </message>
+    <message>
+      <source>Map style © OpenTopoMap (CC-BY-SA)</source>
+      <translation>نمط الخريطة © OpenTopoMap (CC-BY-SA)</translation>
+    </message>
+    <message>
+      <source>Map style CyclOSM</source>
+      <translation>نمط الخريطة CyclOSM</translation>
+    </message>
+    <message>
+      <source>Imagery © Google</source>
+      <translation>الصور © Google</translation>
+    </message>
+    <message>
+      <source>Terrain © DLR, Airbus (Copernicus)</source>
+      <translation>التضاريس © DLR, Airbus (Copernicus)</translation>
+    </message>
   </context>
 </TS>

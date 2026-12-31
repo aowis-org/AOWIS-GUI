@@ -131,6 +131,12 @@ bool GuiAvailableMapProviderDirectory::sourceZoomRange(
     return true;
 }
 
+QString GuiAvailableMapProviderDirectory::sourceUrl(const QString &source) const
+{
+    const MapProviderEntry *entry = provider(source);
+    return entry != nullptr ? entry->url : QString();
+}
+
 QString GuiAvailableMapProviderDirectory::builtinProviderId(MapProvider provider) const
 {
     return this->local_catalog->builtinProviderId(provider);
