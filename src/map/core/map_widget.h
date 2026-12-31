@@ -344,6 +344,10 @@ private:
     WalkingPhysicsStepper walking_physics_stepper;
     std::optional<MapGlobeWalking> walking;
     MapGlobeWalkingZoom walking_zoom;
+    // Both buttons are down in the follow camera (until both are up): neither
+    // binoculars nor a click.
+    bool walking_both_buttons = false;
+    void updateWalkingButtons(Qt::MouseButtons buttons);
     std::optional<MapGlobeWalkTransition> walk_transition;
     QElapsedTimer walking_ground_clock;
     QElapsedTimer walking_request_clock;

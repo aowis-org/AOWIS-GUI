@@ -398,6 +398,7 @@ void MapWidget::stopAllPanMovement()
     this->handbrake_key_pressed = false;
     this->crouch_key_pressed = false;
     this->walking_zoom.setHeld(false);
+    this->walking_both_buttons = false;
     this->zoom_in_key_pressed = false;
     this->zoom_out_key_pressed = false;
     cancelSmoothZoom();
@@ -777,7 +778,9 @@ void MapWidget::advanceWalking(qreal elapsed_seconds)
     }
     if (this->walking->boardingVehicle())
         this->walking_zoom.setHeld(false);
-    const bool zooming = this->walking_zoom.advance(elapsed_seconds);
+    // What the wheel asked for, in small steps.
+    const bool gliding = this->walking->advanceCamera(elapsed_seconds);
+    const bool zooming = this->walking_zoom.advance(elapsed_seconds) || gliding;
     this->walking->setEyesShare(this->walking_zoom.share());
     if (zooming)
     {
@@ -1208,6 +1211,20 @@ QPointF MapWidget::edgePanDirection() const
 
     return direction;
 #endif
+}
+
+void MapWidget::updateWalkingButtons(Qt::MouseButtons buttons)
+{
+    const bool left = buttons.testFlag(Qt::LeftButton), right = buttons.testFlag(Qt::RightButton);
+    if (left && right && walkingModeActive() && this->walking->followCamera())
+    {
+        this->walking_both_buttons = true;
+        this->walking_click_pending = false;
+    }
+    else if (!left && !right)
+        this->walking_both_buttons = false;
+    this->walking_zoom.setHeld(right && !this->walking_both_buttons && !this->walking_menu_open && !this->walk_transition
+                               && walkingModeActive() && !this->walking->boardingVehicle());
 }
 
 void MapWidget::finishWalkingClick()
@@ -1718,13 +1735,12 @@ void MapWidget::handleWheelEvent(QWheelEvent *event)
                 ? double(event->angleDelta().y()) / 120.0
                 : double(event->pixelDelta().y()) / 240.0;
             const double sensitive_steps = steps * guiConfiguration().map_navigation.scroll_zoom_sensitivity;
-            if (this->walking_zoom.held())
+            if (this->walking_both_buttons)
+                this->walking->shiftFollowPivot(sensitive_steps);
+            else if (this->walking_zoom.held())
                 this->walking_zoom.turn(sensitive_steps);
             else if (this->walking->followCamera() && (event->buttons() | QGuiApplication::mouseButtons()).testFlag(Qt::LeftButton))
-            {
                 this->walking->raiseFollowPivot(sensitive_steps);
-                publishWalkingPose(false);
-            }
             else
                 this->walking->zoomChaseCamera(sensitive_steps);
         }
@@ -2046,8 +2062,8 @@ bool MapWidget::eventFilter(QObject *watched, QEvent *event)
     {
         // With the pointer locked the release may not be sent to the map.
         if (this->view_3d_orbit_input == View3dOrbitInput::Walking && event->type() == QEvent::MouseButtonRelease
-            && static_cast<QMouseEvent *>(event)->button() == Qt::RightButton)
-            this->walking_zoom.setHeld(false);
+            && static_cast<QMouseEvent *>(event)->button() != Qt::NoButton)
+            updateWalkingButtons(static_cast<QMouseEvent *>(event)->buttons());
         if (this->view_3d_orbit_input == View3dOrbitInput::Walking && event->type() == QEvent::MouseButtonRelease
             && static_cast<QMouseEvent *>(event)->button() == Qt::LeftButton && this->walking_click_pending)
         {
@@ -2122,15 +2138,14 @@ bool MapWidget::handleMousePressEvent(QMouseEvent *event)
     {
         if (!this->walk_transition && !this->walking_menu_open)
         {
-            if (event->button() == Qt::RightButton && !this->walking->boardingVehicle())
-                this->walking_zoom.setHeld(true);
-            else if (event->button() == Qt::LeftButton)
+            if (event->button() == Qt::LeftButton)
             {
                 this->walking_click_pending = true;
                 this->walking_click_clock.start();
             }
             else if (event->button() == Qt::MiddleButton)
                 this->walking->resetChaseCamera();
+            updateWalkingButtons(event->buttons() | event->button());
         }
         // Start a new drag without changing heading on hosts that lack
         // unbounded relative input.
@@ -2191,9 +2206,8 @@ bool MapWidget::handleMouseReleaseEvent(QMouseEvent *event)
         return false;
     if (walkingModeActive())
     {
-        if (event->button() == Qt::RightButton)
-            this->walking_zoom.setHeld(false);
-        else if (event->button() == Qt::LeftButton)
+        updateWalkingButtons(event->buttons());
+        if (event->button() == Qt::LeftButton)
             finishWalkingClick();
         event->accept();
         return true;
@@ -2364,8 +2378,7 @@ bool MapWidget::handleMouseMoveEvent(QMouseEvent *event)
         this->view_3d_orbit_last_position = position;
         // The browser reports a second button only with the next movement.
         if (walkingModeActive())
-            this->walking_zoom.setHeld(event->buttons().testFlag(Qt::RightButton) && !this->walk_transition
-                                       && !this->walking->boardingVehicle());
+            updateWalkingButtons(event->buttons());
         if (delta.manhattanLength() > 3)
             this->walking_click_pending = false;
         // The web host does not yet request browser pointer lock. Repeated
