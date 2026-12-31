@@ -120,6 +120,14 @@ public:
         this->person_spawn_handler = std::move(spawn);
         this->person_choose_handler = std::move(choose);
     }
+    // While somebody is being placed: the wheel turns him, a click puts him
+    // down, Escape takes him back.
+    void setPersonPlacingHandlers(std::function<bool()> active, std::function<void(double)> turn, std::function<bool(bool)> finish)
+    {
+        this->person_placing_active = std::move(active);
+        this->person_placing_turn = std::move(turn);
+        this->person_placing_finish = std::move(finish);
+    }
     void spawnPersonFromMenu(int index);
     void choosePersonFromMenu(int choice);
 
@@ -329,6 +337,10 @@ private:
     std::function<void()> person_close_handler;
     std::function<bool(int, const MapGlobeWalking &)> person_spawn_handler;
     std::function<void(int)> person_choose_handler;
+    std::function<bool()> person_placing_active;
+    std::function<void(double)> person_placing_turn;
+    std::function<bool(bool)> person_placing_finish;
+    bool placingPerson() const { return this->person_placing_active && this->person_placing_active(); }
     std::function<void(bool, bool)> vehicle_menu_handler;
     std::function<bool(MapGlobeVehicleKind)> vehicle_spawn_handler;
     std::function<bool(const MapGlobeWalking &)> vehicle_entrance_handler;

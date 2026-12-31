@@ -499,6 +499,22 @@ Haga clic para elegir los colores</translation>
       <translation>Eliminar todos los vehículos y personas</translation>
     </message>
     <message>
+      <source>Place</source>
+      <translation>Colocar</translation>
+    </message>
+    <message>
+      <source>Left click: put down</source>
+      <translation>Clic izquierdo: dejar</translation>
+    </message>
+    <message>
+      <source>Mouse wheel: turn</source>
+      <translation>Rueda del ratón: girar</translation>
+    </message>
+    <message>
+      <source>%1: cancel</source>
+      <translation>%1: cancelar</translation>
+    </message>
+    <message>
       <source>People</source>
       <translation>Personas</translation>
     </message>

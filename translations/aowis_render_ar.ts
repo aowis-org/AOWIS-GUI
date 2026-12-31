@@ -507,6 +507,22 @@ Click to choose colors</source>
       <translation>إزالة جميع المركبات والأشخاص</translation>
     </message>
     <message>
+      <source>Place</source>
+      <translation>وضع</translation>
+    </message>
+    <message>
+      <source>Left click: put down</source>
+      <translation>نقرة بالزر الأيسر: إنزال</translation>
+    </message>
+    <message>
+      <source>Mouse wheel: turn</source>
+      <translation>عجلة الفأرة: تدوير</translation>
+    </message>
+    <message>
+      <source>%1: cancel</source>
+      <translation>%1: إلغاء</translation>
+    </message>
+    <message>
       <source>People</source>
       <translation>الأشخاص</translation>
     </message>

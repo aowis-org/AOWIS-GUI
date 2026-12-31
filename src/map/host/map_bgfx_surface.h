@@ -54,6 +54,9 @@ public:
     bool openPersonMenu() { return this->view->openPersonMenu(); }
     void closePersonMenu() { this->view->closePersonMenu(); }
     void choosePerson(int choice) { this->view->choosePerson(static_cast<MapBgfxHud::PersonChoice>(choice)); }
+    bool placingPerson() const { return this->view->placingPerson(); }
+    void turnPlacedPerson(double steps) { this->view->turnPlacedPerson(steps); }
+    bool finishPlacingPerson(bool confirmed) { return this->view->finishPlacingPerson(confirmed); }
     bool toggleSherpEntrancePreview(const MapGlobeWalking &walking) { return this->view->toggleSherpEntrancePreview(walking); }
     bool walkingGroundHeightAtCoordinate(const CoordinateWGS84 &coordinate,
                                          double *height_m, bool request_missing_tile) const;

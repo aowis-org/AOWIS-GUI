@@ -397,6 +397,10 @@ MapMonitorContainer::MapMonitorContainer(MapModel *map_model, MapTileRepository 
             [surface]() { surface->closePersonMenu(); },
             [surface](int index, const MapGlobeWalking &walking) { return surface->spawnPerson(index, walking); },
             [surface](int choice) { surface->choosePerson(choice); });
+        this->map->setPersonPlacingHandlers(
+            [surface]() { return surface->placingPerson(); },
+            [surface](double steps) { surface->turnPlacedPerson(steps); },
+            [surface](bool confirmed) { return surface->finishPlacingPerson(confirmed); });
         this->map->setVehicleAccessHandler(
             [surface](MapGlobeWalking &walking) { return surface->toggleVehicleDriving(walking); },
             [surface]() { return surface->vehicleInteractionPossible(); });
@@ -860,6 +864,7 @@ MapMonitorContainer::~MapMonitorContainer()
     this->map->setWalkingPhysicsStepper({});
     this->map->setVehicleMenuHandlers({}, {});
     this->map->setPersonHandlers({}, {}, {}, {});
+    this->map->setPersonPlacingHandlers({}, {}, {});
     this->map->setVehicleAccessHandler({});
     this->map->setRenderSurfaceScreenCoordinateResolver(MapWidget::ScreenCoordinateResolver());
     this->map->setRenderSurfaceGlobeSurfacePointResolver(MapWidget::GlobeSurfacePointResolver());

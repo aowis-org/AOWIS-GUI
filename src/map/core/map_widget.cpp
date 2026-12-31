@@ -1240,6 +1240,11 @@ void MapWidget::interactWhileWalking()
     if (!walkingModeActive() || this->walk_transition || this->walking_menu_open
         || (this->walking_interaction_clock.isValid() && this->walking_interaction_clock.elapsed() < WalkingInteractionPauseMs))
         return;
+    if (placingPerson())
+    {
+        this->person_placing_finish(true);
+        return;
+    }
     if (!this->walking->drivingVehicle() && !this->walking->boardingVehicle()
         && this->person_open_handler && this->person_open_handler())
     {
@@ -1293,6 +1298,13 @@ bool MapWidget::handleKeyPressEvent(QKeyEvent *event)
             key = Key::Leave;
         else if (walking_action == GuiShortcutId::WalkInteract)
             key = Key::Interact;
+        if (placingPerson() && (key == Key::Leave || key == Key::Menu || event->key() == Qt::Key_Escape))
+        {
+            if (!event->isAutoRepeat())
+                this->person_placing_finish(false);
+            event->accept();
+            return true;
+        }
         // Only a key of the menu; elsewhere it may be used for something else.
         if (this->walking_menu_open && !this->person_menu && mapWalkingKeyMatches(*event, GuiShortcutId::WalkEntrance))
             key = Key::Entrance;
@@ -1736,9 +1748,11 @@ void MapWidget::handleWheelEvent(QWheelEvent *event)
                 : double(event->pixelDelta().y()) / 240.0;
             const double sensitive_steps = steps * guiConfiguration().map_navigation.scroll_zoom_sensitivity;
             if (this->walking_both_buttons)
-                this->walking->shiftFollowPivot(sensitive_steps);
+                this->walking->shiftFollowCamera(sensitive_steps);
             else if (this->walking_zoom.held())
                 this->walking_zoom.turn(sensitive_steps);
+            else if (placingPerson())
+                this->person_placing_turn(steps);
             else if (this->walking->followCamera() && (event->buttons() | QGuiApplication::mouseButtons()).testFlag(Qt::LeftButton))
                 this->walking->raiseFollowPivot(sensitive_steps);
             else
