@@ -435,8 +435,8 @@ Haga clic para elegir los colores</translation>
       <translation>%1: mapa</translation>
     </message>
     <message>
-      <source>%1: vehicles</source>
-      <translation>%1: vehículos</translation>
+      <source>%1: vehicles and people</source>
+      <translation>%1: vehículos y personas</translation>
     </message>
     <message>
       <source>%1: return to map</source>
@@ -445,6 +445,10 @@ Haga clic para elegir los colores</translation>
     <message>
       <source>Left click: get in</source>
       <translation>Clic izquierdo: subir</translation>
+    </message>
+    <message>
+      <source>Left click: talk</source>
+      <translation>Clic izquierdo: hablar</translation>
     </message>
     <message>
       <source>Left click: get out</source>
@@ -491,8 +495,28 @@ Haga clic para elegir los colores</translation>
       <translation>%1: saltar</translation>
     </message>
     <message>
-      <source>%1 / %2: companions</source>
-      <translation>%1 / %2: acompañantes</translation>
+      <source>People</source>
+      <translation>Personas</translation>
+    </message>
+    <message>
+      <source>Explorer</source>
+      <translation>Explorador</translation>
+    </message>
+    <message>
+      <source>Stand here</source>
+      <translation>Quédate aquí</translation>
+    </message>
+    <message>
+      <source>Move freely</source>
+      <translation>Moverse libremente</translation>
+    </message>
+    <message>
+      <source>Follow me</source>
+      <translation>Sígueme</translation>
+    </message>
+    <message>
+      <source>Remove</source>
+      <translation>Eliminar</translation>
     </message>
     <message>
       <source>%1: drive</source>
@@ -531,8 +555,8 @@ Haga clic para elegir los colores</translation>
       <translation>Prueba de la entrada no disponible: acérquese a un SHERP detenido</translation>
     </message>
     <message>
-      <source>Spawn failed — select a vehicle to retry</source>
-      <translation>No se pudo colocar: elija de nuevo un vehículo</translation>
+      <source>Could not be placed here</source>
+      <translation>No se puede colocar aquí</translation>
     </message>
     <message>
       <source>%1: test entrance</source>

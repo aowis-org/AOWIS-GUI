@@ -6278,14 +6278,6 @@ Merge commit: additional parent history is visible in Projects.</source>
       <translation>اختبار مدخل SHERP (في قائمة المركبات)</translation>
     </message>
     <message>
-      <source>Call a companion</source>
-      <translation>استدعاء مرافق</translation>
-    </message>
-    <message>
-      <source>Send a companion away</source>
-      <translation>صرف مرافق</translation>
-    </message>
-    <message>
       <source>Return to the map</source>
       <translation>العودة إلى الخريطة</translation>
     </message>

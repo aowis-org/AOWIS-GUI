@@ -98,7 +98,7 @@ public:
     {
         this->walking_physics_stepper = std::move(stepper);
     }
-    bool vehicleMenuOpen() const { return this->vehicle_menu_open; }
+    bool walkingMenuOpen() const { return this->walking_menu_open; }
     // From the HUD's photo cards.
     void spawnVehicleFromMenu(MapGlobeVehicleKind kind);
     void setVehicleMenuHandlers(std::function<void(bool, bool)> menu,
@@ -109,6 +109,19 @@ public:
         this->vehicle_spawn_handler = std::move(spawn);
         this->vehicle_entrance_handler = std::move(entrance);
     }
+
+    // The menu of somebody the player clicks. open returns false if nobody is in
+    // reach; spawn and choose are for clicks in the two menus.
+    void setPersonHandlers(std::function<bool()> open, std::function<void()> close,
+        std::function<bool(int, const MapGlobeWalking &)> spawn, std::function<void(int)> choose)
+    {
+        this->person_open_handler = std::move(open);
+        this->person_close_handler = std::move(close);
+        this->person_spawn_handler = std::move(spawn);
+        this->person_choose_handler = std::move(choose);
+    }
+    void spawnPersonFromMenu(int index);
+    void choosePersonFromMenu(int choice);
 
     // toggle gets in or out; possible says beforehand whether a click has
     // anything to act on.
@@ -308,8 +321,14 @@ private:
     ScreenCoordinateResolver render_surface_screen_coordinate_resolver;
     GlobeSurfacePointResolver render_surface_globe_surface_point_resolver;
     CachedTerrainElevationResolver cached_terrain_elevation_resolver;
-    void setVehicleMenuOpen(bool open, bool failed = false);
-    bool vehicle_menu_open = false;
+    void setWalkingMenuOpen(bool open, bool failed = false);
+    // The menu of vehicles and people or, with person_menu, that of one person.
+    bool walking_menu_open = false;
+    bool person_menu = false;
+    std::function<bool()> person_open_handler;
+    std::function<void()> person_close_handler;
+    std::function<bool(int, const MapGlobeWalking &)> person_spawn_handler;
+    std::function<void(int)> person_choose_handler;
     std::function<void(bool, bool)> vehicle_menu_handler;
     std::function<bool(MapGlobeVehicleKind)> vehicle_spawn_handler;
     std::function<bool(const MapGlobeWalking &)> vehicle_entrance_handler;

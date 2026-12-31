@@ -6230,14 +6230,6 @@ Merge-Commit: Weitere Elternrevisionen sind unter Projekte sichtbar.</translatio
       <translation>SHERP-Eingang testen (im Fahrzeugmenü)</translation>
     </message>
     <message>
-      <source>Call a companion</source>
-      <translation>Begleiter rufen</translation>
-    </message>
-    <message>
-      <source>Send a companion away</source>
-      <translation>Begleiter wegschicken</translation>
-    </message>
-    <message>
       <source>Return to the map</source>
       <translation>Zurück zur Karte</translation>
     </message>

@@ -14,7 +14,9 @@ such folder.
 
 **Walking figure:** the first pack by file name that contains a `.glb` with a
 skeleton and animations replaces the built-in explorer in the third-person
-camera (C while walking). The file name inside the archive does not matter. The
+camera (C while walking).
+All figures of all packs can also be placed as other people: they are in the walking menu (Tab) under the name
+of their pack, beside the explorer, with a picture drawn from the model. The file name inside the archive does not matter. The
 requirements for the model, including simulated clothing, are in "The player's
 figure" of Render's `docs/host-integration.md`. If the figure cannot be used,
 the log says why and the explorer walks. The folder is read once per map view, so

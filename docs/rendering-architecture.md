@@ -164,7 +164,9 @@ sensitivity.
 
 In a vehicle the same keys drive and steer, Shift allows a higher speed and
 Space is the handbrake. Near enough to get in, a mouse picture replaces the
-crosshair: a short left click gets in, and out again once the vehicle stands. `MapWidget` passes the held key to Render before each physics
+crosshair: a short left click gets in, and out again once the vehicle stands. The same picture close to a
+person: the click opens his menu (stand here, move freely, follow me, remove). People are placed from the
+Tab menu like vehicles, see also [asset packs](asset-packs.md). `MapWidget` passes the held key to Render before each physics
 step and releases it together with the movement keys on focus loss.
 
 On native desktop, first-person mouse look, globe orbit, free look and the

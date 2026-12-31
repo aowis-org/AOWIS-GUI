@@ -49,8 +49,6 @@ enum class GuiShortcutId
     WalkMenu,
     WalkInteract,
     WalkEntrance,
-    WalkCallCompanion,
-    WalkDismissCompanion,
     WalkLeave
 };
 

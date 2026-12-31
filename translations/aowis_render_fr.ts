@@ -435,8 +435,8 @@ Cliquez pour choisir les couleurs</translation>
       <translation>%1 : carte</translation>
     </message>
     <message>
-      <source>%1: vehicles</source>
-      <translation>%1 : véhicules</translation>
+      <source>%1: vehicles and people</source>
+      <translation>%1 : véhicules et personnes</translation>
     </message>
     <message>
       <source>%1: return to map</source>
@@ -445,6 +445,10 @@ Cliquez pour choisir les couleurs</translation>
     <message>
       <source>Left click: get in</source>
       <translation>Clic gauche : monter</translation>
+    </message>
+    <message>
+      <source>Left click: talk</source>
+      <translation>Clic gauche : parler</translation>
     </message>
     <message>
       <source>Left click: get out</source>
@@ -491,8 +495,28 @@ Cliquez pour choisir les couleurs</translation>
       <translation>%1 : sauter</translation>
     </message>
     <message>
-      <source>%1 / %2: companions</source>
-      <translation>%1 / %2 : compagnons</translation>
+      <source>People</source>
+      <translation>Personnes</translation>
+    </message>
+    <message>
+      <source>Explorer</source>
+      <translation>Explorateur</translation>
+    </message>
+    <message>
+      <source>Stand here</source>
+      <translation>Reste ici</translation>
+    </message>
+    <message>
+      <source>Move freely</source>
+      <translation>Se déplacer librement</translation>
+    </message>
+    <message>
+      <source>Follow me</source>
+      <translation>Suis-moi</translation>
+    </message>
+    <message>
+      <source>Remove</source>
+      <translation>Supprimer</translation>
     </message>
     <message>
       <source>%1: drive</source>
@@ -531,8 +555,8 @@ Cliquez pour choisir les couleurs</translation>
       <translation>Test de l’entrée indisponible — approchez-vous d’un SHERP à l’arrêt</translation>
     </message>
     <message>
-      <source>Spawn failed — select a vehicle to retry</source>
-      <translation>Échec du placement — choisissez à nouveau un véhicule</translation>
+      <source>Could not be placed here</source>
+      <translation>Impossible de placer ici</translation>
     </message>
     <message>
       <source>%1: test entrance</source>

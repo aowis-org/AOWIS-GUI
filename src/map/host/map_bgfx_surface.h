@@ -49,6 +49,10 @@ public:
     bool spawnVehicleAhead(MapGlobeVehicleKind kind) { return this->view->spawnVehicleAhead(kind); }
     bool toggleVehicleDriving(MapGlobeWalking &walking) { return this->view->toggleVehicleDriving(walking); }
     bool vehicleInteractionPossible() { return this->view->vehicleInteractionPossible(); }
+    bool spawnPerson(int index, const MapGlobeWalking &walking) { return this->view->spawnPerson(index, walking); }
+    bool openPersonMenu() { return this->view->openPersonMenu(); }
+    void closePersonMenu() { this->view->closePersonMenu(); }
+    void choosePerson(int choice) { this->view->choosePerson(static_cast<MapBgfxHud::PersonChoice>(choice)); }
     bool toggleSherpEntrancePreview(const MapGlobeWalking &walking) { return this->view->toggleSherpEntrancePreview(walking); }
     bool walkingGroundHeightAtCoordinate(const CoordinateWGS84 &coordinate,
                                          double *height_m, bool request_missing_tile) const;

@@ -72,12 +72,18 @@ MapBgfxSurface::MapBgfxSurface(MapModel *model, QWidget *parent)
         using WalkingKey = MapBgfxMapView::WalkingKey;
         const std::optional<GuiShortcutId> action = mapWalkingAction(event);
         return action == GuiShortcutId::WalkCamera ? WalkingKey::Camera
-            : action == GuiShortcutId::WalkSmallMap ? WalkingKey::Map
-            : action == GuiShortcutId::WalkCallCompanion ? WalkingKey::CallCompanion
-            : action == GuiShortcutId::WalkDismissCompanion ? WalkingKey::DismissCompanion : WalkingKey::None;
+            : action == GuiShortcutId::WalkSmallMap ? WalkingKey::Map : WalkingKey::None;
     });
     // Another walking figure from the user's asset packs, if there is one.
     this->view->setPlayerFigureSource([]() { return characterFromAssetPacks(); });
+    // And all of them for other people. Runs in a thread of the view's.
+    this->view->setFigureModelSource([directory = assetPackDirectory()]()
+    {
+        std::vector<MapBgfxMapView::FigureModel> models;
+        for (const AssetPackFigure &figure : figuresInAssetPacks(directory))
+            models.push_back({figure.id, figure.name, models.empty(), figure.load});
+        return models;
+    });
     // A scale bar in the user's distance unit from the continuous camera.
     this->view->setHudScaleProvider([](double lon0, double lat0, double lon1, double lat1,
                                        double bar_px)
@@ -170,8 +176,6 @@ void MapBgfxSurface::updateHudNavigationKeys()
     walking.map = registry.shortcut(GuiShortcutId::WalkSmallMap);
     walking.menu = registry.shortcut(GuiShortcutId::WalkMenu);
     walking.entrance = registry.shortcut(GuiShortcutId::WalkEntrance);
-    walking.call = registry.shortcut(GuiShortcutId::WalkCallCompanion);
-    walking.dismiss = registry.shortcut(GuiShortcutId::WalkDismissCompanion);
     walking.leave = registry.shortcut(GuiShortcutId::WalkLeave);
     if (walking.leave.isEmpty())
         walking.leave = QStringLiteral("Esc");

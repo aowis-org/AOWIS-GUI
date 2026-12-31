@@ -6230,14 +6230,6 @@ Commit de fusión: los otros padres se muestran en Proyectos.</translation>
       <translation>Probar la entrada del SHERP (en el menú de vehículos)</translation>
     </message>
     <message>
-      <source>Call a companion</source>
-      <translation>Llamar a un acompañante</translation>
-    </message>
-    <message>
-      <source>Send a companion away</source>
-      <translation>Despedir a un acompañante</translation>
-    </message>
-    <message>
       <source>Return to the map</source>
       <translation>Volver al mapa</translation>
     </message>

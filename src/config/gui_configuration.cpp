@@ -185,8 +185,6 @@ const ShortcutField shortcut_fields[] = {
     {"walk_menu", &GuiShortcutConfiguration::walk_menu},
     {"walk_interact", &GuiShortcutConfiguration::walk_interact},
     {"walk_entrance", &GuiShortcutConfiguration::walk_entrance},
-    {"walk_call_companion", &GuiShortcutConfiguration::walk_call_companion},
-    {"walk_dismiss_companion", &GuiShortcutConfiguration::walk_dismiss_companion},
     {"walk_leave", &GuiShortcutConfiguration::walk_leave},
 };
 

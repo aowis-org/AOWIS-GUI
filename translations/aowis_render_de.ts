@@ -435,8 +435,8 @@ Klicken, um Farben zu wählen</translation>
       <translation>%1: Karte</translation>
     </message>
     <message>
-      <source>%1: vehicles</source>
-      <translation>%1: Fahrzeuge</translation>
+      <source>%1: vehicles and people</source>
+      <translation>%1: Fahrzeuge und Personen</translation>
     </message>
     <message>
       <source>%1: return to map</source>
@@ -445,6 +445,10 @@ Klicken, um Farben zu wählen</translation>
     <message>
       <source>Left click: get in</source>
       <translation>Linksklick: einsteigen</translation>
+    </message>
+    <message>
+      <source>Left click: talk</source>
+      <translation>Linksklick: ansprechen</translation>
     </message>
     <message>
       <source>Left click: get out</source>
@@ -491,8 +495,28 @@ Klicken, um Farben zu wählen</translation>
       <translation>%1: springen</translation>
     </message>
     <message>
-      <source>%1 / %2: companions</source>
-      <translation>%1 / %2: Begleiter</translation>
+      <source>People</source>
+      <translation>Personen</translation>
+    </message>
+    <message>
+      <source>Explorer</source>
+      <translation>Entdecker</translation>
+    </message>
+    <message>
+      <source>Stand here</source>
+      <translation>Hier stehen bleiben</translation>
+    </message>
+    <message>
+      <source>Move freely</source>
+      <translation>Frei bewegen</translation>
+    </message>
+    <message>
+      <source>Follow me</source>
+      <translation>Mir folgen</translation>
+    </message>
+    <message>
+      <source>Remove</source>
+      <translation>Entfernen</translation>
     </message>
     <message>
       <source>%1: drive</source>
@@ -531,8 +555,8 @@ Klicken, um Farben zu wählen</translation>
       <translation>Eingangstest nicht möglich — an einen stehenden SHERP herangehen</translation>
     </message>
     <message>
-      <source>Spawn failed — select a vehicle to retry</source>
-      <translation>Platzieren fehlgeschlagen — Fahrzeug erneut auswählen</translation>
+      <source>Could not be placed here</source>
+      <translation>Kann hier nicht platziert werden</translation>
     </message>
     <message>
       <source>%1: test entrance</source>

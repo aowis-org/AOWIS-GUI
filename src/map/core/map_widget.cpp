@@ -585,10 +585,10 @@ bool MapWidget::startWalkingMode(const QPointF &activation_position)
     return true;
 }
 
-void MapWidget::setVehicleMenuOpen(bool open, bool failed)
+void MapWidget::setWalkingMenuOpen(bool open, bool failed)
 {
-    const bool changed = this->vehicle_menu_open != open;
-    this->vehicle_menu_open = open;
+    const bool changed = this->walking_menu_open != open;
+    this->walking_menu_open = open;
     this->walking_click_pending = false;
     stopAllPanMovement();
     if (changed)
@@ -618,7 +618,14 @@ void MapWidget::setVehicleMenuOpen(bool open, bool failed)
             }
         }
     }
-    if (this->vehicle_menu_handler)
+    if (this->person_menu)
+    {
+        // Opened by the view already.
+        if (!open && this->person_close_handler)
+            this->person_close_handler();
+        this->person_menu = open;
+    }
+    else if (this->vehicle_menu_handler)
         this->vehicle_menu_handler(open, failed);
     if (walkingModeActive())
         ensurePanAnimationRunning();
@@ -628,11 +635,29 @@ void MapWidget::spawnVehicleFromMenu(MapGlobeVehicleKind kind)
 {
     // Commands are queued from the native HUD. A menu closed by Tab, a
     // mode change, or a previous click must not spawn a stale selection.
-    if (!walkingModeActive() || this->walk_transition || !this->vehicle_menu_open
+    if (!walkingModeActive() || this->walk_transition || !this->walking_menu_open || this->person_menu
         || this->walking->drivingVehicle() || this->walking->boardingVehicle())
         return;
     const bool spawned = this->vehicle_spawn_handler && this->vehicle_spawn_handler(kind);
-    setVehicleMenuOpen(!spawned, !spawned);
+    setWalkingMenuOpen(!spawned, !spawned);
+}
+
+void MapWidget::spawnPersonFromMenu(int index)
+{
+    if (!walkingModeActive() || this->walk_transition || !this->walking_menu_open || this->person_menu
+        || this->walking->drivingVehicle() || this->walking->boardingVehicle())
+        return;
+    const bool spawned = this->person_spawn_handler && this->person_spawn_handler(index, *this->walking);
+    setWalkingMenuOpen(!spawned, !spawned);
+}
+
+void MapWidget::choosePersonFromMenu(int choice)
+{
+    if (!walkingModeActive() || !this->walking_menu_open || !this->person_menu)
+        return;
+    if (this->person_choose_handler)
+        this->person_choose_handler(choice);
+    setWalkingMenuOpen(false);
 }
 
 void MapWidget::stopWalkingMode(bool restore_cursor_position)
@@ -658,8 +683,8 @@ void MapWidget::stopWalkingMode(bool restore_cursor_position)
 
     const MapGlobeWalking last = *this->walking;
     const MapGlobeEyePose start = *this->m_model->globeEyePose();
-    if (this->vehicle_menu_open)
-        setVehicleMenuOpen(false);
+    if (this->walking_menu_open)
+        setWalkingMenuOpen(false);
     stopAllPanMovement();
     // Retain the current explicit eye until we have the exact orbit endpoint.
     // The map returns to the location reached, rather than the entry point.
@@ -687,8 +712,8 @@ void MapWidget::finishWalkingMode(bool restore_cursor_position)
     this->walk_transition.reset();
     this->walking.reset();
     this->walking_zoom.reset();
-    if (this->vehicle_menu_open)
-        setVehicleMenuOpen(false);
+    if (this->walking_menu_open)
+        setWalkingMenuOpen(false);
     endView3dOrbit(restore_cursor_position);
     stopAllPanMovement();
 
@@ -760,7 +785,7 @@ void MapWidget::advanceWalking(qreal elapsed_seconds)
         if (!walkingModeActive())
             return;
     }
-    const QPointF direction = (this->vehicle_menu_open || this->walking->boardingVehicle())
+    const QPointF direction = (this->walking_menu_open || this->walking->boardingVehicle())
         ? QPointF() : keyboardPanDirection();
     const bool running = hasFastKeyboardPanInput();
     if (this->walking_physics_stepper)
@@ -1195,9 +1220,17 @@ void MapWidget::finishWalkingClick()
 
 void MapWidget::interactWhileWalking()
 {
-    if (!walkingModeActive() || this->walk_transition || this->vehicle_menu_open || !this->vehicle_access_handler
-        || (this->walking_interaction_clock.isValid() && this->walking_interaction_clock.elapsed() < WalkingInteractionPauseMs)
-        || (this->vehicle_access_possible && !this->vehicle_access_possible()))
+    if (!walkingModeActive() || this->walk_transition || this->walking_menu_open
+        || (this->walking_interaction_clock.isValid() && this->walking_interaction_clock.elapsed() < WalkingInteractionPauseMs))
+        return;
+    if (!this->walking->drivingVehicle() && !this->walking->boardingVehicle()
+        && this->person_open_handler && this->person_open_handler())
+    {
+        this->person_menu = true;
+        setWalkingMenuOpen(true);
+        return;
+    }
+    if (!this->vehicle_access_handler || (this->vehicle_access_possible && !this->vehicle_access_possible()))
         return;
     this->walking_interaction_clock.start();
     // Clear held movement keys on either transition. A failed
@@ -1235,7 +1268,7 @@ bool MapWidget::handleKeyPressEvent(QKeyEvent *event)
         using namespace MapVehicleMenuInput;
         const std::optional<GuiShortcutId> walking_action = mapWalkingAction(*event);
         Key key = Key::Other;
-        if (this->vehicle_menu_open && event->key() == Qt::Key_Escape)
+        if (this->walking_menu_open && event->key() == Qt::Key_Escape)
             key = Key::Leave;
         else if (walking_action == GuiShortcutId::WalkMenu)
             key = Key::Menu;
@@ -1244,18 +1277,18 @@ bool MapWidget::handleKeyPressEvent(QKeyEvent *event)
         else if (walking_action == GuiShortcutId::WalkInteract)
             key = Key::Interact;
         // Only a key of the menu; elsewhere it may be used for something else.
-        if (this->vehicle_menu_open && mapWalkingKeyMatches(*event, GuiShortcutId::WalkEntrance))
+        if (this->walking_menu_open && !this->person_menu && mapWalkingKeyMatches(*event, GuiShortcutId::WalkEntrance))
             key = Key::Entrance;
-        switch (action(true, this->vehicle_menu_open,
+        switch (action(true, this->walking_menu_open,
                        bool(this->vehicle_menu_handler), key, event->isAutoRepeat(),
                        this->walking->drivingVehicle(), bool(this->vehicle_access_handler),
                        bool(this->vehicle_entrance_handler), this->walking->boardingVehicle()))
         {
-        case Action::Open: setVehicleMenuOpen(true); break;
-        case Action::Close: setVehicleMenuOpen(false); break;
+        case Action::Open: setWalkingMenuOpen(true); break;
+        case Action::Close: setWalkingMenuOpen(false); break;
         case Action::PreviewEntrance:
             if (this->vehicle_entrance_handler && this->vehicle_entrance_handler(*this->walking))
-                setVehicleMenuOpen(false);
+                setWalkingMenuOpen(false);
             break;
         case Action::ToggleVehicle: interactWhileWalking(); break;
         case Action::StopWalking: stopWalkingMode(); break;
@@ -1675,7 +1708,7 @@ void MapWidget::handleWheelEvent(QWheelEvent *event)
     if (walkingModeActive())
     {
         this->walking_click_pending = false;
-        if (!this->vehicle_menu_open)
+        if (!this->walking_menu_open)
         {
             const double steps = event->angleDelta().y() != 0
                 ? double(event->angleDelta().y()) / 120.0
@@ -1913,7 +1946,7 @@ void MapWidget::applyView3dOrbitPointerDelta(const QPoint &delta)
 
     if (this->view_3d_orbit_input == View3dOrbitInput::Walking)
     {
-        if (walkingModeActive() && !this->vehicle_menu_open)
+        if (walkingModeActive() && !this->walking_menu_open)
         {
             const double degrees_per_pixel = MapModel::ViewGlobeLookDegreesPerPixel
                 * guiConfiguration().map_navigation.orbit_3d_sensitivity
@@ -1985,10 +2018,9 @@ bool MapWidget::eventFilter(QObject *watched, QEvent *event)
             // window. The view's own keys go their usual way.
             QKeyEvent *key_event = static_cast<QKeyEvent *>(event);
             const std::optional<GuiShortcutId> action = mapWalkingAction(*key_event);
-            const bool of_view = action == GuiShortcutId::WalkCamera || action == GuiShortcutId::WalkSmallMap
-                || action == GuiShortcutId::WalkCallCompanion || action == GuiShortcutId::WalkDismissCompanion;
+            const bool of_view = action == GuiShortcutId::WalkCamera || action == GuiShortcutId::WalkSmallMap;
             const int key = key_event->key();
-            if (this->walk_transition || this->vehicle_menu_open || this->walking->boardingVehicle()
+            if (this->walk_transition || this->walking_menu_open || this->walking->boardingVehicle()
                 || (!of_view && (action == GuiShortcutId::WalkLeave || action == GuiShortcutId::WalkJump
                                  || action == GuiShortcutId::WalkMenu || action == GuiShortcutId::WalkInteract
                                  || key == Qt::Key_Escape || key == Qt::Key_Space || key == Qt::Key_Tab || key == Qt::Key_Backtab
@@ -2084,7 +2116,7 @@ bool MapWidget::handleMousePressEvent(QMouseEvent *event)
 
     if (walkingModeActive())
     {
-        if (!this->walk_transition && !this->vehicle_menu_open)
+        if (!this->walk_transition && !this->walking_menu_open)
         {
             if (event->button() == Qt::RightButton && !this->walking->boardingVehicle())
                 this->walking_zoom.setHeld(true);
@@ -2221,7 +2253,7 @@ bool MapWidget::handleMouseMoveEvent(QMouseEvent *event)
     if (!event)
         return false;
 
-    if (this->vehicle_menu_open || (this->walk_transition && !this->view_3d_orbit_active))
+    if (this->walking_menu_open || (this->walk_transition && !this->view_3d_orbit_active))
     {
         event->accept();
         return true;

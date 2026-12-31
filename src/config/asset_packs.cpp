@@ -267,9 +267,18 @@ bool isFigure(const QByteArray &glb)
         && !root.value(QStringLiteral("animations")).toArray().isEmpty();
 }
 
-// All figures end the search; error says why an archive could not be read.
-QByteArray figureIn(const QByteArray &zip, QString &error)
+struct Figure
 {
+    QString entry;
+    QByteArray glb;
+};
+
+// Only the first one or the one of this name, or all; error says why an
+// archive could not be read.
+enum class Wanted { First, Named, All };
+std::vector<Figure> figuresIn(const QByteArray &zip, QString &error, Wanted wanted, const QString &wanted_name = {})
+{
+    std::vector<Figure> result;
     // The end record is the last thing in the file, before a comment.
     qsizetype end = zip.size() - 22;
     const qsizetype earliest = std::max<qsizetype>(0, end - 65535);
@@ -278,7 +287,7 @@ QByteArray figureIn(const QByteArray &zip, QString &error)
     if (end < earliest || end < 0)
     {
         error = QStringLiteral("not a ZIP file");
-        return {};
+        return result;
     }
     qint64 entry = u32(zip, end + 16);
     for (quint32 left = u16(zip, end + 10); left > 0; --left)
@@ -286,7 +295,7 @@ QByteArray figureIn(const QByteArray &zip, QString &error)
         if (entry > zip.size() - 46 || u32(zip, qsizetype(entry)) != 0x02014b50u)
         {
             error = QStringLiteral("damaged directory");
-            return {};
+            return result;
         }
         const qsizetype at = qsizetype(entry);
         const quint32 flags = u16(zip, at + 8);
@@ -300,9 +309,10 @@ QByteArray figureIn(const QByteArray &zip, QString &error)
         if (entry > zip.size())
         {
             error = QStringLiteral("damaged directory");
-            return {};
+            return result;
         }
-        if (!QString::fromUtf8(zip.constData() + at + 46, qsizetype(name_length)).endsWith(QStringLiteral(".glb"), Qt::CaseInsensitive))
+        const QString name = QString::fromUtf8(zip.constData() + at + 46, qsizetype(name_length));
+        if (!name.endsWith(QStringLiteral(".glb"), Qt::CaseInsensitive) || (wanted == Wanted::Named && name != wanted_name))
             continue;
         if ((flags & 1u) || (method != 0 && method != 8) || size > LargestFigure
             || local > zip.size() - 30 || u32(zip, qsizetype(local)) != 0x04034b50u)
@@ -331,10 +341,36 @@ QByteArray figureIn(const QByteArray &zip, QString &error)
             error = QStringLiteral("damaged entry");
             continue;
         }
-        if (isFigure(bytes))
-            return bytes;
+        if (!isFigure(bytes))
+            continue;
+        result.push_back({name, bytes});
+        if (wanted != Wanted::All)
+            return result;
     }
-    return {};
+    return result;
+}
+
+QFileInfoList packsIn(const QString &directory)
+{
+    const QDir folder(directory);
+    if (directory.isEmpty() || !folder.exists())
+        return {};
+    return folder.entryInfoList({QStringLiteral("*.zip")}, QDir::Files | QDir::Readable, QDir::Name | QDir::IgnoreCase);
+}
+
+std::vector<Figure> figuresOf(const QFileInfo &pack, Wanted wanted, const QString &wanted_name = {})
+{
+    QFile file(pack.filePath());
+    if (pack.size() < 22 || pack.size() > LargestPack || !file.open(QIODevice::ReadOnly))
+    {
+        qWarning() << "Asset pack skipped, cannot be read:" << pack.filePath();
+        return {};
+    }
+    QString error;
+    std::vector<Figure> figures = figuresIn(file.readAll(), error, wanted, wanted_name);
+    if (figures.empty() && !error.isEmpty())
+        qWarning() << "Asset pack skipped," << error << ":" << pack.filePath();
+    return figures;
 }
 }
 
@@ -349,26 +385,34 @@ QString assetPackDirectory()
 
 QByteArray characterFromAssetPacks(const QString &directory)
 {
-    const QDir folder(directory);
-    if (directory.isEmpty() || !folder.exists())
-        return {};
-    for (const QFileInfo &pack : folder.entryInfoList({QStringLiteral("*.zip")}, QDir::Files | QDir::Readable, QDir::Name | QDir::IgnoreCase))
+    for (const QFileInfo &pack : packsIn(directory))
     {
-        QFile file(pack.filePath());
-        if (pack.size() < 22 || pack.size() > LargestPack || !file.open(QIODevice::ReadOnly))
-        {
-            qWarning() << "Asset pack skipped, cannot be read:" << pack.filePath();
+        const std::vector<Figure> figures = figuresOf(pack, Wanted::First);
+        if (figures.empty())
             continue;
-        }
-        QString error;
-        const QByteArray figure = figureIn(file.readAll(), error);
-        if (!figure.isEmpty())
-        {
-            qInfo() << "Walking figure from" << pack.filePath();
-            return figure;
-        }
-        if (!error.isEmpty())
-            qWarning() << "Asset pack skipped," << error << ":" << pack.filePath();
+        qInfo() << "Walking figure from" << pack.filePath();
+        return figures.front().glb;
     }
     return {};
+}
+
+std::vector<AssetPackFigure> figuresInAssetPacks(const QString &directory)
+{
+    std::vector<AssetPackFigure> result;
+    for (const QFileInfo &pack : packsIn(directory))
+    {
+        const std::vector<Figure> figures = figuresOf(pack, Wanted::All);
+        for (const Figure &figure : figures)
+        {
+            const QString entry = figure.entry;
+            result.push_back({pack.fileName() + QLatin1Char('/') + entry,
+                              figures.size() == 1 ? pack.completeBaseName() : QFileInfo(entry).completeBaseName(),
+                              [pack, entry]()
+                              {
+                                  const std::vector<Figure> again = figuresOf(pack, Wanted::Named, entry);
+                                  return again.empty() ? QByteArray() : again.front().glb;
+                              }});
+        }
+    }
+    return result;
 }

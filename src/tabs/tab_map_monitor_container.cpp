@@ -392,6 +392,11 @@ MapMonitorContainer::MapMonitorContainer(MapModel *map_model, MapTileRepository 
             [surface](bool open, bool failed) { surface->setVehicleMenu(open, failed); },
             [surface](MapGlobeVehicleKind kind) { return surface->spawnVehicleAhead(kind); },
             [surface](const MapGlobeWalking &walking) { return surface->toggleSherpEntrancePreview(walking); });
+        this->map->setPersonHandlers(
+            [surface]() { return surface->openPersonMenu(); },
+            [surface]() { surface->closePersonMenu(); },
+            [surface](int index, const MapGlobeWalking &walking) { return surface->spawnPerson(index, walking); },
+            [surface](int choice) { surface->choosePerson(choice); });
         this->map->setVehicleAccessHandler(
             [surface](MapGlobeWalking &walking) { return surface->toggleVehicleDriving(walking); },
             [surface]() { return surface->vehicleInteractionPossible(); });
@@ -854,6 +859,7 @@ MapMonitorContainer::~MapMonitorContainer()
     this->map->setWalkingGroundResolver(MapWidget::WalkingGroundResolver());
     this->map->setWalkingPhysicsStepper({});
     this->map->setVehicleMenuHandlers({}, {});
+    this->map->setPersonHandlers({}, {}, {}, {});
     this->map->setVehicleAccessHandler({});
     this->map->setRenderSurfaceScreenCoordinateResolver(MapWidget::ScreenCoordinateResolver());
     this->map->setRenderSurfaceGlobeSurfacePointResolver(MapWidget::GlobeSurfacePointResolver());
@@ -956,10 +962,10 @@ bool MapMonitorContainer::eventFilter(QObject *watched, QEvent *event)
         && this->editor_input_canvas != nullptr)
         this->editor_input_canvas->resize(this->map->size());
     // During walking, do not select hydraulic entities or activate normal
-    // HUD panels. Only the open vehicle menu receives ordinary mouse input.
+    // HUD panels. Only an open menu receives ordinary mouse input.
     if (watched == this->map && this->map->walkingModeActive())
     {
-        if (this->map->vehicleMenuOpen()
+        if (this->map->walkingMenuOpen()
             && (event->type() == QEvent::MouseButtonPress
                 || event->type() == QEvent::MouseButtonDblClick
                 || event->type() == QEvent::MouseButtonRelease
@@ -971,7 +977,7 @@ bool MapMonitorContainer::eventFilter(QObject *watched, QEvent *event)
             return true;
         }
         // A click while the map widget holds the pointer gives it the keyboard
-        // focus too. The view's own keys (camera, companions, small map) must
+        // focus too. The view's own keys (camera, small map) must
         // work from there as they do from the native window.
         if (event->type() == QEvent::KeyPress
             && ((this->bgfx_surface != nullptr && this->bgfx_render_surface_active
@@ -1324,6 +1330,12 @@ void MapMonitorContainer::handleBgfxHudAction(int action, int group, int value, 
                 || value == static_cast<int>(MapGlobeVehicleKind::Buggy)
                 || value == static_cast<int>(MapGlobeVehicleKind::DesertBuggy))
                 this->map->spawnVehicleFromMenu(static_cast<MapGlobeVehicleKind>(value));
+            break;
+        case MapBgfxHud::Action::SpawnPerson:
+            this->map->spawnPersonFromMenu(value);
+            break;
+        case MapBgfxHud::Action::ChoosePerson:
+            this->map->choosePersonFromMenu(value);
             break;
         case MapBgfxHud::Action::CancelMapTiles:
             if (this->tile_repository != nullptr)

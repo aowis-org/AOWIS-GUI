@@ -47,8 +47,8 @@ int main(int argc, char **argv)
     check(!action(Qt::Key_C, Qt::AltModifier), "not with other modifiers");
     check(action(Qt::Key_Tab) == Id::WalkMenu && action(Qt::Key_Backtab, Qt::ShiftModifier) == Id::WalkMenu, "Tab while running");
 #ifdef Q_OS_LINUX
-    check(action(Qt::Key_ParenRight, Qt::ShiftModifier, 18) == Id::WalkDismissCompanion
-              && action(Qt::Key_Agrave, Qt::NoModifier, 19) == Id::WalkCallCompanion, "digits on every layout");
+    check(action(Qt::Key_At, Qt::ShiftModifier, 11) == Id::WalkEntrance
+              && action(Qt::Key_Eacute, Qt::NoModifier, 11) == Id::WalkEntrance, "digits on every layout");
 #endif
     check(!action(Qt::Key_Return) && !action(Qt::Key_Enter), "Enter does nothing");
 

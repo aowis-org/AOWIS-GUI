@@ -101,10 +101,6 @@ QString configuredShortcut(const GuiShortcutConfiguration &configuration, GuiSho
             return configuration.walk_interact;
         case GuiShortcutId::WalkEntrance:
             return configuration.walk_entrance;
-        case GuiShortcutId::WalkCallCompanion:
-            return configuration.walk_call_companion;
-        case GuiShortcutId::WalkDismissCompanion:
-            return configuration.walk_dismiss_companion;
         case GuiShortcutId::WalkLeave:
             return configuration.walk_leave;
     }
@@ -306,12 +302,6 @@ QVector<GuiShortcutDefinition> createDefinitions()
     definitions.append({GuiShortcutId::WalkEntrance, QStringLiteral("walk_entrance"),
                         QStringLiteral("Test the SHERP entrance (in the vehicle menu)"), QStringLiteral("First-Person View"),
                         QStringLiteral("3D Map"), defaults.walk_entrance});
-    definitions.append({GuiShortcutId::WalkCallCompanion, QStringLiteral("walk_call_companion"),
-                        QStringLiteral("Call a companion"), QStringLiteral("First-Person View"),
-                        QStringLiteral("3D Map"), defaults.walk_call_companion});
-    definitions.append({GuiShortcutId::WalkDismissCompanion, QStringLiteral("walk_dismiss_companion"),
-                        QStringLiteral("Send a companion away"), QStringLiteral("First-Person View"),
-                        QStringLiteral("3D Map"), defaults.walk_dismiss_companion});
     definitions.append({GuiShortcutId::WalkLeave, QStringLiteral("walk_leave"),
                         QStringLiteral("Return to the map"), QStringLiteral("First-Person View"),
                         QStringLiteral("3D Map"), defaults.walk_leave});

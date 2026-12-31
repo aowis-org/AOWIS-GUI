@@ -95,6 +95,14 @@ int main(int argc, char **argv)
     write(folder.filePath("c.zip"), damaged);
     write(folder.filePath("d.zip"), zip({{"figure.glb", figure}}, true).chopped(400));
     check(characterFromAssetPacks(folder.path()) == other, "damaged packs are skipped");
+    // All of them: named after the pack, or after the figure where there are several.
+    write(folder.filePath("z.zip"), zip({{"in/One.glb", figure}, {"chair.glb", chair}, {"two.glb", other}}, true));
+    const std::vector<AssetPackFigure> all = figuresInAssetPacks(folder.path());
+    check(all.size() == 4 && all[0].name == "M" && all[1].name == "n" && all[2].name == "One" && all[3].name == "two", "names of all figures");
+    check(all.size() == 4 && all[0].load() == characterFromAssetPacks(folder.path()) && all[1].load() == figure
+              && all[2].load() == figure && all[3].load() == other && all[2].id != all[3].id, "each loads its own");
+    QFile::remove(folder.filePath("z.zip"));
+    check(all.size() == 4 && all[3].load().isEmpty(), "pack removed meanwhile");
     // An archive of a common ZIP program, if the caller has one.
     if (argc == 3)
     {

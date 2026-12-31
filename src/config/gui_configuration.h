@@ -54,8 +54,6 @@ struct GuiShortcutConfiguration
     QString walk_menu = QStringLiteral("Tab");
     QString walk_interact = QStringLiteral("");
     QString walk_entrance = QStringLiteral("2");
-    QString walk_call_companion = QStringLiteral("0");
-    QString walk_dismiss_companion = QStringLiteral("9");
     QString walk_leave = QStringLiteral("Esc");
 };
 

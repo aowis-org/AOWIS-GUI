@@ -6230,14 +6230,6 @@ Révision de fusion : les autres parents sont visibles dans Projets.</translatio
       <translation>Tester l’entrée du SHERP (dans le menu des véhicules)</translation>
     </message>
     <message>
-      <source>Call a companion</source>
-      <translation>Appeler un compagnon</translation>
-    </message>
-    <message>
-      <source>Send a companion away</source>
-      <translation>Renvoyer un compagnon</translation>
-    </message>
-    <message>
       <source>Return to the map</source>
       <translation>Revenir à la carte</translation>
     </message>

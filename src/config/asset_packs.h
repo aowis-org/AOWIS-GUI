@@ -3,6 +3,9 @@
 #include <QByteArray>
 #include <QString>
 
+#include <functional>
+#include <vector>
+
 // Assets that are not part of the application: ZIP files the user puts into
 // the folder "assets" of the GUI's configuration directory, for example
 // ~/.config/aowis/gui/assets/figure.zip. They are read where they are, never
@@ -14,3 +17,13 @@ QString assetPackDirectory();
 // docs/host-integration.md. Empty if there is none; damaged packs are skipped
 // with a warning.
 QByteArray characterFromAssetPacks(const QString &directory = assetPackDirectory());
+
+// All figures of all packs in the same order, so the first is the one above.
+// Reads every pack; may run in any thread.
+struct AssetPackFigure
+{
+    QString id;   // pack and entry
+    QString name; // the pack's file name; the figure's where a pack has several
+    std::function<QByteArray()> load; // reads the pack again
+};
+std::vector<AssetPackFigure> figuresInAssetPacks(const QString &directory = assetPackDirectory());

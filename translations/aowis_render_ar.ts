@@ -443,8 +443,8 @@ Click to choose colors</source>
       <translation>%1: الخريطة</translation>
     </message>
     <message>
-      <source>%1: vehicles</source>
-      <translation>%1: المركبات</translation>
+      <source>%1: vehicles and people</source>
+      <translation>%1: المركبات والأشخاص</translation>
     </message>
     <message>
       <source>%1: return to map</source>
@@ -453,6 +453,10 @@ Click to choose colors</source>
     <message>
       <source>Left click: get in</source>
       <translation>نقرة بالزر الأيسر: الصعود</translation>
+    </message>
+    <message>
+      <source>Left click: talk</source>
+      <translation>نقرة بالزر الأيسر: التحدث</translation>
     </message>
     <message>
       <source>Left click: get out</source>
@@ -499,8 +503,28 @@ Click to choose colors</source>
       <translation>%1: القفز</translation>
     </message>
     <message>
-      <source>%1 / %2: companions</source>
-      <translation>%1 / %2: المرافقون</translation>
+      <source>People</source>
+      <translation>الأشخاص</translation>
+    </message>
+    <message>
+      <source>Explorer</source>
+      <translation>المستكشف</translation>
+    </message>
+    <message>
+      <source>Stand here</source>
+      <translation>قف هنا</translation>
+    </message>
+    <message>
+      <source>Move freely</source>
+      <translation>تحرك بحرية</translation>
+    </message>
+    <message>
+      <source>Follow me</source>
+      <translation>اتبعني</translation>
+    </message>
+    <message>
+      <source>Remove</source>
+      <translation>إزالة</translation>
     </message>
     <message>
       <source>%1: drive</source>
@@ -539,8 +563,8 @@ Click to choose colors</source>
       <translation>اختبار المدخل غير متاح — اقترب من SHERP متوقف</translation>
     </message>
     <message>
-      <source>Spawn failed — select a vehicle to retry</source>
-      <translation>تعذر الوضع — اختر مركبة من جديد</translation>
+      <source>Could not be placed here</source>
+      <translation>لا يمكن الوضع هنا</translation>
     </message>
     <message>
       <source>%1: test entrance</source>
