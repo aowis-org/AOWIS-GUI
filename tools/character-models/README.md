@@ -50,6 +50,13 @@ blender -b -P tools/character-models/face_shares.py -- Male_Adult_05.fbx shares.
 python3 tools/character-models/add_face.py --shares shares.npz explorer.glb assets/characters/explorer.glb
 ```
 
+How thin the skin is, so that ears and fingers glow against the sun, is measured at the very end:
+
+```bash
+pip install numpy pillow scipy embreex
+python3 tools/character-models/bake_thinness.py explorer.glb assets/characters/explorer.glb
+```
+
 The companions called with 0 look like the player.
 
 Written with Blender 4.0.
