@@ -969,8 +969,13 @@ bool MapMonitorContainer::eventFilter(QObject *watched, QEvent *event)
             event->accept(); // modal: never look, pan or pick behind the menu
             return true;
         }
+        // A click while the map widget holds the pointer gives it the keyboard
+        // focus too. The view's own keys (camera, companions, small map) must
+        // work from there as they do from the native window.
         if (event->type() == QEvent::KeyPress
-            && mapNavigationWidget()->triggerCapturedProviderShortcut(static_cast<QKeyEvent *>(event)))
+            && ((this->bgfx_surface != nullptr && this->bgfx_render_surface_active
+                 && this->bgfx_surface->handleHudKeyPress(static_cast<QKeyEvent *>(event)))
+                || mapNavigationWidget()->triggerCapturedProviderShortcut(static_cast<QKeyEvent *>(event))))
         {
             event->accept();
             return true;

@@ -1666,6 +1666,11 @@ void MapWidget::handleWheelEvent(QWheelEvent *event)
             const double sensitive_steps = steps * guiConfiguration().map_navigation.scroll_zoom_sensitivity;
             if (this->walking_zoom.held())
                 this->walking_zoom.turn(sensitive_steps);
+            else if (this->walking->followCamera() && (event->buttons() | QGuiApplication::mouseButtons()).testFlag(Qt::LeftButton))
+            {
+                this->walking->raiseFollowPivot(sensitive_steps);
+                publishWalkingPose(false);
+            }
             else
                 this->walking->zoomChaseCamera(sensitive_steps);
         }
