@@ -431,6 +431,10 @@ Klicken, um Farben zu wählen</translation>
       <translation>%1: Kamera</translation>
     </message>
     <message>
+      <source>Caps Lock: own body</source>
+      <translation>Feststelltaste: eigener Körper</translation>
+    </message>
+    <message>
       <source>%1: map</source>
       <translation>%1: Karte</translation>
     </message>

@@ -431,6 +431,10 @@ Haga clic para elegir los colores</translation>
       <translation>%1: cámara</translation>
     </message>
     <message>
+      <source>Caps Lock: own body</source>
+      <translation>Bloq Mayús: cuerpo propio</translation>
+    </message>
+    <message>
       <source>%1: map</source>
       <translation>%1: mapa</translation>
     </message>

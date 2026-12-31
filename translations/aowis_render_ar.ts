@@ -439,6 +439,10 @@ Click to choose colors</source>
       <translation>%1: الكاميرا</translation>
     </message>
     <message>
+      <source>Caps Lock: own body</source>
+      <translation>Caps Lock: الجسم الذاتي</translation>
+    </message>
+    <message>
       <source>%1: map</source>
       <translation>%1: الخريطة</translation>
     </message>

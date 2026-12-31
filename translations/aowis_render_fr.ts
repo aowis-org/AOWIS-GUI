@@ -431,6 +431,10 @@ Cliquez pour choisir les couleurs</translation>
       <translation>%1 : caméra</translation>
     </message>
     <message>
+      <source>Caps Lock: own body</source>
+      <translation>Verr. Maj : son propre corps</translation>
+    </message>
+    <message>
       <source>%1: map</source>
       <translation>%1 : carte</translation>
     </message>
