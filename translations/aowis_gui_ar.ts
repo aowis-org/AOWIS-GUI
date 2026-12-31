@@ -5294,6 +5294,10 @@ This cannot be undone.</source>
       <source>Show on map</source>
       <translation>إظهار على الخريطة</translation>
     </message>
+    <message>
+      <source>Held together with the movement keys.</source>
+      <translation>يُضغط مع مفاتيح الحركة.</translation>
+    </message>
   </context>
   <context>
     <name>HistoryDock</name>
@@ -6224,6 +6228,102 @@ Merge commit: additional parent history is visible in Projects.</source>
     <message>
       <source>Add annotation</source>
       <translation>إضافة تعليق توضيحي</translation>
+    </message>
+    <message>
+      <source>Walk or drive forward</source>
+      <translation>السير أو القيادة إلى الأمام</translation>
+    </message>
+    <message>
+      <source>Walk backward or brake</source>
+      <translation>الرجوع أو الفرملة</translation>
+    </message>
+    <message>
+      <source>Walk or steer left</source>
+      <translation>السير أو الانعطاف يسارًا</translation>
+    </message>
+    <message>
+      <source>Walk or steer right</source>
+      <translation>السير أو الانعطاف يمينًا</translation>
+    </message>
+    <message>
+      <source>Jump, handbrake in vehicles</source>
+      <translation>القفز، وفرامل اليد في المركبات</translation>
+    </message>
+    <message>
+      <source>Crawl on hands and knees</source>
+      <translation>الحبو على الأربع</translation>
+    </message>
+    <message>
+      <source>Lie down flat</source>
+      <translation>الاستلقاء على البطن</translation>
+    </message>
+    <message>
+      <source>Switch between own eyes and camera behind</source>
+      <translation>التبديل بين عيني اللاعب والكاميرا الخلفية</translation>
+    </message>
+    <message>
+      <source>Enlarge the small map</source>
+      <translation>تكبير الخريطة الصغيرة</translation>
+    </message>
+    <message>
+      <source>Vehicle menu</source>
+      <translation>قائمة المركبات</translation>
+    </message>
+    <message>
+      <source>Get in or out (besides the left mouse button)</source>
+      <translation>الصعود أو النزول (إضافة إلى زر الفأرة الأيسر)</translation>
+    </message>
+    <message>
+      <source>Test the SHERP entrance (in the vehicle menu)</source>
+      <translation>اختبار مدخل SHERP (في قائمة المركبات)</translation>
+    </message>
+    <message>
+      <source>Call a companion</source>
+      <translation>استدعاء مرافق</translation>
+    </message>
+    <message>
+      <source>Send a companion away</source>
+      <translation>صرف مرافق</translation>
+    </message>
+    <message>
+      <source>Return to the map</source>
+      <translation>العودة إلى الخريطة</translation>
+    </message>
+    <message>
+      <source>First-Person View</source>
+      <translation>منظور الشخص الأول</translation>
+    </message>
+    <message>
+      <source>Run, faster in vehicles (hold)</source>
+      <translation>الجري، وأسرع في المركبات (استمرار الضغط)</translation>
+    </message>
+    <message>
+      <source>Crouch (hold)</source>
+      <translation>الانحناء (استمرار الضغط)</translation>
+    </message>
+    <message>
+      <source>Get in or out (click)</source>
+      <translation>الصعود أو النزول (نقرة)</translation>
+    </message>
+    <message>
+      <source>Left mouse button</source>
+      <translation>زر الفأرة الأيسر</translation>
+    </message>
+    <message>
+      <source>Zoom in (hold, wheel: how much)</source>
+      <translation>التقريب (استمرار الضغط، والعجلة: مقداره)</translation>
+    </message>
+    <message>
+      <source>Right mouse button</source>
+      <translation>زر الفأرة الأيمن</translation>
+    </message>
+    <message>
+      <source>Distance of the camera behind</source>
+      <translation>بُعد الكاميرا الخلفية</translation>
+    </message>
+    <message>
+      <source>Mouse wheel</source>
+      <translation>عجلة الفأرة</translation>
     </message>
   </context>
   <context>

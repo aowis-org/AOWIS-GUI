@@ -155,15 +155,16 @@ slider follows the mode (`MapBgfxGlobeHudController`).
 In Distribution Monitor, switch to the 3D globe, position the crosshair on
 the desired terrain and choose **Walk** in the globe HUD. If the crosshair
 looks into the sky, walking starts at the current geographic map centre.
-The camera stands 1.7 m above the drawn ground. Use the existing configured
-map pan keys (or arrow keys) to move forward, back or sideways and hold
-Shift to run. The mouse turns the view; movement remains horizontal even
+The camera stands 1.7 m above the drawn ground. Move with W, A, S, D (or the
+arrow keys) and hold Shift to run. All keys are set in Settings → Keyboard
+Shortcuts → First-Person View (`mapWalkingAction()`); as long as the four
+directions are not set there they follow the map pan keys. The mouse turns the view; movement remains horizontal even
 when looking up or down. The sensitivity is the configured 3D orbit
 sensitivity.
 
 In a vehicle the same keys drive and steer, Shift allows a higher speed and
-Space is the handbrake (fixed, like Enter for getting in and out and C for
-the camera). `MapWidget` passes the held key to Render before each physics
+Space is the handbrake. Near enough to get in, a mouse picture replaces the
+crosshair: a short left click gets in, and out again once the vehicle stands. `MapWidget` passes the held key to Render before each physics
 step and releases it together with the movement keys on focus loss.
 
 On native desktop, first-person mouse look, globe orbit, free look and the

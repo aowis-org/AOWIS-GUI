@@ -283,24 +283,12 @@ Click to choose colors</source>
       </translation>
     </message>
     <message>
-      <source>Walking — Esc to return to the map</source>
-      <translation>المشي — Esc للعودة إلى الخريطة</translation>
-    </message>
-    <message>
       <source>Arrow keys</source>
       <translation>مفاتيح الأسهم</translation>
     </message>
     <message>
       <source>%1 or arrows</source>
       <translation>%1 أو الأسهم</translation>
-    </message>
-    <message>
-      <source>Left drag: look · %1: move · Shift: run</source>
-      <translation>السحب بالزر الأيسر: النظر · %1: الحركة · Shift: الركض</translation>
-    </message>
-    <message>
-      <source>Mouse: look · %1: move · Shift: run</source>
-      <translation>الفأرة: النظر · %1: الحركة · Shift: الركض</translation>
     </message>
     <message>
       <source>Walk</source>
@@ -311,28 +299,8 @@ Click to choose colors</source>
       <translation>المشي على التضاريس عند علامة التصويب. اضغط Esc للعودة إلى الخريطة.</translation>
     </message>
     <message>
-      <source>Exiting SHERP — Enter: cancel · Esc: return to map</source>
-      <translation>الخروج من SHERP — Enter: إلغاء · Esc: العودة إلى الخريطة</translation>
-    </message>
-    <message>
-      <source>Boarding SHERP — Enter: cancel · Esc: return to map</source>
-      <translation>الصعود إلى SHERP — Enter: إلغاء · Esc: العودة إلى الخريطة</translation>
-    </message>
-    <message>
-      <source>Driving SHERP — C: camera · M: map · Enter: exit · Esc: return to map</source>
-      <translation>قيادة SHERP — C: الكاميرا · M: الخريطة · Enter: خروج · Esc: العودة إلى الخريطة</translation>
-    </message>
-    <message>
-      <source>Riding motorbike — C: camera · M: map · Enter: dismount · Esc: return to map</source>
-      <translation>قيادة الدراجة النارية — C: الكاميرا · M: الخريطة · Enter: النزول · Esc: العودة إلى الخريطة</translation>
-    </message>
-    <message>
       <source>Dismount unavailable — stop and clear space on either side</source>
       <translation>تعذر النزول — توقف وأخلِ مساحة على أحد الجانبين</translation>
-    </message>
-    <message>
-      <source>%1: ride · Forward: throttle · Backward: brake, then walk back · Shift: faster · Space: handbrake · Right button: zoom</source>
-      <translation>%1: قيادة · للأمام: تسارع · للخلف: فرملة ثم الرجوع سيرًا · Shift: أسرع · Space: فرامل اليد · الزر الأيمن: التكبير</translation>
     </message>
     <message>
       <source>Vehicles</source>
@@ -351,28 +319,12 @@ Click to choose colors</source>
       <translation>باغي الصحراء</translation>
     </message>
     <message>
-      <source>Driving buggy — C: camera · M: map · Enter: exit · Esc: return to map</source>
-      <translation>قيادة العربة الصحراوية — C: الكاميرا · M: الخريطة · Enter: الخروج · Esc: العودة إلى الخريطة</translation>
-    </message>
-    <message>
       <source>Exit unavailable — stop and clear space on either side</source>
       <translation>الخروج غير متاح — توقف واترك مساحة على أحد الجانبين</translation>
     </message>
     <message>
       <source>Motorbike</source>
       <translation>دراجة نارية</translation>
-    </message>
-    <message>
-      <source>Walking — C: camera · M: map · Tab: vehicles · Enter: board · Esc: return to map</source>
-      <translation>المشي — C: الكاميرا · M: الخريطة · Tab: المركبات · Enter: صعود · Esc: العودة إلى الخريطة</translation>
-    </message>
-    <message>
-      <source>Left drag: look · Right button: zoom · %1: move · Shift: run · Ctrl: crouch · X: all fours · Z: prone · Space: jump · 0 / 9: companions</source>
-      <translation>السحب بالزر الأيسر: النظر · الزر الأيمن: التكبير · %1: الحركة · Shift: الجري · Ctrl: الانحناء · X: الحبو على الأربع · Z: الزحف · Space: القفز · 0 / 9: المرافقون</translation>
-    </message>
-    <message>
-      <source>Mouse: look · Right button: zoom · %1: move · Shift: run · Ctrl: crouch · X: all fours · Z: prone · Space: jump · 0 / 9: companions</source>
-      <translation>الفأرة: النظر · الزر الأيمن: التكبير · %1: الحركة · Shift: الجري · Ctrl: الانحناء · X: الحبو على الأربع · Z: الزحف · Space: القفز · 0 / 9: المرافقون</translation>
     </message>
     <message>
       <source>Approaching entrance</source>
@@ -405,26 +357,6 @@ Click to choose colors</source>
     <message>
       <source>Closing entrance</source>
       <translation>إغلاق المدخل</translation>
-    </message>
-    <message>
-      <source>Exit unavailable — clear space at the front or rear and try Enter</source>
-      <translation>الخروج غير متاح — أفسح المجال في الأمام أو الخلف ثم اضغط Enter</translation>
-    </message>
-    <message>
-      <source>%1: drive · Shift: faster · Space: handbrake · Mouse: look · Right button: zoom · Release keys: coast</source>
-      <translation>%1: القيادة · Shift: أسرع · Space: فرامل اليد · الفأرة: النظر · الزر الأيمن: التكبير · تحرير المفاتيح: التباطؤ تدريجيًا</translation>
-    </message>
-    <message>
-      <source>Entrance test unavailable — approach a stopped SHERP · Tab / Esc: close</source>
-      <translation>اختبار المدخل غير متاح — اقترب من SHERP متوقف · Tab / Esc: إغلاق</translation>
-    </message>
-    <message>
-      <source>Spawn failed — select a vehicle to retry · Tab / Esc: close</source>
-      <translation>تعذر وضع المركبة — اختر مركبة للمحاولة مجددًا · Tab / Esc: إغلاق</translation>
-    </message>
-    <message>
-      <source>Click to spawn · Enter: SHERP · 2: test entrance · Tab / Esc: close</source>
-      <translation>انقر لوضع مركبة · Enter: SHERP · 2: اختبار المدخل · Tab / Esc: إغلاق</translation>
     </message>
     <message>
       <source>Cannot board or exit — stop and approach a SHERP entrance or the side of a motorbike or buggy</source>
@@ -477,6 +409,162 @@ Click to choose colors</source>
     <message>
       <source>Click to open the terms of use in the browser.</source>
       <translation>انقر لفتح شروط الاستخدام في المتصفح.</translation>
+    </message>
+    <message>
+      <source>Walking</source>
+      <translation>المشي</translation>
+    </message>
+    <message>
+      <source>Driving SHERP</source>
+      <translation>قيادة SHERP</translation>
+    </message>
+    <message>
+      <source>Driving buggy</source>
+      <translation>قيادة العربة الصحراوية</translation>
+    </message>
+    <message>
+      <source>Riding motorbike</source>
+      <translation>قيادة الدراجة النارية</translation>
+    </message>
+    <message>
+      <source>Boarding SHERP</source>
+      <translation>الصعود إلى SHERP</translation>
+    </message>
+    <message>
+      <source>Exiting SHERP</source>
+      <translation>الخروج من SHERP</translation>
+    </message>
+    <message>
+      <source>%1: camera</source>
+      <translation>%1: الكاميرا</translation>
+    </message>
+    <message>
+      <source>%1: map</source>
+      <translation>%1: الخريطة</translation>
+    </message>
+    <message>
+      <source>%1: vehicles</source>
+      <translation>%1: المركبات</translation>
+    </message>
+    <message>
+      <source>%1: return to map</source>
+      <translation>%1: العودة إلى الخريطة</translation>
+    </message>
+    <message>
+      <source>Left click: get in</source>
+      <translation>نقرة بالزر الأيسر: الصعود</translation>
+    </message>
+    <message>
+      <source>Left click: get out</source>
+      <translation>نقرة بالزر الأيسر: النزول</translation>
+    </message>
+    <message>
+      <source>Left click: cancel</source>
+      <translation>نقرة بالزر الأيسر: إلغاء</translation>
+    </message>
+    <message>
+      <source>Mouse: look</source>
+      <translation>الفأرة: النظر</translation>
+    </message>
+    <message>
+      <source>Left drag: look</source>
+      <translation>السحب بالزر الأيسر: النظر</translation>
+    </message>
+    <message>
+      <source>Right button: zoom</source>
+      <translation>الزر الأيمن: التكبير</translation>
+    </message>
+    <message>
+      <source>%1: move</source>
+      <translation>%1: الحركة</translation>
+    </message>
+    <message>
+      <source>%1: run</source>
+      <translation>%1: الجري</translation>
+    </message>
+    <message>
+      <source>%1: crouch</source>
+      <translation>%1: الانحناء</translation>
+    </message>
+    <message>
+      <source>%1: all fours</source>
+      <translation>%1: الحبو على الأربع</translation>
+    </message>
+    <message>
+      <source>%1: prone</source>
+      <translation>%1: الزحف</translation>
+    </message>
+    <message>
+      <source>%1: jump</source>
+      <translation>%1: القفز</translation>
+    </message>
+    <message>
+      <source>%1 / %2: companions</source>
+      <translation>%1 / %2: المرافقون</translation>
+    </message>
+    <message>
+      <source>%1: drive</source>
+      <translation>%1: القيادة</translation>
+    </message>
+    <message>
+      <source>%1: ride</source>
+      <translation>%1: القيادة</translation>
+    </message>
+    <message>
+      <source>%1: faster</source>
+      <translation>%1: أسرع</translation>
+    </message>
+    <message>
+      <source>%1: handbrake</source>
+      <translation>%1: فرامل اليد</translation>
+    </message>
+    <message>
+      <source>Release keys: coast</source>
+      <translation>تحرير المفاتيح: السير بالقصور الذاتي</translation>
+    </message>
+    <message>
+      <source>Forward: throttle</source>
+      <translation>إلى الأمام: الوقود</translation>
+    </message>
+    <message>
+      <source>Backward: brake, then walk back</source>
+      <translation>إلى الخلف: الفرملة ثم الرجوع مشيًا</translation>
+    </message>
+    <message>
+      <source>Exit unavailable — stop and clear space at the front or rear</source>
+      <translation>الخروج غير متاح — توقف وأفسح المجال في الأمام أو الخلف</translation>
+    </message>
+    <message>
+      <source>Entrance test unavailable — approach a stopped SHERP</source>
+      <translation>اختبار المدخل غير متاح — اقترب من SHERP متوقف</translation>
+    </message>
+    <message>
+      <source>Spawn failed — select a vehicle to retry</source>
+      <translation>تعذر الوضع — اختر مركبة من جديد</translation>
+    </message>
+    <message>
+      <source>%1: test entrance</source>
+      <translation>%1: اختبار المدخل</translation>
+    </message>
+    <message>
+      <source>%1: close</source>
+      <translation>%1: إغلاق</translation>
+    </message>
+    <message>
+      <source>Shift</source>
+      <translation>Shift</translation>
+    </message>
+    <message>
+      <source>Ctrl</source>
+      <translation>Ctrl</translation>
+    </message>
+    <message>
+      <source>Space</source>
+      <translation>Space</translation>
+    </message>
+    <message>
+      <source>Esc</source>
+      <translation>Esc</translation>
     </message>
   </context>
   <context>

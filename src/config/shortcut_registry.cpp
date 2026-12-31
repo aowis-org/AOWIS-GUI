@@ -15,6 +15,8 @@
 #include <QJsonObject>
 #include <QWidget>
 
+#include <functional>
+
 namespace
 {
 QString configuredShortcut(const GuiShortcutConfiguration &configuration, GuiShortcutId id)
@@ -75,6 +77,36 @@ QString configuredShortcut(const GuiShortcutConfiguration &configuration, GuiSho
             return configuration.map_editor_add_reservoir;
         case GuiShortcutId::MapEditorAddAnnotation:
             return configuration.map_editor_add_annotation;
+        case GuiShortcutId::WalkForward:
+            return configuration.walk_forward;
+        case GuiShortcutId::WalkBackward:
+            return configuration.walk_backward;
+        case GuiShortcutId::WalkLeft:
+            return configuration.walk_left;
+        case GuiShortcutId::WalkRight:
+            return configuration.walk_right;
+        case GuiShortcutId::WalkJump:
+            return configuration.walk_jump;
+        case GuiShortcutId::WalkAllFours:
+            return configuration.walk_all_fours;
+        case GuiShortcutId::WalkProne:
+            return configuration.walk_prone;
+        case GuiShortcutId::WalkCamera:
+            return configuration.walk_camera;
+        case GuiShortcutId::WalkSmallMap:
+            return configuration.walk_small_map;
+        case GuiShortcutId::WalkMenu:
+            return configuration.walk_menu;
+        case GuiShortcutId::WalkInteract:
+            return configuration.walk_interact;
+        case GuiShortcutId::WalkEntrance:
+            return configuration.walk_entrance;
+        case GuiShortcutId::WalkCallCompanion:
+            return configuration.walk_call_companion;
+        case GuiShortcutId::WalkDismissCompanion:
+            return configuration.walk_dismiss_companion;
+        case GuiShortcutId::WalkLeave:
+            return configuration.walk_leave;
     }
 
     return QString();
@@ -87,13 +119,33 @@ bool shortcutAllowsShiftModifier(GuiShortcutId id)
         || id == GuiShortcutId::MapPanUp
         || id == GuiShortcutId::MapPanDown
         || id == GuiShortcutId::MapPanLeft
-        || id == GuiShortcutId::MapPanRight;
+        || id == GuiShortcutId::MapPanRight
+        || guiShortcutIsWalking(id);
+}
+
+// Whether both can be in force at the same time.
+bool shortcutsMeet(GuiShortcutId first, GuiShortcutId second)
+{
+    if (guiShortcutIsWalking(first) == guiShortcutIsWalking(second))
+        return true;
+    // The map providers can be switched while walking.
+    const GuiShortcutId other = guiShortcutIsWalking(first) ? second : first;
+    return other == GuiShortcutId::MapProviderGoogleSatellite || other == GuiShortcutId::MapProviderArcGisSat
+        || other == GuiShortcutId::MapProviderOpenStreetMap || other == GuiShortcutId::MapProviderOpenTopoMap
+        || other == GuiShortcutId::MapProviderCycloOsm;
+}
+
+bool holdModifiersMeet(GuiHoldModifierId first, GuiHoldModifierId second)
+{
+    const std::function<bool(GuiHoldModifierId)> walking = [](GuiHoldModifierId id)
+    { return id == GuiHoldModifierId::WalkRun || id == GuiHoldModifierId::WalkCrouch; };
+    return walking(first) == walking(second);
 }
 
 bool shortcutSequencesConflict(GuiShortcutId first_id, const QKeySequence &first,
                                GuiShortcutId second_id, const QKeySequence &second)
 {
-    if (first.isEmpty() || second.isEmpty())
+    if (first.isEmpty() || second.isEmpty() || !shortcutsMeet(first_id, second_id))
         return false;
     if (first == second)
         return true;
@@ -132,7 +184,7 @@ QVector<GuiShortcutDefinition> createDefinitions()
 {
     const GuiShortcutConfiguration defaults;
     QVector<GuiShortcutDefinition> definitions;
-    definitions.reserve(27);
+    definitions.reserve(42);
 
     definitions.append({GuiShortcutId::SidebarToggle, QStringLiteral("sidebar_toggle"),
                         QStringLiteral("Toggle right sidebar"), QStringLiteral("Application"),
@@ -218,6 +270,52 @@ QVector<GuiShortcutDefinition> createDefinitions()
                         QStringLiteral("Add annotation"), QStringLiteral("Map Editor"),
                         QStringLiteral("Map Editor"), defaults.map_editor_add_annotation});
 
+    definitions.append({GuiShortcutId::WalkForward, QStringLiteral("walk_forward"),
+                        QStringLiteral("Walk or drive forward"), QStringLiteral("First-Person View"),
+                        QStringLiteral("3D Map"), defaults.walk_forward});
+    definitions.append({GuiShortcutId::WalkBackward, QStringLiteral("walk_backward"),
+                        QStringLiteral("Walk backward or brake"), QStringLiteral("First-Person View"),
+                        QStringLiteral("3D Map"), defaults.walk_backward});
+    definitions.append({GuiShortcutId::WalkLeft, QStringLiteral("walk_left"),
+                        QStringLiteral("Walk or steer left"), QStringLiteral("First-Person View"),
+                        QStringLiteral("3D Map"), defaults.walk_left});
+    definitions.append({GuiShortcutId::WalkRight, QStringLiteral("walk_right"),
+                        QStringLiteral("Walk or steer right"), QStringLiteral("First-Person View"),
+                        QStringLiteral("3D Map"), defaults.walk_right});
+    definitions.append({GuiShortcutId::WalkJump, QStringLiteral("walk_jump"),
+                        QStringLiteral("Jump, handbrake in vehicles"), QStringLiteral("First-Person View"),
+                        QStringLiteral("3D Map"), defaults.walk_jump});
+    definitions.append({GuiShortcutId::WalkAllFours, QStringLiteral("walk_all_fours"),
+                        QStringLiteral("Crawl on hands and knees"), QStringLiteral("First-Person View"),
+                        QStringLiteral("3D Map"), defaults.walk_all_fours});
+    definitions.append({GuiShortcutId::WalkProne, QStringLiteral("walk_prone"),
+                        QStringLiteral("Lie down flat"), QStringLiteral("First-Person View"),
+                        QStringLiteral("3D Map"), defaults.walk_prone});
+    definitions.append({GuiShortcutId::WalkCamera, QStringLiteral("walk_camera"),
+                        QStringLiteral("Switch between own eyes and camera behind"), QStringLiteral("First-Person View"),
+                        QStringLiteral("3D Map"), defaults.walk_camera});
+    definitions.append({GuiShortcutId::WalkSmallMap, QStringLiteral("walk_small_map"),
+                        QStringLiteral("Enlarge the small map"), QStringLiteral("First-Person View"),
+                        QStringLiteral("3D Map"), defaults.walk_small_map});
+    definitions.append({GuiShortcutId::WalkMenu, QStringLiteral("walk_menu"),
+                        QStringLiteral("Vehicle menu"), QStringLiteral("First-Person View"),
+                        QStringLiteral("3D Map"), defaults.walk_menu});
+    definitions.append({GuiShortcutId::WalkInteract, QStringLiteral("walk_interact"),
+                        QStringLiteral("Get in or out (besides the left mouse button)"), QStringLiteral("First-Person View"),
+                        QStringLiteral("3D Map"), defaults.walk_interact});
+    definitions.append({GuiShortcutId::WalkEntrance, QStringLiteral("walk_entrance"),
+                        QStringLiteral("Test the SHERP entrance (in the vehicle menu)"), QStringLiteral("First-Person View"),
+                        QStringLiteral("3D Map"), defaults.walk_entrance});
+    definitions.append({GuiShortcutId::WalkCallCompanion, QStringLiteral("walk_call_companion"),
+                        QStringLiteral("Call a companion"), QStringLiteral("First-Person View"),
+                        QStringLiteral("3D Map"), defaults.walk_call_companion});
+    definitions.append({GuiShortcutId::WalkDismissCompanion, QStringLiteral("walk_dismiss_companion"),
+                        QStringLiteral("Send a companion away"), QStringLiteral("First-Person View"),
+                        QStringLiteral("3D Map"), defaults.walk_dismiss_companion});
+    definitions.append({GuiShortcutId::WalkLeave, QStringLiteral("walk_leave"),
+                        QStringLiteral("Return to the map"), QStringLiteral("First-Person View"),
+                        QStringLiteral("3D Map"), defaults.walk_leave});
+
     return definitions;
 }
 
@@ -234,6 +332,20 @@ QVector<GuiHoldModifierDefinition> createHoldModifierDefinitions()
                         QString::fromLatin1(QT_TRANSLATE_NOOP("GuiShortcuts", "Look around from the camera (hold + move mouse)")),
                         QString::fromLatin1(QT_TRANSLATE_NOOP("GuiShortcuts", "Globe Navigation (hold)")),
                         QString::fromLatin1(QT_TRANSLATE_NOOP("GuiShortcuts", "3D Map")), Qt::AltModifier});
+    definitions.append({GuiHoldModifierId::WalkRun, QStringLiteral("walk_run_modifier"),
+                        QString::fromLatin1(QT_TRANSLATE_NOOP("GuiShortcuts", "Run, faster in vehicles (hold)")),
+                        QString::fromLatin1(QT_TRANSLATE_NOOP("GuiShortcuts", "First-Person View")),
+                        QString::fromLatin1(QT_TRANSLATE_NOOP("GuiShortcuts", "3D Map")), Qt::ShiftModifier});
+    // Ctrl as labelled on the keyboard; on a Mac Qt calls that Meta.
+#ifdef Q_OS_MACOS
+    const Qt::KeyboardModifier crouch = Qt::MetaModifier;
+#else
+    const Qt::KeyboardModifier crouch = Qt::ControlModifier;
+#endif
+    definitions.append({GuiHoldModifierId::WalkCrouch, QStringLiteral("walk_crouch_modifier"),
+                        QString::fromLatin1(QT_TRANSLATE_NOOP("GuiShortcuts", "Crouch (hold)")),
+                        QString::fromLatin1(QT_TRANSLATE_NOOP("GuiShortcuts", "First-Person View")),
+                        QString::fromLatin1(QT_TRANSLATE_NOOP("GuiShortcuts", "3D Map")), crouch});
     return definitions;
 }
 }
@@ -251,12 +363,20 @@ GuiShortcutRegistry::GuiShortcutRegistry(QObject *parent)
     // or clashing stored value falls back to the default.
     this->hold_modifier_definitions = createHoldModifierDefinitions();
     const QJsonObject stored = GuiPreferences::group(guiShortcutPreferenceGroup());
-    for (const GuiHoldModifierDefinition &definition : this->hold_modifier_definitions)
+    const std::function<bool(int, Qt::KeyboardModifier)> taken = [this](int index, Qt::KeyboardModifier modifier)
     {
+        for (int other = 0; other < this->hold_modifier_values.size(); ++other)
+            if (other != index && this->hold_modifier_values.at(other) == modifier
+                && holdModifiersMeet(this->hold_modifier_definitions.at(other).id, this->hold_modifier_definitions.at(index).id))
+                return true;
+        return false;
+    };
+    for (int index = 0; index < this->hold_modifier_definitions.size(); ++index)
+    {
+        const GuiHoldModifierDefinition &definition = this->hold_modifier_definitions.at(index);
         const Qt::KeyboardModifier modifier =
             guiHoldModifierFromText(stored.value(definition.config_key).toString());
-        const bool allowed = holdModifierChoices().contains(modifier)
-            && !this->hold_modifier_values.contains(modifier);
+        const bool allowed = holdModifierChoices(definition.id).contains(modifier) && !taken(index, modifier);
         this->hold_modifier_values.append(allowed ? modifier : definition.default_modifier);
     }
     // Two stored defaults may still clash after a fallback: keep the first.
@@ -264,11 +384,12 @@ GuiShortcutRegistry::GuiShortcutRegistry(QObject *parent)
     {
         for (int other = 0; other < index; ++other)
         {
-            if (this->hold_modifier_values.at(other) == this->hold_modifier_values.at(index))
+            if (this->hold_modifier_values.at(other) == this->hold_modifier_values.at(index)
+                && holdModifiersMeet(this->hold_modifier_definitions.at(other).id, this->hold_modifier_definitions.at(index).id))
             {
-                for (const Qt::KeyboardModifier choice : holdModifierChoices())
+                for (const Qt::KeyboardModifier choice : holdModifierChoices(this->hold_modifier_definitions.at(index).id))
                 {
-                    if (!this->hold_modifier_values.contains(choice))
+                    if (!taken(index, choice))
                     {
                         this->hold_modifier_values[index] = choice;
                         break;
@@ -292,8 +413,10 @@ const GuiHoldModifierDefinition *GuiShortcutRegistry::holdModifierDefinition(Gui
     return &this->hold_modifier_definitions.at(index);
 }
 
-QVector<Qt::KeyboardModifier> GuiShortcutRegistry::holdModifierChoices()
+QVector<Qt::KeyboardModifier> GuiShortcutRegistry::holdModifierChoices(GuiHoldModifierId id)
 {
+    if (id == GuiHoldModifierId::WalkRun || id == GuiHoldModifierId::WalkCrouch)
+        return {Qt::ShiftModifier, Qt::ControlModifier, Qt::AltModifier, Qt::MetaModifier};
     // Shift is the faster keyboard pan modifier, never a gesture key.
     return {Qt::ControlModifier, Qt::AltModifier, Qt::MetaModifier};
 }
@@ -316,6 +439,8 @@ Qt::Key GuiShortcutRegistry::holdModifierKey(GuiHoldModifierId id) const
             return Qt::Key_Alt;
         case Qt::MetaModifier:
             return Qt::Key_Meta;
+        case Qt::ShiftModifier:
+            return Qt::Key_Shift;
         default:
             break;
     }
@@ -328,7 +453,7 @@ QString GuiShortcutRegistry::holdModifierConflictDisplayName(GuiHoldModifierId i
     for (int index = 0; index < this->hold_modifier_definitions.size(); ++index)
     {
         const GuiHoldModifierDefinition &definition = this->hold_modifier_definitions.at(index);
-        if (definition.id != id && this->hold_modifier_values.at(index) == modifier)
+        if (definition.id != id && holdModifiersMeet(definition.id, id) && this->hold_modifier_values.at(index) == modifier)
             return definition.display_name;
     }
     return QString();
@@ -338,7 +463,7 @@ bool GuiShortcutRegistry::setHoldModifier(GuiHoldModifierId id, Qt::KeyboardModi
                                           QString *error_message)
 {
     const int index = indexForHoldModifier(id);
-    if (index < 0 || !holdModifierChoices().contains(modifier))
+    if (index < 0 || !holdModifierChoices(id).contains(modifier))
     {
         if (error_message != nullptr)
             *error_message = tr("This key cannot be used for a map gesture.");
@@ -381,10 +506,10 @@ bool GuiShortcutRegistry::resetHoldModifier(GuiHoldModifierId id, QString *error
     {
         for (const GuiHoldModifierDefinition &other : this->hold_modifier_definitions)
         {
-            if (other.id != id && holdModifier(other.id) == definition->default_modifier)
+            if (other.id != id && holdModifiersMeet(other.id, id) && holdModifier(other.id) == definition->default_modifier)
             {
                 // Temporarily free the key: a third choice, then the default.
-                for (const Qt::KeyboardModifier choice : holdModifierChoices())
+                for (const Qt::KeyboardModifier choice : holdModifierChoices(other.id))
                 {
                     if (choice != definition->default_modifier && choice != holdModifier(id))
                     {
@@ -631,6 +756,11 @@ Qt::KeyboardModifier guiHoldModifierFromText(const QString &text)
     if (key.compare(QStringLiteral("Shift"), Qt::CaseInsensitive) == 0)
         return Qt::ShiftModifier;
     return Qt::NoModifier;
+}
+
+bool guiShortcutIsWalking(GuiShortcutId id)
+{
+    return id >= GuiShortcutId::WalkForward && id <= GuiShortcutId::WalkLeave;
 }
 
 QString guiShortcutPresentation(GuiShortcutId id)

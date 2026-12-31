@@ -39,17 +39,33 @@ QString translatedShortcutName(const QString &name)
     return QCoreApplication::translate("GuiShortcuts", name.toUtf8().constData());
 }
 
-// The globe's fixed mouse gestures, listed with the hold modifiers so the
-// page shows every globe navigation input (mouse buttons are not remappable).
+// Fixed mouse gestures, listed in their category so the page shows every
+// input (mouse buttons are not remappable).
 struct FixedGesture
 {
+    const char *category;
     const char *action;
     const char *input;
 };
 const FixedGesture fixed_gestures[] = {
-    {QT_TRANSLATE_NOOP("GuiShortcuts", "Orbit around crosshair terrain (drag)"),
+    {QT_TRANSLATE_NOOP("GuiShortcuts", "Globe Navigation (hold)"),
+     QT_TRANSLATE_NOOP("GuiShortcuts", "Orbit around crosshair terrain (drag)"),
      QT_TRANSLATE_NOOP("GuiShortcuts", "Middle mouse button")},
+    {QT_TRANSLATE_NOOP("GuiShortcuts", "First-Person View"),
+     QT_TRANSLATE_NOOP("GuiShortcuts", "Get in or out (click)"),
+     QT_TRANSLATE_NOOP("GuiShortcuts", "Left mouse button")},
+    {QT_TRANSLATE_NOOP("GuiShortcuts", "First-Person View"),
+     QT_TRANSLATE_NOOP("GuiShortcuts", "Zoom in (hold, wheel: how much)"),
+     QT_TRANSLATE_NOOP("GuiShortcuts", "Right mouse button")},
+    {QT_TRANSLATE_NOOP("GuiShortcuts", "First-Person View"),
+     QT_TRANSLATE_NOOP("GuiShortcuts", "Distance of the camera behind"),
+     QT_TRANSLATE_NOOP("GuiShortcuts", "Mouse wheel")},
 };
+
+QString shownShortcut(const QString &shortcut)
+{
+    return shortcut.isEmpty() ? QStringLiteral("—") : shortcut;
+}
 
 QString normalizedSearchText(const QString &text)
 {
@@ -173,7 +189,7 @@ void KeyboardShortcutsSettingsWidget::buildShortcutSettings()
         QTreeWidgetItem *item = new QTreeWidgetItem(category_item);
         item->setText(0, definition.display_name);
         item->setText(2, definition.scope);
-        item->setText(3, definition.default_shortcut);
+        item->setText(3, shownShortcut(definition.default_shortcut));
         item->setData(0, shortcut_id_role, static_cast<int>(definition.id));
         this->shortcut_items.insert(static_cast<int>(definition.id), item);
 
@@ -191,7 +207,7 @@ void KeyboardShortcutsSettingsWidget::buildShortcutSettings()
         this->shortcut_editors.insert(static_cast<int>(definition.id), editor);
 
         QPushButton *reset_button = LiveUiText::caption<QPushButton>(QT_TRANSLATE_NOOP("LiveUiText", "Reset"), this->shortcut_tree);
-        LiveUiText::bind(reset_button, [reset_button, key = definition.default_shortcut] {
+        LiveUiText::bind(reset_button, [reset_button, key = shownShortcut(definition.default_shortcut)] {
             reset_button->setToolTip(LiveUiText::translate(QT_TRANSLATE_NOOP("LiveUiText", "Reset to %1")).arg(key));
         });
         this->shortcut_tree->setItemWidget(item, 4, reset_button);
@@ -222,7 +238,7 @@ void KeyboardShortcutsSettingsWidget::buildShortcutSettings()
             {
                 showStatus(LiveUiText::translate(QT_TRANSLATE_NOOP("LiveUiText", "%1 reset to %2."))
                                .arg(translatedShortcutName(shortcut_definition->display_name),
-                                    shortcut_definition->default_shortcut),
+                                    shownShortcut(shortcut_definition->default_shortcut)),
                            false);
             }
         });
@@ -247,10 +263,12 @@ void KeyboardShortcutsSettingsWidget::buildShortcutSettings()
         this->hold_modifier_items.insert(static_cast<int>(definition.id), item);
 
         QComboBox *editor = new QComboBox(this->shortcut_tree);
-        for (const Qt::KeyboardModifier choice : GuiShortcutRegistry::holdModifierChoices())
+        for (const Qt::KeyboardModifier choice : GuiShortcutRegistry::holdModifierChoices(definition.id))
             editor->addItem(guiHoldModifierText(choice), static_cast<int>(choice));
-        LiveUiText::bind(editor, [editor] {
-            editor->setToolTip(LiveUiText::translate(QT_TRANSLATE_NOOP("LiveUiText", "Hold this key and move the mouse (no button pressed) over the 3D map. Shift is reserved for faster keyboard panning.")));
+        const bool walking = definition.id == GuiHoldModifierId::WalkRun || definition.id == GuiHoldModifierId::WalkCrouch;
+        LiveUiText::bind(editor, [editor, walking] {
+            editor->setToolTip(walking ? LiveUiText::translate(QT_TRANSLATE_NOOP("LiveUiText", "Held together with the movement keys."))
+                : LiveUiText::translate(QT_TRANSLATE_NOOP("LiveUiText", "Hold this key and move the mouse (no button pressed) over the 3D map. Shift is reserved for faster keyboard panning.")));
         });
         this->shortcut_tree->setItemWidget(item, 1, editor);
         this->hold_modifier_editors.insert(static_cast<int>(definition.id), editor);
@@ -285,45 +303,31 @@ void KeyboardShortcutsSettingsWidget::buildShortcutSettings()
             }
         });
     }
+    // Texts are set (and retranslated) by the LiveUiText binding below.
+    QList<QTreeWidgetItem *> fixed_items;
+    for (std::size_t index = 0; index < std::size(fixed_gestures); ++index)
     {
-        const GuiHoldModifierDefinition *first_hold =
-            guiShortcutRegistry().holdModifierDefinitions().isEmpty()
-            ? nullptr : &guiShortcutRegistry().holdModifierDefinitions().first();
-        QTreeWidgetItem *category_item = first_hold != nullptr
-            ? category_items.value(first_hold->category, nullptr) : nullptr;
-        if (category_item != nullptr)
-        {
-            // Texts are set (and retranslated) by the LiveUiText binding below.
-            for (std::size_t index = 0; index < std::size(fixed_gestures); ++index)
-            {
-                QTreeWidgetItem *item = new QTreeWidgetItem(category_item);
-                item->setData(0, fixed_gesture_role, true);
-                item->setFlags(item->flags() & ~Qt::ItemIsSelectable);
-            }
-        }
+        QTreeWidgetItem *item = new QTreeWidgetItem(category_items.value(QString::fromLatin1(fixed_gestures[index].category)));
+        item->setData(0, fixed_gesture_role, true);
+        item->setFlags(item->flags() & ~Qt::ItemIsSelectable);
+        fixed_items.append(item);
     }
 
-    LiveUiText::bind(this->shortcut_tree, [this] {
+    LiveUiText::bind(this->shortcut_tree, [this, fixed_items] {
         for (const GuiHoldModifierDefinition &definition : guiShortcutRegistry().holdModifierDefinitions())
         {
             QTreeWidgetItem *item = this->hold_modifier_items.value(static_cast<int>(definition.id));
             item->setText(0, QCoreApplication::translate("GuiShortcuts", definition.display_name.toUtf8().constData()));
             item->setText(2, QCoreApplication::translate("GuiShortcuts", definition.scope.toUtf8().constData()));
             item->parent()->setText(0, QCoreApplication::translate("GuiShortcuts", definition.category.toUtf8().constData()));
-            // The fixed gestures of this category, in fixed_gestures order.
-            int fixed_index = 0;
-            for (int child = 0; child < item->parent()->childCount(); ++child)
-            {
-                QTreeWidgetItem *fixed = item->parent()->child(child);
-                if (!fixed->data(0, fixed_gesture_role).toBool()
-                    || fixed_index >= int(std::size(fixed_gestures)))
-                    continue;
-                const FixedGesture &gesture = fixed_gestures[fixed_index++];
-                fixed->setText(0, QCoreApplication::translate("GuiShortcuts", gesture.action));
-                fixed->setText(1, QCoreApplication::translate("GuiShortcuts", gesture.input));
-                fixed->setText(2, QCoreApplication::translate("GuiShortcuts", definition.scope.toUtf8().constData()));
-                fixed->setText(3, QCoreApplication::translate("GuiShortcuts", gesture.input));
-            }
+        }
+        for (qsizetype index = 0; index < fixed_items.size(); ++index)
+        {
+            const FixedGesture &gesture = fixed_gestures[index];
+            fixed_items.at(index)->setText(0, QCoreApplication::translate("GuiShortcuts", gesture.action));
+            fixed_items.at(index)->setText(1, QCoreApplication::translate("GuiShortcuts", gesture.input));
+            fixed_items.at(index)->setText(2, QCoreApplication::translate("GuiShortcuts", "3D Map"));
+            fixed_items.at(index)->setText(3, QCoreApplication::translate("GuiShortcuts", gesture.input));
         }
         for (const GuiShortcutDefinition &definition : guiShortcutRegistry().definitions())
         {

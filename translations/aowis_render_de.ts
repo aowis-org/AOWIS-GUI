@@ -275,24 +275,12 @@ Klicken, um Farben zu wählen</translation>
       </translation>
     </message>
     <message>
-      <source>Walking — Esc to return to the map</source>
-      <translation>Gehen — Esc: zurück zur Karte</translation>
-    </message>
-    <message>
       <source>Arrow keys</source>
       <translation>Pfeiltasten</translation>
     </message>
     <message>
       <source>%1 or arrows</source>
       <translation>%1 oder Pfeiltasten</translation>
-    </message>
-    <message>
-      <source>Left drag: look · %1: move · Shift: run</source>
-      <translation>Links ziehen: umsehen · %1: bewegen · Umschalt: laufen</translation>
-    </message>
-    <message>
-      <source>Mouse: look · %1: move · Shift: run</source>
-      <translation>Maus: umsehen · %1: bewegen · Umschalt: laufen</translation>
     </message>
     <message>
       <source>Walk</source>
@@ -303,28 +291,8 @@ Klicken, um Farben zu wählen</translation>
       <translation>Auf dem Gelände am Fadenkreuz gehen. Esc kehrt zur Karte zurück.</translation>
     </message>
     <message>
-      <source>Exiting SHERP — Enter: cancel · Esc: return to map</source>
-      <translation>SHERP verlassen — Eingabe: abbrechen · Esc: zurück zur Karte</translation>
-    </message>
-    <message>
-      <source>Boarding SHERP — Enter: cancel · Esc: return to map</source>
-      <translation>In den SHERP einsteigen — Eingabe: abbrechen · Esc: zurück zur Karte</translation>
-    </message>
-    <message>
-      <source>Driving SHERP — C: camera · M: map · Enter: exit · Esc: return to map</source>
-      <translation>SHERP fahren — C: Kamera · M: Karte · Eingabe: aussteigen · Esc: zurück zur Karte</translation>
-    </message>
-    <message>
-      <source>Riding motorbike — C: camera · M: map · Enter: dismount · Esc: return to map</source>
-      <translation>Motorrad fahren — C: Kamera · M: Karte · Eingabe: Absteigen · Esc: zurück zur Karte</translation>
-    </message>
-    <message>
       <source>Dismount unavailable — stop and clear space on either side</source>
       <translation>Absteigen nicht möglich — anhalten und seitlich Platz schaffen</translation>
-    </message>
-    <message>
-      <source>%1: ride · Forward: throttle · Backward: brake, then walk back · Shift: faster · Space: handbrake · Right button: zoom</source>
-      <translation>%1: fahren · Vorwärts: Gas · Rückwärts: Bremse, dann rückwärts schieben · Umschalt: schneller · Leertaste: Handbremse · Rechte Taste: Zoom</translation>
     </message>
     <message>
       <source>Vehicles</source>
@@ -343,28 +311,12 @@ Klicken, um Farben zu wählen</translation>
       <translation>Wüstenbuggy</translation>
     </message>
     <message>
-      <source>Driving buggy — C: camera · M: map · Enter: exit · Esc: return to map</source>
-      <translation>Buggy fahren — C: Kamera · M: Karte · Eingabe: aussteigen · Esc: zurück zur Karte</translation>
-    </message>
-    <message>
       <source>Exit unavailable — stop and clear space on either side</source>
       <translation>Aussteigen nicht möglich — anhalten und seitlich Platz schaffen</translation>
     </message>
     <message>
       <source>Motorbike</source>
       <translation>Motorrad</translation>
-    </message>
-    <message>
-      <source>Walking — C: camera · M: map · Tab: vehicles · Enter: board · Esc: return to map</source>
-      <translation>Zu Fuß — C: Kamera · M: Karte · Tab: Fahrzeuge · Eingabe: einsteigen · Esc: zurück zur Karte</translation>
-    </message>
-    <message>
-      <source>Left drag: look · Right button: zoom · %1: move · Shift: run · Ctrl: crouch · X: all fours · Z: prone · Space: jump · 0 / 9: companions</source>
-      <translation>Linke Maustaste ziehen: umsehen · Rechte Taste: Zoom · %1: bewegen · Umschalt: rennen · Strg: ducken · X: auf allen vieren · Z: robben · Leertaste: springen · 0 / 9: Begleiter</translation>
-    </message>
-    <message>
-      <source>Mouse: look · Right button: zoom · %1: move · Shift: run · Ctrl: crouch · X: all fours · Z: prone · Space: jump · 0 / 9: companions</source>
-      <translation>Maus: umsehen · Rechte Taste: Zoom · %1: bewegen · Umschalt: rennen · Strg: ducken · X: auf allen vieren · Z: robben · Leertaste: springen · 0 / 9: Begleiter</translation>
     </message>
     <message>
       <source>Approaching entrance</source>
@@ -397,26 +349,6 @@ Klicken, um Farben zu wählen</translation>
     <message>
       <source>Closing entrance</source>
       <translation>Eingang wird geschlossen</translation>
-    </message>
-    <message>
-      <source>Exit unavailable — clear space at the front or rear and try Enter</source>
-      <translation>Ausstieg nicht möglich — vorne oder hinten Platz schaffen und Eingabe drücken</translation>
-    </message>
-    <message>
-      <source>%1: drive · Shift: faster · Space: handbrake · Mouse: look · Right button: zoom · Release keys: coast</source>
-      <translation>%1: fahren · Umschalt: schneller · Leertaste: Handbremse · Maus: umsehen · Rechte Taste: Zoom · Tasten loslassen: ausrollen</translation>
-    </message>
-    <message>
-      <source>Entrance test unavailable — approach a stopped SHERP · Tab / Esc: close</source>
-      <translation>Eingangstest nicht möglich — an einen stehenden SHERP herangehen · Tab / Esc: schließen</translation>
-    </message>
-    <message>
-      <source>Spawn failed — select a vehicle to retry · Tab / Esc: close</source>
-      <translation>Platzieren fehlgeschlagen — Fahrzeug auswählen · Tab / Esc: schließen</translation>
-    </message>
-    <message>
-      <source>Click to spawn · Enter: SHERP · 2: test entrance · Tab / Esc: close</source>
-      <translation>Zum Platzieren klicken · Eingabe: SHERP · 2: Eingang testen · Tab / Esc: schließen</translation>
     </message>
     <message>
       <source>Cannot board or exit — stop and approach a SHERP entrance or the side of a motorbike or buggy</source>
@@ -469,6 +401,162 @@ Klicken, um Farben zu wählen</translation>
     <message>
       <source>Click to open the terms of use in the browser.</source>
       <translation>Klicken, um die Nutzungsbedingungen im Browser zu öffnen.</translation>
+    </message>
+    <message>
+      <source>Walking</source>
+      <translation>Gehen</translation>
+    </message>
+    <message>
+      <source>Driving SHERP</source>
+      <translation>SHERP fahren</translation>
+    </message>
+    <message>
+      <source>Driving buggy</source>
+      <translation>Buggy fahren</translation>
+    </message>
+    <message>
+      <source>Riding motorbike</source>
+      <translation>Motorrad fahren</translation>
+    </message>
+    <message>
+      <source>Boarding SHERP</source>
+      <translation>In den SHERP einsteigen</translation>
+    </message>
+    <message>
+      <source>Exiting SHERP</source>
+      <translation>SHERP verlassen</translation>
+    </message>
+    <message>
+      <source>%1: camera</source>
+      <translation>%1: Kamera</translation>
+    </message>
+    <message>
+      <source>%1: map</source>
+      <translation>%1: Karte</translation>
+    </message>
+    <message>
+      <source>%1: vehicles</source>
+      <translation>%1: Fahrzeuge</translation>
+    </message>
+    <message>
+      <source>%1: return to map</source>
+      <translation>%1: zurück zur Karte</translation>
+    </message>
+    <message>
+      <source>Left click: get in</source>
+      <translation>Linksklick: einsteigen</translation>
+    </message>
+    <message>
+      <source>Left click: get out</source>
+      <translation>Linksklick: aussteigen</translation>
+    </message>
+    <message>
+      <source>Left click: cancel</source>
+      <translation>Linksklick: abbrechen</translation>
+    </message>
+    <message>
+      <source>Mouse: look</source>
+      <translation>Maus: umsehen</translation>
+    </message>
+    <message>
+      <source>Left drag: look</source>
+      <translation>Links ziehen: umsehen</translation>
+    </message>
+    <message>
+      <source>Right button: zoom</source>
+      <translation>Rechte Taste: Zoom</translation>
+    </message>
+    <message>
+      <source>%1: move</source>
+      <translation>%1: bewegen</translation>
+    </message>
+    <message>
+      <source>%1: run</source>
+      <translation>%1: rennen</translation>
+    </message>
+    <message>
+      <source>%1: crouch</source>
+      <translation>%1: ducken</translation>
+    </message>
+    <message>
+      <source>%1: all fours</source>
+      <translation>%1: auf allen vieren</translation>
+    </message>
+    <message>
+      <source>%1: prone</source>
+      <translation>%1: robben</translation>
+    </message>
+    <message>
+      <source>%1: jump</source>
+      <translation>%1: springen</translation>
+    </message>
+    <message>
+      <source>%1 / %2: companions</source>
+      <translation>%1 / %2: Begleiter</translation>
+    </message>
+    <message>
+      <source>%1: drive</source>
+      <translation>%1: fahren</translation>
+    </message>
+    <message>
+      <source>%1: ride</source>
+      <translation>%1: fahren</translation>
+    </message>
+    <message>
+      <source>%1: faster</source>
+      <translation>%1: schneller</translation>
+    </message>
+    <message>
+      <source>%1: handbrake</source>
+      <translation>%1: Handbremse</translation>
+    </message>
+    <message>
+      <source>Release keys: coast</source>
+      <translation>Tasten loslassen: ausrollen</translation>
+    </message>
+    <message>
+      <source>Forward: throttle</source>
+      <translation>Vorwärts: Gas</translation>
+    </message>
+    <message>
+      <source>Backward: brake, then walk back</source>
+      <translation>Rückwärts: bremsen, dann rückwärts schieben</translation>
+    </message>
+    <message>
+      <source>Exit unavailable — stop and clear space at the front or rear</source>
+      <translation>Aussteigen nicht möglich — anhalten und vorne oder hinten Platz schaffen</translation>
+    </message>
+    <message>
+      <source>Entrance test unavailable — approach a stopped SHERP</source>
+      <translation>Eingangstest nicht möglich — an einen stehenden SHERP herangehen</translation>
+    </message>
+    <message>
+      <source>Spawn failed — select a vehicle to retry</source>
+      <translation>Platzieren fehlgeschlagen — Fahrzeug erneut auswählen</translation>
+    </message>
+    <message>
+      <source>%1: test entrance</source>
+      <translation>%1: Eingang testen</translation>
+    </message>
+    <message>
+      <source>%1: close</source>
+      <translation>%1: schließen</translation>
+    </message>
+    <message>
+      <source>Shift</source>
+      <translation>Umschalt</translation>
+    </message>
+    <message>
+      <source>Ctrl</source>
+      <translation>Strg</translation>
+    </message>
+    <message>
+      <source>Space</source>
+      <translation>Leertaste</translation>
+    </message>
+    <message>
+      <source>Esc</source>
+      <translation>Esc</translation>
     </message>
   </context>
   <context>

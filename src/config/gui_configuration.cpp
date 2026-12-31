@@ -173,6 +173,21 @@ const ShortcutField shortcut_fields[] = {
     {"map_editor_add_power_source", &GuiShortcutConfiguration::map_editor_add_power_source},
     {"map_editor_add_reservoir", &GuiShortcutConfiguration::map_editor_add_reservoir},
     {"map_editor_add_annotation", &GuiShortcutConfiguration::map_editor_add_annotation},
+    {"walk_forward", &GuiShortcutConfiguration::walk_forward},
+    {"walk_backward", &GuiShortcutConfiguration::walk_backward},
+    {"walk_left", &GuiShortcutConfiguration::walk_left},
+    {"walk_right", &GuiShortcutConfiguration::walk_right},
+    {"walk_jump", &GuiShortcutConfiguration::walk_jump},
+    {"walk_all_fours", &GuiShortcutConfiguration::walk_all_fours},
+    {"walk_prone", &GuiShortcutConfiguration::walk_prone},
+    {"walk_camera", &GuiShortcutConfiguration::walk_camera},
+    {"walk_small_map", &GuiShortcutConfiguration::walk_small_map},
+    {"walk_menu", &GuiShortcutConfiguration::walk_menu},
+    {"walk_interact", &GuiShortcutConfiguration::walk_interact},
+    {"walk_entrance", &GuiShortcutConfiguration::walk_entrance},
+    {"walk_call_companion", &GuiShortcutConfiguration::walk_call_companion},
+    {"walk_dismiss_companion", &GuiShortcutConfiguration::walk_dismiss_companion},
+    {"walk_leave", &GuiShortcutConfiguration::walk_leave},
 };
 
 // A stored "" deliberately unassigns the shortcut; anything unparsable falls
@@ -347,6 +362,20 @@ GuiConfiguration loadConfiguration()
     for (const ShortcutField &field : shortcut_fields)
         configuration.shortcuts.*field.member = loadShortcut(
             shortcuts, QString::fromLatin1(field.key), advertised_shortcuts.*field.member);
+    // Whoever moves the map with other keys walks with them too.
+    struct Direction
+    {
+        const char *key;
+        QString GuiShortcutConfiguration::*walk;
+        QString GuiShortcutConfiguration::*map;
+    };
+    for (const Direction &direction : {
+             Direction{"walk_forward", &GuiShortcutConfiguration::walk_forward, &GuiShortcutConfiguration::map_pan_up},
+             Direction{"walk_backward", &GuiShortcutConfiguration::walk_backward, &GuiShortcutConfiguration::map_pan_down},
+             Direction{"walk_left", &GuiShortcutConfiguration::walk_left, &GuiShortcutConfiguration::map_pan_left},
+             Direction{"walk_right", &GuiShortcutConfiguration::walk_right, &GuiShortcutConfiguration::map_pan_right}})
+        if (!shortcuts.contains(QLatin1String(direction.key)))
+            configuration.shortcuts.*direction.walk = configuration.shortcuts.*direction.map;
 
     const QJsonObject navigation = GuiPreferences::group(group_map_navigation);
     const GuiMapNavigationConfiguration default_map_navigation;

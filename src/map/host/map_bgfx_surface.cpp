@@ -11,6 +11,7 @@
 #include "map/host/map_bgfx_globe_model_images.h"
 #include "map/core/map_scale_distance.h"
 #include "map/core/map_scale_renderer.h"
+#include "map/core/map_walking_keys.h"
 
 #include <QDesktopServices>
 #include <QEvent>
@@ -65,6 +66,16 @@ MapBgfxSurface::MapBgfxSurface(MapModel *model, QWidget *parent)
                                      QImage(QStringLiteral(":/vehicles/motorbike-preview.png")),
                                      QImage(QStringLiteral(":/vehicles/buggy-preview.png")),
                                      QImage(QStringLiteral(":/vehicles/desert-buggy-preview.png")));
+    this->view->setHudInteractionImage(QImage(QStringLiteral(":/icon/mouse_left.png")));
+    this->view->setWalkingKeyResolver([](const QKeyEvent &event)
+    {
+        using WalkingKey = MapBgfxMapView::WalkingKey;
+        const std::optional<GuiShortcutId> action = mapWalkingAction(event);
+        return action == GuiShortcutId::WalkCamera ? WalkingKey::Camera
+            : action == GuiShortcutId::WalkSmallMap ? WalkingKey::Map
+            : action == GuiShortcutId::WalkCallCompanion ? WalkingKey::CallCompanion
+            : action == GuiShortcutId::WalkDismissCompanion ? WalkingKey::DismissCompanion : WalkingKey::None;
+    });
     // Another walking figure from the user's asset packs, if there is one.
     this->view->setPlayerFigureSource([]() { return characterFromAssetPacks(); });
     // A scale bar in the user's distance unit from the continuous camera.
@@ -145,6 +156,26 @@ void MapBgfxSurface::updateHudNavigationKeys()
     keys.orbit_modifier = guiHoldModifierText(registry.holdModifier(GuiHoldModifierId::GlobeOrbit));
     keys.look_modifier = guiHoldModifierText(registry.holdModifier(GuiHoldModifierId::GlobeLook));
     this->view->setHudNavigationKeys(keys);
+    MapBgfxHud::WalkingKeys walking;
+    walking.forward = registry.shortcut(GuiShortcutId::WalkForward);
+    walking.backward = registry.shortcut(GuiShortcutId::WalkBackward);
+    walking.left = registry.shortcut(GuiShortcutId::WalkLeft);
+    walking.right = registry.shortcut(GuiShortcutId::WalkRight);
+    walking.run = guiHoldModifierText(registry.holdModifier(GuiHoldModifierId::WalkRun));
+    walking.crouch = guiHoldModifierText(registry.holdModifier(GuiHoldModifierId::WalkCrouch));
+    walking.jump = registry.shortcut(GuiShortcutId::WalkJump);
+    walking.all_fours = registry.shortcut(GuiShortcutId::WalkAllFours);
+    walking.prone = registry.shortcut(GuiShortcutId::WalkProne);
+    walking.camera = registry.shortcut(GuiShortcutId::WalkCamera);
+    walking.map = registry.shortcut(GuiShortcutId::WalkSmallMap);
+    walking.menu = registry.shortcut(GuiShortcutId::WalkMenu);
+    walking.entrance = registry.shortcut(GuiShortcutId::WalkEntrance);
+    walking.call = registry.shortcut(GuiShortcutId::WalkCallCompanion);
+    walking.dismiss = registry.shortcut(GuiShortcutId::WalkDismissCompanion);
+    walking.leave = registry.shortcut(GuiShortcutId::WalkLeave);
+    if (walking.leave.isEmpty())
+        walking.leave = QStringLiteral("Esc");
+    this->view->setHudWalkingKeys(walking);
 }
 
 void MapBgfxSurface::maybeShowGlobeHelpOnce()

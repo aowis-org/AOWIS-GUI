@@ -26,6 +26,7 @@
         <file alias="target.png">assets/iconsets/gothic/target.png</file>
         
         <file alias="crosshair.png">assets/iconsets/gothic/crosshair.png</file>
+        <file alias="mouse_left.png">assets/iconsets/gothic/mouse_left.png</file>
         
         <file alias="pipe.png">assets/iconsets/gothic/pipe.png</file>
         <file alias="hydraulic_library.png">assets/iconsets/gothic/hydraulic_library.png</file>

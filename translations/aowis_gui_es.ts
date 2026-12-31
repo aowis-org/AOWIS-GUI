@@ -5246,6 +5246,10 @@ Esta acción no se puede deshacer.</translation>
       <source>Show on map</source>
       <translation>Mostrar en el mapa</translation>
     </message>
+    <message>
+      <source>Held together with the movement keys.</source>
+      <translation>Se mantiene junto con las teclas de movimiento.</translation>
+    </message>
   </context>
   <context>
     <name>HistoryDock</name>
@@ -6176,6 +6180,102 @@ Commit de fusión: los otros padres se muestran en Proyectos.</translation>
     <message>
       <source>Add annotation</source>
       <translation>Añadir anotación</translation>
+    </message>
+    <message>
+      <source>Walk or drive forward</source>
+      <translation>Avanzar a pie o en vehículo</translation>
+    </message>
+    <message>
+      <source>Walk backward or brake</source>
+      <translation>Retroceder o frenar</translation>
+    </message>
+    <message>
+      <source>Walk or steer left</source>
+      <translation>Ir o girar a la izquierda</translation>
+    </message>
+    <message>
+      <source>Walk or steer right</source>
+      <translation>Ir o girar a la derecha</translation>
+    </message>
+    <message>
+      <source>Jump, handbrake in vehicles</source>
+      <translation>Saltar, freno de mano en vehículos</translation>
+    </message>
+    <message>
+      <source>Crawl on hands and knees</source>
+      <translation>Gatear</translation>
+    </message>
+    <message>
+      <source>Lie down flat</source>
+      <translation>Tumbarse boca abajo</translation>
+    </message>
+    <message>
+      <source>Switch between own eyes and camera behind</source>
+      <translation>Cambiar entre los propios ojos y la cámara detrás</translation>
+    </message>
+    <message>
+      <source>Enlarge the small map</source>
+      <translation>Ampliar el mapa pequeño</translation>
+    </message>
+    <message>
+      <source>Vehicle menu</source>
+      <translation>Menú de vehículos</translation>
+    </message>
+    <message>
+      <source>Get in or out (besides the left mouse button)</source>
+      <translation>Subir o bajar (además del botón izquierdo)</translation>
+    </message>
+    <message>
+      <source>Test the SHERP entrance (in the vehicle menu)</source>
+      <translation>Probar la entrada del SHERP (en el menú de vehículos)</translation>
+    </message>
+    <message>
+      <source>Call a companion</source>
+      <translation>Llamar a un acompañante</translation>
+    </message>
+    <message>
+      <source>Send a companion away</source>
+      <translation>Despedir a un acompañante</translation>
+    </message>
+    <message>
+      <source>Return to the map</source>
+      <translation>Volver al mapa</translation>
+    </message>
+    <message>
+      <source>First-Person View</source>
+      <translation>Vista en primera persona</translation>
+    </message>
+    <message>
+      <source>Run, faster in vehicles (hold)</source>
+      <translation>Correr, más rápido en vehículos (mantener)</translation>
+    </message>
+    <message>
+      <source>Crouch (hold)</source>
+      <translation>Agacharse (mantener)</translation>
+    </message>
+    <message>
+      <source>Get in or out (click)</source>
+      <translation>Subir o bajar (clic)</translation>
+    </message>
+    <message>
+      <source>Left mouse button</source>
+      <translation>Botón izquierdo del ratón</translation>
+    </message>
+    <message>
+      <source>Zoom in (hold, wheel: how much)</source>
+      <translation>Acercar (mantener, rueda: cuánto)</translation>
+    </message>
+    <message>
+      <source>Right mouse button</source>
+      <translation>Botón derecho del ratón</translation>
+    </message>
+    <message>
+      <source>Distance of the camera behind</source>
+      <translation>Distancia de la cámara detrás</translation>
+    </message>
+    <message>
+      <source>Mouse wheel</source>
+      <translation>Rueda del ratón</translation>
     </message>
   </context>
   <context>

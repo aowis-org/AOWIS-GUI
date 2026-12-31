@@ -39,6 +39,24 @@ struct GuiShortcutConfiguration
     QString map_editor_add_power_source = QStringLiteral("7");
     QString map_editor_add_reservoir = QStringLiteral("8");
     QString map_editor_add_annotation = QStringLiteral("9");
+
+    // On foot and in vehicles. The four directions follow the map's own keys
+    // until they are set.
+    QString walk_forward = QStringLiteral("W");
+    QString walk_backward = QStringLiteral("S");
+    QString walk_left = QStringLiteral("A");
+    QString walk_right = QStringLiteral("D");
+    QString walk_jump = QStringLiteral("Space");
+    QString walk_all_fours = QStringLiteral("X");
+    QString walk_prone = QStringLiteral("Z");
+    QString walk_camera = QStringLiteral("C");
+    QString walk_small_map = QStringLiteral("M");
+    QString walk_menu = QStringLiteral("Tab");
+    QString walk_interact = QStringLiteral("");
+    QString walk_entrance = QStringLiteral("2");
+    QString walk_call_companion = QStringLiteral("0");
+    QString walk_dismiss_companion = QStringLiteral("9");
+    QString walk_leave = QStringLiteral("Esc");
 };
 
 struct GuiSymbologyPaletteConfiguration

@@ -99,7 +99,7 @@ public:
         this->walking_physics_stepper = std::move(stepper);
     }
     bool vehicleMenuOpen() const { return this->vehicle_menu_open; }
-    // Both the HUD's photo cards and the keyboard fallback use this path.
+    // From the HUD's photo cards.
     void spawnVehicleFromMenu(MapGlobeVehicleKind kind);
     void setVehicleMenuHandlers(std::function<void(bool, bool)> menu,
         std::function<bool(MapGlobeVehicleKind)> spawn,
@@ -110,9 +110,12 @@ public:
         this->vehicle_entrance_handler = std::move(entrance);
     }
 
-    void setVehicleAccessHandler(std::function<bool(MapGlobeWalking &)> toggle)
+    // toggle gets in or out; possible says beforehand whether a click has
+    // anything to act on.
+    void setVehicleAccessHandler(std::function<bool(MapGlobeWalking &)> toggle, std::function<bool()> possible = {})
     {
         this->vehicle_access_handler = std::move(toggle);
+        this->vehicle_access_possible = std::move(possible);
     }
 
     // Single navigation clock. A render surface that presents frames itself
@@ -298,6 +301,7 @@ private:
     NavigationKeyIdentity pan_key_down_identity;
     bool pan_fast_modifier_pressed = false;
     bool handbrake_key_pressed = false;
+    NavigationKeyIdentity handbrake_key_identity;
     bool crouch_key_pressed = false;
     // Stays until another one is chosen (Z, X).
     MapGlobeStance walking_stance = MapGlobeStance::Upright;
@@ -310,6 +314,13 @@ private:
     std::function<bool(MapGlobeVehicleKind)> vehicle_spawn_handler;
     std::function<bool(const MapGlobeWalking &)> vehicle_entrance_handler;
     std::function<bool(MapGlobeWalking &)> vehicle_access_handler;
+    std::function<bool()> vehicle_access_possible;
+    // The left button while walking: a short click, no drag and no wheel.
+    void interactWhileWalking();
+    void finishWalkingClick();
+    bool walking_click_pending = false;
+    QElapsedTimer walking_click_clock;
+    QElapsedTimer walking_interaction_clock;
     WalkingGroundResolver walking_ground_resolver;
     WalkingPhysicsStepper walking_physics_stepper;
     std::optional<MapGlobeWalking> walking;

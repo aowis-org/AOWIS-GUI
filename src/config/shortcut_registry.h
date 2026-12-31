@@ -35,7 +35,23 @@ enum class GuiShortcutId
     MapEditorAddTank,
     MapEditorAddPowerSource,
     MapEditorAddReservoir,
-    MapEditorAddAnnotation
+    MapEditorAddAnnotation,
+    // On foot and in vehicles (first-person view).
+    WalkForward,
+    WalkBackward,
+    WalkLeft,
+    WalkRight,
+    WalkJump,
+    WalkAllFours,
+    WalkProne,
+    WalkCamera,
+    WalkSmallMap,
+    WalkMenu,
+    WalkInteract,
+    WalkEntrance,
+    WalkCallCompanion,
+    WalkDismissCompanion,
+    WalkLeave
 };
 
 // Modifier keys held during a mouse gesture (no key sequence: QKeySequenceEdit
@@ -46,7 +62,11 @@ enum class GuiHoldModifierId
     // Globe: orbit around the terrain under the crosshair (default Ctrl).
     GlobeOrbit,
     // Globe: free look from the camera (default Alt).
-    GlobeLook
+    GlobeLook,
+    // On foot and in vehicles: faster (default Shift).
+    WalkRun,
+    // On foot: crouched (default Ctrl as labelled on the keyboard).
+    WalkCrouch
 };
 
 struct GuiHoldModifierDefinition
@@ -87,11 +107,12 @@ public:
     void resetAllShortcuts();
     void requestEdit(GuiShortcutId id);
 
-    // Hold modifiers (globe orbit / free look). Choices: Ctrl, Alt, Meta.
-    // Shift is reserved (faster keyboard pan); two gestures never share one.
+    // Hold modifiers. Choices on the globe (orbit / free look): Ctrl, Alt, Meta;
+    // Shift is reserved there (faster keyboard pan). On foot Shift as well. Two
+    // of the globe or two on foot never share one.
     const QVector<GuiHoldModifierDefinition> &holdModifierDefinitions() const;
     const GuiHoldModifierDefinition *holdModifierDefinition(GuiHoldModifierId id) const;
-    static QVector<Qt::KeyboardModifier> holdModifierChoices();
+    static QVector<Qt::KeyboardModifier> holdModifierChoices(GuiHoldModifierId id);
     Qt::KeyboardModifier holdModifier(GuiHoldModifierId id) const;
     // The key whose press / release starts / ends the gesture.
     Qt::Key holdModifierKey(GuiHoldModifierId id) const;
@@ -130,5 +151,8 @@ QString guiShortcutDisplayText(const QKeySequence &sequence);
 QString guiHoldModifierText(Qt::KeyboardModifier modifier);
 // Inverse of guiHoldModifierText(); NoModifier for anything else.
 Qt::KeyboardModifier guiHoldModifierFromText(const QString &text);
+// The shortcuts of the first-person view. They work only there, so they may
+// use the same keys as the map or the editor.
+bool guiShortcutIsWalking(GuiShortcutId id);
 QString guiShortcutPresentation(GuiShortcutId id);
 void installShortcutEditContextMenu(QWidget *widget, GuiShortcutId id);

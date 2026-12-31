@@ -48,6 +48,7 @@ public:
     bool spawnSherpAhead() { return this->view->spawnSherpAhead(); }
     bool spawnVehicleAhead(MapGlobeVehicleKind kind) { return this->view->spawnVehicleAhead(kind); }
     bool toggleVehicleDriving(MapGlobeWalking &walking) { return this->view->toggleVehicleDriving(walking); }
+    bool vehicleInteractionPossible() { return this->view->vehicleInteractionPossible(); }
     bool toggleSherpEntrancePreview(const MapGlobeWalking &walking) { return this->view->toggleSherpEntrancePreview(walking); }
     bool walkingGroundHeightAtCoordinate(const CoordinateWGS84 &coordinate,
                                          double *height_m, bool request_missing_tile) const;

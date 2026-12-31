@@ -1,4 +1,5 @@
 #include "map/core/map_widget.h"
+#include "map/core/map_walking_keys.h"
 #include "map/core/map_vehicle_menu_input.h"
 #include "map/core/map_input_focus_policy.h"
 #include "map/core/map_input_focus_window.h"
@@ -47,17 +48,12 @@ namespace
 {
 
 constexpr int PanFrameIntervalMs = 16;
-// Ctrl as labelled on the keyboard; on a Mac Qt calls that Meta.
-#ifdef Q_OS_MACOS
-constexpr Qt::Key CrouchKey = Qt::Key_Meta;
-constexpr Qt::KeyboardModifier CrouchModifier = Qt::MetaModifier;
-#else
-constexpr Qt::Key CrouchKey = Qt::Key_Control;
-constexpr Qt::KeyboardModifier CrouchModifier = Qt::ControlModifier;
-#endif
 constexpr int EdgePanMarginPixels = 2;
 constexpr int EdgePanPollIntervalMs = 50;
 constexpr int WalkingFocusGraceMs = 250;
+constexpr int WalkingClickLongestMs = 400;
+// A double click gets in, not in and out again.
+constexpr int WalkingInteractionPauseMs = 600;
 constexpr double PanMaximumSpeedPixelsPerSecond = 900.0;
 constexpr double PanFastSpeedMultiplier = 2.0;
 constexpr double PanFastAccelerationMultiplier = 1.75;
@@ -593,6 +589,7 @@ void MapWidget::setVehicleMenuOpen(bool open, bool failed)
 {
     const bool changed = this->vehicle_menu_open != open;
     this->vehicle_menu_open = open;
+    this->walking_click_pending = false;
     stopAllPanMovement();
     if (changed)
     {
@@ -914,34 +911,39 @@ bool MapWidget::sameNavigationKey(const NavigationKeyIdentity &first,
 
 bool MapWidget::pressKeyboardPanKey(QKeyEvent *event)
 {
-    // Movement keys also work while the crouch key is held.
-    const Qt::KeyboardModifiers extra_modifiers = walkingModeActive()
-        ? Qt::ShiftModifier | CrouchModifier : Qt::KeyboardModifiers(Qt::ShiftModifier);
-    const Qt::KeyboardModifiers arrow_modifiers =
-        event->modifiers() & ~(extra_modifiers | Qt::KeypadModifier);
+    const bool walking_keys = walkingModeActive();
+    // Movement keys also work while the keys for running and crouching are held.
+    const Qt::KeyboardModifiers arrow_modifiers = event->modifiers() & ~(Qt::KeyboardModifiers(Qt::ShiftModifier) | Qt::KeypadModifier
+        | (walking_keys ? guiShortcutRegistry().holdModifier(GuiHoldModifierId::WalkRun) | guiShortcutRegistry().holdModifier(GuiHoldModifierId::WalkCrouch)
+                        : Qt::KeyboardModifiers()));
+    const std::function<bool(GuiShortcutId, GuiShortcutId)> matches = [event, walking_keys](GuiShortcutId map, GuiShortcutId walk)
+    {
+        return walking_keys ? mapWalkingKeyMatches(*event, walk)
+                            : guiShortcutMatches(event, guiShortcutRegistry().shortcut(map), Qt::ShiftModifier);
+    };
 
     bool *pressed = nullptr;
     NavigationKeyIdentity *identity = nullptr;
     if ((event->key() == Qt::Key_Left && arrow_modifiers == Qt::NoModifier)
-        || guiShortcutMatches(event, guiShortcutRegistry().shortcut(GuiShortcutId::MapPanLeft), extra_modifiers))
+        || matches(GuiShortcutId::MapPanLeft, GuiShortcutId::WalkLeft))
     {
         pressed = &this->pan_key_left_pressed;
         identity = &this->pan_key_left_identity;
     }
     else if ((event->key() == Qt::Key_Right && arrow_modifiers == Qt::NoModifier)
-             || guiShortcutMatches(event, guiShortcutRegistry().shortcut(GuiShortcutId::MapPanRight), extra_modifiers))
+             || matches(GuiShortcutId::MapPanRight, GuiShortcutId::WalkRight))
     {
         pressed = &this->pan_key_right_pressed;
         identity = &this->pan_key_right_identity;
     }
     else if ((event->key() == Qt::Key_Up && arrow_modifiers == Qt::NoModifier)
-             || guiShortcutMatches(event, guiShortcutRegistry().shortcut(GuiShortcutId::MapPanUp), extra_modifiers))
+             || matches(GuiShortcutId::MapPanUp, GuiShortcutId::WalkForward))
     {
         pressed = &this->pan_key_up_pressed;
         identity = &this->pan_key_up_identity;
     }
     else if ((event->key() == Qt::Key_Down && arrow_modifiers == Qt::NoModifier)
-             || guiShortcutMatches(event, guiShortcutRegistry().shortcut(GuiShortcutId::MapPanDown), extra_modifiers))
+             || matches(GuiShortcutId::MapPanDown, GuiShortcutId::WalkBackward))
     {
         pressed = &this->pan_key_down_pressed;
         identity = &this->pan_key_down_identity;
@@ -1183,6 +1185,37 @@ QPointF MapWidget::edgePanDirection() const
 #endif
 }
 
+void MapWidget::finishWalkingClick()
+{
+    const bool click = this->walking_click_pending && this->walking_click_clock.elapsed() <= WalkingClickLongestMs;
+    this->walking_click_pending = false;
+    if (click)
+        interactWhileWalking();
+}
+
+void MapWidget::interactWhileWalking()
+{
+    if (!walkingModeActive() || this->walk_transition || this->vehicle_menu_open || !this->vehicle_access_handler
+        || (this->walking_interaction_clock.isValid() && this->walking_interaction_clock.elapsed() < WalkingInteractionPauseMs)
+        || (this->vehicle_access_possible && !this->vehicle_access_possible()))
+        return;
+    this->walking_interaction_clock.start();
+    // Clear held movement keys on either transition. A failed
+    // exit also applies the brakes and leaves the user in the seat.
+    stopAllPanMovement();
+    MapGlobeWalking state = *this->walking;
+    const bool toggled = this->vehicle_access_handler(state);
+    if (!walkingModeActive())
+        return;
+    if (toggled)
+    {
+        *this->walking = state;
+        this->walking_stance = MapGlobeStance::Upright;
+        publishWalkingPose(true);
+    }
+    ensurePanAnimationRunning();
+}
+
 bool MapWidget::handleKeyPressEvent(QKeyEvent *event)
 {
     if (!event)
@@ -1200,16 +1233,19 @@ bool MapWidget::handleKeyPressEvent(QKeyEvent *event)
     if (walkingModeActive())
     {
         using namespace MapVehicleMenuInput;
+        const std::optional<GuiShortcutId> walking_action = mapWalkingAction(*event);
         Key key = Key::Other;
-        switch (event->key())
-        {
-        case Qt::Key_Tab: key = Key::Tab; break;
-        case Qt::Key_2: key = Key::Two; break;
-        case Qt::Key_Escape: key = Key::Escape; break;
-        case Qt::Key_Return:
-        case Qt::Key_Enter: key = Key::Enter; break;
-        default: break;
-        }
+        if (this->vehicle_menu_open && event->key() == Qt::Key_Escape)
+            key = Key::Leave;
+        else if (walking_action == GuiShortcutId::WalkMenu)
+            key = Key::Menu;
+        else if (walking_action == GuiShortcutId::WalkLeave)
+            key = Key::Leave;
+        else if (walking_action == GuiShortcutId::WalkInteract)
+            key = Key::Interact;
+        // Only a key of the menu; elsewhere it may be used for something else.
+        if (this->vehicle_menu_open && mapWalkingKeyMatches(*event, GuiShortcutId::WalkEntrance))
+            key = Key::Entrance;
         switch (action(true, this->vehicle_menu_open,
                        bool(this->vehicle_menu_handler), key, event->isAutoRepeat(),
                        this->walking->drivingVehicle(), bool(this->vehicle_access_handler),
@@ -1217,39 +1253,19 @@ bool MapWidget::handleKeyPressEvent(QKeyEvent *event)
         {
         case Action::Open: setVehicleMenuOpen(true); break;
         case Action::Close: setVehicleMenuOpen(false); break;
-        case Action::Spawn:
-            spawnVehicleFromMenu(MapGlobeVehicleKind::Sherp);
-            break;
         case Action::PreviewEntrance:
             if (this->vehicle_entrance_handler && this->vehicle_entrance_handler(*this->walking))
                 setVehicleMenuOpen(false);
             break;
-        case Action::ToggleVehicle:
-        {
-            // Clear held movement keys on either transition. A failed
-            // exit also applies the brakes and leaves the user in the seat.
-            stopAllPanMovement();
-            MapGlobeWalking state = *this->walking;
-            const bool toggled = this->vehicle_access_handler && this->vehicle_access_handler(state);
-            if (walkingModeActive())
-            {
-                if (toggled)
-                {
-                    *this->walking = state;
-                    this->walking_stance = MapGlobeStance::Upright;
-                    publishWalkingPose(true);
-                }
-                ensurePanAnimationRunning();
-            }
-            break;
-        }
+        case Action::ToggleVehicle: interactWhileWalking(); break;
         case Action::StopWalking: stopWalkingMode(); break;
         case Action::Consume: break;
         case Action::Pass:
-            if (event->key() == Qt::Key_Space)
+            if (walking_action == GuiShortcutId::WalkJump)
             {
                 // Seated: handbrake while held. On foot: jump.
                 this->handbrake_key_pressed = this->walking->drivingVehicle();
+                this->handbrake_key_identity = navigationKeyIdentity(event);
                 // From the ground it gets up first.
                 if (!event->isAutoRepeat() && this->walking_stance != MapGlobeStance::Upright
                     && !this->walking->drivingVehicle())
@@ -1257,21 +1273,20 @@ bool MapWidget::handleKeyPressEvent(QKeyEvent *event)
                 else if (!event->isAutoRepeat() && this->walking_physics_stepper)
                     this->walking->requestJump();
             }
-            else if (event->key() == Qt::Key_Shift)
+            else if (mapWalkingRunKey(*event))
                 this->pan_fast_modifier_pressed = true;
-            else if (event->key() == CrouchKey)
+            else if (mapWalkingCrouchKey(*event))
             {
                 this->crouch_key_pressed = true;
                 this->walking_stance = MapGlobeStance::Upright;
             }
             else if (pressKeyboardPanKey(event))
-                this->pan_fast_modifier_pressed = event->modifiers().testFlag(Qt::ShiftModifier);
-            else if ((event->key() == Qt::Key_Z || event->key() == Qt::Key_X) && !event->isAutoRepeat()
-                     && !(event->modifiers() & (Qt::ControlModifier | Qt::AltModifier | Qt::MetaModifier))
-                     && !this->walking->drivingVehicle() && !this->walking->boardingVehicle())
+                this->pan_fast_modifier_pressed = event->modifiers().testFlag(guiShortcutRegistry().holdModifier(GuiHoldModifierId::WalkRun));
+            else if ((walking_action == GuiShortcutId::WalkProne || walking_action == GuiShortcutId::WalkAllFours)
+                     && !event->isAutoRepeat() && !this->walking->drivingVehicle() && !this->walking->boardingVehicle())
             {
                 // Flat on the ground, or on hands and knees; the same key again gets up.
-                const MapGlobeStance chosen = event->key() == Qt::Key_Z ? MapGlobeStance::Prone : MapGlobeStance::AllFours;
+                const MapGlobeStance chosen = walking_action == GuiShortcutId::WalkProne ? MapGlobeStance::Prone : MapGlobeStance::AllFours;
                 this->walking_stance = this->walking_stance == chosen ? MapGlobeStance::Upright : chosen;
             }
             break;
@@ -1385,7 +1400,8 @@ bool MapWidget::handleKeyReleaseEvent(QKeyEvent *event)
         return true;
     }
 
-    if (event->key() == Qt::Key_Space && walkingModeActive())
+    if (walkingModeActive() && this->handbrake_key_pressed
+        && sameNavigationKey(this->handbrake_key_identity, navigationKeyIdentity(event)))
     {
         if (!event->isAutoRepeat())
             this->handbrake_key_pressed = false;
@@ -1393,7 +1409,7 @@ bool MapWidget::handleKeyReleaseEvent(QKeyEvent *event)
         return true;
     }
 
-    if (event->key() == CrouchKey && walkingModeActive())
+    if (walkingModeActive() && mapWalkingCrouchKey(*event))
     {
         if (!event->isAutoRepeat())
             this->crouch_key_pressed = false;
@@ -1401,7 +1417,7 @@ bool MapWidget::handleKeyReleaseEvent(QKeyEvent *event)
         return true;
     }
 
-    if (event->key() == Qt::Key_Shift)
+    if (walkingModeActive() ? mapWalkingRunKey(*event) : event->key() == Qt::Key_Shift)
     {
         if (!event->isAutoRepeat())
             this->pan_fast_modifier_pressed = false;
@@ -1658,6 +1674,7 @@ void MapWidget::handleWheelEvent(QWheelEvent *event)
     }
     if (walkingModeActive())
     {
+        this->walking_click_pending = false;
         if (!this->vehicle_menu_open)
         {
             const double steps = event->angleDelta().y() != 0
@@ -1962,15 +1979,22 @@ bool MapWidget::eventFilter(QObject *watched, QEvent *event)
             event->accept();
             return true;
         }
-        if (event->type() == QEvent::KeyPress
-            && (this->walk_transition || this->vehicle_menu_open || this->walking->boardingVehicle()
-                || static_cast<QKeyEvent *>(event)->key() == Qt::Key_Escape
-                || static_cast<QKeyEvent *>(event)->key() == Qt::Key_Space
-                || static_cast<QKeyEvent *>(event)->key() == Qt::Key_Tab
-                || (this->vehicle_access_handler &&
-                    (static_cast<QKeyEvent *>(event)->key() == Qt::Key_Return
-                     || static_cast<QKeyEvent *>(event)->key() == Qt::Key_Enter))))
-            return handleKeyPressEvent(static_cast<QKeyEvent *>(event));
+        if (event->type() == QEvent::KeyPress)
+        {
+            // These would press a button or move the focus somewhere else in the
+            // window. The view's own keys go their usual way.
+            QKeyEvent *key_event = static_cast<QKeyEvent *>(event);
+            const std::optional<GuiShortcutId> action = mapWalkingAction(*key_event);
+            const bool of_view = action == GuiShortcutId::WalkCamera || action == GuiShortcutId::WalkSmallMap
+                || action == GuiShortcutId::WalkCallCompanion || action == GuiShortcutId::WalkDismissCompanion;
+            const int key = key_event->key();
+            if (this->walk_transition || this->vehicle_menu_open || this->walking->boardingVehicle()
+                || (!of_view && (action == GuiShortcutId::WalkLeave || action == GuiShortcutId::WalkJump
+                                 || action == GuiShortcutId::WalkMenu || action == GuiShortcutId::WalkInteract
+                                 || key == Qt::Key_Escape || key == Qt::Key_Space || key == Qt::Key_Tab || key == Qt::Key_Backtab
+                                 || key == Qt::Key_Return || key == Qt::Key_Enter)))
+                return handleKeyPressEvent(key_event);
+        }
     }
 #ifndef Q_OS_WASM
     // While the walker holds the pointer (grabMouse() on X11, Windows and
@@ -1988,6 +2012,12 @@ bool MapWidget::eventFilter(QObject *watched, QEvent *event)
         if (this->view_3d_orbit_input == View3dOrbitInput::Walking && event->type() == QEvent::MouseButtonRelease
             && static_cast<QMouseEvent *>(event)->button() == Qt::RightButton)
             this->walking_zoom.setHeld(false);
+        if (this->view_3d_orbit_input == View3dOrbitInput::Walking && event->type() == QEvent::MouseButtonRelease
+            && static_cast<QMouseEvent *>(event)->button() == Qt::LeftButton && this->walking_click_pending)
+        {
+            // Getting in may end this gesture: not from within the event.
+            QMetaObject::invokeMethod(this, &MapWidget::finishWalkingClick, Qt::QueuedConnection);
+        }
         if (this->view_3d_orbit_input == View3dOrbitInput::MiddleMouse
             && event->type() == QEvent::MouseButtonRelease)
         {
@@ -2058,6 +2088,11 @@ bool MapWidget::handleMousePressEvent(QMouseEvent *event)
         {
             if (event->button() == Qt::RightButton && !this->walking->boardingVehicle())
                 this->walking_zoom.setHeld(true);
+            else if (event->button() == Qt::LeftButton)
+            {
+                this->walking_click_pending = true;
+                this->walking_click_clock.start();
+            }
             else if (event->button() == Qt::MiddleButton)
                 this->walking->resetChaseCamera();
         }
@@ -2122,6 +2157,8 @@ bool MapWidget::handleMouseReleaseEvent(QMouseEvent *event)
     {
         if (event->button() == Qt::RightButton)
             this->walking_zoom.setHeld(false);
+        else if (event->button() == Qt::LeftButton)
+            finishWalkingClick();
         event->accept();
         return true;
     }
@@ -2279,6 +2316,8 @@ bool MapWidget::handleMouseMoveEvent(QMouseEvent *event)
             this->view_3d_orbit_last_global_position = global_position;
             if (walkingModeActive() && !event->buttons().testFlag(Qt::LeftButton))
                 delta = QPoint();
+            else if (delta.manhattanLength() > 3)
+                this->walking_click_pending = false; // turning by dragging
         }
 
         applyView3dOrbitPointerDelta(delta);
@@ -2291,6 +2330,8 @@ bool MapWidget::handleMouseMoveEvent(QMouseEvent *event)
         if (walkingModeActive())
             this->walking_zoom.setHeld(event->buttons().testFlag(Qt::RightButton) && !this->walk_transition
                                        && !this->walking->boardingVehicle());
+        if (delta.manhattanLength() > 3)
+            this->walking_click_pending = false;
         // The web host does not yet request browser pointer lock. Repeated
         // left drags allow a full turn while keeping the pointer visible.
         if (!walkingModeActive() || event->buttons().testFlag(Qt::LeftButton))

@@ -578,6 +578,8 @@ qt_add_executable(aowis-server-gui
     src/map/core/map_scale_renderer.h
     src/map/core/map_wayland_pointer_lock.cpp
     src/map/core/map_wayland_pointer_lock.h
+    src/map/core/map_walking_keys.cpp
+    src/map/core/map_walking_keys.h
     src/map/core/map_widget.cpp
     src/map/core/map_widget.h
     src/map/core/map_windows_pointer_pin.cpp
@@ -1306,6 +1308,24 @@ if(BUILD_TESTING AND NOT EMSCRIPTEN)
         Qt6::Widgets Qt6::Network aowis::config AOWIS::RenderMap AOWIS::RenderMapRest)
     add_test(NAME aowis-map-provider-selector COMMAND aowis-map-provider-selector-tests)
     set_tests_properties(aowis-map-provider-selector PROPERTIES
+        LABELS "aowis" TIMEOUT 30 ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+
+    # Keys of the first-person view: defaults, layouts, held modifiers, conflicts.
+    add_executable(aowis-map-walking-keys-tests
+        tests/map_walking_keys_test.cpp
+        src/map/core/map_walking_keys.cpp
+        src/map/core/map_walking_keys.h
+        src/config/shortcut_registry.cpp
+        src/config/shortcut_registry.h
+        src/config/gui_configuration.cpp
+        src/config/gui_preferences.cpp
+        src/config/gui_config_store.cpp)
+    target_include_directories(aowis-map-walking-keys-tests PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/src)
+    target_link_libraries(aowis-map-walking-keys-tests PRIVATE
+        Qt6::Widgets Qt6::Network aowis::config)
+    add_test(NAME aowis-map-walking-keys COMMAND aowis-map-walking-keys-tests)
+    set_tests_properties(aowis-map-walking-keys PROPERTIES
         LABELS "aowis" TIMEOUT 30 ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
 
     # Hydrology configuration and direct HTTP contract; no native tunnel

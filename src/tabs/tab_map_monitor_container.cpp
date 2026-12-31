@@ -393,7 +393,8 @@ MapMonitorContainer::MapMonitorContainer(MapModel *map_model, MapTileRepository 
             [surface](MapGlobeVehicleKind kind) { return surface->spawnVehicleAhead(kind); },
             [surface](const MapGlobeWalking &walking) { return surface->toggleSherpEntrancePreview(walking); });
         this->map->setVehicleAccessHandler(
-            [surface](MapGlobeWalking &walking) { return surface->toggleVehicleDriving(walking); });
+            [surface](MapGlobeWalking &walking) { return surface->toggleVehicleDriving(walking); },
+            [surface]() { return surface->vehicleInteractionPossible(); });
         this->map->setWalkingPhysicsStepper(
             [surface](MapGlobeWalking &walking, double right, double forward, double seconds, bool running)
         {
@@ -1435,6 +1436,8 @@ void MapMonitorContainer::handleBgfxHudAction(int action, int group, int value, 
         case MapBgfxHud::Action::CompassWheel:
         case MapBgfxHud::Action::JoystickDrag:
         case MapBgfxHud::Action::EnterWalkingMode:
+        // Handled by the surface.
+        case MapBgfxHud::Action::OpenMapCredit:
         case MapBgfxHud::Action::None:
             break;
     }
