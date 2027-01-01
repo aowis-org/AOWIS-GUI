@@ -1,4 +1,5 @@
 #include "config/asset_packs.h"
+#include "config/figure_pictures.h"
 
 #include <QCoreApplication>
 #include <QDir>
@@ -101,6 +102,21 @@ int main(int argc, char **argv)
     check(all.size() == 4 && all[0].name == "M" && all[1].name == "n" && all[2].name == "One" && all[3].name == "two", "names of all figures");
     check(all.size() == 4 && all[0].load() == characterFromAssetPacks(folder.path()) && all[1].load() == figure
               && all[2].load() == figure && all[3].load() == other && all[2].id != all[3].id, "each loads its own");
+    // Pictures are kept until the pack changes.
+    QImage picture(24, 32, QImage::Format_ARGB32);
+    picture.fill(qRgba(10, 200, 30, 255));
+    check(cachedFigurePicture(all[2], folder.path()).isNull(), "no picture yet");
+    cacheFigurePicture(all[2], picture, folder.path());
+    check(QFile::exists(folder.filePath("cache/One.png")), "picture named after the figure");
+    check(cachedFigurePicture(all[2], folder.path()).pixel(5, 5) == picture.pixel(5, 5) && cachedFigurePicture(all[3], folder.path()).isNull(), "the same picture");
+    write(folder.filePath("y.zip"), zip({{"a/one.glb", figure}, {"b/one.glb", other}}, true));
+    const std::vector<AssetPackFigure> more = figuresInAssetPacks(folder.path());
+    check(more.size() == 6 && more[2].file_name == "one" && more[3].file_name == "y-one" && more[4].file_name == "z-One", "file names differ");
+    check(more.size() == 6 && more[5].version == all[3].version && cachedFigurePicture(more[2], folder.path()).isNull(), "another figure of that name");
+    QFile::remove(folder.filePath("y.zip"));
+    write(folder.filePath("z.zip"), zip({{"in/One.glb", other}, {"two.glb", other}}, false));
+    const std::vector<AssetPackFigure> changed = figuresInAssetPacks(folder.path());
+    check(changed.size() == 4 && changed[2].file_name == "One" && cachedFigurePicture(changed[2], folder.path()).isNull(), "the pack has changed");
     QFile::remove(folder.filePath("z.zip"));
     check(all.size() == 4 && all[3].load().isEmpty(), "pack removed meanwhile");
     // An archive of a common ZIP program, if the caller has one.

@@ -1,6 +1,7 @@
 #include "map/host/map_bgfx_surface.h"
 
 #include "config/asset_packs.h"
+#include "config/figure_pictures.h"
 #include "config/controller_bindings.h"
 #include "config/gui_configuration.h"
 #include "map/core/map_model.h"
@@ -83,7 +84,9 @@ MapBgfxSurface::MapBgfxSurface(MapModel *model, QWidget *parent)
     {
         std::vector<MapBgfxMapView::FigureModel> models;
         for (const AssetPackFigure &figure : figuresInAssetPacks(directory))
-            models.push_back({figure.id, figure.name, models.empty(), figure.load});
+            models.push_back({figure.id, figure.name, models.empty(), figure.load,
+                              [figure, directory]() { return cachedFigurePicture(figure, directory); },
+                              [figure, directory](const QImage &picture) { cacheFigurePicture(figure, picture, directory); }});
         return models;
     });
     // A scale bar in the user's distance unit from the continuous camera.

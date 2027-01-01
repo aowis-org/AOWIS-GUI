@@ -57,6 +57,9 @@ pip install numpy pillow scipy embreex
 python3 tools/character-models/bake_thinness.py explorer.glb assets/characters/explorer.glb
 ```
 
+`assets/characters/explorer-preview.png` is the picture in the walking menu, 480 x 640, drawn by Render's
+`mapGlobeFigurePreview()`. Draw it again when the figure changes.
+
 The companions called with 0 look like the player.
 
 Written with Blender 4.0.

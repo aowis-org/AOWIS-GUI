@@ -8,6 +8,8 @@
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QRegularExpression>
+#include <QSet>
 #include <QtEndian>
 
 #include <algorithm>
@@ -399,6 +401,7 @@ QByteArray characterFromAssetPacks(const QString &directory)
 std::vector<AssetPackFigure> figuresInAssetPacks(const QString &directory)
 {
     std::vector<AssetPackFigure> result;
+    QSet<QString> file_names;
     for (const QFileInfo &pack : packsIn(directory))
     {
         const std::vector<Figure> figures = figuresOf(pack, Wanted::All);
@@ -411,7 +414,18 @@ std::vector<AssetPackFigure> figuresInAssetPacks(const QString &directory)
                               {
                                   const std::vector<Figure> again = figuresOf(pack, Wanted::Named, entry);
                                   return again.empty() ? QByteArray() : again.front().glb;
-                              }});
+                              }, {}, {}});
+            AssetPackFigure &own = result.back();
+            own.version = QStringLiteral("%1|%2|%3").arg(own.id).arg(pack.size()).arg(pack.lastModified().toMSecsSinceEpoch());
+            static const QRegularExpression Unusual(QStringLiteral(R"([<>:"/\\|?*\x00-\x1f])"));
+            own.file_name = QString(own.name).replace(Unusual, QStringLiteral("_"));
+            // Figures of different packs may have the same name.
+            if (file_names.contains(own.file_name.toLower()))
+                own.file_name = QString(pack.completeBaseName() + QLatin1Char('-') + own.file_name).replace(Unusual, QStringLiteral("_"));
+            const QString base = own.file_name;
+            for (int number = 2; file_names.contains(own.file_name.toLower()); ++number)
+                own.file_name = base + QLatin1Char('-') + QString::number(number);
+            file_names.insert(own.file_name.toLower());
         }
     }
     return result;
