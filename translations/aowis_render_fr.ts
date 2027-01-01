@@ -291,8 +291,8 @@ Cliquer pour choisir les couleurs</translation>
       <translation>Marcher sur le terrain au niveau du réticule. Échap permet de revenir à la carte.</translation>
     </message>
     <message>
-      <source>Dismount unavailable — stop and clear space on either side</source>
-      <translation>Descente impossible — arrêter et dégager un côté</translation>
+      <source>Dismount unavailable — slow down and clear space on either side</source>
+      <translation>Descente impossible — ralentissez et dégagez un côté</translation>
     </message>
     <message>
       <source>Vehicles</source>
@@ -311,8 +311,8 @@ Cliquer pour choisir les couleurs</translation>
       <translation>Buggy du désert</translation>
     </message>
     <message>
-      <source>Exit unavailable — stop and clear space on either side</source>
-      <translation>Sortie impossible — arrêtez-vous et dégagez un côté</translation>
+      <source>Exit unavailable — slow down and clear space on either side</source>
+      <translation>Sortie impossible — ralentissez et dégagez un côté</translation>
     </message>
     <message>
       <source>Motorbike</source>
@@ -351,8 +351,8 @@ Cliquer pour choisir les couleurs</translation>
       <translation>Fermeture de l'entrée</translation>
     </message>
     <message>
-      <source>Cannot board or exit — stop and approach a SHERP entrance or the side of a motorbike or buggy</source>
-      <translation>Impossible de monter ou de sortir — arrêtez-vous et approchez une entrée du SHERP ou le côté de la moto ou du buggy</translation>
+      <source>Cannot board or exit — approach a SHERP entrance or the side of a motorbike or buggy</source>
+      <translation>Impossible de monter ou de sortir — approchez une entrée du SHERP ou le côté de la moto ou du buggy</translation>
     </message>
     <message>
       <source>Pan joystick
@@ -575,8 +575,8 @@ Cliquez pour choisir les couleurs</translation>
       <translation>Arrière : freiner, puis reculer à pied</translation>
     </message>
     <message>
-      <source>Exit unavailable — stop and clear space at the front or rear</source>
-      <translation>Sortie impossible — arrêtez-vous et dégagez l’avant ou l’arrière</translation>
+      <source>Exit unavailable — slow down and clear space at the front or rear</source>
+      <translation>Sortie impossible — ralentissez et dégagez l’avant ou l’arrière</translation>
     </message>
     <message>
       <source>Entrance test unavailable — approach a stopped SHERP</source>

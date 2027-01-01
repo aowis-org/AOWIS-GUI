@@ -291,8 +291,8 @@ Klicken, um Farben zu wählen</translation>
       <translation>Auf dem Gelände am Fadenkreuz gehen. Esc kehrt zur Karte zurück.</translation>
     </message>
     <message>
-      <source>Dismount unavailable — stop and clear space on either side</source>
-      <translation>Absteigen nicht möglich — anhalten und seitlich Platz schaffen</translation>
+      <source>Dismount unavailable — slow down and clear space on either side</source>
+      <translation>Absteigen nicht möglich — langsamer fahren und seitlich Platz schaffen</translation>
     </message>
     <message>
       <source>Vehicles</source>
@@ -311,8 +311,8 @@ Klicken, um Farben zu wählen</translation>
       <translation>Wüstenbuggy</translation>
     </message>
     <message>
-      <source>Exit unavailable — stop and clear space on either side</source>
-      <translation>Aussteigen nicht möglich — anhalten und seitlich Platz schaffen</translation>
+      <source>Exit unavailable — slow down and clear space on either side</source>
+      <translation>Aussteigen nicht möglich — langsamer fahren und seitlich Platz schaffen</translation>
     </message>
     <message>
       <source>Motorbike</source>
@@ -351,8 +351,8 @@ Klicken, um Farben zu wählen</translation>
       <translation>Eingang wird geschlossen</translation>
     </message>
     <message>
-      <source>Cannot board or exit — stop and approach a SHERP entrance or the side of a motorbike or buggy</source>
-      <translation>Ein-/Aussteigen nicht möglich — anhalten und einen SHERP-Einstieg oder die Seite eines Motorrads oder Buggys aufsuchen</translation>
+      <source>Cannot board or exit — approach a SHERP entrance or the side of a motorbike or buggy</source>
+      <translation>Ein-/Aussteigen nicht möglich — einen SHERP-Einstieg oder die Seite eines Motorrads oder Buggys aufsuchen</translation>
     </message>
     <message>
       <source>Pan joystick
@@ -575,8 +575,8 @@ Klicken, um Farben zu wählen</translation>
       <translation>Rückwärts: bremsen, dann rückwärts schieben</translation>
     </message>
     <message>
-      <source>Exit unavailable — stop and clear space at the front or rear</source>
-      <translation>Aussteigen nicht möglich — anhalten und vorne oder hinten Platz schaffen</translation>
+      <source>Exit unavailable — slow down and clear space at the front or rear</source>
+      <translation>Aussteigen nicht möglich — langsamer fahren und vorne oder hinten Platz schaffen</translation>
     </message>
     <message>
       <source>Entrance test unavailable — approach a stopped SHERP</source>

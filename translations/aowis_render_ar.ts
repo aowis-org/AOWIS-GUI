@@ -299,8 +299,8 @@ Click to choose colors</source>
       <translation>المشي على التضاريس عند علامة التصويب. اضغط Esc للعودة إلى الخريطة.</translation>
     </message>
     <message>
-      <source>Dismount unavailable — stop and clear space on either side</source>
-      <translation>تعذر النزول — توقف وأخلِ مساحة على أحد الجانبين</translation>
+      <source>Dismount unavailable — slow down and clear space on either side</source>
+      <translation>تعذر النزول — خفف السرعة وأخلِ مساحة على أحد الجانبين</translation>
     </message>
     <message>
       <source>Vehicles</source>
@@ -319,8 +319,8 @@ Click to choose colors</source>
       <translation>باغي الصحراء</translation>
     </message>
     <message>
-      <source>Exit unavailable — stop and clear space on either side</source>
-      <translation>الخروج غير متاح — توقف واترك مساحة على أحد الجانبين</translation>
+      <source>Exit unavailable — slow down and clear space on either side</source>
+      <translation>الخروج غير متاح — خفف السرعة واترك مساحة على أحد الجانبين</translation>
     </message>
     <message>
       <source>Motorbike</source>
@@ -359,8 +359,8 @@ Click to choose colors</source>
       <translation>إغلاق المدخل</translation>
     </message>
     <message>
-      <source>Cannot board or exit — stop and approach a SHERP entrance or the side of a motorbike or buggy</source>
-      <translation>يتعذر الركوب أو الخروج — توقف واقترب من مدخل SHERP أو جانب الدراجة النارية أو العربة الصحراوية</translation>
+      <source>Cannot board or exit — approach a SHERP entrance or the side of a motorbike or buggy</source>
+      <translation>يتعذر الركوب أو الخروج — اقترب من مدخل SHERP أو جانب الدراجة النارية أو العربة الصحراوية</translation>
     </message>
     <message>
       <source>Pan joystick
@@ -583,8 +583,8 @@ Click to choose colors</source>
       <translation>إلى الخلف: الفرملة ثم الرجوع مشيًا</translation>
     </message>
     <message>
-      <source>Exit unavailable — stop and clear space at the front or rear</source>
-      <translation>الخروج غير متاح — توقف وأفسح المجال في الأمام أو الخلف</translation>
+      <source>Exit unavailable — slow down and clear space at the front or rear</source>
+      <translation>الخروج غير متاح — خفف السرعة وأفسح المجال في الأمام أو الخلف</translation>
     </message>
     <message>
       <source>Entrance test unavailable — approach a stopped SHERP</source>
