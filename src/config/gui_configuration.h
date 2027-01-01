@@ -83,6 +83,8 @@ struct GuiWalkingConfiguration
     // AssetPackFigure::id of the player character or "explorer"; empty: the
     // first figure in the asset packs, or else the explorer.
     QString player_figure;
+    // The id of his variant (figure.json in the pack); empty: the first.
+    QString player_variant;
 };
 
 struct GuiMapPerformanceConfiguration

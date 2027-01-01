@@ -471,6 +471,10 @@ Cliquez pour choisir les couleurs</translation>
       <translation>Est le personnage du joueur</translation>
     </message>
     <message>
+      <source>Outfit</source>
+      <translation>Tenue</translation>
+    </message>
+    <message>
       <source>Right click on a person: player character</source>
       <translation>Clic droit sur une personne : personnage du joueur</translation>
     </message>

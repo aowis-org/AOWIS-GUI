@@ -35,5 +35,6 @@ struct AssetPackFigure
     std::function<AssetPackFigureFile()> load; // reads the pack again
     QString file_name; // the name as part of a file name, different for each
     QString version;   // changes with the pack
+    QByteArray config; // AssetPackFigureFile::config
 };
 std::vector<AssetPackFigure> figuresInAssetPacks(const QString &directory = assetPackDirectory());

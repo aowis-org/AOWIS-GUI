@@ -460,7 +460,7 @@ std::vector<AssetPackFigure> figuresInAssetPacks(const QString &directory)
                               {
                                   const std::vector<Figure> again = figuresOf(pack, Wanted::Named, entry);
                                   return again.empty() ? AssetPackFigureFile() : again.front().file;
-                              }, {}, {}});
+                              }, {}, {}, figure.file.config});
             AssetPackFigure &own = result.back();
             own.version = QStringLiteral("%1|%2|%3").arg(own.id).arg(pack.size()).arg(pack.lastModified().toMSecsSinceEpoch());
             static const QRegularExpression Unusual(QStringLiteral(R"([<>:"/\\|?*\x00-\x1f])"));

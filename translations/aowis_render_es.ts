@@ -471,6 +471,10 @@ Haga clic para elegir los colores</translation>
       <translation>Es el personaje del jugador</translation>
     </message>
     <message>
+      <source>Outfit</source>
+      <translation>Ropa</translation>
+    </message>
+    <message>
       <source>Right click on a person: player character</source>
       <translation>Clic derecho en una persona: personaje del jugador</translation>
     </message>

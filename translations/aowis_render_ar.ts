@@ -479,6 +479,10 @@ Click to choose colors</source>
       <translation>هو شخصية اللاعب</translation>
     </message>
     <message>
+      <source>Outfit</source>
+      <translation>الملابس</translation>
+    </message>
+    <message>
       <source>Right click on a person: player character</source>
       <translation>نقرة بالزر الأيمن على شخص: شخصية اللاعب</translation>
     </message>

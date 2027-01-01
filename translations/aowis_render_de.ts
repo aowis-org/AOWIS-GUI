@@ -471,6 +471,10 @@ Klicken, um Farben zu wählen</translation>
       <translation>Ist die Spielfigur</translation>
     </message>
     <message>
+      <source>Outfit</source>
+      <translation>Kleidung</translation>
+    </message>
+    <message>
       <source>Right click on a person: player character</source>
       <translation>Rechtsklick auf eine Person: Spielfigur</translation>
     </message>

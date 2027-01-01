@@ -107,18 +107,18 @@ int main(int argc, char **argv)
     // Pictures are kept until the pack changes.
     QImage picture(24, 32, QImage::Format_ARGB32);
     picture.fill(qRgba(10, 200, 30, 255));
-    check(cachedFigurePicture(all[2], folder.path()).isNull(), "no picture yet");
-    cacheFigurePicture(all[2], picture, folder.path());
+    check(cachedFigurePicture(all[2], {}, folder.path()).isNull(), "no picture yet");
+    cacheFigurePicture(all[2], picture, {}, folder.path());
     check(QFile::exists(folder.filePath("cache/One.png")), "picture named after the figure");
-    check(cachedFigurePicture(all[2], folder.path()).pixel(5, 5) == picture.pixel(5, 5) && cachedFigurePicture(all[3], folder.path()).isNull(), "the same picture");
+    check(cachedFigurePicture(all[2], {}, folder.path()).pixel(5, 5) == picture.pixel(5, 5) && cachedFigurePicture(all[3], {}, folder.path()).isNull(), "the same picture");
     write(folder.filePath("y.zip"), zip({{"a/one.glb", figure}, {"b/one.glb", other}}, true));
     const std::vector<AssetPackFigure> more = figuresInAssetPacks(folder.path());
     check(more.size() == 6 && more[2].file_name == "one" && more[3].file_name == "y-one" && more[4].file_name == "z-One", "file names differ");
-    check(more.size() == 6 && more[5].version == all[3].version && cachedFigurePicture(more[2], folder.path()).isNull(), "another figure of that name");
+    check(more.size() == 6 && more[5].version == all[3].version && cachedFigurePicture(more[2], {}, folder.path()).isNull(), "another figure of that name");
     QFile::remove(folder.filePath("y.zip"));
     write(folder.filePath("z.zip"), zip({{"in/One.glb", other}, {"two.glb", other}}, false));
     const std::vector<AssetPackFigure> changed = figuresInAssetPacks(folder.path());
-    check(changed.size() == 4 && changed[2].file_name == "One" && cachedFigurePicture(changed[2], folder.path()).isNull(), "the pack has changed");
+    check(changed.size() == 4 && changed[2].file_name == "One" && cachedFigurePicture(changed[2], {}, folder.path()).isNull(), "the pack has changed");
     QFile::remove(folder.filePath("z.zip"));
     check(all.size() == 4 && all[3].load().glb.isEmpty(), "pack removed meanwhile");
     // A config belongs to the figure of the same name beside it, wherever it is in the archive.
@@ -127,6 +127,20 @@ int main(int argc, char **argv)
     const AssetPackFigureFile configured = characterFromAssetPacks(folder.path(), "k.zip/in/One.glb");
     check(configured.glb == figure && configured.config == config, "with its config");
     check(characterFromAssetPacks(folder.path(), "k.zip/three.glb").config.isEmpty(), "without one");
+    for (const AssetPackFigure &one : figuresInAssetPacks(folder.path()))
+    {
+        if (one.id == "k.zip/in/One.glb")
+        {
+            check(one.config == config, "the list has it as well");
+            QImage red(8, 8, QImage::Format_ARGB32), blue = red;
+            red.fill(Qt::red);
+            blue.fill(Qt::blue);
+            cacheFigurePicture(one, red, "a", folder.path());
+            cacheFigurePicture(one, blue, "b", folder.path());
+            check(cachedFigurePicture(one, "a", folder.path()).pixelColor(1, 1) == Qt::red && cachedFigurePicture(one, "b", folder.path()).pixelColor(1, 1) == Qt::blue
+                && cachedFigurePicture(one, {}, folder.path()).isNull(), "a picture for each variant");
+        }
+    }
     QFile::remove(folder.filePath("k.zip"));
     // An archive of a common ZIP program, if the caller has one.
     if (argc == 3)
