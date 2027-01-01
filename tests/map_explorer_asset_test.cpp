@@ -1,4 +1,5 @@
 #include "map/render/map_globe_character.h"
+#include "map/render/map_globe_character_breath.h"
 #include "map/render/map_globe_character_face.h"
 #include "map/render/map_globe_character_seat.h"
 #include "map/render/map_globe_walking_motion.h"
@@ -8,6 +9,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
+#include <functional>
 // The walking player: size, skeleton and clips Render needs, and feet that
 // stand still on the ground while he moves over it.
 namespace
@@ -204,5 +206,41 @@ int main(int argc, char **argv)
         std::printf("jump at %.1f m/s: legs %.2f m apart, toes %.3f to %.3f m, at most %.1f m/s\n", speed, apart, lowest, highest, fastest);
         jumps = jumps && fastest < 18.0 && (speed > 0.0 ? apart > 0.9 : apart < 0.3 && lowest > -0.02 && highest < 0.08);
     }
-    return walks && runs && crawls && jumps ? 0 : 1;
+    // Out of breath: hands on the knees, later on the hips, the feet where they were.
+    MapGlobeExertion exertion;
+    for (int i = 0; i < 60 * 60; ++i)
+        exertion.advance(1.0 / 60, {RunSpeedMps, 0.0, 0.0, false, true});
+    MapGlobeCharacterAnimator resting;
+    resting.useStridesOf(asset);
+    resting.reset(0.0);
+    const std::function<QVector3D(const std::vector<QMatrix4x4> &, const char *)> place = [&asset](const std::vector<QMatrix4x4> &pose, const char *name)
+    {
+        const int at = slot(asset, QString::fromLatin1(name));
+        return pose[std::size_t(at)].map(asset.nodes.at(asset.skin.nodes[std::size_t(at)]).transform.map(QVector3D()));
+    };
+    const std::vector<QMatrix4x4> upright = resting.skinMatrices(asset);
+    float knee = 9.0f, hip = 9.0f, slid = 0.0f, chest_least = 9.0f, chest_most = -9.0f;
+    for (int i = 0; i < 40 * 60; ++i)
+    {
+        exertion.advance(1.0 / 60, {0.0, 0.0, 0.0, false, true});
+        resting.setExertion(exertion);
+        std::vector<QMatrix4x4> pose = resting.skinMatrices(asset);
+        mapGlobeBreathe(asset, pose, exertion, 0.0);
+        const QVector3D hand = place(pose, "finger2_R");
+        if (exertion.onKnees() > 0.99)
+            knee = std::min(knee, (hand - place(pose, "calf_R")).length());
+        if (exertion.onHips() > 0.99)
+            hip = std::min(hip, (hand - place(pose, "pelvis")).length());
+        slid = std::max({slid, (place(pose, "foot_R") - place(upright, "foot_R")).length(), (place(pose, "foot_L") - place(upright, "foot_L")).length()});
+        if (i < 4 * 60 && exertion.onKnees() > 0.99)
+        {
+            const float chest = pose[std::size_t(slot(asset, QStringLiteral("spine2")))].mapVector(QVector3D(0, 0, 1)).length();
+            chest_least = std::min(chest_least, chest);
+            chest_most = std::max(chest_most, chest);
+        }
+    }
+    std::printf("out of breath: knuckles %.2f m from the knee, %.2f m from the hips, feet move %.3f m, chest widens by %.1f %%\n",
+                knee, hip, slid, 100.0f * (chest_most - chest_least));
+    const bool breathes = knee < 0.20f && hip < 0.30f && slid < 0.02f && chest_most - chest_least > 0.04f && chest_most - chest_least < 0.12f;
+    return walks && runs && crawls && jumps && breathes ? 0 : 1;
 }
