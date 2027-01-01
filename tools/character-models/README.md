@@ -13,8 +13,8 @@ The bush hat is our own, in the cloth of his clothes.
 - avatar `Male_Adult_05`, 1.86 m with hat, 52 joints and 15 for the face. Metres, +X right, +Y up, +Z forwards.
 - clips `idle` (`m_idle_neutral_01`), `walk` (`m_walk_fast_02`) and `run`
   (`m_run_fast_01`): loops on the spot, phase 0 of the gaits is the landing right
-  heel. The library has no jump; `air` is the flight phase of the run, eased
-  towards standing.
+  heel. The library has no jump; `air`, for falling, is the flight phase of the run,
+  eased towards standing.
 - clips `crawl` (hands and knees) and `prone` (flat on the ground), added afterwards by
   `add_crawl_clips.py`, which also takes other figures with these joint names.
 - colour 2048, relief and roughness 1024 pixels. Roughness comes from the
@@ -40,6 +40,17 @@ BVH version by B. Hahne. The other one is `Crawl RM` of
 [Mesh2Motion](https://github.com/Mesh2Motion/mesh2motion-app) (CC0 1.0), its GLB without
 meshopt compression. The script fits both to the figure's own limbs, plants hands, knees
 and feet, and spaces the poses evenly along the way covered.
+
+`add_jump_clips.py` adds the jumps: `jump` on the spot is recording 13_41 of the same database, `leap` out of a
+run is 127_21, and `leap_mirrored` is its mirror image, for taking off with the other foot. The two
+numbers are the seconds at which the feet leave the ground and touch it again. The height of the flight is taken
+out, since Render moves the figure up and down, and a lean of the hips that comes from the markers.
+Render uses `air` only for falling deep.
+
+```bash
+python3 tools/character-models/add_jump_clips.py --stand 13_41.bvh 1.48 2.06 --run 127_21.bvh 0.63 1.09 \
+    --run-upright 0.4 explorer.glb assets/characters/explorer.glb
+```
 
 The face is added last, by `add_face.py`: joints for eyes, lids, brows, jaw and mouth from the
 facial bones of the avatar, which `build_explorer.py` merges into the head, and new eyeballs

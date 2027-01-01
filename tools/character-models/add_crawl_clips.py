@@ -871,6 +871,12 @@ def crawl(T, path, K=1.2):
 
 
 def add(path, out, clips):
+    """Loops of N steps: keys, way covered and seconds."""
+    write(path, out, {k: (keys, N / seconds, {'strideM': round(way, 4)}) for k, (keys, way, seconds) in clips.items()})
+
+
+def write(path, out, clips):
+    """Clips by name: keys per joint, keys per second and extras. A joint that does not move has two keys."""
     j, B = read(path)
     B = bytearray(B[: j['buffers'][0]['byteLength']])
     j['animations'] = [a for a in j['animations'] if a['name'] not in clips]
@@ -893,11 +899,13 @@ def add(path, out, clips):
         j['accessors'].append(c)
         return len(j['accessors']) - 1
 
-    for name, (keys, way, seconds) in clips.items():
-        t = put(np.arange(N + 1) / N * seconds, True)
-        an = {'name': name, 'samplers': [], 'channels': [], 'extras': {'strideM': round(way, 4)}}
+    for name, (keys, rate, extras) in clips.items():
+        count = max(len(v) for v in keys.values())
+        t = put(np.arange(count) / rate, True)
+        ends = put(np.array([0.0, (count - 1) / rate]), True) if any(len(v) != count for v in keys.values()) else t
+        an = {'name': name, 'samplers': [], 'channels': [], 'extras': extras}
         for (n, p), v in keys.items():
-            an['samplers'].append({'input': t, 'output': put(v), 'interpolation': 'LINEAR'})
+            an['samplers'].append({'input': t if len(v) == count else ends, 'output': put(v), 'interpolation': 'LINEAR'})
             an['channels'].append({'sampler': len(an['samplers']) - 1, 'target': {'node': ix[n], 'path': p}})
         j['animations'].append(an)
     while len(B) % 4:

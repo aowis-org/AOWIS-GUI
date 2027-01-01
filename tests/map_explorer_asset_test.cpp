@@ -81,7 +81,7 @@ int main(int argc, char **argv)
         return 1;
     }
     const std::optional<MapGlobeVehicleBounds> bounds = mapGlobeVehicleBounds(asset);
-    if (!bounds || asset.skin.nodes.size() != 67 || asset.clips.size() != 6
+    if (!bounds || asset.skin.nodes.size() != 67 || asset.clips.size() != 9
         || bounds->minimum.y < -0.01 || bounds->maximum.y < 1.80 || bounds->maximum.y > 1.90)
     {
         std::fprintf(stderr, "Explorer asset: size, skeleton or clips changed\n");
@@ -161,5 +161,48 @@ int main(int argc, char **argv)
         std::printf("%s: joints from %.3f to %.3f m\n", stance == MapGlobeStance::Prone ? "prone" : "all fours", lowest, highest);
         crawls = crawls && lowest > -0.03f && highest < most;
     }
-    return walks && runs && crawls ? 0 : 1;
+    // Jumping on the spot and out of a run: feet on the ground until he takes off and
+    // where he lands, legs apart only in the leap, and nothing flicks from frame to frame.
+    bool jumps = true;
+    for (double speed : {0.0, RunSpeedMps})
+    {
+        constexpr double Step = 1.0 / 60;
+        MapGlobeCharacterAnimator animator;
+        animator.useStridesOf(asset);
+        animator.reset(0.0);
+        for (int i = 0; i < 60; ++i)
+            animator.advance(Step, 0.0, Step * speed, false);
+        const int left = slot(asset, QStringLiteral("toe_L")), right = slot(asset, QStringLiteral("toe_R"));
+        std::vector<QVector3D> before;
+        double up = 4.5, height = 0.0, apart = 0.0, lowest = 9.0, highest = -9.0, fastest = 0.0;
+        for (int i = speed > 0.0 ? 0 : -7; i < 110; ++i)
+        {
+            const bool airborne = i >= 0 && (up > 0.0 || height > 0.0);
+            animator.prepareJump(i < 0 ? 1.0 + i * Step / 0.12 : 0.0);
+            animator.advance(Step, 0.0, Step * speed, airborne, airborne ? up : 0.0);
+            if (airborne)
+            {
+                height += Step * up;
+                up -= Step * 9.81;
+            }
+            const std::vector<QMatrix4x4> pose = animator.skinMatrices(asset);
+            std::vector<QVector3D> joints;
+            for (std::size_t joint = 0; joint < pose.size(); ++joint)
+                joints.push_back(pose[joint].map(asset.nodes.at(asset.skin.nodes[joint]).transform.map(QVector3D())));
+            for (std::size_t joint = 0; joint < before.size(); ++joint)
+                fastest = std::max(fastest, double((joints[joint] - before[joint]).length()) / Step);
+            before = joints;
+            const double toe = double(std::min(joints[std::size_t(left)].y(), joints[std::size_t(right)].y()));
+            if (airborne)
+                apart = std::max(apart, double(std::abs(joints[std::size_t(left)].z() - joints[std::size_t(right)].z())));
+            else if (speed == 0.0)
+            {
+                lowest = std::min(lowest, toe);
+                highest = std::max(highest, toe);
+            }
+        }
+        std::printf("jump at %.1f m/s: legs %.2f m apart, toes %.3f to %.3f m, at most %.1f m/s\n", speed, apart, lowest, highest, fastest);
+        jumps = jumps && fastest < 18.0 && (speed > 0.0 ? apart > 0.9 : apart < 0.3 && lowest > -0.02 && highest < 0.08);
+    }
+    return walks && runs && crawls && jumps ? 0 : 1;
 }
