@@ -80,6 +80,14 @@ constexpr double ControllerLookUpDegreesPerSecond = 110.0;
 // A stick that steers must not also give gas as soon as it is not quite level.
 constexpr double ControllerThrottleStickFrom = 0.5;
 
+// From a stroll at the slightest push over a walk in the middle to a full run at
+// the edge.
+double controllerWalkingSpeed(double share)
+{
+    constexpr double StrollMps = 0.5;
+    return StrollMps + (MapGlobeWalkingMotion::RunSpeedMps - StrollMps) * std::pow(std::clamp(share, 0.0, 1.0), 1.9);
+}
+
 double stickCurve(double value)
 {
     return value * std::abs(value);
@@ -844,6 +852,18 @@ void MapWidget::advanceWalking(qreal elapsed_seconds)
         direction = QPointF(controller.value(GuiShortcutId::WalkLeft) - controller.value(GuiShortcutId::WalkRight),
                             along(GuiShortcutId::WalkForward) - along(GuiShortcutId::WalkBackward));
         running = !direction.isNull() && controller.held(GuiHoldModifierId::WalkRun);
+        const bool stick = controller.valueOf(GuiShortcutId::WalkLeft, isStick) + controller.valueOf(GuiShortcutId::WalkRight, isStick)
+            + controller.valueOf(GuiShortcutId::WalkForward, isStick) + controller.valueOf(GuiShortcutId::WalkBackward, isStick) > 0.0;
+        if (!driving && !running && !direction.isNull() && stick && !this->walking->falling())
+        {
+            running = true;
+            // Crouched or on the ground the share itself is the pace.
+            if (!crouching_held && !controller.held(GuiHoldModifierId::WalkCrouch) && this->walking_stance == MapGlobeStance::Upright)
+            {
+                const double length = std::hypot(direction.x(), direction.y());
+                direction *= controllerWalkingSpeed(length) / (MapGlobeWalkingMotion::RunSpeedMps * length);
+            }
+        }
     }
     if (!held_still)
     {

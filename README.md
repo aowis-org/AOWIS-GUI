@@ -322,7 +322,7 @@ one per group, natively and in the browser:
 | --- | --- |
 | `interface` | `language` |
 | `shortcuts` | one per shortcut (`sidebar_toggle`, `fullscreen`, …); `""` unassigns; missing → default. Globe hold keys `globe_orbit_modifier` (default `Ctrl`) and `globe_look_modifier` (default `Alt`): `Ctrl`, `Alt` or `Win`, never the same key, never Shift (faster keyboard pan) |
-| `controller_shortcuts` | the same actions on a game controller, up to two inputs separated by commas (`LeftStickUp,RightTrigger`, names in `src/input/game_controller.cpp`); `""`: none; missing → default. Also `map_turn_left` … `map_start_walking`, `walk_look_up` … `walk_zoom`, `look_speed` (0.25–3) and `dead_zone` (0–0.5) |
+| `controller_shortcuts` | the same actions on a game controller, up to two inputs separated by commas (`LeftStickUp,RightTrigger`, names in `src/input/game_controller.cpp`); `""`: none; missing → default. On foot the stick goes from a stroll to a full run. Also `map_turn_left` … `map_start_walking`, `walk_look_up` … `walk_zoom`, `look_speed` (0.25–3) and `dead_zone` (0–0.5) |
 | `symbology` | `node_palette`, `link_palette`, `heatmap_palette` (names such as `viridis`), `*_palette_flipped` |
 | `map_navigation` | `scroll_zoom_sensitivity`, `mouse_3d_pan_sensitivity`, `orbit_3d_sensitivity` (0.1–1.5) |
 | `map_performance` | `terrain_detail_reduction` (0–3), `antialiasing_samples` (MSAA of the bgfx map and project graph: 0 = off, 2, 4 default, 8, 16; desktop only, the browser antialiases the canvas) |
