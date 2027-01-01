@@ -1285,7 +1285,7 @@ void MainWindow::changeEvent(QEvent *event)
             this->top_control_bar->setFullScreenState(this->isFullScreen());
             // Leaving full screen (window manager, the fullscreen shortcut)
             // ends map fullscreen too.
-            if (this->map_fullscreen_active && !isFullScreen())
+            if (this->map_fullscreen_active && !isFullScreen() && !isMinimized())
                 setMapFullscreen(false);
             this->updateMapEdgePanning();
         });

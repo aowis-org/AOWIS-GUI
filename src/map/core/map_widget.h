@@ -84,11 +84,14 @@ public:
     // running after focus moves to another window or application.
     void cancelNavigationInput();
     // The same for focus and activation events, which a click within the map
-    // can cause too. A walk only ends if the focus is still gone a moment later.
+    // can cause too. A walk goes on; if the focus is still gone a moment later,
+    // without input and with a free pointer until it is back.
     void inputFocusLost();
+    void inputFocusBack();
 
     // Ground exploration on the active monitor globe. No project entities are
-    // created. The cursor is captured until Escape, focus loss or tab change.
+    // created. Until Escape or tab change; the cursor is captured as long as the
+    // window has the focus.
     bool startWalkingMode(const QPointF &activation_position);
     void stopWalkingMode(bool restore_cursor_position = true);
     // After a sidebar shortcut: the keyboard belongs to the map again. Walking
@@ -248,6 +251,9 @@ private:
     void advanceWalkTransition(qreal elapsed_seconds);
     void finishWalkingMode(bool restore_cursor_position);
     bool inputFocusInside() const;
+    void releaseWalkingInput();
+    void captureWalkingInput();
+    bool walking_input_away = false; // another window has the focus
     void publishWalkingPose(bool position_changed);
     bool hasKeyboardZoomInput() const;
     QPointF viewportCenter() const;

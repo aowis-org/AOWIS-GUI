@@ -319,7 +319,7 @@ void MapBgfxSurface::hideEvent(QHideEvent *event)
 {
     QWidget::hideEvent(event);
     if (this->view)
-        this->view->handleHostHidden();
+        this->view->handleHostHidden(event->spontaneous());
 }
 
 void MapBgfxSurface::resizeEvent(QResizeEvent *event)

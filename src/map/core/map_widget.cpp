@@ -53,6 +53,7 @@ constexpr int PanFrameIntervalMs = 16;
 constexpr int EdgePanMarginPixels = 2;
 constexpr int EdgePanPollIntervalMs = 50;
 constexpr int WalkingFocusGraceMs = 250;
+constexpr int WalkingFocusBackMs = 80;
 constexpr int WalkingClickLongestMs = 400;
 // A double click gets in, not in and out again.
 constexpr int WalkingInteractionPauseMs = 600;
@@ -146,7 +147,10 @@ MapWidget::MapWidget(MapModel *model, MapTileRepository *tile_repository, GpsPro
     {
         if (mapApplicationInputFocusLost(state))
             inputFocusLost();
+        else
+            inputFocusBack();
     });
+    connect(qApp, &QGuiApplication::focusWindowChanged, this, &MapWidget::inputFocusBack);
 }
 
 MapWidget::~MapWidget()
@@ -337,8 +341,13 @@ void MapWidget::initPanAnimation()
     this->walking_focus_timer->setInterval(WalkingFocusGraceMs);
     connect(this->walking_focus_timer, &QTimer::timeout, this, [this]
     {
-        if (walkingModeActive() && !inputFocusInside())
-            cancelNavigationInput();
+        if (!walkingModeActive())
+            return;
+        const bool inside = inputFocusInside();
+        if (!inside && !this->walking_input_away)
+            releaseWalkingInput();
+        else if (inside && this->walking_input_away)
+            captureWalkingInput();
     });
 
     this->edge_pan_poll_timer = new QTimer(this);
@@ -608,6 +617,7 @@ bool MapWidget::startWalkingMode(const QPointF &activation_position)
     this->walking_stance = MapGlobeStance::Upright;
     this->walking_ground_clock.invalidate();
     this->walking_request_clock.invalidate();
+    this->walking_input_away = false;
 
     this->walk_transition = MapGlobeWalkTransition{
         camera.orbitEyePose(), this->walking->eyePose(), camera.orbitDistanceM()};
@@ -646,7 +656,7 @@ void MapWidget::setWalkingMenuOpen(bool open, bool failed)
         {
             if (qApp != nullptr)
                 qApp->removeEventFilter(this);
-            if (walkingModeActive())
+            if (walkingModeActive() && !this->walking_input_away)
             {
                 QPoint local = rect().center();
 #ifndef Q_OS_WASM
@@ -751,6 +761,7 @@ void MapWidget::finishWalkingMode(bool restore_cursor_position)
     const bool was_transition = this->walk_transition.has_value();
     this->walk_transition.reset();
     this->walking.reset();
+    this->walking_input_away = false;
     guiControllerBindings().setWalking(this, false);
     this->walking_zoom.reset();
     if (this->walking_menu_open)
@@ -831,7 +842,7 @@ void MapWidget::advanceWalking(qreal elapsed_seconds)
         if (!walkingModeActive())
             return;
     }
-    const bool held_still = this->walking_menu_open || this->walking->boardingVehicle();
+    const bool held_still = this->walking_menu_open || this->walking_input_away || this->walking->boardingVehicle();
     QPointF direction = held_still ? QPointF() : keyboardPanDirection();
     bool running = hasFastKeyboardPanInput();
     bool handbrake = this->handbrake_key_pressed;
@@ -1815,7 +1826,55 @@ void MapWidget::inputFocusLost()
     // Wayland compositors), even with a moment without any focus between
     // them, and also after a short click is over.
     if (!this->walking_focus_timer->isActive())
-        this->walking_focus_timer->start();
+        this->walking_focus_timer->start(WalkingFocusGraceMs);
+}
+
+void MapWidget::inputFocusBack()
+{
+    if (walkingModeActive() && this->walking_input_away && !this->walking_focus_timer->isActive())
+        this->walking_focus_timer->start(WalkingFocusBackMs);
+}
+
+// Another window has the keyboard: the walk goes on without input, and the
+// pointer is free.
+void MapWidget::releaseWalkingInput()
+{
+    this->walking_input_away = true;
+    this->walking_click_pending = false;
+    if (this->view_3d_orbit_active)
+        endView3dOrbit(false);
+    stopAllPanMovement();
+    ensurePanAnimationRunning();
+}
+
+void MapWidget::captureWalkingInput()
+{
+    if (!this->walking_input_away || !walkingModeActive())
+        return;
+    QPoint local = rect().center();
+#ifndef Q_OS_WASM
+    const QPoint pointer = mapFromGlobal(QCursor::pos());
+    const bool over_map = rect().contains(pointer);
+    if (!over_map && QGuiApplication::mouseButtons() != Qt::NoButton)
+    {
+        // Something else in the window is being clicked or the window dragged.
+        this->walking_focus_timer->start(WalkingFocusBackMs);
+        return;
+    }
+#endif
+    this->walking_input_away = false;
+    this->walking_click_pending = false;
+    if (!this->walking_menu_open)
+    {
+#ifndef Q_OS_WASM
+        if (over_map)
+            local = pointer;
+        else if (!this->view_3d_orbit_wayland_pointer_lock.isWaylandPlatform())
+            QCursor::setPos(mapToGlobal(local));
+#endif
+        beginView3dOrbit(local, mapToGlobal(local), View3dOrbitInput::Walking);
+    }
+    ensurePanAnimationRunning();
 }
 
 bool MapWidget::inputFocusInside() const
@@ -1914,7 +1973,14 @@ void MapWidget::focusOutEvent(QFocusEvent *event)
 
 void MapWidget::hideEvent(QHideEvent *event)
 {
-    cancelNavigationInput();
+    // Spontaneous: the whole window was minimized, not the map left.
+    if (walkingModeActive() && event->spontaneous())
+    {
+        if (!this->walking_input_away)
+            releaseWalkingInput();
+    }
+    else
+        cancelNavigationInput();
     this->edge_pan_poll_timer->stop();
     QWidget::hideEvent(event);
 }
@@ -1938,6 +2004,7 @@ void MapWidget::showEvent(QShowEvent *event)
         this->edge_pan_poll_timer->start();
         this->pollEdgePan();
     }
+    inputFocusBack();
 }
 
 void MapWidget::panMapByPixels(const QPoint &delta, bool keyboard_pan)
@@ -2284,6 +2351,8 @@ bool MapWidget::eventFilter(QObject *watched, QEvent *event)
 {
     // Do not let an application-wide shortcut reinterpret a captured
     // movement key, or prevent Escape from releasing the pointer.
+    if (this->walking_input_away)
+        return QWidget::eventFilter(watched, event);
     if (walkingModeActive() && event != nullptr)
     {
         if (event->type() == QEvent::ShortcutOverride)
@@ -2393,6 +2462,13 @@ bool MapWidget::handleMousePressEvent(QMouseEvent *event)
     if (!event)
         return false;
 
+    if (this->walking_input_away)
+    {
+        // This click only brings the focus back.
+        inputFocusBack();
+        event->accept();
+        return true;
+    }
     if (walkingModeActive())
     {
         if (!this->walk_transition && !this->walking_menu_open)
@@ -2537,6 +2613,11 @@ bool MapWidget::handleMouseMoveEvent(QMouseEvent *event)
     }
 
     const QPoint position = event->position().toPoint();
+    if (this->walking_input_away)
+    {
+        event->accept();
+        return true;
+    }
     if (!walkingModeActive())
         this->updatePointerCoordinates(position);
 
