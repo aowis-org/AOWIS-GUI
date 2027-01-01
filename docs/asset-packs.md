@@ -24,4 +24,10 @@ figure" of Render's `docs/host-integration.md`. If the figure cannot be used,
 the log says why and the explorer walks. The folder is read once per map view, so
 restart the GUI after changing it.
 
+**What a figure's animations are for:** a text file with the name of the model and the ending `.json` beside it in
+the archive (`figure.json` for `figure.glb`) lists resting poses and gestures for somebody who stands still, how
+often they come, and after how many seconds the player's own figure begins. "The player's figure" of Render's
+`docs/host-integration.md` describes the format. It can be changed in the archive without touching the model; what
+it gets wrong is left out with a line in the log. Without it the figure stands as before.
+
 Code: `src/config/asset_packs.cpp` and `figure_pictures.cpp`, test `aowis-asset-packs`.

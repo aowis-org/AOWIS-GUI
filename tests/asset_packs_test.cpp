@@ -82,28 +82,28 @@ int main(int argc, char **argv)
     const QByteArray chair = glb(R"({"meshes":[{}]})", 500);
     QTemporaryDir temporary;
     const QDir folder(temporary.path());
-    check(characterFromAssetPacks(folder.filePath("missing")).isEmpty() && characterFromAssetPacks(folder.path()).isEmpty(), "nothing there");
+    check(characterFromAssetPacks(folder.filePath("missing")).glb.isEmpty() && characterFromAssetPacks(folder.path()).glb.isEmpty(), "nothing there");
     write(folder.filePath("a-broken.zip"), "This is no archive, only some text that is long enough.");
     write(folder.filePath("b-chair.zip"), zip({{"readme.txt", "hello"}, {"chair.glb", chair}}, true));
     write(folder.filePath("figure.glb"), figure); // not in a pack
-    check(characterFromAssetPacks(folder.path()).isEmpty(), "no figure");
+    check(characterFromAssetPacks(folder.path()).glb.isEmpty(), "no figure");
     write(folder.filePath("n.zip"), zip({{"LICENSE.txt", "text"}, {"models/chair.glb", chair}, {"models/Figure.GLB", figure}}, true));
-    check(characterFromAssetPacks(folder.path()) == figure, "compressed, in a sub-directory");
+    check(characterFromAssetPacks(folder.path()).glb == figure, "compressed, in a sub-directory");
     write(folder.filePath("M.zip"), zip({{"other.glb", other}}, false));
-    check(characterFromAssetPacks(folder.path()) == other, "stored, first by name");
+    check(characterFromAssetPacks(folder.path()).glb == other, "stored, first by name");
     QByteArray damaged = zip({{"figure.glb", figure}}, true);
     damaged[damaged.size() / 2] = char(damaged.at(damaged.size() / 2) ^ 0x55);
     write(folder.filePath("c.zip"), damaged);
     write(folder.filePath("d.zip"), zip({{"figure.glb", figure}}, true).chopped(400));
-    check(characterFromAssetPacks(folder.path()) == other, "damaged packs are skipped");
+    check(characterFromAssetPacks(folder.path()).glb == other, "damaged packs are skipped");
     // All of them: named after the pack, or after the figure where there are several.
     write(folder.filePath("z.zip"), zip({{"in/One.glb", figure}, {"chair.glb", chair}, {"two.glb", other}}, true));
     const std::vector<AssetPackFigure> all = figuresInAssetPacks(folder.path());
     check(all.size() == 4 && all[0].name == "M" && all[1].name == "n" && all[2].name == "One" && all[3].name == "two", "names of all figures");
-    check(all.size() == 4 && all[0].load() == characterFromAssetPacks(folder.path()) && all[1].load() == figure
-              && all[2].load() == figure && all[3].load() == other && all[2].id != all[3].id, "each loads its own");
-    check(all.size() == 4 && characterFromAssetPacks(folder.path(), all[3].id) == other && characterFromAssetPacks(folder.path(), all[2].id) == figure
-              && characterFromAssetPacks(folder.path(), "gone.zip/x.glb") == other, "the wanted figure, or else the first");
+    check(all.size() == 4 && all[0].load().glb == characterFromAssetPacks(folder.path()).glb && all[1].load().glb == figure
+              && all[2].load().glb == figure && all[3].load().glb == other && all[2].id != all[3].id, "each loads its own");
+    check(all.size() == 4 && characterFromAssetPacks(folder.path(), all[3].id).glb == other && characterFromAssetPacks(folder.path(), all[2].id).glb == figure
+              && characterFromAssetPacks(folder.path(), "gone.zip/x.glb").glb == other, "the wanted figure, or else the first");
     // Pictures are kept until the pack changes.
     QImage picture(24, 32, QImage::Format_ARGB32);
     picture.fill(qRgba(10, 200, 30, 255));
@@ -120,12 +120,19 @@ int main(int argc, char **argv)
     const std::vector<AssetPackFigure> changed = figuresInAssetPacks(folder.path());
     check(changed.size() == 4 && changed[2].file_name == "One" && cachedFigurePicture(changed[2], folder.path()).isNull(), "the pack has changed");
     QFile::remove(folder.filePath("z.zip"));
-    check(all.size() == 4 && all[3].load().isEmpty(), "pack removed meanwhile");
+    check(all.size() == 4 && all[3].load().glb.isEmpty(), "pack removed meanwhile");
+    // A config belongs to the figure of the same name beside it, wherever it is in the archive.
+    const QByteArray config = R"({"version": 1})";
+    write(folder.filePath("k.zip"), zip({{"in/One.json", config}, {"two.json", "other"}, {"in/One.glb", figure}, {"three.glb", other}}, true));
+    const AssetPackFigureFile configured = characterFromAssetPacks(folder.path(), "k.zip/in/One.glb");
+    check(configured.glb == figure && configured.config == config, "with its config");
+    check(characterFromAssetPacks(folder.path(), "k.zip/three.glb").config.isEmpty(), "without one");
+    QFile::remove(folder.filePath("k.zip"));
     // An archive of a common ZIP program, if the caller has one.
     if (argc == 3)
     {
         QFile expected(QString::fromLocal8Bit(argv[2]));
-        check(expected.open(QIODevice::ReadOnly) && characterFromAssetPacks(QString::fromLocal8Bit(argv[1])) == expected.readAll(), "real pack");
+        check(expected.open(QIODevice::ReadOnly) && characterFromAssetPacks(QString::fromLocal8Bit(argv[1])).glb == expected.readAll(), "real pack");
     }
     if (failures == 0)
         std::puts("Asset pack tests passed");

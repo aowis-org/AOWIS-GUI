@@ -85,7 +85,8 @@ MapBgfxSurface::MapBgfxSurface(MapModel *model, QWidget *parent)
     const QString explorer = QStringLiteral("explorer");
     this->view->setPlayerFigureSource([directory = assetPackDirectory(), player, explorer]()
     {
-        return player == explorer ? QByteArray() : characterFromAssetPacks(directory, player);
+        const AssetPackFigureFile file = player == explorer ? AssetPackFigureFile() : characterFromAssetPacks(directory, player);
+        return MapBgfxMapView::FigureFile(file.glb, file.config);
     });
     this->view->setPlayerFigureChosenHandler([](const QString &id)
     {
@@ -98,7 +99,12 @@ MapBgfxSurface::MapBgfxSurface(MapModel *model, QWidget *parent)
     {
         std::vector<MapBgfxMapView::FigureModel> models;
         for (const AssetPackFigure &figure : figuresInAssetPacks(directory))
-            models.push_back({figure.id, figure.name, figure.id == player, figure.load,
+            models.push_back({figure.id, figure.name, figure.id == player,
+                              [figure]()
+                              {
+                                  const AssetPackFigureFile file = figure.load();
+                                  return MapBgfxMapView::FigureFile(file.glb, file.config);
+                              },
                               [figure, directory]() { return cachedFigurePicture(figure, directory); },
                               [figure, directory](const QImage &picture) { cacheFigurePicture(figure, picture, directory); }});
         // Without a choice, or if that one is gone, the first.

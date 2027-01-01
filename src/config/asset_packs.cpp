@@ -14,12 +14,15 @@
 
 #include <algorithm>
 #include <array>
+#include <optional>
+#include <utility>
 #include <vector>
 
 namespace
 {
 constexpr qint64 LargestPack = 1024LL * 1024 * 1024;
 constexpr quint32 LargestFigure = 512u * 1024 * 1024;
+constexpr quint32 LargestConfig = 1024 * 1024;
 
 quint32 u16(const QByteArray &bytes, qsizetype at)
 {
@@ -269,18 +272,21 @@ bool isFigure(const QByteArray &glb)
         && !root.value(QStringLiteral("animations")).toArray().isEmpty();
 }
 
-struct Figure
+struct Entry
 {
-    QString entry;
-    QByteArray glb;
+    QString name;
+    quint32 flags = 0;
+    quint32 method = 0;
+    quint32 crc = 0;
+    quint32 packed = 0;
+    quint32 size = 0;
+    qint64 local = 0;
 };
 
-// Only the first one or the one of this name, or all; error says why an
-// archive could not be read.
-enum class Wanted { First, Named, All };
-std::vector<Figure> figuresIn(const QByteArray &zip, QString &error, Wanted wanted, const QString &wanted_name = {})
+// Of the whole archive; error says why it could not be read.
+std::vector<Entry> entriesOf(const QByteArray &zip, QString &error)
 {
-    std::vector<Figure> result;
+    std::vector<Entry> result;
     // The end record is the last thing in the file, before a comment.
     qsizetype end = zip.size() - 22;
     const qsizetype earliest = std::max<qsizetype>(0, end - 65535);
@@ -300,52 +306,85 @@ std::vector<Figure> figuresIn(const QByteArray &zip, QString &error, Wanted want
             return result;
         }
         const qsizetype at = qsizetype(entry);
-        const quint32 flags = u16(zip, at + 8);
-        const quint32 method = u16(zip, at + 10);
-        const quint32 crc = u32(zip, at + 16);
-        const quint32 packed = u32(zip, at + 20);
-        const quint32 size = u32(zip, at + 24);
         const qint64 name_length = u16(zip, at + 28);
-        const qint64 local = u32(zip, at + 42);
         entry += 46 + name_length + u16(zip, at + 30) + u16(zip, at + 32);
         if (entry > zip.size())
         {
             error = QStringLiteral("damaged directory");
             return result;
         }
-        const QString name = QString::fromUtf8(zip.constData() + at + 46, qsizetype(name_length));
-        if (!name.endsWith(QStringLiteral(".glb"), Qt::CaseInsensitive) || (wanted == Wanted::Named && name != wanted_name))
-            continue;
-        if ((flags & 1u) || (method != 0 && method != 8) || size > LargestFigure
-            || local > zip.size() - 30 || u32(zip, qsizetype(local)) != 0x04034b50u)
-        {
-            error = QStringLiteral("unsupported entry");
-            continue;
-        }
-        const qint64 data = local + 30 + u16(zip, qsizetype(local) + 26) + u16(zip, qsizetype(local) + 28);
-        if (data + packed > zip.size())
-        {
-            error = QStringLiteral("truncated entry");
-            continue;
-        }
-        QByteArray bytes = zip.mid(qsizetype(data), qsizetype(packed));
-        if (method == 8)
-        {
-            const QByteArray deflated = bytes;
-            if (!Inflater(deflated, qsizetype(size)).run(bytes))
-            {
-                error = QStringLiteral("damaged entry");
-                continue;
-            }
-        }
-        if (bytes.size() != qsizetype(size) || crc32(bytes) != crc)
+        result.push_back({QString::fromUtf8(zip.constData() + at + 46, qsizetype(name_length)), u16(zip, at + 8), u16(zip, at + 10),
+                          u32(zip, at + 16), u32(zip, at + 20), u32(zip, at + 24), u32(zip, at + 42)});
+    }
+    return result;
+}
+
+std::optional<QByteArray> contentsOf(const QByteArray &zip, const Entry &entry, quint32 largest, QString &error)
+{
+    if ((entry.flags & 1u) || (entry.method != 0 && entry.method != 8) || entry.size > largest
+        || entry.local > zip.size() - 30 || u32(zip, qsizetype(entry.local)) != 0x04034b50u)
+    {
+        error = QStringLiteral("unsupported entry");
+        return std::nullopt;
+    }
+    const qint64 data = entry.local + 30 + u16(zip, qsizetype(entry.local) + 26) + u16(zip, qsizetype(entry.local) + 28);
+    if (data + entry.packed > zip.size())
+    {
+        error = QStringLiteral("truncated entry");
+        return std::nullopt;
+    }
+    QByteArray bytes = zip.mid(qsizetype(data), qsizetype(entry.packed));
+    if (entry.method == 8)
+    {
+        const QByteArray deflated = bytes;
+        if (!Inflater(deflated, qsizetype(entry.size)).run(bytes))
         {
             error = QStringLiteral("damaged entry");
-            continue;
+            return std::nullopt;
         }
-        if (!isFigure(bytes))
+    }
+    if (bytes.size() != qsizetype(entry.size) || crc32(bytes) != entry.crc)
+    {
+        error = QStringLiteral("damaged entry");
+        return std::nullopt;
+    }
+    return bytes;
+}
+
+struct Figure
+{
+    QString entry;
+    AssetPackFigureFile file;
+};
+
+// Only the first one or the one of this name, or all; error says why an
+// archive could not be read.
+enum class Wanted { First, Named, All };
+std::vector<Figure> figuresIn(const QByteArray &zip, QString &error, Wanted wanted, const QString &wanted_name = {})
+{
+    std::vector<Figure> result;
+    const std::vector<Entry> entries = entriesOf(zip, error);
+    for (const Entry &entry : entries)
+    {
+        if (!entry.name.endsWith(QStringLiteral(".glb"), Qt::CaseInsensitive) || (wanted == Wanted::Named && entry.name != wanted_name))
             continue;
-        result.push_back({name, bytes});
+        const std::optional<QByteArray> glb = contentsOf(zip, entry, LargestFigure, error);
+        if (!glb || !isFigure(*glb))
+            continue;
+        AssetPackFigureFile file{*glb, {}};
+        const QString config = entry.name.chopped(4) + QStringLiteral(".json");
+        for (const Entry &other : entries)
+            if (other.name.compare(config, Qt::CaseInsensitive) == 0)
+            {
+                QString problem;
+                const std::optional<QByteArray> text = contentsOf(zip, other, LargestConfig, problem);
+                if (text)
+                    file.config = *text;
+                else
+                    qWarning() << "The config of a figure cannot be read," << problem << ":" << other.name;
+                break;
+            }
+        result.push_back({entry.name, std::move(file)});
         if (wanted != Wanted::All)
             return result;
     }
@@ -385,14 +424,14 @@ QString assetPackDirectory()
 #endif
 }
 
-QByteArray characterFromAssetPacks(const QString &directory, const QString &wanted)
+AssetPackFigureFile characterFromAssetPacks(const QString &directory, const QString &wanted)
 {
     for (const QFileInfo &pack : wanted.isEmpty() ? QFileInfoList() : packsIn(directory))
         if (wanted.startsWith(pack.fileName() + QLatin1Char('/')))
         {
             const std::vector<Figure> figures = figuresOf(pack, Wanted::Named, wanted.mid(pack.fileName().size() + 1));
             if (!figures.empty())
-                return figures.front().glb;
+                return figures.front().file;
         }
     for (const QFileInfo &pack : packsIn(directory))
     {
@@ -400,7 +439,7 @@ QByteArray characterFromAssetPacks(const QString &directory, const QString &want
         if (figures.empty())
             continue;
         qInfo() << "Walking figure from" << pack.filePath();
-        return figures.front().glb;
+        return figures.front().file;
     }
     return {};
 }
@@ -420,7 +459,7 @@ std::vector<AssetPackFigure> figuresInAssetPacks(const QString &directory)
                               [pack, entry]()
                               {
                                   const std::vector<Figure> again = figuresOf(pack, Wanted::Named, entry);
-                                  return again.empty() ? QByteArray() : again.front().glb;
+                                  return again.empty() ? AssetPackFigureFile() : again.front().file;
                               }, {}, {}});
             AssetPackFigure &own = result.back();
             own.version = QStringLiteral("%1|%2|%3").arg(own.id).arg(pack.size()).arg(pack.lastModified().toMSecsSinceEpoch());
