@@ -11,7 +11,9 @@ RAKE = (-.431, .902)            # (forward, up) direction up the fork
 GRIP = (.400, .270, 1.200)
 GRIP_OUTER = (.462, .250, 1.196)
 PEG = (.235, -.195, .355)
+REAR_PEG = (.215, -.350, .495)  # of the passenger
 SEAT_TOP = .880
 
 HIP = (.095, -.400, .960)
+REAR_HIP = (.095, -.690, 1.045)
 EYE = (0, -.145, 1.640)

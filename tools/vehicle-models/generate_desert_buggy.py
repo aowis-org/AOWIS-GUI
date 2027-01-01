@@ -478,7 +478,7 @@ for k in range(3):
     middle = wheel_c - column * .035
     strap([middle, middle.lerp(out, .5) - column * .012, out], .030, ALUM, .004, side=column.cross(out - wheel_c))
 lathe(wheel_c - column * .050, column, [(0, .040), (.020, .042), (.030, .032), (.032, .002)], BLACK, sides=28)
-rod(wheel_c - column * .05, wheel_c - column * .36, .016, CAST)
+rod(wheel_c - column * .05, wheel_c - column * .50, .016, CAST)
 rod(wheel_c - column * .10, wheel_c - column * .20, .030, BLACK, sides=20)
 for s, tip in ((-1, .030), (1, -.010)):
     a = wheel_c - column * .13

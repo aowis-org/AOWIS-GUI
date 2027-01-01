@@ -13,7 +13,8 @@ Forward accelerates, backward brakes and then walks the bike backwards, left/rig
 gently brakes. C switches between rider-eye and terrain-aware chase camera.
 In exterior views the player's figure rides it (see `../character-models/README.md`);
 the emergency seat fallback hides it. Mount/dismount are immediate rather
-than SHERP-style entrance animations. The figure's hands follow the handlebar;
+than SHERP-style entrance animations. The figure's hands follow the handlebar
+and a companion who follows the player sits behind it, hands at the driver's waist and feet on the rear pegs;
 the handlebar, front fork, and wheels are independently articulated.
 The combined bike/rider mass (320 kg), spring tuning and engine settings are
 provisional game controls, not manufacturer specifications.
@@ -21,12 +22,12 @@ provisional game controls, not manufacturer specifications.
 Steering, front fork, both wheels, swingarm, drive hub and rear shock are separate
 nodes. Their names are read by `mapGlobeMotorbikeWheelRig()` in Render; the parts
 named `suspension_R_<part>` follow the rear wheel (see "Buggies" in Render's
-`docs/host-integration.md`). The model has a 1.60 m wheelbase and 246,072 triangles;
+`docs/host-integration.md`). The model has a 1.60 m wheelbase and 247,824 triangles;
 dimensions are in `motorbike_metadata.json`. Design: finned boxer engine, crash bars,
 spoked wheels, aluminium cases, luggage roll, additional lamps, navigation device. It
 is our own design without brand marks, not a replica.
 
-- `motorbike_layout.py`: axles, steering head, grips, pegs and the rider's hips and eye
+- `motorbike_layout.py`: axles, steering head, grips, pegs, and the hips and eye of the rider and the hips of the passenger
 - `generate_motorbike.py`: the bike
 - `vehicle_kit.py`: modelling tools and baked shading, shared with the desert buggy
 

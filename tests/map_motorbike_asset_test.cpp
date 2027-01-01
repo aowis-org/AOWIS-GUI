@@ -62,7 +62,7 @@ int main(int argc, char **argv)
         if (part.wheel != 1)
             return 1;
     const QSize previewSize(480, 400);
-    if (!front || !rear || triangles != 246072 || bike.materials.size() != 27 || glass != 1
+    if (!front || !rear || triangles != 247824 || bike.materials.size() != 27 || glass != 1
         || QImage(assets.filePath(QStringLiteral("sherp-preview.png"))).size() != previewSize
         || QImage(assets.filePath(QStringLiteral("motorbike-preview.png"))).size() != previewSize)
         return 1;

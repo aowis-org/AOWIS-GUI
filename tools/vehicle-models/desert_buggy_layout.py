@@ -17,7 +17,7 @@ SEAT_F = -.02             # middle of the cushion
 CUSHION_TOP = .60
 SEAT_LEAN_DEG = 17.0
 
-STEERING_F, STEERING_U = .325, 1.045
+STEERING_F, STEERING_U = .199, 1.106
 STEERING_RADIUS = .165
 STEERING_LEAN = (-.90, .44)   # (forward, up) direction from the wheel to the driver
 PEDAL_F, PEDAL_U = .80, .60
