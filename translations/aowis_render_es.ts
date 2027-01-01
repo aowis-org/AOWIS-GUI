@@ -435,6 +435,10 @@ Haga clic para elegir los colores</translation>
       <translation>Bloq Mayús: cuerpo propio</translation>
     </message>
     <message>
+      <source>Loading the figure</source>
+      <translation>Cargando el personaje</translation>
+    </message>
+    <message>
       <source>%1: map</source>
       <translation>%1: mapa</translation>
     </message>

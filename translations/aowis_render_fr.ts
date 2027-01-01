@@ -435,6 +435,10 @@ Cliquez pour choisir les couleurs</translation>
       <translation>Verr. Maj : son propre corps</translation>
     </message>
     <message>
+      <source>Loading the figure</source>
+      <translation>Chargement du personnage</translation>
+    </message>
+    <message>
       <source>%1: map</source>
       <translation>%1 : carte</translation>
     </message>

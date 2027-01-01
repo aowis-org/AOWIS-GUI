@@ -74,9 +74,9 @@ MapBgfxSurface::MapBgfxSurface(MapModel *model, QWidget *parent)
         return action == GuiShortcutId::WalkCamera ? WalkingKey::Camera
             : action == GuiShortcutId::WalkSmallMap ? WalkingKey::Map : WalkingKey::None;
     });
-    // Another walking figure from the user's asset packs, if there is one.
-    this->view->setPlayerFigureSource([]() { return characterFromAssetPacks(); });
-    // And all of them for other people. Runs in a thread of the view's.
+    // Another walking figure from the user's asset packs, if there is one,
+    // and all of them for other people. Both run in threads of the view's.
+    this->view->setPlayerFigureSource([directory = assetPackDirectory()]() { return characterFromAssetPacks(directory); });
     this->view->setFigureModelSource([directory = assetPackDirectory()]()
     {
         std::vector<MapBgfxMapView::FigureModel> models;
