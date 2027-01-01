@@ -283,8 +283,8 @@
   <context>
     <name>SettingsWidget</name>
     <message>
-      <source>Keyboard Shortcuts</source>
-      <translation>Tastenkürzel</translation>
+      <source>Keyboard and Controller</source>
+      <translation>Tastatur und Controller</translation>
     </message>
     <message>
       <source>Map Settings</source>
@@ -3003,16 +3003,8 @@ Rechtsklick: zu 1,0× zurückkehren</translation>
       <translation>Projekteinheiten: %1 (nicht angezeigt, Ihr lokales Profil wird verwendet)</translation>
     </message>
     <message>
-      <source>All keyboard shortcuts were reset to their advertised defaults.</source>
-      <translation>Alle Tastenkürzel wurden auf ihre Standardwerte zurückgesetzt.</translation>
-    </message>
-    <message>
       <source>Reset Keyboard Shortcuts</source>
       <translation>Tastenkürzel zurücksetzen</translation>
-    </message>
-    <message>
-      <source>Reset all keyboard shortcuts to their advertised defaults?</source>
-      <translation>Alle Tastenkürzel auf ihre Standardwerte zurücksetzen?</translation>
     </message>
     <message>
       <source>Editing keyboard shortcut for %1.</source>
@@ -3293,10 +3285,6 @@ Rechtsklick: zu 1,0× zurückkehren</translation>
     <message>
       <source>Errors only</source>
       <translation>Nur Fehler</translation>
-    </message>
-    <message>
-      <source>Keyboard Shortcuts</source>
-      <translation>Tastenkürzel</translation>
     </message>
     <message>
       <source>Change application shortcuts here. Changes apply immediately for this browser session.</source>
@@ -5250,6 +5238,62 @@ Dies kann nicht rückgängig gemacht werden.</translation>
       <source>Held together with the movement keys.</source>
       <translation>Zusammen mit den Bewegungstasten halten.</translation>
     </message>
+    <message>
+      <source>Controller</source>
+      <translation>Controller</translation>
+    </message>
+    <message>
+      <source>Keyboard and Controller</source>
+      <translation>Tastatur und Controller</translation>
+    </message>
+    <message>
+      <source>Click, then press a button or trigger on the controller, or push a stick.</source>
+      <translation>Anklicken, dann am Controller eine Taste oder einen Trigger drücken oder einen Stick bewegen.</translation>
+    </message>
+    <message>
+      <source>Add a second controller input for the same action</source>
+      <translation>Zweite Controller-Eingabe für dieselbe Aktion hinzufügen</translation>
+    </message>
+    <message>
+      <source>Use no controller input for this action</source>
+      <translation>Keine Controller-Eingabe für diese Aktion</translation>
+    </message>
+    <message>
+      <source>Press a button…</source>
+      <translation>Taste drücken…</translation>
+    </message>
+    <message>
+      <source>Turning speed:</source>
+      <translation>Drehgeschwindigkeit:</translation>
+    </message>
+    <message>
+      <source>Dead zone of the sticks:</source>
+      <translation>Totzone der Sticks:</translation>
+    </message>
+    <message>
+      <source>Larger if the map moves although nobody touches the stick.</source>
+      <translation>Größer stellen, wenn sich die Karte bewegt, obwohl niemand den Stick berührt.</translation>
+    </message>
+    <message>
+      <source>Game controller: not supported by this build</source>
+      <translation>Gamecontroller: von dieser Version nicht unterstützt</translation>
+    </message>
+    <message>
+      <source>Game controller: none connected</source>
+      <translation>Gamecontroller: keiner angeschlossen</translation>
+    </message>
+    <message>
+      <source>Game controller: %1</source>
+      <translation>Gamecontroller: %1</translation>
+    </message>
+    <message>
+      <source>Reset all keyboard shortcuts and controller assignments to their defaults?</source>
+      <translation>Alle Tastenkürzel und Controller-Belegungen auf ihre Standardwerte zurücksetzen?</translation>
+    </message>
+    <message>
+      <source>All shortcuts were reset to their defaults.</source>
+      <translation>Alle Belegungen wurden auf ihre Standardwerte zurückgesetzt.</translation>
+    </message>
   </context>
   <context>
     <name>HistoryDock</name>
@@ -6268,6 +6312,50 @@ Merge-Commit: Weitere Elternrevisionen sind unter Projekte sichtbar.</translatio
     <message>
       <source>Mouse wheel</source>
       <translation>Mausrad</translation>
+    </message>
+    <message>
+      <source>Turn the view left</source>
+      <translation>Ansicht nach links drehen</translation>
+    </message>
+    <message>
+      <source>Turn the view right</source>
+      <translation>Ansicht nach rechts drehen</translation>
+    </message>
+    <message>
+      <source>Tilt the view up to the horizon</source>
+      <translation>Ansicht nach oben zum Horizont neigen</translation>
+    </message>
+    <message>
+      <source>Tilt the view down to the ground</source>
+      <translation>Ansicht nach unten zum Boden neigen</translation>
+    </message>
+    <message>
+      <source>Move and zoom faster (hold)</source>
+      <translation>Schneller bewegen und zoomen (halten)</translation>
+    </message>
+    <message>
+      <source>Start walking at the crosshair</source>
+      <translation>Am Fadenkreuz loslaufen</translation>
+    </message>
+    <message>
+      <source>Look up</source>
+      <translation>Nach oben schauen</translation>
+    </message>
+    <message>
+      <source>Look down</source>
+      <translation>Nach unten schauen</translation>
+    </message>
+    <message>
+      <source>Look left</source>
+      <translation>Nach links schauen</translation>
+    </message>
+    <message>
+      <source>Look right</source>
+      <translation>Nach rechts schauen</translation>
+    </message>
+    <message>
+      <source>Mouse</source>
+      <translation>Maus</translation>
     </message>
   </context>
   <context>
@@ -12525,6 +12613,67 @@ Schließen Sie sein Laufwerk an und berechnen Sie erneut, oder wählen Sie in de
     <message>
       <source>“%1” is taken off the list, and its storms are no longer shown. No files are deleted. Add the folder again to get them back.</source>
       <translation>„%1“ wird aus der Liste genommen, und seine Regenereignisse werden nicht mehr angezeigt. Es werden keine Dateien gelöscht. Fügen Sie den Ordner wieder hinzu, um sie zurückzubekommen.</translation>
+    </message>
+  </context>
+  <context>
+    <name>GameController</name>
+    <message>
+      <source>Left stick %1</source>
+      <translation>Linker Stick %1</translation>
+    </message>
+    <message>
+      <source>Right stick %1</source>
+      <translation>Rechter Stick %1</translation>
+    </message>
+    <message>
+      <source>D-pad %1</source>
+      <translation>Steuerkreuz %1</translation>
+    </message>
+    <message>
+      <source>Press left stick</source>
+      <translation>Linken Stick drücken</translation>
+    </message>
+    <message>
+      <source>Press right stick</source>
+      <translation>Rechten Stick drücken</translation>
+    </message>
+    <message>
+      <source>Create</source>
+      <translation>Create</translation>
+    </message>
+    <message>
+      <source>Options</source>
+      <translation>Options</translation>
+    </message>
+    <message>
+      <source>View</source>
+      <translation>Ansicht</translation>
+    </message>
+    <message>
+      <source>Menu</source>
+      <translation>Menü</translation>
+    </message>
+  </context>
+  <context>
+    <name>GuiControllerBindings</name>
+    <message>
+      <source>%1 is already used for "%2".</source>
+      <translation>%1 wird bereits für „%2“ verwendet.</translation>
+    </message>
+    <message>
+      <source>Failed to save the controller configuration.</source>
+      <translation>Die Controller-Belegung konnte nicht gespeichert werden.</translation>
+    </message>
+  </context>
+  <context>
+    <name>MapBgfxSurface</name>
+    <message>
+      <source>Left stick</source>
+      <translation>Linker Stick</translation>
+    </message>
+    <message>
+      <source>Right stick</source>
+      <translation>Rechter Stick</translation>
     </message>
   </context>
 </TS>

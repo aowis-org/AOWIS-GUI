@@ -98,5 +98,11 @@ git submodule update --init --recursive -- \
 # Never recursive: AOWIS needs none of bgfx's own submodules. --depth 1 only
 # affects new clones; existing full clones are left as they are.
 git submodule update --init --depth 1 -- "${bgfx_paths[@]}"
+# Game controllers. ZIP patches cannot carry its gitlink either.
+if [[ "$(git ls-files --stage -- external/SDL)" == '160000 '* ]]; then
+    git submodule update --init --depth 1 -- external/SDL
+else
+    ./git_submodule_update.sh --sdl
+fi
 "${PWD}/tools/verify_render_checkout.sh" "$render_path"
 tools/bgfx_sparse_checkout.sh ${sparse_option}

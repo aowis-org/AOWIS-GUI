@@ -1,12 +1,15 @@
 #ifndef KEYBOARD_SHORTCUTS_SETTINGS_WIDGET_H
 #define KEYBOARD_SHORTCUTS_SETTINGS_WIDGET_H
 
+#include "config/controller_bindings.h"
 #include "config/shortcut_registry.h"
 
 #include <QHash>
 #include <QWidget>
 
+class ControllerInputEdit;
 class QComboBox;
+class QDoubleSpinBox;
 class QEvent;
 class QLabel;
 class QKeySequenceEdit;
@@ -37,6 +40,10 @@ private:
     // Hold modifiers (globe orbit / free look): a combo of the allowed keys.
     QHash<int, QTreeWidgetItem *> hold_modifier_items;
     QHash<int, QComboBox *> hold_modifier_editors;
+    QHash<QTreeWidgetItem *, ControllerInputEdit *> controller_editors;
+    QLabel *controller_status = nullptr;
+    QDoubleSpinBox *controller_look_speed = nullptr;
+    QDoubleSpinBox *controller_dead_zone = nullptr;
 
     void buildShortcutSettings();
     void refreshShortcutEditor(GuiShortcutId id);
@@ -45,6 +52,8 @@ private:
     void refreshShortcutFilter();
     void validateShortcutEditor(GuiShortcutId id, const QKeySequence &sequence);
     void commitShortcutEditor(GuiShortcutId id);
+    void addControllerEditor(QTreeWidgetItem *item, const GuiControllerAction &action);
+    void refreshController();
     void showStatus(const QString &message, bool error);
 };
 

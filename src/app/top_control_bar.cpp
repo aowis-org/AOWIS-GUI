@@ -10,6 +10,7 @@
 #include "config/unit_profile_manager.h"
 #include "config/unit_profile_menu.h"
 #include "config/shortcut_registry.h"
+#include "config/controller_bindings.h"
 #include "widgets/combo_checkboxes.h"
 #ifdef Q_OS_WASM
 #include "widgets/wasm_popup_menu.h"
@@ -1056,6 +1057,8 @@ void TopControlBar::addSimulationControls()
     installShortcutEditContextMenu(
         this->button_sim_start,
         GuiShortcutId::SimulationRun);
+    guiControllerClicks(this->button_sim_start, GuiShortcutId::SimulationRun);
+    guiControllerClicks(this->button_sim_start, GuiShortcutId::SimulationRunAlternate);
 
     connect(&guiShortcutRegistry(), &GuiShortcutRegistry::shortcutChanged,
             this, [this, simulation_primary_action, simulation_alternate_action](GuiShortcutId id)
@@ -1312,6 +1315,7 @@ void TopControlBar::addViewControls()
     installShortcutEditContextMenu(
         this->button_fullscreen,
         GuiShortcutId::Fullscreen);
+    guiControllerClicks(this->button_fullscreen, GuiShortcutId::Fullscreen);
 
     connect(&guiShortcutRegistry(), &GuiShortcutRegistry::shortcutChanged,
             this, [this](GuiShortcutId id)

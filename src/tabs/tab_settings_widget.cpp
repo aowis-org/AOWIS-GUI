@@ -33,7 +33,7 @@ SettingsWidget::SettingsWidget(QWidget *parent)
     layout->addWidget(this->pages, 1);
 
     this->keyboard_shortcuts_page = new KeyboardShortcutsSettingsWidget(this->pages);
-    this->table_of_contents->addItem(tr("Keyboard Shortcuts"));
+    this->table_of_contents->addItem(tr("Keyboard and Controller"));
     this->pages->addWidget(this->keyboard_shortcuts_page);
 
     this->map_settings_page = new MapSettingsWidget(this->pages);
@@ -105,7 +105,7 @@ void SettingsWidget::changeEvent(QEvent *event)
     QWidget::changeEvent(event);
     if (event->type() == QEvent::LanguageChange && this->table_of_contents->count() == 5)
     {
-        this->table_of_contents->item(0)->setText(tr("Keyboard Shortcuts"));
+        this->table_of_contents->item(0)->setText(tr("Keyboard and Controller"));
         this->table_of_contents->item(1)->setText(tr("Map Settings"));
         this->table_of_contents->item(2)->setText(tr("Units"));
         QListWidgetItem *entry = this->table_of_contents->item(3);

@@ -1,5 +1,7 @@
 #include "map/core/map_provider_selector.h"
 
+#include "config/controller_bindings.h"
+
 #include "config/shortcut_registry.h"
 #include "map/core/gui_available_map_provider_directory.h"
 #include "map/core/map_model.h"
@@ -67,6 +69,12 @@ MapProviderSelector::MapProviderSelector(MapModel *map_model, GuiAvailableMapPro
     }
     connect(&guiShortcutRegistry(), &GuiShortcutRegistry::shortcutChanged,
             this, [this](GuiShortcutId) { refreshShortcuts(); });
+    connect(&guiControllerBindings(), &GuiControllerBindings::triggered, this, [this](const GuiControllerAction &action)
+    {
+        for (int index = 0; isVisible() && isEnabled() && index < ShortcutCount; ++index)
+            if (action == GuiControllerAction(Presets[index].shortcut) && findData(QString::fromLatin1(Presets[index].provider_id)) >= 0)
+                selectByShortcut(index);
+    });
     connect(this, &QComboBox::activated, this, [this](int index)
     {
         if (index < 0)

@@ -39,6 +39,8 @@
 #endif
 
 #include "common/_enums_structs.h"
+#include "config/shortcut_registry.h"
+#include "map/core/map_vehicle_menu_input.h"
 
 // Navigation controller of one map: turns mouse, wheel and keyboard input
 // (and the zoom / pan buttons) into MapModel camera changes and reports the
@@ -226,6 +228,19 @@ private:
     // A press of a pan key (arrows or the configured shortcuts): marks it
     // held and remembers its physical key.
     bool pressKeyboardPanKey(QKeyEvent *event);
+    // Game controller (config/controller_bindings.h). Its sticks and triggers
+    // are read once per navigation step, next to the held keys.
+    void initController();
+    void advanceController(qreal elapsed_seconds);
+    void endControllerTurn();
+    QPointF controllerPan() const; // view direction, x right, y down, up to 1
+    void advanceControllerLook(qreal elapsed_seconds);
+    void controllerAction(GuiShortcutId id);
+    // The vehicle menu, getting in and out, and leaving. False if the key has
+    // nothing to do with that now.
+    bool performWalkingMenuKey(MapVehicleMenuInput::Key key, bool repeat);
+    void jumpOrGetUp();
+    void chooseWalkingStance(GuiShortcutId id);
     bool hasKeyboardPanInput() const;
     bool hasFastKeyboardPanInput() const;
     void advanceNavigation(qreal elapsed_seconds);
@@ -367,6 +382,11 @@ private:
     bool zoom_out_key_pressed = false;
     NavigationKeyIdentity zoom_in_key_identity;
     NavigationKeyIdentity zoom_out_key_identity;
+    double controller_zoom = 0.0;
+    bool controller_zoom_active = false;
+    bool controller_turning = false;
+    bool controller_binoculars = false;
+    QPointF controller_turn_fraction;
     bool keyboard_pan_motion_active = false;
     bool external_navigation_frame_driver = false;
 
@@ -392,6 +412,10 @@ private:
 #endif
 
 signals:
+    // A game controller asks for what a click on the HUD's figure does.
+    void walkingRequested(QPointF position);
+    // The same for the first-person keys that the map view handles itself.
+    void walkingViewActionRequested(GuiShortcutId id);
     // The zoom level shown to the person: the continuous 2D zoom, or in
     // Globe mode the 2D-equivalent level of the camera distance (see
     // MapModel::viewGlobeZoomLevel()). Used by the footer's live zoom

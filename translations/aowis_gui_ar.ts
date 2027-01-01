@@ -291,8 +291,8 @@
   <context>
     <name>SettingsWidget</name>
     <message>
-      <source>Keyboard Shortcuts</source>
-      <translation>اختصارات لوحة المفاتيح</translation>
+      <source>Keyboard and Controller</source>
+      <translation>لوحة المفاتيح ووحدة التحكم</translation>
     </message>
     <message>
       <source>Map Settings</source>
@@ -3051,16 +3051,8 @@ Right-click: animate back to 1.0×</source>
       <translation>وحدات المشروع: %1 (غير معروضة، يُستخدم ملفك المحلي)</translation>
     </message>
     <message>
-      <source>All keyboard shortcuts were reset to their advertised defaults.</source>
-      <translation>تمت إعادة تعيين جميع اختصارات لوحة المفاتيح إلى قيمها الافتراضية.</translation>
-    </message>
-    <message>
       <source>Reset Keyboard Shortcuts</source>
       <translation>إعادة تعيين اختصارات لوحة المفاتيح</translation>
-    </message>
-    <message>
-      <source>Reset all keyboard shortcuts to their advertised defaults?</source>
-      <translation>هل تريد إعادة تعيين جميع اختصارات لوحة المفاتيح إلى قيمها الافتراضية؟</translation>
     </message>
     <message>
       <source>Editing keyboard shortcut for %1.</source>
@@ -3341,10 +3333,6 @@ Right-click: animate back to 1.0×</source>
     <message>
       <source>Errors only</source>
       <translation>الأخطاء فقط</translation>
-    </message>
-    <message>
-      <source>Keyboard Shortcuts</source>
-      <translation>اختصارات لوحة المفاتيح</translation>
     </message>
     <message>
       <source>Change application shortcuts here. Changes apply immediately for this browser session.</source>
@@ -5298,6 +5286,62 @@ This cannot be undone.</source>
       <source>Held together with the movement keys.</source>
       <translation>يُضغط مع مفاتيح الحركة.</translation>
     </message>
+    <message>
+      <source>Controller</source>
+      <translation>وحدة التحكم</translation>
+    </message>
+    <message>
+      <source>Keyboard and Controller</source>
+      <translation>لوحة المفاتيح ووحدة التحكم</translation>
+    </message>
+    <message>
+      <source>Click, then press a button or trigger on the controller, or push a stick.</source>
+      <translation>انقر، ثم اضغط زرًا أو زنادًا في وحدة التحكم، أو حرّك إحدى العصي.</translation>
+    </message>
+    <message>
+      <source>Add a second controller input for the same action</source>
+      <translation>إضافة إدخال ثانٍ من وحدة التحكم للإجراء نفسه</translation>
+    </message>
+    <message>
+      <source>Use no controller input for this action</source>
+      <translation>بدون إدخال من وحدة التحكم لهذا الإجراء</translation>
+    </message>
+    <message>
+      <source>Press a button…</source>
+      <translation>اضغط زرًا…</translation>
+    </message>
+    <message>
+      <source>Turning speed:</source>
+      <translation>سرعة الدوران:</translation>
+    </message>
+    <message>
+      <source>Dead zone of the sticks:</source>
+      <translation>المنطقة الميتة للعصي:</translation>
+    </message>
+    <message>
+      <source>Larger if the map moves although nobody touches the stick.</source>
+      <translation>زد القيمة إذا تحركت الخريطة دون أن يلمس أحد العصا.</translation>
+    </message>
+    <message>
+      <source>Game controller: not supported by this build</source>
+      <translation>وحدة التحكم: غير مدعومة في هذا الإصدار</translation>
+    </message>
+    <message>
+      <source>Game controller: none connected</source>
+      <translation>وحدة التحكم: لا توجد وحدة متصلة</translation>
+    </message>
+    <message>
+      <source>Game controller: %1</source>
+      <translation>وحدة التحكم: %1</translation>
+    </message>
+    <message>
+      <source>Reset all keyboard shortcuts and controller assignments to their defaults?</source>
+      <translation>هل تريد إعادة جميع اختصارات لوحة المفاتيح وتعيينات وحدة التحكم إلى الإعدادات الافتراضية؟</translation>
+    </message>
+    <message>
+      <source>All shortcuts were reset to their defaults.</source>
+      <translation>أُعيدت جميع الاختصارات إلى الإعدادات الافتراضية.</translation>
+    </message>
   </context>
   <context>
     <name>HistoryDock</name>
@@ -6316,6 +6360,50 @@ Merge commit: additional parent history is visible in Projects.</source>
     <message>
       <source>Mouse wheel</source>
       <translation>عجلة الفأرة</translation>
+    </message>
+    <message>
+      <source>Turn the view left</source>
+      <translation>تدوير العرض إلى اليسار</translation>
+    </message>
+    <message>
+      <source>Turn the view right</source>
+      <translation>تدوير العرض إلى اليمين</translation>
+    </message>
+    <message>
+      <source>Tilt the view up to the horizon</source>
+      <translation>إمالة العرض إلى الأعلى نحو الأفق</translation>
+    </message>
+    <message>
+      <source>Tilt the view down to the ground</source>
+      <translation>إمالة العرض إلى الأسفل نحو الأرض</translation>
+    </message>
+    <message>
+      <source>Move and zoom faster (hold)</source>
+      <translation>تحريك وتكبير أسرع (مع الاستمرار)</translation>
+    </message>
+    <message>
+      <source>Start walking at the crosshair</source>
+      <translation>بدء المشي عند علامة التصويب</translation>
+    </message>
+    <message>
+      <source>Look up</source>
+      <translation>النظر إلى الأعلى</translation>
+    </message>
+    <message>
+      <source>Look down</source>
+      <translation>النظر إلى الأسفل</translation>
+    </message>
+    <message>
+      <source>Look left</source>
+      <translation>النظر إلى اليسار</translation>
+    </message>
+    <message>
+      <source>Look right</source>
+      <translation>النظر إلى اليمين</translation>
+    </message>
+    <message>
+      <source>Mouse</source>
+      <translation>الفأرة</translation>
     </message>
   </context>
   <context>
@@ -12613,6 +12701,67 @@ Connect its drive and calculate again, or choose another folder in the Map Setti
     <message>
       <source>“%1” is taken off the list, and its storms are no longer shown. No files are deleted. Add the folder again to get them back.</source>
       <translation>سيُزال «%1» من القائمة ولن تُعرض عواصفه المطرية. لا تُحذف أي ملفات. أضف المجلد مجددًا لاستعادتها.</translation>
+    </message>
+  </context>
+  <context>
+    <name>GameController</name>
+    <message>
+      <source>Left stick %1</source>
+      <translation>العصا اليسرى %1</translation>
+    </message>
+    <message>
+      <source>Right stick %1</source>
+      <translation>العصا اليمنى %1</translation>
+    </message>
+    <message>
+      <source>D-pad %1</source>
+      <translation>لوحة الاتجاهات %1</translation>
+    </message>
+    <message>
+      <source>Press left stick</source>
+      <translation>الضغط على العصا اليسرى</translation>
+    </message>
+    <message>
+      <source>Press right stick</source>
+      <translation>الضغط على العصا اليمنى</translation>
+    </message>
+    <message>
+      <source>Create</source>
+      <translation>Create</translation>
+    </message>
+    <message>
+      <source>Options</source>
+      <translation>Options</translation>
+    </message>
+    <message>
+      <source>View</source>
+      <translation>العرض</translation>
+    </message>
+    <message>
+      <source>Menu</source>
+      <translation>القائمة</translation>
+    </message>
+  </context>
+  <context>
+    <name>GuiControllerBindings</name>
+    <message>
+      <source>%1 is already used for "%2".</source>
+      <translation>%1 مستخدم بالفعل لـ «%2».</translation>
+    </message>
+    <message>
+      <source>Failed to save the controller configuration.</source>
+      <translation>تعذر حفظ إعدادات وحدة التحكم.</translation>
+    </message>
+  </context>
+  <context>
+    <name>MapBgfxSurface</name>
+    <message>
+      <source>Left stick</source>
+      <translation>العصا اليسرى</translation>
+    </message>
+    <message>
+      <source>Right stick</source>
+      <translation>العصا اليمنى</translation>
     </message>
   </context>
 </TS>

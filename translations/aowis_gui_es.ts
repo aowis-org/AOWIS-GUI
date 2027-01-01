@@ -283,8 +283,8 @@
   <context>
     <name>SettingsWidget</name>
     <message>
-      <source>Keyboard Shortcuts</source>
-      <translation>Atajos de teclado</translation>
+      <source>Keyboard and Controller</source>
+      <translation>Teclado y mando</translation>
     </message>
     <message>
       <source>Map Settings</source>
@@ -3003,16 +3003,8 @@ Clic derecho: volver a 1,0×</translation>
       <translation>Unidades del proyecto: %1 (no mostradas, se usa su perfil local)</translation>
     </message>
     <message>
-      <source>All keyboard shortcuts were reset to their advertised defaults.</source>
-      <translation>Todos los atajos de teclado se restablecieron a sus valores predeterminados.</translation>
-    </message>
-    <message>
       <source>Reset Keyboard Shortcuts</source>
       <translation>Restablecer atajos de teclado</translation>
-    </message>
-    <message>
-      <source>Reset all keyboard shortcuts to their advertised defaults?</source>
-      <translation>¿Restablecer todos los atajos de teclado a sus valores predeterminados?</translation>
     </message>
     <message>
       <source>Editing keyboard shortcut for %1.</source>
@@ -3293,10 +3285,6 @@ Clic derecho: volver a 1,0×</translation>
     <message>
       <source>Errors only</source>
       <translation>Solo errores</translation>
-    </message>
-    <message>
-      <source>Keyboard Shortcuts</source>
-      <translation>Atajos de teclado</translation>
     </message>
     <message>
       <source>Change application shortcuts here. Changes apply immediately for this browser session.</source>
@@ -5250,6 +5238,62 @@ Esta acción no se puede deshacer.</translation>
       <source>Held together with the movement keys.</source>
       <translation>Se mantiene junto con las teclas de movimiento.</translation>
     </message>
+    <message>
+      <source>Controller</source>
+      <translation>Mando</translation>
+    </message>
+    <message>
+      <source>Keyboard and Controller</source>
+      <translation>Teclado y mando</translation>
+    </message>
+    <message>
+      <source>Click, then press a button or trigger on the controller, or push a stick.</source>
+      <translation>Haga clic y luego pulse un botón o gatillo del mando, o mueva un stick.</translation>
+    </message>
+    <message>
+      <source>Add a second controller input for the same action</source>
+      <translation>Añadir una segunda entrada del mando para la misma acción</translation>
+    </message>
+    <message>
+      <source>Use no controller input for this action</source>
+      <translation>Ninguna entrada del mando para esta acción</translation>
+    </message>
+    <message>
+      <source>Press a button…</source>
+      <translation>Pulse un botón…</translation>
+    </message>
+    <message>
+      <source>Turning speed:</source>
+      <translation>Velocidad de giro:</translation>
+    </message>
+    <message>
+      <source>Dead zone of the sticks:</source>
+      <translation>Zona muerta de los sticks:</translation>
+    </message>
+    <message>
+      <source>Larger if the map moves although nobody touches the stick.</source>
+      <translation>Auméntela si el mapa se mueve sin que nadie toque el stick.</translation>
+    </message>
+    <message>
+      <source>Game controller: not supported by this build</source>
+      <translation>Mando: no compatible con esta versión</translation>
+    </message>
+    <message>
+      <source>Game controller: none connected</source>
+      <translation>Mando: ninguno conectado</translation>
+    </message>
+    <message>
+      <source>Game controller: %1</source>
+      <translation>Mando: %1</translation>
+    </message>
+    <message>
+      <source>Reset all keyboard shortcuts and controller assignments to their defaults?</source>
+      <translation>¿Restablecer todos los atajos de teclado y asignaciones del mando a sus valores predeterminados?</translation>
+    </message>
+    <message>
+      <source>All shortcuts were reset to their defaults.</source>
+      <translation>Todos los atajos se han restablecido a sus valores predeterminados.</translation>
+    </message>
   </context>
   <context>
     <name>HistoryDock</name>
@@ -6268,6 +6312,50 @@ Commit de fusión: los otros padres se muestran en Proyectos.</translation>
     <message>
       <source>Mouse wheel</source>
       <translation>Rueda del ratón</translation>
+    </message>
+    <message>
+      <source>Turn the view left</source>
+      <translation>Girar la vista a la izquierda</translation>
+    </message>
+    <message>
+      <source>Turn the view right</source>
+      <translation>Girar la vista a la derecha</translation>
+    </message>
+    <message>
+      <source>Tilt the view up to the horizon</source>
+      <translation>Inclinar la vista hacia el horizonte</translation>
+    </message>
+    <message>
+      <source>Tilt the view down to the ground</source>
+      <translation>Inclinar la vista hacia el suelo</translation>
+    </message>
+    <message>
+      <source>Move and zoom faster (hold)</source>
+      <translation>Moverse y hacer zoom más rápido (mantener)</translation>
+    </message>
+    <message>
+      <source>Start walking at the crosshair</source>
+      <translation>Empezar a caminar en la retícula</translation>
+    </message>
+    <message>
+      <source>Look up</source>
+      <translation>Mirar hacia arriba</translation>
+    </message>
+    <message>
+      <source>Look down</source>
+      <translation>Mirar hacia abajo</translation>
+    </message>
+    <message>
+      <source>Look left</source>
+      <translation>Mirar a la izquierda</translation>
+    </message>
+    <message>
+      <source>Look right</source>
+      <translation>Mirar a la derecha</translation>
+    </message>
+    <message>
+      <source>Mouse</source>
+      <translation>Ratón</translation>
     </message>
   </context>
   <context>
@@ -12525,6 +12613,67 @@ Conecte su unidad y vuelva a calcular, o elija otra carpeta en la configuración
     <message>
       <source>“%1” is taken off the list, and its storms are no longer shown. No files are deleted. Add the folder again to get them back.</source>
       <translation>«%1» se quita de la lista y sus tormentas dejan de mostrarse. No se elimina ningún archivo. Añada de nuevo la carpeta para recuperarlas.</translation>
+    </message>
+  </context>
+  <context>
+    <name>GameController</name>
+    <message>
+      <source>Left stick %1</source>
+      <translation>Stick izquierdo %1</translation>
+    </message>
+    <message>
+      <source>Right stick %1</source>
+      <translation>Stick derecho %1</translation>
+    </message>
+    <message>
+      <source>D-pad %1</source>
+      <translation>Cruceta %1</translation>
+    </message>
+    <message>
+      <source>Press left stick</source>
+      <translation>Pulsar stick izquierdo</translation>
+    </message>
+    <message>
+      <source>Press right stick</source>
+      <translation>Pulsar stick derecho</translation>
+    </message>
+    <message>
+      <source>Create</source>
+      <translation>Create</translation>
+    </message>
+    <message>
+      <source>Options</source>
+      <translation>Options</translation>
+    </message>
+    <message>
+      <source>View</source>
+      <translation>Vista</translation>
+    </message>
+    <message>
+      <source>Menu</source>
+      <translation>Menú</translation>
+    </message>
+  </context>
+  <context>
+    <name>GuiControllerBindings</name>
+    <message>
+      <source>%1 is already used for "%2".</source>
+      <translation>%1 ya se usa para «%2».</translation>
+    </message>
+    <message>
+      <source>Failed to save the controller configuration.</source>
+      <translation>No se pudo guardar la configuración del mando.</translation>
+    </message>
+  </context>
+  <context>
+    <name>MapBgfxSurface</name>
+    <message>
+      <source>Left stick</source>
+      <translation>Stick izquierdo</translation>
+    </message>
+    <message>
+      <source>Right stick</source>
+      <translation>Stick derecho</translation>
     </message>
   </context>
 </TS>

@@ -16,6 +16,7 @@
 #include "services/map_server_transport_factory.h"
 #include "config/unit_profile_manager.h"
 #include "config/shortcut_registry.h"
+#include "config/controller_bindings.h"
 #include "config/map_server_client_configuration.h"
 #include "services/http_health_monitor.h"
 
@@ -274,6 +275,7 @@ MainWindow::MainWindow(QWidget *parent)
         guiShortcutRegistry().keySequence(GuiShortcutId::SidebarToggle), this);
     this->shortcut_toggle_right_docks->setContext(Qt::WindowShortcut);
     this->shortcut_toggle_right_docks->setAutoRepeat(false);
+    guiControllerActivates(this->shortcut_toggle_right_docks, GuiShortcutId::SidebarToggle);
     connect(this->shortcut_toggle_right_docks, &QShortcut::activated,
             this, &MainWindow::toggleRightDockArea);
     connect(&guiShortcutRegistry(), &GuiShortcutRegistry::shortcutChanged,

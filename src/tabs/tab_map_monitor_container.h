@@ -356,6 +356,7 @@ private:
     void refreshBgfxDownloadActivity();
     void pushBgfxDownloadActivity();
     void setBgfxFullscreen(bool fullscreen);
+    void enterWalkingMode(QPointF position);
     void setBgfxHudCursor(Qt::CursorShape shape);
     // One cursor decision for network hover and the HUD; on desktop the
     // bgfx native window needs its own cursor.

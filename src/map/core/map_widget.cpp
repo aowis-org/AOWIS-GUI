@@ -1,4 +1,6 @@
 #include "map/core/map_widget.h"
+
+#include "config/controller_bindings.h"
 #include "map/core/map_walking_keys.h"
 #include "map/core/map_vehicle_menu_input.h"
 #include "map/core/map_input_focus_policy.h"
@@ -69,6 +71,25 @@ constexpr double MousePanInertiaDecelerationPixelsPerSecondSquared = 2600.0;
 // Shift doubles it, as for keyboard panning.
 constexpr double KeyboardZoomOctavesPerSecond = 1.5;
 constexpr double KeyboardZoomFastMultiplier = 2.0;
+// Game controller, everything at full deflection.
+constexpr double ControllerPanPixelsPerSecond = 1500.0;
+constexpr double ControllerZoomOctavesPerSecond = 2.0;
+constexpr double ControllerTurnPixelsPerSecond = 300.0; // as if the mouse moved
+constexpr double ControllerLookDegreesPerSecond = 170.0;
+constexpr double ControllerLookUpDegreesPerSecond = 110.0;
+// A stick that steers must not also give gas as soon as it is not quite level.
+constexpr double ControllerThrottleStickFrom = 0.5;
+
+double stickCurve(double value)
+{
+    return value * std::abs(value);
+}
+
+bool isStick(GameControllerInput input)
+{
+    return (input >= GameControllerInput::LeftStickUp && input <= GameControllerInput::LeftStickRight)
+        || (input >= GameControllerInput::RightStickUp && input <= GameControllerInput::RightStickRight);
+}
 // Globe wheel notches have always scaled the orbit distance by 0.85; in the
 // shared octave units that is -log2(0.85) ~= 0.2345 octave per notch.
 const double GlobeOctavesPerWheelStep = -std::log2(0.85);
@@ -122,6 +143,7 @@ MapWidget::MapWidget(MapModel *model, MapTileRepository *tile_repository, GpsPro
 
 MapWidget::~MapWidget()
 {
+    guiControllerBindings().setWalking(this, false);
 #ifndef Q_OS_WASM
     endView3dOrbit(false);
 #else
@@ -292,6 +314,7 @@ void MapWidget::init()
     });
 
     this->initPanAnimation();
+    this->initController();
 }
 
 void MapWidget::initPanAnimation()
@@ -377,6 +400,7 @@ void MapWidget::setOrbitPointerLockWindow(QWindow *window)
 void MapWidget::stopPanAnimationIfIdle()
 {
     if (walkingModeActive() || this->zoom_motion.active() || hasKeyboardPanInput() || hasKeyboardZoomInput() || joystickPanActive()
+        || this->controller_turning || this->controller_zoom_active || !controllerPan().isNull()
         || vectorLength(this->pan_velocity) >= PanVelocityStopThreshold)
     {
         return;
@@ -398,6 +422,8 @@ void MapWidget::stopAllPanMovement()
     this->handbrake_key_pressed = false;
     this->crouch_key_pressed = false;
     this->walking_zoom.setHeld(false);
+    this->controller_binoculars = false;
+    endControllerTurn();
     this->walking_both_buttons = false;
     this->zoom_in_key_pressed = false;
     this->zoom_out_key_pressed = false;
@@ -449,6 +475,7 @@ void MapWidget::advanceNavigation(qreal elapsed_seconds)
         return;
     }
 
+    advanceController(elapsed_seconds);
     updateSmoothZoom(elapsed_seconds);
 
     if (this->mouse_pan_active)
@@ -458,13 +485,16 @@ void MapWidget::advanceNavigation(qreal elapsed_seconds)
         return;
     }
 
-    if (joystickPanActive())
+    const QPointF controller_pan = joystickPanActive() ? QPointF() : controllerPan();
+    if (joystickPanActive() || !controller_pan.isNull())
     {
         // Pushing the knob up moves the view up: the map content moves
         // the other way (a pan delta is the content's motion).
-        const QPointF deflection = joystickDeflection();
+        const QPointF deflection = joystickPanActive() ? joystickDeflection() : controller_pan;
         const double strength = std::hypot(deflection.x(), deflection.y());
-        this->pan_velocity = -deflection * (strength * JoystickMaximumSpeedPixelsPerSecond);
+        const double full_speed = joystickPanActive() ? JoystickMaximumSpeedPixelsPerSecond
+            : ControllerPanPixelsPerSecond * (guiControllerBindings().held(GuiCameraControlId::MapFaster) ? PanFastSpeedMultiplier : 1.0);
+        this->pan_velocity = -deflection * (strength * full_speed);
         this->mouse_pan_inertia_active = false;
         this->keyboard_pan_motion_active = false;
         const QPointF precise_delta = this->pan_velocity * elapsed_seconds + this->pan_fractional_delta;
@@ -563,6 +593,7 @@ bool MapWidget::startWalkingMode(const QPointF &activation_position)
     if (this->walking_ground_resolver(coordinate, &ground_height, true))
         height = ground_height;
     cancelNavigationInput();
+    guiControllerBindings().setWalking(this, true);
     MapGlobeCamera camera;
     camera.syncFromMapModel(*this->m_model);
     this->walking.emplace(lon, lat, height, -this->m_model->viewGlobeYawDeg());
@@ -712,6 +743,7 @@ void MapWidget::finishWalkingMode(bool restore_cursor_position)
     const bool was_transition = this->walk_transition.has_value();
     this->walk_transition.reset();
     this->walking.reset();
+    guiControllerBindings().setWalking(this, false);
     this->walking_zoom.reset();
     if (this->walking_menu_open)
         setWalkingMenuOpen(false);
@@ -778,6 +810,9 @@ void MapWidget::advanceWalking(qreal elapsed_seconds)
     }
     if (this->walking->boardingVehicle())
         this->walking_zoom.setHeld(false);
+    advanceControllerLook(elapsed_seconds);
+    if (!walkingModeActive())
+        return;
     // What the wheel asked for, in small steps.
     const bool gliding = this->walking->advanceCamera(elapsed_seconds);
     const bool zooming = this->walking_zoom.advance(elapsed_seconds) || gliding;
@@ -788,14 +823,43 @@ void MapWidget::advanceWalking(qreal elapsed_seconds)
         if (!walkingModeActive())
             return;
     }
-    const QPointF direction = (this->walking_menu_open || this->walking->boardingVehicle())
-        ? QPointF() : keyboardPanDirection();
-    const bool running = hasFastKeyboardPanInput();
+    const bool held_still = this->walking_menu_open || this->walking->boardingVehicle();
+    QPointF direction = held_still ? QPointF() : keyboardPanDirection();
+    bool running = hasFastKeyboardPanInput();
+    bool handbrake = this->handbrake_key_pressed;
+    bool crouching_held = this->crouch_key_pressed;
+    if (!held_still && direction.isNull())
+    {
+        // As far as the stick or trigger is pushed, which keys cannot.
+        const GuiControllerBindings &controller = guiControllerBindings();
+        const bool driving = this->walking->drivingVehicle();
+        const std::function<double(GuiShortcutId)> along = [&controller, driving](GuiShortcutId id)
+        {
+            if (!driving)
+                return controller.value(id);
+            const double stick = controller.valueOf(id, isStick);
+            return std::max(controller.valueOf(id, [](GameControllerInput input) { return !isStick(input); }),
+                            std::max(0.0, stick - ControllerThrottleStickFrom) / (1.0 - ControllerThrottleStickFrom));
+        };
+        direction = QPointF(controller.value(GuiShortcutId::WalkLeft) - controller.value(GuiShortcutId::WalkRight),
+                            along(GuiShortcutId::WalkForward) - along(GuiShortcutId::WalkBackward));
+        running = !direction.isNull() && controller.held(GuiHoldModifierId::WalkRun);
+    }
+    if (!held_still)
+    {
+        const GuiControllerBindings &controller = guiControllerBindings();
+        handbrake = handbrake || (this->walking->drivingVehicle() && controller.held(GuiShortcutId::WalkJump));
+        if (controller.held(GuiHoldModifierId::WalkCrouch) && !this->walking->drivingVehicle())
+        {
+            crouching_held = true;
+            this->walking_stance = MapGlobeStance::Upright;
+        }
+    }
     if (this->walking_physics_stepper)
     {
         MapGlobeWalking state = *this->walking;
-        state.setHandbrake(this->handbrake_key_pressed);
-        state.setCrouch(this->crouch_key_pressed);
+        state.setHandbrake(handbrake);
+        state.setCrouch(crouching_held);
         state.setStance(this->walking_stance);
         this->walking->takeJumpRequest();
         const MapGlobeWalkingStep step = this->walking_physics_stepper(
@@ -825,7 +889,7 @@ void MapWidget::advanceWalking(qreal elapsed_seconds)
     // Hosts/builds without physics continue to use the kinematic controller.
     this->walking->setStance(this->walking_stance);
     bool crouching = this->walking->advanceCrouch(
-        this->crouch_key_pressed && this->walking_stance == MapGlobeStance::Upright, elapsed_seconds);
+        crouching_held && this->walking_stance == MapGlobeStance::Upright, elapsed_seconds);
     crouching = this->walking->advancePosture(this->walking->stance(), elapsed_seconds) || crouching;
     const bool moved = this->walking->move(-direction.x(), direction.y(),
                                            elapsed_seconds, running) || crouching;
@@ -1082,15 +1146,23 @@ void MapWidget::synchronizeKeyboardZoomHold()
         --direction;
 
     double octaves_per_second = KeyboardZoomOctavesPerSecond;
+    double tap_octaves = MapZoomAnimation::KeyboardTapOctaves;
     if (this->pan_fast_modifier_pressed)
         octaves_per_second *= KeyboardZoomFastMultiplier;
+    if (direction == 0 && this->controller_zoom != 0.0)
+    {
+        // A trigger sets the speed; a short touch is no step.
+        direction = this->controller_zoom > 0.0 ? 1 : -1;
+        octaves_per_second = std::abs(this->controller_zoom) * ControllerZoomOctavesPerSecond;
+        tap_octaves = 0.0;
+    }
 
     // Keyboard zoom always keeps the crosshair fixed, also when the hold
     // continues a wheel glide that was anchored at the mouse pointer.
     if (direction != 0)
         this->zoom_motion_anchor = viewportCenter();
     this->zoom_motion.setHold(zoomMotionOctaves(), direction, octaves_per_second,
-                              MapZoomAnimation::KeyboardTapOctaves);
+                              tap_octaves);
     if (this->zoom_motion.active())
         ensurePanAnimationRunning();
 }
@@ -1271,6 +1343,181 @@ void MapWidget::interactWhileWalking()
     ensurePanAnimationRunning();
 }
 
+bool MapWidget::performWalkingMenuKey(MapVehicleMenuInput::Key key, bool repeat)
+{
+    using namespace MapVehicleMenuInput;
+    switch (action(true, this->walking_menu_open, bool(this->vehicle_menu_handler), key, repeat,
+                   this->walking->drivingVehicle(), bool(this->vehicle_access_handler),
+                   bool(this->vehicle_entrance_handler), this->walking->boardingVehicle()))
+    {
+    case Action::Open: setWalkingMenuOpen(true); return true;
+    case Action::Close: setWalkingMenuOpen(false); return true;
+    case Action::PreviewEntrance:
+        if (this->vehicle_entrance_handler && this->vehicle_entrance_handler(*this->walking))
+            setWalkingMenuOpen(false);
+        return true;
+    case Action::ToggleVehicle: interactWhileWalking(); return true;
+    case Action::StopWalking: stopWalkingMode(); return true;
+    case Action::Consume: return true;
+    case Action::Pass: break;
+    }
+    return false;
+}
+
+void MapWidget::jumpOrGetUp()
+{
+    // From the ground he gets up first.
+    if (this->walking_stance != MapGlobeStance::Upright && !this->walking->drivingVehicle())
+        this->walking_stance = MapGlobeStance::Upright;
+    else if (this->walking_physics_stepper)
+        this->walking->requestJump();
+}
+
+void MapWidget::chooseWalkingStance(GuiShortcutId id)
+{
+    if (this->walking->drivingVehicle() || this->walking->boardingVehicle())
+        return;
+    // Flat on the ground, or on hands and knees; the same again gets up.
+    const MapGlobeStance chosen = id == GuiShortcutId::WalkProne ? MapGlobeStance::Prone : MapGlobeStance::AllFours;
+    this->walking_stance = this->walking_stance == chosen ? MapGlobeStance::Upright : chosen;
+}
+
+void MapWidget::initController()
+{
+    connect(&gameController(), &GameController::stirred, this, [this]()
+    {
+        // Without a render surface's clock the timer has to run.
+        if (isVisible())
+            ensurePanAnimationRunning();
+    });
+    connect(&guiControllerBindings(), &GuiControllerBindings::triggered, this, [this](const GuiControllerAction &action)
+    {
+        if (!isVisible())
+            return;
+        if (action == GuiControllerAction(GuiCameraControlId::MapStartWalking))
+            emit walkingRequested(viewportCenter());
+        else if (action.kind == GuiControllerAction::Kind::Shortcut && walkingModeActive())
+            controllerAction(GuiShortcutId(action.id));
+    });
+}
+
+void MapWidget::controllerAction(GuiShortcutId id)
+{
+    using Key = MapVehicleMenuInput::Key;
+    if (this->walk_transition)
+    {
+        if (id == GuiShortcutId::WalkLeave)
+            stopWalkingMode();
+        return;
+    }
+    if (placingPerson() && (id == GuiShortcutId::WalkLeave || id == GuiShortcutId::WalkMenu))
+    {
+        this->person_placing_finish(false);
+        return;
+    }
+    Key key = Key::Other;
+    if (id == GuiShortcutId::WalkMenu)
+        key = Key::Menu;
+    else if (id == GuiShortcutId::WalkLeave)
+        key = Key::Leave;
+    else if (id == GuiShortcutId::WalkInteract)
+        key = Key::Interact;
+    else if (id == GuiShortcutId::WalkEntrance && this->walking_menu_open && !this->person_menu)
+        key = Key::Entrance;
+    if (performWalkingMenuKey(key, false) || !walkingModeActive())
+        return;
+    if (id == GuiShortcutId::WalkJump)
+        jumpOrGetUp();
+    else if (id == GuiShortcutId::WalkProne || id == GuiShortcutId::WalkAllFours)
+        chooseWalkingStance(id);
+    else if (id == GuiShortcutId::WalkCamera || id == GuiShortcutId::WalkSmallMap)
+        emit walkingViewActionRequested(id);
+}
+
+QPointF MapWidget::controllerPan() const
+{
+    if (walkingModeActive())
+        return QPointF();
+    const GuiControllerBindings &controller = guiControllerBindings();
+    return QPointF(controller.value(GuiShortcutId::MapPanRight) - controller.value(GuiShortcutId::MapPanLeft),
+                   controller.value(GuiShortcutId::MapPanDown) - controller.value(GuiShortcutId::MapPanUp));
+}
+
+void MapWidget::advanceController(qreal elapsed_seconds)
+{
+    const GuiControllerBindings &controller = guiControllerBindings();
+    const double faster = controller.held(GuiCameraControlId::MapFaster) ? KeyboardZoomFastMultiplier : 1.0;
+    this->controller_zoom = faster * (stickCurve(controller.value(GuiShortcutId::MapZoomIn))
+                                      - stickCurve(controller.value(GuiShortcutId::MapZoomOut)));
+    if (this->controller_zoom != 0.0 || this->controller_zoom_active)
+    {
+        this->controller_zoom_active = this->controller_zoom != 0.0;
+        synchronizeKeyboardZoomHold();
+    }
+
+    const QPointF turn(stickCurve(controller.value(GuiCameraControlId::MapTurnRight)) - stickCurve(controller.value(GuiCameraControlId::MapTurnLeft)),
+                       stickCurve(controller.value(GuiCameraControlId::MapTiltUp)) - stickCurve(controller.value(GuiCameraControlId::MapTiltDown)));
+    if (turn.isNull() || this->m_model->viewMode() != MapViewMode::Globe || this->view_3d_orbit_active)
+    {
+        endControllerTurn();
+        return;
+    }
+    const bool look = controller.held(GuiHoldModifierId::GlobeLook);
+    // Around the ground under the crosshair, like the orbit key; while also
+    // moving along, the camera has to keep following the terrain instead.
+    const bool moving = !controllerPan().isNull() || hasKeyboardPanInput();
+    if (moving)
+        endControllerTurn();
+    else if (!this->controller_turning)
+    {
+        this->controller_turning = true;
+        this->m_model->beginView3dRotateInteraction();
+    }
+    const MapGlobeCameraMode mode = look ? MapGlobeCameraMode::FreeLook : MapGlobeCameraMode::Orbit;
+    if (this->m_model->viewGlobeCameraMode() != mode)
+        this->m_model->setViewGlobeCameraMode(mode);
+    // Orbiting drags the ground along with the pointer, looking turns the head:
+    // either way the view turns to where the stick points.
+    const double pixels = ControllerTurnPixelsPerSecond * controller.lookSpeed() * elapsed_seconds;
+    this->controller_turn_fraction += QPointF((look ? 1.5 * turn.x() : -turn.x()) * pixels, (look ? -turn.y() : turn.y()) * pixels);
+    const QPoint whole(int(std::trunc(this->controller_turn_fraction.x())), int(std::trunc(this->controller_turn_fraction.y())));
+    this->controller_turn_fraction -= QPointF(whole);
+    if (look)
+        this->m_model->lookViewGlobeByPointerDelta(whole);
+    else
+        this->m_model->orbitViewGlobeByPointerDelta(whole, true);
+}
+
+void MapWidget::endControllerTurn()
+{
+    if (!this->controller_turning)
+        return;
+    this->controller_turning = false;
+    this->controller_turn_fraction = QPointF();
+    this->m_model->endView3dRotateInteraction();
+}
+
+void MapWidget::advanceControllerLook(qreal elapsed_seconds)
+{
+    const GuiControllerBindings &controller = guiControllerBindings();
+    const bool free = !this->walking_menu_open && !this->walking->boardingVehicle();
+    const bool binoculars = free && controller.held(GuiCameraControlId::WalkZoom);
+    if (binoculars != this->controller_binoculars)
+    {
+        this->controller_binoculars = binoculars;
+        this->walking_zoom.setHeld(binoculars);
+    }
+    if (!free)
+        return;
+    const double right = stickCurve(controller.value(GuiCameraControlId::WalkLookRight)) - stickCurve(controller.value(GuiCameraControlId::WalkLookLeft));
+    const double up = stickCurve(controller.value(GuiCameraControlId::WalkLookUp)) - stickCurve(controller.value(GuiCameraControlId::WalkLookDown));
+    if (right == 0.0 && up == 0.0)
+        return;
+    const double share = controller.lookSpeed() * elapsed_seconds / this->walking_zoom.factor();
+    if (this->walking->look(right * ControllerLookDegreesPerSecond * share, up * ControllerLookUpDegreesPerSecond * share))
+        publishWalkingPose(false);
+}
+
 bool MapWidget::handleKeyPressEvent(QKeyEvent *event)
 {
     if (!event)
@@ -1308,32 +1555,15 @@ bool MapWidget::handleKeyPressEvent(QKeyEvent *event)
         // Only a key of the menu; elsewhere it may be used for something else.
         if (this->walking_menu_open && !this->person_menu && mapWalkingKeyMatches(*event, GuiShortcutId::WalkEntrance))
             key = Key::Entrance;
-        switch (action(true, this->walking_menu_open,
-                       bool(this->vehicle_menu_handler), key, event->isAutoRepeat(),
-                       this->walking->drivingVehicle(), bool(this->vehicle_access_handler),
-                       bool(this->vehicle_entrance_handler), this->walking->boardingVehicle()))
+        if (!performWalkingMenuKey(key, event->isAutoRepeat()))
         {
-        case Action::Open: setWalkingMenuOpen(true); break;
-        case Action::Close: setWalkingMenuOpen(false); break;
-        case Action::PreviewEntrance:
-            if (this->vehicle_entrance_handler && this->vehicle_entrance_handler(*this->walking))
-                setWalkingMenuOpen(false);
-            break;
-        case Action::ToggleVehicle: interactWhileWalking(); break;
-        case Action::StopWalking: stopWalkingMode(); break;
-        case Action::Consume: break;
-        case Action::Pass:
             if (walking_action == GuiShortcutId::WalkJump)
             {
                 // Seated: handbrake while held. On foot: jump.
                 this->handbrake_key_pressed = this->walking->drivingVehicle();
                 this->handbrake_key_identity = navigationKeyIdentity(event);
-                // From the ground it gets up first.
-                if (!event->isAutoRepeat() && this->walking_stance != MapGlobeStance::Upright
-                    && !this->walking->drivingVehicle())
-                    this->walking_stance = MapGlobeStance::Upright;
-                else if (!event->isAutoRepeat() && this->walking_physics_stepper)
-                    this->walking->requestJump();
+                if (!event->isAutoRepeat())
+                    jumpOrGetUp();
             }
             else if (mapWalkingRunKey(*event))
                 this->pan_fast_modifier_pressed = true;
@@ -1345,17 +1575,12 @@ bool MapWidget::handleKeyPressEvent(QKeyEvent *event)
             else if (pressKeyboardPanKey(event))
                 this->pan_fast_modifier_pressed = event->modifiers().testFlag(guiShortcutRegistry().holdModifier(GuiHoldModifierId::WalkRun));
             else if ((walking_action == GuiShortcutId::WalkProne || walking_action == GuiShortcutId::WalkAllFours)
-                     && !event->isAutoRepeat() && !this->walking->drivingVehicle() && !this->walking->boardingVehicle())
-            {
-                // Flat on the ground, or on hands and knees; the same key again gets up.
-                const MapGlobeStance chosen = walking_action == GuiShortcutId::WalkProne ? MapGlobeStance::Prone : MapGlobeStance::AllFours;
-                this->walking_stance = this->walking_stance == chosen ? MapGlobeStance::Upright : chosen;
-            }
+                     && !event->isAutoRepeat())
+                chooseWalkingStance(*walking_action);
             else if (!walking_action && !event->isAutoRepeat() && !event->text().isEmpty())
                 qInfo().noquote() << QStringLiteral("Walking: no function for key \"%1\" (key 0x%2, code %3, modifiers 0x%4)")
                     .arg(event->text(), QString::number(event->key(), 16), QString::number(event->nativeScanCode()),
                          QString::number(int(event->modifiers()), 16));
-            break;
         }
         event->accept();
         return true;

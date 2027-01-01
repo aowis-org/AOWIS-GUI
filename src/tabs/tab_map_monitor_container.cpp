@@ -27,6 +27,7 @@
 #include "config/unit_profile_manager.h"
 #include "config/unit_table_presentation.h"
 #include "config/shortcut_registry.h"
+#include "config/controller_bindings.h"
 #include "map/data/map_terrain_repository.h"
 #include "map/render/map_network_symbology_resolver.h"
 #include "map/render/map_render_types.h"
@@ -501,13 +502,7 @@ MapMonitorContainer::MapMonitorContainer(MapModel *map_model, MapTileRepository 
                     this->bgfx_globe_hud->handleCommand(command);
                     break;
                 case MapBgfxHud::Action::EnterWalkingMode:
-                    if (!this->editor_mode && !this->rainfall_panel && this->bgfx_surface != nullptr
-                        && this->bgfx_surface->globeAvailable())
-                    {
-                        this->bgfx_surface->closeHudPopup();
-                        if (this->map->startWalkingMode(command.position))
-                            setNetworkHovered(false);
-                    }
+                    enterWalkingMode(command.position);
                     break;
                 case MapBgfxHud::Action::JoystickDrag:
                     this->map->beginJoystickPan(command.position);
@@ -579,6 +574,13 @@ MapMonitorContainer::MapMonitorContainer(MapModel *map_model, MapTileRepository 
                 [surface](int gesture) { surface->setHudNavigationGesture(gesture); });
         connect(this->map, &MapWidget::keyboardPanChanged, surface,
                 [surface](QPointF direction) { surface->setHudKeyboardPan(direction); });
+        connect(this->map, &MapWidget::walkingViewActionRequested, surface, &MapBgfxSurface::performWalkingViewAction);
+        connect(this->map, &MapWidget::walkingRequested, this, [this, surface](QPointF position)
+        {
+            // The keyboard belongs to the map then, as after a click on it.
+            surface->setFocus(Qt::OtherFocusReason);
+            enterWalkingMode(position);
+        });
         // Fullscreen shortcut, enabled while the surface presents frames and
         // no shortcut is being captured.
         this->bgfx_fullscreen_shortcut = new QShortcut(
@@ -586,6 +588,7 @@ MapMonitorContainer::MapMonitorContainer(MapModel *map_model, MapTileRepository 
             this->map_stack);
         this->bgfx_fullscreen_shortcut->setContext(Qt::ApplicationShortcut);
         this->bgfx_fullscreen_shortcut->setAutoRepeat(false);
+        guiControllerActivates(this->bgfx_fullscreen_shortcut, GuiShortcutId::MapMonitorFullscreen);
         this->bgfx_fullscreen_shortcut->setEnabled(false);
         connect(this->bgfx_fullscreen_shortcut, &QShortcut::activated, this, [this]()
         {
@@ -1464,6 +1467,15 @@ void MapMonitorContainer::handleBgfxHudAction(int action, int group, int value, 
     }
 }
 
+void MapMonitorContainer::enterWalkingMode(QPointF position)
+{
+    if (this->editor_mode || this->rainfall_panel || this->bgfx_surface == nullptr || !this->bgfx_surface->globeAvailable())
+        return;
+    this->bgfx_surface->closeHudPopup();
+    if (this->map->startWalkingMode(position))
+        setNetworkHovered(false);
+}
+
 void MapMonitorContainer::refreshBgfxDownloadActivity()
 {
     // Answers arrive through signalUpstreamActivityChanged.
@@ -2321,13 +2333,7 @@ void MapMonitorContainer::activateMonitorSurface()
                 this->bgfx_globe_hud->handleCommand(command);
                 break;
             case MapBgfxHud::Action::EnterWalkingMode:
-                if (!this->editor_mode && !this->rainfall_panel && this->bgfx_surface != nullptr
-                    && this->bgfx_surface->globeAvailable())
-                {
-                    this->bgfx_surface->closeHudPopup();
-                    if (this->map->startWalkingMode(command.position))
-                        setNetworkHovered(false);
-                }
+                enterWalkingMode(command.position);
                 break;
             case MapBgfxHud::Action::JoystickDrag:
                 this->map->beginJoystickPan(command.position);

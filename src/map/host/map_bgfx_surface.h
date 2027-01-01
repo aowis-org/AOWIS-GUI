@@ -1,12 +1,14 @@
 #ifndef MAP_BGFX_SURFACE_H
 #define MAP_BGFX_SURFACE_H
 
+#include "config/shortcut_registry.h"
 #include "map/bgfx/map_bgfx_map_view.h"
 
 #include <QPointer>
 #include <QWidget>
 
 #include <memory>
+#include <optional>
 
 class MapModel;
 class QKeyEvent;
@@ -252,6 +254,8 @@ public:
     bool handleHudWheelEvent(QWheelEvent *event);
     // Escape closes an open HUD popup; true when consumed (same routing).
     bool handleHudKeyPress(QKeyEvent *event);
+    // The camera and the small map of the first-person view without their key.
+    void performWalkingViewAction(GuiShortcutId id);
     // Map pointer shape: pointing hand over pickable entities and HUD
     // buttons, cross over legend ramps, Qt::ArrowCursor resets it. On
     // desktop the cursor must be set on the embedded native window; the
@@ -292,6 +296,7 @@ private:
 
     // The GUI's navigation shortcuts in the HUD tooltips.
     void updateHudNavigationKeys();
+    std::optional<GuiShortcutId> walking_view_action; // while it is being performed
     // First time the globe is shown on this installation: open the HUD's
     // globe controls card for a few seconds (saved flag, never again).
     void maybeShowGlobeHelpOnce();

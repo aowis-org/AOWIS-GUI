@@ -109,6 +109,9 @@ set(USE_BOOST OFF CACHE BOOL "" FORCE)
 
 add_subdirectory(external/GeographicLib EXCLUDE_FROM_ALL)
 
+# Game controllers (SDL submodule).
+include(cmake/aowis_gamepad.cmake)
+
 # AOWIS-MODEL submodule
 if(NOT EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/external/AOWIS-MODEL/CMakeLists.txt")
     message(FATAL_ERROR
@@ -371,6 +374,10 @@ qt_add_executable(aowis-server-gui
     src/config/wireguard_profile_storage.h
     src/config/personal_repository_storage.cpp
     src/config/personal_repository_storage.h
+    src/config/controller_bindings.cpp
+    src/config/controller_bindings.h
+    src/input/game_controller.cpp
+    src/input/game_controller.h
     src/config/shortcut_registry.cpp
     src/config/shortcut_registry.h
 
@@ -413,6 +420,8 @@ qt_add_executable(aowis-server-gui
     src/simulation/simulation_statistics_dialog.h
 
     # Settings
+    src/settings/controller_input_edit.cpp
+    src/settings/controller_input_edit.h
     src/settings/keyboard_shortcuts_settings_widget.cpp
     src/settings/keyboard_shortcuts_settings_widget.h
     src/settings/map_settings_widget.cpp
@@ -744,6 +753,7 @@ target_link_libraries(aowis-server-gui
 )
 
 target_compile_definitions(aowis-server-gui PRIVATE AOWIS_PROJECTS_BGFX_BRIDGE=1)
+aowis_gui_use_gamepad(aowis-server-gui)
 target_sources(aowis-server-gui PRIVATE
     src/map/host/map_bgfx_legend_content.h
     src/map/host/map_bgfx_legend_content.cpp
@@ -1102,6 +1112,11 @@ if(BUILD_TESTING AND NOT EMSCRIPTEN)
     add_executable(aowis-gui-language-tests
         tests/gui_language_test.cpp
         src/app/history_dock.cpp
+        src/settings/controller_input_edit.cpp
+        src/config/controller_bindings.cpp
+        src/config/controller_bindings.h
+        src/input/game_controller.cpp
+        src/input/game_controller.h
         src/settings/keyboard_shortcuts_settings_widget.cpp
         src/config/shortcut_registry.cpp
         src/widgets/wasm_popup_menu.cpp
@@ -1297,6 +1312,10 @@ if(BUILD_TESTING AND NOT EMSCRIPTEN)
         src/map/core/gui_available_map_provider_directory.h
         src/services/map_inherited_provider_client.cpp
         src/services/map_inherited_provider_client.h
+        src/config/controller_bindings.cpp
+        src/config/controller_bindings.h
+        src/input/game_controller.cpp
+        src/input/game_controller.h
         src/config/shortcut_registry.cpp
         src/config/shortcut_registry.h
         src/config/gui_configuration.cpp
@@ -1326,6 +1345,32 @@ if(BUILD_TESTING AND NOT EMSCRIPTEN)
         Qt6::Widgets Qt6::Network aowis::config)
     add_test(NAME aowis-map-walking-keys COMMAND aowis-map-walking-keys-tests)
     set_tests_properties(aowis-map-walking-keys PROPERTIES
+        LABELS "aowis" TIMEOUT 30 ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+
+    # Game controller: names, dead zone, assignment, conflicts, contexts, and a
+    # virtual SDL controller where SDL is built.
+    add_executable(aowis-controller-bindings-tests
+        tests/controller_bindings_test.cpp
+        src/settings/controller_input_edit.cpp
+        src/settings/controller_input_edit.h
+        src/settings/keyboard_shortcuts_settings_widget.cpp
+        src/settings/keyboard_shortcuts_settings_widget.h
+        src/config/controller_bindings.cpp
+        src/config/controller_bindings.h
+        src/input/game_controller.cpp
+        src/input/game_controller.h
+        src/config/shortcut_registry.cpp
+        src/config/shortcut_registry.h
+        src/config/gui_configuration.cpp
+        src/config/gui_preferences.cpp
+        src/config/gui_config_store.cpp)
+    target_include_directories(aowis-controller-bindings-tests PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/src)
+    target_link_libraries(aowis-controller-bindings-tests PRIVATE
+        Qt6::Widgets Qt6::Network aowis::config)
+    aowis_gui_use_gamepad(aowis-controller-bindings-tests)
+    add_test(NAME aowis-controller-bindings COMMAND aowis-controller-bindings-tests)
+    set_tests_properties(aowis-controller-bindings PROPERTIES
         LABELS "aowis" TIMEOUT 30 ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
 
     # Hydrology configuration and direct HTTP contract; no native tunnel

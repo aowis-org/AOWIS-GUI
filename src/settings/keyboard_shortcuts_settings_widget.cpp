@@ -1,12 +1,15 @@
 #include "config/live_ui_text.h"
 #include "settings/keyboard_shortcuts_settings_widget.h"
 
+#include "config/controller_bindings.h"
 #include "config/gui_configuration.h"
 #include "config/gui_config_store.h"
+#include "settings/controller_input_edit.h"
 
 #include <QAbstractItemView>
 #include <QColor>
 #include <QComboBox>
+#include <QDoubleSpinBox>
 #include <QEvent>
 #include <QFont>
 #include <QHeaderView>
@@ -32,6 +35,8 @@ constexpr int shortcut_id_role = Qt::UserRole + 1;
 // or a fixed mouse gesture (any value; shown, not editable).
 constexpr int hold_modifier_id_role = Qt::UserRole + 2;
 constexpr int fixed_gesture_role = Qt::UserRole + 3;
+// Done by the mouse or a fixed key, and by a controller (its GuiCameraControlId).
+constexpr int camera_control_role = Qt::UserRole + 4;
 
 // A registry display name / category in the user's language (GuiShortcuts).
 QString translatedShortcutName(const QString &name)
@@ -54,9 +59,6 @@ const FixedGesture fixed_gestures[] = {
     {QT_TRANSLATE_NOOP("GuiShortcuts", "First-Person View"),
      QT_TRANSLATE_NOOP("GuiShortcuts", "Get in or out (click)"),
      QT_TRANSLATE_NOOP("GuiShortcuts", "Left mouse button")},
-    {QT_TRANSLATE_NOOP("GuiShortcuts", "First-Person View"),
-     QT_TRANSLATE_NOOP("GuiShortcuts", "Zoom in (hold, wheel: how much)"),
-     QT_TRANSLATE_NOOP("GuiShortcuts", "Right mouse button")},
     {QT_TRANSLATE_NOOP("GuiShortcuts", "First-Person View"),
      QT_TRANSLATE_NOOP("GuiShortcuts", "Distance of the camera behind"),
      QT_TRANSLATE_NOOP("GuiShortcuts", "Mouse wheel")},
@@ -95,9 +97,11 @@ KeyboardShortcutsSettingsWidget::KeyboardShortcutsSettingsWidget(QWidget *parent
     connect(&guiShortcutRegistry(), &GuiShortcutRegistry::shortcutsReset,
             this, [this]
     {
-        showStatus(LiveUiText::translate(QT_TRANSLATE_NOOP("LiveUiText", "All keyboard shortcuts were reset to their advertised defaults.")),
+        showStatus(LiveUiText::translate(QT_TRANSLATE_NOOP("LiveUiText", "All shortcuts were reset to their defaults.")),
                    false);
     });
+    connect(&guiControllerBindings(), &GuiControllerBindings::bindingsChanged, this, &KeyboardShortcutsSettingsWidget::refreshController);
+    connect(&gameController(), &GameController::connectionChanged, this, &KeyboardShortcutsSettingsWidget::refreshController);
 }
 
 bool KeyboardShortcutsSettingsWidget::eventFilter(QObject *watched, QEvent *event)
@@ -120,7 +124,7 @@ void KeyboardShortcutsSettingsWidget::buildShortcutSettings()
     layout->setContentsMargins(24, 20, 24, 20);
     layout->setSpacing(12);
 
-    QLabel *title = LiveUiText::caption<QLabel>(QT_TRANSLATE_NOOP("LiveUiText", "Keyboard Shortcuts"), this);
+    QLabel *title = LiveUiText::caption<QLabel>(QT_TRANSLATE_NOOP("LiveUiText", "Keyboard and Controller"), this);
     QFont title_font = title->font();
     title_font.setPointSize(title_font.pointSize() + 4);
     title_font.setBold(true);
@@ -153,10 +157,38 @@ void KeyboardShortcutsSettingsWidget::buildShortcutSettings()
     this->shortcut_status->setMinimumHeight(this->shortcut_status->fontMetrics().height() + 6);
     layout->addWidget(this->shortcut_status);
 
+    QHBoxLayout *controller_row = new QHBoxLayout();
+    this->controller_status = new QLabel(this);
+    controller_row->addWidget(this->controller_status, 1);
+    QLabel *look_speed_label = LiveUiText::caption<QLabel>(QT_TRANSLATE_NOOP("LiveUiText", "Turning speed:"), this);
+    this->controller_look_speed = new QDoubleSpinBox(this);
+    this->controller_look_speed->setRange(GuiControllerBindings::SlowestLook, GuiControllerBindings::FastestLook);
+    this->controller_look_speed->setSingleStep(0.25);
+    this->controller_look_speed->setPrefix(QStringLiteral("× "));
+    this->controller_look_speed->setValue(guiControllerBindings().lookSpeed());
+    QLabel *dead_zone_label = LiveUiText::caption<QLabel>(QT_TRANSLATE_NOOP("LiveUiText", "Dead zone of the sticks:"), this);
+    this->controller_dead_zone = new QDoubleSpinBox(this);
+    this->controller_dead_zone->setRange(0.0, 50.0);
+    this->controller_dead_zone->setDecimals(0);
+    this->controller_dead_zone->setSingleStep(5.0);
+    this->controller_dead_zone->setSuffix(QStringLiteral(" %"));
+    this->controller_dead_zone->setValue(100.0 * guiControllerBindings().deadZone());
+    LiveUiText::bind(this->controller_dead_zone, [this]
+    {
+        this->controller_dead_zone->setToolTip(LiveUiText::translate(QT_TRANSLATE_NOOP("LiveUiText", "Larger if the map moves although nobody touches the stick.")));
+        refreshController();
+    });
+    for (QWidget *widget : {static_cast<QWidget *>(look_speed_label), static_cast<QWidget *>(this->controller_look_speed),
+                            static_cast<QWidget *>(dead_zone_label), static_cast<QWidget *>(this->controller_dead_zone)})
+        controller_row->addWidget(widget);
+    layout->addLayout(controller_row);
+    connect(this->controller_look_speed, &QDoubleSpinBox::valueChanged, this, [](double factor) { guiControllerBindings().setLookSpeed(factor); });
+    connect(this->controller_dead_zone, &QDoubleSpinBox::valueChanged, this, [](double percent) { guiControllerBindings().setDeadZone(percent / 100.0); });
+
     this->shortcut_tree = new QTreeWidget(this);
-    this->shortcut_tree->setColumnCount(5);
+    this->shortcut_tree->setColumnCount(6);
     LiveUiText::bind(this->shortcut_tree, [this] {
-        this->shortcut_tree->setHeaderLabels({LiveUiText::translate(QT_TRANSLATE_NOOP("LiveUiText", "Action")), LiveUiText::translate(QT_TRANSLATE_NOOP("LiveUiText", "Shortcut")), LiveUiText::translate(QT_TRANSLATE_NOOP("LiveUiText", "Scope")), LiveUiText::translate(QT_TRANSLATE_NOOP("LiveUiText", "Default")), QString()});
+        this->shortcut_tree->setHeaderLabels({LiveUiText::translate(QT_TRANSLATE_NOOP("LiveUiText", "Action")), LiveUiText::translate(QT_TRANSLATE_NOOP("LiveUiText", "Shortcut")), LiveUiText::translate(QT_TRANSLATE_NOOP("LiveUiText", "Controller")), LiveUiText::translate(QT_TRANSLATE_NOOP("LiveUiText", "Scope")), LiveUiText::translate(QT_TRANSLATE_NOOP("LiveUiText", "Default")), QString()});
     });
     this->shortcut_tree->setRootIsDecorated(true);
     this->shortcut_tree->setAlternatingRowColors(true);
@@ -167,6 +199,7 @@ void KeyboardShortcutsSettingsWidget::buildShortcutSettings()
     this->shortcut_tree->header()->setSectionResizeMode(1, QHeaderView::ResizeToContents);
     this->shortcut_tree->header()->setSectionResizeMode(2, QHeaderView::ResizeToContents);
     this->shortcut_tree->header()->setSectionResizeMode(3, QHeaderView::ResizeToContents);
+    this->shortcut_tree->header()->setSectionResizeMode(5, QHeaderView::ResizeToContents);
     this->shortcut_tree->header()->setSectionResizeMode(4, QHeaderView::ResizeToContents);
     layout->addWidget(this->shortcut_tree, 1);
 
@@ -188,8 +221,8 @@ void KeyboardShortcutsSettingsWidget::buildShortcutSettings()
 
         QTreeWidgetItem *item = new QTreeWidgetItem(category_item);
         item->setText(0, definition.display_name);
-        item->setText(2, definition.scope);
-        item->setText(3, shownShortcut(definition.default_shortcut));
+        item->setText(3, definition.scope);
+        item->setText(4, shownShortcut(definition.default_shortcut));
         item->setData(0, shortcut_id_role, static_cast<int>(definition.id));
         this->shortcut_items.insert(static_cast<int>(definition.id), item);
 
@@ -205,12 +238,13 @@ void KeyboardShortcutsSettingsWidget::buildShortcutSettings()
         editor->installEventFilter(this);
         this->shortcut_tree->setItemWidget(item, 1, editor);
         this->shortcut_editors.insert(static_cast<int>(definition.id), editor);
+        addControllerEditor(item, definition.id);
 
         QPushButton *reset_button = LiveUiText::caption<QPushButton>(QT_TRANSLATE_NOOP("LiveUiText", "Reset"), this->shortcut_tree);
         LiveUiText::bind(reset_button, [reset_button, key = shownShortcut(definition.default_shortcut)] {
             reset_button->setToolTip(LiveUiText::translate(QT_TRANSLATE_NOOP("LiveUiText", "Reset to %1")).arg(key));
         });
-        this->shortcut_tree->setItemWidget(item, 4, reset_button);
+        this->shortcut_tree->setItemWidget(item, 5, reset_button);
 
         connect(editor, &QKeySequenceEdit::keySequenceChanged, this,
                 [this, id = definition.id](const QKeySequence &sequence)
@@ -226,7 +260,7 @@ void KeyboardShortcutsSettingsWidget::buildShortcutSettings()
                 [this, id = definition.id]
         {
             QString error_message;
-            if (!guiShortcutRegistry().resetShortcut(id, &error_message))
+            if (!guiControllerBindings().reset(id, &error_message) || !guiShortcutRegistry().resetShortcut(id, &error_message))
             {
                 refreshShortcutEditor(id);
                 showStatus(error_message, true);
@@ -258,7 +292,7 @@ void KeyboardShortcutsSettingsWidget::buildShortcutSettings()
             category_items.insert(definition.category, category_item);
         }
         QTreeWidgetItem *item = new QTreeWidgetItem(category_item);
-        item->setText(3, guiHoldModifierText(definition.default_modifier));
+        item->setText(4, guiHoldModifierText(definition.default_modifier));
         item->setData(0, hold_modifier_id_role, static_cast<int>(definition.id));
         this->hold_modifier_items.insert(static_cast<int>(definition.id), item);
 
@@ -272,20 +306,23 @@ void KeyboardShortcutsSettingsWidget::buildShortcutSettings()
         });
         this->shortcut_tree->setItemWidget(item, 1, editor);
         this->hold_modifier_editors.insert(static_cast<int>(definition.id), editor);
+        addControllerEditor(item, definition.id);
         refreshHoldModifierEditor(definition.id);
 
         QPushButton *reset_button = LiveUiText::caption<QPushButton>(QT_TRANSLATE_NOOP("LiveUiText", "Reset"), this->shortcut_tree);
         LiveUiText::bind(reset_button, [reset_button, key = guiHoldModifierText(definition.default_modifier)] {
             reset_button->setToolTip(LiveUiText::translate(QT_TRANSLATE_NOOP("LiveUiText", "Reset to %1")).arg(key));
         });
-        this->shortcut_tree->setItemWidget(item, 4, reset_button);
+        this->shortcut_tree->setItemWidget(item, 5, reset_button);
 
         connect(editor, &QComboBox::activated, this,
                 [this, id = definition.id](int) { commitHoldModifierEditor(id); });
         connect(reset_button, &QPushButton::clicked, this, [this, id = definition.id]
         {
             QString error_message;
-            if (!guiShortcutRegistry().resetHoldModifier(id, &error_message))
+            const bool has_controller = guiControllerBindings().definition(id) != nullptr;
+            if ((has_controller && !guiControllerBindings().reset(id, &error_message))
+                || !guiShortcutRegistry().resetHoldModifier(id, &error_message))
             {
                 refreshHoldModifierEditor(id);
                 showStatus(error_message, true);
@@ -303,6 +340,26 @@ void KeyboardShortcutsSettingsWidget::buildShortcutSettings()
             }
         });
     }
+    // What only the mouse does besides the controller.
+    QVector<QPair<QTreeWidgetItem *, GuiControllerDefinition>> camera_items;
+    for (const GuiControllerDefinition &definition : guiControllerBindings().definitions())
+    {
+        if (definition.action.kind != GuiControllerAction::Kind::Camera)
+            continue;
+        QTreeWidgetItem *item = new QTreeWidgetItem(category_items.value(definition.category));
+        item->setData(0, camera_control_role, definition.action.id);
+        item->setFlags(item->flags() & ~Qt::ItemIsSelectable);
+        addControllerEditor(item, definition.action);
+        QPushButton *reset_button = LiveUiText::caption<QPushButton>(QT_TRANSLATE_NOOP("LiveUiText", "Reset"), this->shortcut_tree);
+        this->shortcut_tree->setItemWidget(item, 5, reset_button);
+        connect(reset_button, &QPushButton::clicked, this, [this, action = definition.action]()
+        {
+            QString error_message;
+            if (!guiControllerBindings().reset(action, &error_message))
+                showStatus(error_message, true);
+        });
+        camera_items.append({item, definition});
+    }
     // Texts are set (and retranslated) by the LiveUiText binding below.
     QList<QTreeWidgetItem *> fixed_items;
     for (std::size_t index = 0; index < std::size(fixed_gestures); ++index)
@@ -313,12 +370,20 @@ void KeyboardShortcutsSettingsWidget::buildShortcutSettings()
         fixed_items.append(item);
     }
 
-    LiveUiText::bind(this->shortcut_tree, [this, fixed_items] {
+    LiveUiText::bind(this->shortcut_tree, [this, fixed_items, camera_items] {
+        for (const QPair<QTreeWidgetItem *, GuiControllerDefinition> &entry : camera_items)
+        {
+            const QString other = QCoreApplication::translate("GuiShortcuts", entry.second.other_input.toUtf8().constData());
+            entry.first->setText(0, translatedShortcutName(entry.second.display_name));
+            entry.first->setText(1, other);
+            entry.first->setText(3, translatedShortcutName(entry.second.scope));
+            entry.first->setText(4, other);
+        }
         for (const GuiHoldModifierDefinition &definition : guiShortcutRegistry().holdModifierDefinitions())
         {
             QTreeWidgetItem *item = this->hold_modifier_items.value(static_cast<int>(definition.id));
             item->setText(0, QCoreApplication::translate("GuiShortcuts", definition.display_name.toUtf8().constData()));
-            item->setText(2, QCoreApplication::translate("GuiShortcuts", definition.scope.toUtf8().constData()));
+            item->setText(3, QCoreApplication::translate("GuiShortcuts", definition.scope.toUtf8().constData()));
             item->parent()->setText(0, QCoreApplication::translate("GuiShortcuts", definition.category.toUtf8().constData()));
         }
         for (qsizetype index = 0; index < fixed_items.size(); ++index)
@@ -326,14 +391,14 @@ void KeyboardShortcutsSettingsWidget::buildShortcutSettings()
             const FixedGesture &gesture = fixed_gestures[index];
             fixed_items.at(index)->setText(0, QCoreApplication::translate("GuiShortcuts", gesture.action));
             fixed_items.at(index)->setText(1, QCoreApplication::translate("GuiShortcuts", gesture.input));
-            fixed_items.at(index)->setText(2, QCoreApplication::translate("GuiShortcuts", "3D Map"));
-            fixed_items.at(index)->setText(3, QCoreApplication::translate("GuiShortcuts", gesture.input));
+            fixed_items.at(index)->setText(3, QCoreApplication::translate("GuiShortcuts", "3D Map"));
+            fixed_items.at(index)->setText(4, QCoreApplication::translate("GuiShortcuts", gesture.input));
         }
         for (const GuiShortcutDefinition &definition : guiShortcutRegistry().definitions())
         {
             QTreeWidgetItem *item = this->shortcut_items.value(static_cast<int>(definition.id));
             item->setText(0, QCoreApplication::translate("GuiShortcuts", definition.display_name.toUtf8().constData()));
-            item->setText(2, QCoreApplication::translate("GuiShortcuts", definition.scope.toUtf8().constData()));
+            item->setText(3, QCoreApplication::translate("GuiShortcuts", definition.scope.toUtf8().constData()));
             item->parent()->setText(0, QCoreApplication::translate("GuiShortcuts", definition.category.toUtf8().constData()));
         }
         refreshShortcutFilter();
@@ -352,11 +417,14 @@ void KeyboardShortcutsSettingsWidget::buildShortcutSettings()
         QMessageBox::StandardButton result = QMessageBox::question(
             this,
             LiveUiText::translate(QT_TRANSLATE_NOOP("LiveUiText", "Reset Keyboard Shortcuts")),
-            LiveUiText::translate(QT_TRANSLATE_NOOP("LiveUiText", "Reset all keyboard shortcuts to their advertised defaults?")),
+            LiveUiText::translate(QT_TRANSLATE_NOOP("LiveUiText", "Reset all keyboard shortcuts and controller assignments to their defaults?")),
             QMessageBox::Yes | QMessageBox::Cancel,
             QMessageBox::Cancel);
         if (result == QMessageBox::Yes)
+        {
+            guiControllerBindings().resetAll();
             guiShortcutRegistry().resetAllShortcuts();
+        }
     });
 }
 
@@ -403,8 +471,11 @@ void KeyboardShortcutsSettingsWidget::refreshShortcutFilter()
         for (int item_index = 0; item_index < category_item->childCount(); ++item_index)
         {
             QTreeWidgetItem *item = category_item->child(item_index);
+            const ControllerInputEdit *const controller_edit = this->controller_editors.value(item);
+            const QString controller = controller_edit != nullptr
+                ? QLatin1Char(' ') + guiControllerBindings().displayText(controller_edit->action()) : QString();
             if (item->data(0, hold_modifier_id_role).isValid()
-                || item->data(0, fixed_gesture_role).isValid())
+                || item->data(0, fixed_gesture_role).isValid() || item->data(0, camera_control_role).isValid())
             {
                 // Hold modifier / fixed gesture rows: their visible texts.
                 QString input = item->text(1);
@@ -412,10 +483,10 @@ void KeyboardShortcutsSettingsWidget::refreshShortcutFilter()
                 if (hold_id.isValid())
                     input = guiHoldModifierText(guiShortcutRegistry().holdModifier(
                         static_cast<GuiHoldModifierId>(hold_id.toInt())));
-                const QString searchable = (item->text(0) + QLatin1Char(' ') + item->text(2)
+                const QString searchable = (item->text(0) + QLatin1Char(' ') + item->text(3)
                                             + QLatin1Char(' ') + category_item->text(0)
                                             + QLatin1Char(' ') + input + QLatin1Char(' ')
-                                            + item->text(3)).toLower();
+                                            + item->text(4) + controller).toLower();
                 const bool visible = search.isEmpty() || searchable.contains(search);
                 item->setHidden(!visible);
                 category_visible = category_visible || visible;
@@ -427,13 +498,13 @@ void KeyboardShortcutsSettingsWidget::refreshShortcutFilter()
             if (definition == nullptr)
                 continue;
 
-            const QString searchable = (item->text(0) + QLatin1Char(' ') + item->text(2)
+            const QString searchable = (item->text(0) + QLatin1Char(' ') + item->text(3)
                                         + QLatin1Char(' ') + category_item->text(0) + QLatin1Char(' ')
                                         + definition->display_name + QLatin1Char(' ')
                                         + definition->category + QLatin1Char(' ')
                                         + definition->scope + QLatin1Char(' ')
                                         + guiShortcutRegistry().shortcut(id) + QLatin1Char(' ')
-                                        + definition->default_shortcut).toLower();
+                                        + definition->default_shortcut + controller).toLower();
             const bool visible = search.isEmpty() || searchable.contains(search);
             item->setHidden(!visible);
             category_visible = category_visible || visible;
@@ -527,6 +598,41 @@ void KeyboardShortcutsSettingsWidget::commitHoldModifierEditor(GuiHoldModifierId
                             guiHoldModifierText(modifier)),
                    false);
     }
+}
+
+void KeyboardShortcutsSettingsWidget::addControllerEditor(QTreeWidgetItem *item, const GuiControllerAction &action)
+{
+    if (guiControllerBindings().definition(action) == nullptr)
+        return;
+    ControllerInputEdit *const editor = new ControllerInputEdit(action, this->shortcut_tree);
+    this->shortcut_tree->setItemWidget(item, 2, editor);
+    this->controller_editors.insert(item, editor);
+    connect(editor, &ControllerInputEdit::chosen, this, [this, action](const QVector<GameControllerInput> &inputs)
+    {
+        QString error_message;
+        if (!guiControllerBindings().setInputs(action, inputs, &error_message))
+        {
+            showStatus(error_message, true);
+            return;
+        }
+        const QString name = translatedShortcutName(guiControllerBindings().definition(action)->display_name);
+        showStatus(QStringLiteral("%1 → %2").arg(name, shownShortcut(guiControllerBindings().displayText(inputs))), false);
+    });
+}
+
+void KeyboardShortcutsSettingsWidget::refreshController()
+{
+    const GameController &controller = gameController();
+    this->controller_status->setText(!GameController::supported()
+        ? LiveUiText::translate(QT_TRANSLATE_NOOP("LiveUiText", "Game controller: not supported by this build"))
+        : controller.connected()
+            ? LiveUiText::translate(QT_TRANSLATE_NOOP("LiveUiText", "Game controller: %1")).arg(controller.name())
+            : LiveUiText::translate(QT_TRANSLATE_NOOP("LiveUiText", "Game controller: none connected")));
+    if (this->shortcut_tree == nullptr)
+        return;
+    for (ControllerInputEdit *editor : std::as_const(this->controller_editors))
+        editor->refresh();
+    refreshShortcutFilter();
 }
 
 void KeyboardShortcutsSettingsWidget::showStatus(const QString &message, bool error)

@@ -5,6 +5,7 @@
 #include "tabs/map_mode_tool_panel.h"
 #include "config/gui_configuration.h"
 #include "config/shortcut_registry.h"
+#include "config/controller_bindings.h"
 
 #include "network/network_symbology_rendering.h"
 #include "map/bgfx/map_bgfx_2d_imagery_layout.h"
@@ -62,6 +63,7 @@ void bindEditorShortcut(QAbstractButton *button, GuiShortcutId id,
     };
     LiveUiText::bind(button, refresh);
     installShortcutEditContextMenu(button, id);
+    guiControllerClicks(button, id);
     QObject::connect(&guiShortcutRegistry(), &GuiShortcutRegistry::shortcutChanged, button,
                      [refresh, id](GuiShortcutId changed_id) {
         if (changed_id == id)
@@ -889,6 +891,7 @@ void MapEditorContainer::setupBgfxEditor()
         guiShortcutRegistry().keySequence(GuiShortcutId::MapMonitorFullscreen), this->monitor->mapViewport());
     this->bgfx_fullscreen_shortcut->setContext(Qt::ApplicationShortcut);
     this->bgfx_fullscreen_shortcut->setAutoRepeat(false);
+    guiControllerActivates(this->bgfx_fullscreen_shortcut, GuiShortcutId::MapMonitorFullscreen);
     this->bgfx_fullscreen_shortcut->setEnabled(false);
     connect(this->bgfx_fullscreen_shortcut, &QShortcut::activated, this, [this]()
     {

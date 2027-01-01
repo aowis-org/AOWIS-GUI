@@ -1,6 +1,7 @@
 #include "map/host/map_bgfx_surface.h"
 
 #include "config/asset_packs.h"
+#include "config/controller_bindings.h"
 #include "config/gui_configuration.h"
 #include "map/core/map_model.h"
 #include "config/gui_preferences.h"
@@ -28,6 +29,7 @@
 #include <QWindow>
 
 #include <cmath>
+#include <functional>
 #include <utility>
 
 MapBgfxSurface::MapBgfxSurface(MapModel *model, QWidget *parent)
@@ -67,10 +69,10 @@ MapBgfxSurface::MapBgfxSurface(MapModel *model, QWidget *parent)
                                      QImage(QStringLiteral(":/vehicles/buggy-preview.png")),
                                      QImage(QStringLiteral(":/vehicles/desert-buggy-preview.png")));
     this->view->setHudInteractionImage(QImage(QStringLiteral(":/icon/mouse_left.png")));
-    this->view->setWalkingKeyResolver([](const QKeyEvent &event)
+    this->view->setWalkingKeyResolver([this](const QKeyEvent &event)
     {
         using WalkingKey = MapBgfxMapView::WalkingKey;
-        const std::optional<GuiShortcutId> action = mapWalkingAction(event);
+        const std::optional<GuiShortcutId> action = this->walking_view_action ? this->walking_view_action : mapWalkingAction(event);
         return action == GuiShortcutId::WalkCamera ? WalkingKey::Camera
             : action == GuiShortcutId::WalkSmallMap ? WalkingKey::Map : WalkingKey::None;
     });
@@ -122,6 +124,9 @@ MapBgfxSurface::MapBgfxSurface(MapModel *model, QWidget *parent)
             [this](GuiShortcutId) { updateHudNavigationKeys(); });
     connect(&guiShortcutRegistry(), &GuiShortcutRegistry::holdModifierChanged, this,
             [this](GuiHoldModifierId) { updateHudNavigationKeys(); });
+    connect(&guiControllerBindings(), &GuiControllerBindings::bindingsChanged, this, &MapBgfxSurface::updateHudNavigationKeys);
+    connect(&gameController(), &GameController::usedLastChanged, this, &MapBgfxSurface::updateHudNavigationKeys);
+    connect(&gameController(), &GameController::connectionChanged, this, &MapBgfxSurface::updateHudNavigationKeys);
     // First-run tip: the globe controls card when the globe first shows.
     this->map_model = model;
     if (model != nullptr)
@@ -179,6 +184,47 @@ void MapBgfxSurface::updateHudNavigationKeys()
     walking.leave = registry.shortcut(GuiShortcutId::WalkLeave);
     if (walking.leave.isEmpty())
         walking.leave = QStringLiteral("Esc");
+    // The hints name what was used last. Without a button the key stays.
+    if (gameController().usedLast())
+    {
+        const GuiControllerBindings &controller = guiControllerBindings();
+        const std::function<void(QString &, const GuiControllerAction &)> show = [&controller](QString &text, const GuiControllerAction &action)
+        {
+            const QString name = controller.displayText(action);
+            if (!name.isEmpty())
+                text = name;
+        };
+        const QVector<GameControllerInput> forward = controller.inputs(GuiShortcutId::WalkForward);
+        const QVector<GameControllerInput> left = controller.inputs(GuiShortcutId::WalkLeft);
+        const std::function<bool(GameControllerInput, GameControllerInput)> stick = [&forward, &left](GameControllerInput up, GameControllerInput side)
+        { return forward.contains(up) && left.contains(side); };
+        if (stick(GameControllerInput::LeftStickUp, GameControllerInput::LeftStickLeft)
+            || stick(GameControllerInput::RightStickUp, GameControllerInput::RightStickLeft))
+        {
+            // One stick for all directions.
+            walking.forward = forward.contains(GameControllerInput::LeftStickUp) ? tr("Left stick") : tr("Right stick");
+            walking.backward.clear();
+            walking.left.clear();
+            walking.right.clear();
+        }
+        else
+        {
+            show(walking.forward, GuiShortcutId::WalkForward);
+            show(walking.backward, GuiShortcutId::WalkBackward);
+            show(walking.left, GuiShortcutId::WalkLeft);
+            show(walking.right, GuiShortcutId::WalkRight);
+        }
+        show(walking.run, GuiHoldModifierId::WalkRun);
+        show(walking.crouch, GuiHoldModifierId::WalkCrouch);
+        show(walking.jump, GuiShortcutId::WalkJump);
+        show(walking.all_fours, GuiShortcutId::WalkAllFours);
+        show(walking.prone, GuiShortcutId::WalkProne);
+        show(walking.camera, GuiShortcutId::WalkCamera);
+        show(walking.map, GuiShortcutId::WalkSmallMap);
+        show(walking.menu, GuiShortcutId::WalkMenu);
+        show(walking.entrance, GuiShortcutId::WalkEntrance);
+        show(walking.leave, GuiShortcutId::WalkLeave);
+    }
     this->view->setHudWalkingKeys(walking);
 }
 
@@ -653,6 +699,15 @@ bool MapBgfxSurface::handleHudWheelEvent(QWheelEvent *event)
 bool MapBgfxSurface::handleHudKeyPress(QKeyEvent *event)
 {
     return this->view->handleHudKeyPress(event);
+}
+
+void MapBgfxSurface::performWalkingViewAction(GuiShortcutId id)
+{
+    // The view asks the key resolver what an event means.
+    this->walking_view_action = id;
+    QKeyEvent press(QEvent::KeyPress, Qt::Key_unknown, Qt::NoModifier);
+    this->view->handleHudKeyPress(&press);
+    this->walking_view_action.reset();
 }
 
 void MapBgfxSurface::setMapCursor(Qt::CursorShape shape)

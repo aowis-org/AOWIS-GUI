@@ -29,3 +29,7 @@
 [submodule "external/AOWIS-CONFIG"]
 	path = external/AOWIS-CONFIG
 	url = https://github.com/aowis-org/AOWIS-CONFIG.git
+[submodule "external/SDL"]
+	path = external/SDL
+	url = https://github.com/libsdl-org/SDL.git
+	shallow = true

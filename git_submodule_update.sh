@@ -6,7 +6,7 @@ cd -- "$(dirname -- "${BASH_SOURCE[0]}")"
 
 usage() {
     cat <<'HELP'
-Usage: ./git_submodule_update.sh [--model | --epanet | --render | --network | --config | --epanet-deps | --geographiclib | --bgfx | --all | --help]
+Usage: ./git_submodule_update.sh [--model | --epanet | --render | --network | --config | --epanet-deps | --geographiclib | --bgfx | --sdl | --all | --help]
 
   (no option)  Update AOWIS-owned direct submodules (MODEL, EPANET, Render, NETWORK, CONFIG)
                to their tracked remote branches. Do not recurse into EPANET's
@@ -21,6 +21,8 @@ Usage: ./git_submodule_update.sh [--model | --epanet | --render | --network | --
                submodules at the exact versions pinned by EPANET (not remote tip).
   --geographiclib
                Pin only GeographicLib to r2.7; do not update AOWIS/bgfx.
+  --sdl        Pin only SDL (game controllers) to its release; registers the
+               submodule on the first run. Commit .gitmodules and the gitlink.
   --bgfx       Initialize/update bgfx, bx and bimg to their upstream master
                (shallow, sparse; see tools/bgfx_sparse_checkout.sh).
                Does not touch the AOWIS and GeographicLib submodules.
@@ -28,7 +30,7 @@ Usage: ./git_submodule_update.sh [--model | --epanet | --render | --network | --
                ./compile_linux.sh --shader-tools and commit them together
                with the new gitlinks: shader binaries must match bgfx.
   --all        Update AOWIS submodules, their EPANET-pinned dependencies,
-               GeographicLib and bgfx. Third-party updates are opt-in.
+               GeographicLib, bgfx and SDL. Third-party updates are opt-in.
   --help       Show this help.
 
 On the first --bgfx run, any missing bgfx/bx/bimg Git submodules are
@@ -49,6 +51,12 @@ render_path="external/AOWIS-GUI-Render"
 # Never follow GeographicLib's default/development branch with --remote.
 geographiclib_tag="r2.7"
 geographiclib_path="external/GeographicLib"
+
+# Deliberate release pin like GeographicLib's. Only the gamepad part is built
+# (cmake/aowis_gamepad.cmake).
+sdl_tag="release-3.4.22"
+sdl_path="external/SDL"
+sdl_url="https://github.com/libsdl-org/SDL.git"
 
 bgfx_paths=(
     external/bx
@@ -114,6 +122,24 @@ update_geographiclib() {
     fi
     printf 'GeographicLib pinned to stable %s. Commit the changed %s gitlink.\n' \
         "$geographiclib_tag" "$geographiclib_path"
+}
+
+update_sdl() {
+    if [[ "$(git ls-files --stage -- "$sdl_path")" != '160000 '* ]]; then
+        if [[ -e "$sdl_path" ]] && [[ -n "$(ls -A -- "$sdl_path")" ]]; then
+            printf 'Cannot register %s: path exists and is not a tracked submodule.\n' "$sdl_path" >&2
+            return 1
+        fi
+        printf 'Registering %s as a Git submodule...\n' "$sdl_path"
+        git submodule add --depth 1 -- "$sdl_url" "$sdl_path"
+        git config -f .gitmodules "submodule.$sdl_path.shallow" true
+    elif [[ ! -e "$sdl_path/.git" ]]; then
+        git submodule update --init --depth 1 -- "$sdl_path"
+    fi
+    git -C "$sdl_path" fetch --depth 1 --no-tags origin "refs/tags/$sdl_tag:refs/tags/$sdl_tag"
+    git -C "$sdl_path" checkout --quiet --detach "refs/tags/$sdl_tag"
+    git add -- .gitmodules "$sdl_path"
+    printf 'SDL pinned to %s. Commit .gitmodules and the %s gitlink.\n' "$sdl_tag" "$sdl_path"
 }
 
 update_model() {
@@ -209,6 +235,10 @@ case "${1:-}" in
         [[ $# -eq 1 ]] || { usage >&2; exit 2; }
         update_geographiclib
         ;;
+    --sdl)
+        [[ $# -eq 1 ]] || { usage >&2; exit 2; }
+        update_sdl
+        ;;
     --bgfx)
         [[ $# -eq 1 ]] || { usage >&2; exit 2; }
         update_bgfx
@@ -220,6 +250,7 @@ case "${1:-}" in
         git -C "$epanet_path" submodule update --init --recursive --checkout
         update_geographiclib
         update_bgfx
+        update_sdl
         ;;
     --help|-h)
         [[ $# -eq 1 ]] || { usage >&2; exit 2; }
