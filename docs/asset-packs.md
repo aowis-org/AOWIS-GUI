@@ -14,7 +14,8 @@ such folder.
 
 **Walking figure:** the first pack by file name that contains a `.glb` with a
 skeleton and animations replaces the built-in explorer in the third-person
-camera (C while walking).
+camera (C while walking). A right click on a person in the walking menu (Tab) sets another one or the
+explorer as the player character, also for the next start.
 All figures of all packs can also be placed as other people: they are in the walking menu (Tab) under the name
 of their pack, beside the explorer, with a picture drawn from the model. It is drawn once and kept as
 `cache/<name of the figure>.png` in the same folder until the pack changes; the folder `cache` may be deleted at any time. The file name inside the archive does not matter. The

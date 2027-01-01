@@ -471,6 +471,18 @@ Click to choose colors</source>
       <translation>نقرة بالزر الأيسر: رفع الدراجة</translation>
     </message>
     <message>
+      <source>Set as player character</source>
+      <translation>تعيين كشخصية اللاعب</translation>
+    </message>
+    <message>
+      <source>Is the player character</source>
+      <translation>هو شخصية اللاعب</translation>
+    </message>
+    <message>
+      <source>Right click on a person: player character</source>
+      <translation>نقرة بالزر الأيمن على شخص: شخصية اللاعب</translation>
+    </message>
+    <message>
       <source>Left click: get in</source>
       <translation>نقرة بالزر الأيسر: الصعود</translation>
     </message>

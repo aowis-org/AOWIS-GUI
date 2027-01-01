@@ -33,6 +33,7 @@
 //   shortcuts       <config key> -> portable key sequence ("" = unassigned)
 //   map_navigation  scroll_zoom_sensitivity, mouse_3d_pan_sensitivity,
 //                   orbit_3d_sensitivity
+//   walking         player_figure (id of a figure, see GuiWalkingConfiguration)
 //   map_performance terrain_detail_reduction, antialiasing_samples
 //   (others: interface -> config/gui_language.cpp, units ->
 //   config/unit_profile_storage.cpp, map_provider_fallback ->
@@ -50,6 +51,7 @@ const QString group_gui = QStringLiteral("gui");
 const QString group_symbology = QStringLiteral("symbology");
 const QString group_map_navigation = QStringLiteral("map_navigation");
 const QString group_map_performance = QStringLiteral("map_performance");
+const QString group_walking = QStringLiteral("walking");
 
 double validatedNavigationSensitivity(double value, double fallback)
 {
@@ -384,6 +386,8 @@ GuiConfiguration loadConfiguration()
     configuration.map_navigation.orbit_3d_sensitivity = loadDouble(
         navigation, QStringLiteral("orbit_3d_sensitivity"), default_map_navigation.orbit_3d_sensitivity);
 
+    configuration.walking.player_figure = GuiPreferences::value(group_walking, QStringLiteral("player_figure")).toString();
+
     const GuiMapPerformanceConfiguration default_map_performance;
     const QJsonValue detail_reduction =
         GuiPreferences::value(group_map_performance, QStringLiteral("terrain_detail_reduction"));
@@ -520,6 +524,14 @@ bool saveGuiMapNavigationConfiguration(const GuiMapNavigationConfiguration &conf
         {QStringLiteral("orbit_3d_sensitivity"), configuration.orbit_3d_sensitivity}});
     if (saved)
         applyGuiMapNavigationConfiguration(configuration);
+    return saved;
+}
+
+bool saveGuiWalkingConfiguration(const GuiWalkingConfiguration &configuration)
+{
+    const bool saved = GuiPreferences::update(group_walking, QJsonObject{{QStringLiteral("player_figure"), configuration.player_figure}});
+    if (saved)
+        mutableGuiConfiguration().walking = configuration;
     return saved;
 }
 

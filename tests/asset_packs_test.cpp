@@ -102,6 +102,8 @@ int main(int argc, char **argv)
     check(all.size() == 4 && all[0].name == "M" && all[1].name == "n" && all[2].name == "One" && all[3].name == "two", "names of all figures");
     check(all.size() == 4 && all[0].load() == characterFromAssetPacks(folder.path()) && all[1].load() == figure
               && all[2].load() == figure && all[3].load() == other && all[2].id != all[3].id, "each loads its own");
+    check(all.size() == 4 && characterFromAssetPacks(folder.path(), all[3].id) == other && characterFromAssetPacks(folder.path(), all[2].id) == figure
+              && characterFromAssetPacks(folder.path(), "gone.zip/x.glb") == other, "the wanted figure, or else the first");
     // Pictures are kept until the pack changes.
     QImage picture(24, 32, QImage::Format_ARGB32);
     picture.fill(qRgba(10, 200, 30, 255));

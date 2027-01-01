@@ -52,6 +52,7 @@ public:
     bool toggleVehicleDriving(MapGlobeWalking &walking) { return this->view->toggleVehicleDriving(walking); }
     bool vehicleInteractionPossible() { return this->view->vehicleInteractionPossible(); }
     bool spawnPerson(int index, const MapGlobeWalking &walking) { return this->view->spawnPerson(index, walking); }
+    void setPlayerFigure(int index) { this->view->setPlayerFigure(index); }
     void removeAllPlaced() { this->view->removeAllPlaced(); }
     bool openPersonMenu() { return this->view->openPersonMenu(); }
     void closePersonMenu() { this->view->closePersonMenu(); }

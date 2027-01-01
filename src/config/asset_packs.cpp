@@ -385,8 +385,15 @@ QString assetPackDirectory()
 #endif
 }
 
-QByteArray characterFromAssetPacks(const QString &directory)
+QByteArray characterFromAssetPacks(const QString &directory, const QString &wanted)
 {
+    for (const QFileInfo &pack : wanted.isEmpty() ? QFileInfoList() : packsIn(directory))
+        if (wanted.startsWith(pack.fileName() + QLatin1Char('/')))
+        {
+            const std::vector<Figure> figures = figuresOf(pack, Wanted::Named, wanted.mid(pack.fileName().size() + 1));
+            if (!figures.empty())
+                return figures.front().glb;
+        }
     for (const QFileInfo &pack : packsIn(directory))
     {
         const std::vector<Figure> figures = figuresOf(pack, Wanted::First);

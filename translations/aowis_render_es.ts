@@ -463,6 +463,18 @@ Haga clic para elegir los colores</translation>
       <translation>Clic izquierdo: levantar</translation>
     </message>
     <message>
+      <source>Set as player character</source>
+      <translation>Establecer como personaje del jugador</translation>
+    </message>
+    <message>
+      <source>Is the player character</source>
+      <translation>Es el personaje del jugador</translation>
+    </message>
+    <message>
+      <source>Right click on a person: player character</source>
+      <translation>Clic derecho en una persona: personaje del jugador</translation>
+    </message>
+    <message>
       <source>Left click: get in</source>
       <translation>Clic izquierdo: subir</translation>
     </message>

@@ -463,6 +463,18 @@ Klicken, um Farben zu wählen</translation>
       <translation>Linksklick: aufheben</translation>
     </message>
     <message>
+      <source>Set as player character</source>
+      <translation>Als Spielfigur festlegen</translation>
+    </message>
+    <message>
+      <source>Is the player character</source>
+      <translation>Ist die Spielfigur</translation>
+    </message>
+    <message>
+      <source>Right click on a person: player character</source>
+      <translation>Rechtsklick auf eine Person: Spielfigur</translation>
+    </message>
+    <message>
       <source>Left click: get in</source>
       <translation>Linksklick: einsteigen</translation>
     </message>

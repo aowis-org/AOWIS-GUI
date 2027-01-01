@@ -15,6 +15,7 @@
 #include "map/core/map_scale_renderer.h"
 #include "map/core/map_walking_keys.h"
 
+#include <QDebug>
 #include <QDesktopServices>
 #include <QEvent>
 #include <QFocusEvent>
@@ -29,6 +30,7 @@
 #include <QVBoxLayout>
 #include <QWindow>
 
+#include <algorithm>
 #include <cmath>
 #include <functional>
 #include <utility>
@@ -79,14 +81,30 @@ MapBgfxSurface::MapBgfxSurface(MapModel *model, QWidget *parent)
     });
     // Another walking figure from the user's asset packs, if there is one,
     // and all of them for other people. Both run in threads of the view's.
-    this->view->setPlayerFigureSource([directory = assetPackDirectory()]() { return characterFromAssetPacks(directory); });
-    this->view->setFigureModelSource([directory = assetPackDirectory()]()
+    const QString player = guiConfiguration().walking.player_figure;
+    const QString explorer = QStringLiteral("explorer");
+    this->view->setPlayerFigureSource([directory = assetPackDirectory(), player, explorer]()
+    {
+        return player == explorer ? QByteArray() : characterFromAssetPacks(directory, player);
+    });
+    this->view->setPlayerFigureChosenHandler([](const QString &id)
+    {
+        GuiWalkingConfiguration walking = guiConfiguration().walking;
+        walking.player_figure = id;
+        if (!saveGuiWalkingConfiguration(walking))
+            qWarning() << "The player character cannot be saved";
+    });
+    this->view->setFigureModelSource([directory = assetPackDirectory(), player, explorer]()
     {
         std::vector<MapBgfxMapView::FigureModel> models;
         for (const AssetPackFigure &figure : figuresInAssetPacks(directory))
-            models.push_back({figure.id, figure.name, models.empty(), figure.load,
+            models.push_back({figure.id, figure.name, figure.id == player, figure.load,
                               [figure, directory]() { return cachedFigurePicture(figure, directory); },
                               [figure, directory](const QImage &picture) { cacheFigurePicture(figure, picture, directory); }});
+        // Without a choice, or if that one is gone, the first.
+        if (!models.empty() && player != explorer
+            && std::none_of(models.begin(), models.end(), [](const MapBgfxMapView::FigureModel &one) { return one.player; }))
+            models.front().player = true;
         return models;
     });
     // A scale bar in the user's distance unit from the continuous camera.

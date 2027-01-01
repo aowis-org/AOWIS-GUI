@@ -78,6 +78,13 @@ struct GuiMapNavigationConfiguration
     double orbit_3d_sensitivity = 0.8;
 };
 
+struct GuiWalkingConfiguration
+{
+    // AssetPackFigure::id of the player character or "explorer"; empty: the
+    // first figure in the asset packs, or else the explorer.
+    QString player_figure;
+};
+
 struct GuiMapPerformanceConfiguration
 {
     // DEM levels the globe terrain stays below the imagery
@@ -102,6 +109,7 @@ struct GuiConfiguration
     GuiSymbologyPaletteConfiguration symbology_palettes;
     GuiShortcutConfiguration shortcuts;
     GuiMapNavigationConfiguration map_navigation;
+    GuiWalkingConfiguration walking;
     GuiMapPerformanceConfiguration map_performance;
 };
 
@@ -122,6 +130,7 @@ bool saveGuiHeatmapSymbologyPalette(NetworkSymbologyPalette palette, bool flippe
 bool saveGuiRainfallSymbologyPalette(NetworkSymbologyPalette palette, bool flipped);
 void applyGuiMapNavigationConfiguration(const GuiMapNavigationConfiguration &configuration);
 bool saveGuiMapNavigationConfiguration(const GuiMapNavigationConfiguration &configuration);
+bool saveGuiWalkingConfiguration(const GuiWalkingConfiguration &configuration);
 bool saveGuiMapPerformanceConfiguration(const GuiMapPerformanceConfiguration &configuration);
 
 #endif // GUI_CONFIGURATION_H

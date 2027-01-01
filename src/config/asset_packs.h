@@ -15,8 +15,8 @@ QString assetPackDirectory();
 // The human figure of the first pack (by file name) that contains one: a .glb
 // with a skeleton and animations, as described in Render's
 // docs/host-integration.md. Empty if there is none; damaged packs are skipped
-// with a warning.
-QByteArray characterFromAssetPacks(const QString &directory = assetPackDirectory());
+// with a warning. `wanted`: AssetPackFigure::id of the one to take, if it is still there.
+QByteArray characterFromAssetPacks(const QString &directory = assetPackDirectory(), const QString &wanted = {});
 
 // All figures of all packs in the same order, so the first is the one above.
 // Reads every pack; may run in any thread.
