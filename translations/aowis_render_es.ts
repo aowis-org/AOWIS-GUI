@@ -451,6 +451,18 @@ Haga clic para elegir los colores</translation>
       <translation>%1: volver al mapa</translation>
     </message>
     <message>
+      <source>Fallen over</source>
+      <translation>En el suelo</translation>
+    </message>
+    <message>
+      <source>Any movement key: get up</source>
+      <translation>Cualquier tecla de movimiento: levantarse</translation>
+    </message>
+    <message>
+      <source>Left click: pick up</source>
+      <translation>Clic izquierdo: levantar</translation>
+    </message>
+    <message>
       <source>Left click: get in</source>
       <translation>Clic izquierdo: subir</translation>
     </message>

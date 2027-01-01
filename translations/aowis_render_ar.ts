@@ -459,6 +459,18 @@ Click to choose colors</source>
       <translation>%1: العودة إلى الخريطة</translation>
     </message>
     <message>
+      <source>Fallen over</source>
+      <translation>سقطت أرضًا</translation>
+    </message>
+    <message>
+      <source>Any movement key: get up</source>
+      <translation>أي مفتاح حركة: النهوض</translation>
+    </message>
+    <message>
+      <source>Left click: pick up</source>
+      <translation>نقرة بالزر الأيسر: رفع الدراجة</translation>
+    </message>
+    <message>
       <source>Left click: get in</source>
       <translation>نقرة بالزر الأيسر: الصعود</translation>
     </message>

@@ -451,6 +451,18 @@ Klicken, um Farben zu wählen</translation>
       <translation>%1: zurück zur Karte</translation>
     </message>
     <message>
+      <source>Fallen over</source>
+      <translation>Gestürzt</translation>
+    </message>
+    <message>
+      <source>Any movement key: get up</source>
+      <translation>Beliebige Bewegungstaste: aufstehen</translation>
+    </message>
+    <message>
+      <source>Left click: pick up</source>
+      <translation>Linksklick: aufheben</translation>
+    </message>
+    <message>
       <source>Left click: get in</source>
       <translation>Linksklick: einsteigen</translation>
     </message>
