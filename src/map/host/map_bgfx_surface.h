@@ -54,6 +54,7 @@ public:
     bool spawnPerson(int index, const MapGlobeWalking &walking) { return this->view->spawnPerson(index, walking); }
     void setPlayerFigure(int index) { this->view->setPlayerFigure(index); }
     void setFigureVariant(int index, int variant) { this->view->setFigureVariant(index, variant); }
+    void toggleFigureOption(int index, int option) { this->view->toggleFigureOption(index, option); }
     void removeAllPlaced() { this->view->removeAllPlaced(); }
     bool openPersonMenu() { return this->view->openPersonMenu(); }
     void closePersonMenu() { this->view->closePersonMenu(); }

@@ -1350,6 +1350,10 @@ void MapMonitorContainer::handleBgfxHudAction(int action, int group, int value, 
             if (this->map->walkingModeActive() && this->map->walkingMenuOpen())
                 this->bgfx_surface->setFigureVariant(group, value);
             break;
+        case MapBgfxHud::Action::TogglePersonOption:
+            if (this->map->walkingModeActive() && this->map->walkingMenuOpen())
+                this->bgfx_surface->toggleFigureOption(group, value);
+            break;
         case MapBgfxHud::Action::RemovePlaced:
             if (this->map->walkingModeActive() && this->map->walkingMenuOpen())
                 this->bgfx_surface->removeAllPlaced();
