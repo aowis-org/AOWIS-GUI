@@ -138,6 +138,8 @@ public:
     // In either menu; both -1 stop what is going on.
     void setAnimationHandler(std::function<void(int group, int animation)> play) { this->animation_handler = std::move(play); }
     void playAnimationFromMenu(int group, int animation);
+    // Of whoever walks, now and next time (MapGlobeWalking::setEyeHeightM()).
+    void setWalkingEyeHeightM(double metres);
 
     // toggle gets in or out; possible says beforehand whether a click has
     // anything to act on.
@@ -367,6 +369,7 @@ private:
     std::function<bool(int, const MapGlobeWalking &)> person_spawn_handler;
     std::function<void(int)> person_choose_handler;
     std::function<void(int, int)> animation_handler;
+    double walking_eye_height_m = MapGlobeWalking::EyeHeightM;
     std::function<bool()> person_placing_active;
     std::function<void(double)> person_placing_turn;
     std::function<bool(bool)> person_placing_finish;

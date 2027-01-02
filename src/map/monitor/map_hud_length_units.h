@@ -48,6 +48,22 @@ inline QString format(double meters, const UnitPresentationContext &context,
         + QStringLiteral(" ") + unit;
 }
 
+// The height of a person: to the centimetre, and never in kilometres or miles.
+inline QString bodyHeight(double meters, const UnitPresentationContext &context)
+{
+    const QString quantity = AOWIS_QSTRING_QUANTITY("distance");
+    QString unit = context.unit(quantity);
+    if (unit.isEmpty() || unit == QStringLiteral("km"))
+        unit = QStringLiteral("m");
+    else if (unit == QStringLiteral("mi"))
+        unit = QStringLiteral("ft");
+    const std::optional<double> converted = aowis::units::convert(quantity.toStdString(), meters, "m", unit.toStdString());
+    if (!converted || !std::isfinite(*converted))
+        return QStringLiteral("—");
+    const int decimals = std::abs(*converted) >= 1000.0 ? 0 : std::abs(*converted) >= 20.0 ? 1 : 2;
+    return context.locale().toString(*converted, 'f', decimals) + QStringLiteral(" ") + unit;
+}
+
 inline QString cameraDistance(double meters, const UnitPresentationContext &context)
 {
     return format(meters, context, true);

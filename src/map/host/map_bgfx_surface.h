@@ -56,6 +56,9 @@ public:
     void setFigureVariant(int index, int variant) { this->view->setFigureVariant(index, variant); }
     void toggleFigureOption(int index, int option) { this->view->toggleFigureOption(index, option); }
     void togglePaniniProjection();
+    // For MapBgfxHud::Action::EyeHeight and EyeHeightReset: shows the new height [m],
+    // keeps it once the slider is let go and returns it.
+    double changeEyeHeight(const MapBgfxHud::Command &command);
     void removeAllPlaced() { this->view->removeAllPlaced(); }
     bool openPersonMenu() { return this->view->openPersonMenu(); }
     void closePersonMenu() { this->view->closePersonMenu(); }

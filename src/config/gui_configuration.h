@@ -87,6 +87,8 @@ struct GuiWalkingConfiguration
     QString player_variant;
     // MapBgfxMapView::setPaniniProjection()
     bool panini_projection = false;
+    // MapGlobeWalking::setEyeHeightM(), which also limits it.
+    double eye_height_m = 1.7;
 };
 
 struct GuiMapPerformanceConfiguration

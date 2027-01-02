@@ -495,6 +495,20 @@ Haga clic para elegir los colores</translation>
       <translation>Una vista más amplia sin bordes estirados</translation>
     </message>
     <message>
+      <source>View</source>
+      <translation>Vista</translation>
+    </message>
+    <message>
+      <source>Eye height</source>
+      <translation>Altura de los ojos</translation>
+    </message>
+    <message>
+      <source>Height of the eyes above the ground. The player character grows with it.
+Right click: back to the usual height</source>
+      <translation>Altura de los ojos sobre el suelo. El personaje crece con ella.
+Clic derecho: volver a la altura habitual</translation>
+    </message>
+    <message>
       <source>Set as player character</source>
       <translation>Establecer como personaje del jugador</translation>
     </message>

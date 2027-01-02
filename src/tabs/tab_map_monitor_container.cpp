@@ -393,6 +393,7 @@ MapMonitorContainer::MapMonitorContainer(MapModel *map_model, MapTileRepository 
             [surface](bool open, bool failed) { surface->setVehicleMenu(open, failed); },
             [surface](MapGlobeVehicleKind kind) { return surface->spawnVehicleAhead(kind); },
             [surface](const MapGlobeWalking &walking) { return surface->toggleSherpEntrancePreview(walking); });
+        this->map->setWalkingEyeHeightM(guiConfiguration().walking.eye_height_m);
         this->map->setPersonHandlers(
             [surface]() { return surface->openPersonMenu(); },
             [surface]() { surface->closePersonMenu(); },
@@ -501,6 +502,11 @@ MapMonitorContainer::MapMonitorContainer(MapModel *map_model, MapTileRepository 
                 case MapBgfxHud::Action::CompassDrag:
                 case MapBgfxHud::Action::CompassWheel:
                     this->bgfx_globe_hud->handleCommand(command);
+                    break;
+                case MapBgfxHud::Action::EyeHeight:
+                case MapBgfxHud::Action::EyeHeightReset:
+                    if (this->bgfx_surface != nullptr && this->map->walkingModeActive() && this->map->walkingMenuOpen())
+                        this->map->setWalkingEyeHeightM(this->bgfx_surface->changeEyeHeight(command));
                     break;
                 case MapBgfxHud::Action::EnterWalkingMode:
                     enterWalkingMode(command.position);
@@ -1479,6 +1485,8 @@ void MapMonitorContainer::handleBgfxHudAction(int action, int group, int value, 
         case MapBgfxHud::Action::CompassDrag:
         case MapBgfxHud::Action::CompassWheel:
         case MapBgfxHud::Action::JoystickDrag:
+        case MapBgfxHud::Action::EyeHeight:
+        case MapBgfxHud::Action::EyeHeightReset:
         case MapBgfxHud::Action::EnterWalkingMode:
         // Handled by the surface.
         case MapBgfxHud::Action::OpenMapCredit:
@@ -2351,6 +2359,11 @@ void MapMonitorContainer::activateMonitorSurface()
             case MapBgfxHud::Action::CompassDrag:
             case MapBgfxHud::Action::CompassWheel:
                 this->bgfx_globe_hud->handleCommand(command);
+                break;
+            case MapBgfxHud::Action::EyeHeight:
+            case MapBgfxHud::Action::EyeHeightReset:
+                if (this->bgfx_surface != nullptr && this->map->walkingModeActive() && this->map->walkingMenuOpen())
+                    this->map->setWalkingEyeHeightM(this->bgfx_surface->changeEyeHeight(command));
                 break;
             case MapBgfxHud::Action::EnterWalkingMode:
                 enterWalkingMode(command.position);

@@ -620,6 +620,7 @@ bool MapWidget::startWalkingMode(const QPointF &activation_position)
     const MapGlobeEyePose start = this->m_model->globeFlightPose().value_or(camera.orbitEyePose());
     const double start_distance_m = start.transition_distance_m > 0.0 ? start.transition_distance_m : this->m_model->viewGlobeDistanceM();
     this->walking.emplace(lon, lat, height, -this->m_model->viewGlobeYawDeg());
+    this->walking->setEyeHeightM(this->walking_eye_height_m);
     this->walking_stance = MapGlobeStance::Upright;
     this->walking_ground_clock.invalidate();
     this->walking_request_clock.invalidate();
@@ -714,6 +715,15 @@ void MapWidget::choosePersonFromMenu(int choice)
     if (this->person_choose_handler)
         this->person_choose_handler(choice);
     setWalkingMenuOpen(false);
+}
+
+void MapWidget::setWalkingEyeHeightM(double metres)
+{
+    this->walking_eye_height_m = metres;
+    if (!walkingModeActive())
+        return;
+    this->walking->setEyeHeightM(metres);
+    publishWalkingPose(false);
 }
 
 void MapWidget::playAnimationFromMenu(int group, int animation)
@@ -902,6 +912,15 @@ void MapWidget::advanceWalking(qreal elapsed_seconds)
     this->walking->setEyesShare(this->walking_zoom.share());
     if (zooming)
     {
+        publishWalkingPose(false);
+        if (!walkingModeActive())
+            return;
+    }
+    // Who climbed out of a vehicle stands there with the usual height at first.
+    if (!this->walking->boardingVehicle() && this->walking->eyeHeightM() != this->walking_eye_height_m)
+    {
+        const double eyes = this->walking->eyeHeightM(), step = 2.5 * elapsed_seconds;
+        this->walking->setEyeHeightM(eyes + std::clamp(this->walking_eye_height_m - eyes, -step, step));
         publishWalkingPose(false);
         if (!walkingModeActive())
             return;

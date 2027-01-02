@@ -1,4 +1,5 @@
 #include "map/host/map_bgfx_surface.h"
+#include "map/monitor/map_hud_length_units.h"
 
 #include "config/asset_packs.h"
 #include "config/figure_pictures.h"
@@ -80,6 +81,11 @@ MapBgfxSurface::MapBgfxSurface(MapModel *model, QWidget *parent)
             : action == GuiShortcutId::WalkSmallMap ? WalkingKey::Map : WalkingKey::None;
     });
     this->view->setPaniniProjection(guiConfiguration().walking.panini_projection);
+    this->view->setEyeHeightM(guiConfiguration().walking.eye_height_m);
+    this->view->setHudLengthFormatter([](double metres)
+    {
+        return MapHudLengthUnits::bodyHeight(metres, UnitProfileManager::instance().presentation());
+    });
     // Another walking figure from the user's asset packs, if there is one,
     // and all of them for other people. Both run in threads of the view's.
     const QString player = guiConfiguration().walking.player_figure;
@@ -182,6 +188,21 @@ MapBgfxSurface::MapBgfxSurface(MapModel *model, QWidget *parent)
     layout->setSpacing(0);
     layout->addWidget(container);
 #endif
+}
+
+double MapBgfxSurface::changeEyeHeight(const MapBgfxHud::Command &command)
+{
+    const bool reset = command.action == MapBgfxHud::Action::EyeHeightReset;
+    const double metres = reset ? MapGlobeWalking::EyeHeightM : MapBgfxMapView::eyeHeightAtM(command.number);
+    this->view->setEyeHeightM(metres);
+    if (reset || command.phase == MapBgfxHud::Phase::End)
+    {
+        GuiWalkingConfiguration walking = guiConfiguration().walking;
+        walking.eye_height_m = metres;
+        if (!saveGuiWalkingConfiguration(walking))
+            qWarning() << "The eye height cannot be saved";
+    }
+    return metres;
 }
 
 void MapBgfxSurface::togglePaniniProjection()

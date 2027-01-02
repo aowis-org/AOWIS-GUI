@@ -495,6 +495,20 @@ Klicken, um Farben zu wählen</translation>
       <translation>Weiterer Blick ohne verzerrte Ränder</translation>
     </message>
     <message>
+      <source>View</source>
+      <translation>Ansicht</translation>
+    </message>
+    <message>
+      <source>Eye height</source>
+      <translation>Augenhöhe</translation>
+    </message>
+    <message>
+      <source>Height of the eyes above the ground. The player character grows with it.
+Right click: back to the usual height</source>
+      <translation>Höhe der Augen über dem Boden. Die Spielfigur wächst mit.
+Rechtsklick: zurück zur üblichen Höhe</translation>
+    </message>
+    <message>
       <source>Set as player character</source>
       <translation>Als Spielfigur festlegen</translation>
     </message>

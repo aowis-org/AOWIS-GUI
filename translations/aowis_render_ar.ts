@@ -503,6 +503,20 @@ Click to choose colors</source>
       <translation>عرض أوسع دون تمدد عند الحواف</translation>
     </message>
     <message>
+      <source>View</source>
+      <translation>العرض</translation>
+    </message>
+    <message>
+      <source>Eye height</source>
+      <translation>ارتفاع العينين</translation>
+    </message>
+    <message>
+      <source>Height of the eyes above the ground. The player character grows with it.
+Right click: back to the usual height</source>
+      <translation>ارتفاع العينين فوق الأرض. تكبر الشخصية معه.
+نقر بالزر الأيمن: العودة إلى الارتفاع المعتاد</translation>
+    </message>
+    <message>
       <source>Set as player character</source>
       <translation>تعيين كشخصية اللاعب</translation>
     </message>
