@@ -79,6 +79,7 @@ MapBgfxSurface::MapBgfxSurface(MapModel *model, QWidget *parent)
         return action == GuiShortcutId::WalkCamera ? WalkingKey::Camera
             : action == GuiShortcutId::WalkSmallMap ? WalkingKey::Map : WalkingKey::None;
     });
+    this->view->setPaniniProjection(guiConfiguration().walking.panini_projection);
     // Another walking figure from the user's asset packs, if there is one,
     // and all of them for other people. Both run in threads of the view's.
     const QString player = guiConfiguration().walking.player_figure;
@@ -181,6 +182,15 @@ MapBgfxSurface::MapBgfxSurface(MapModel *model, QWidget *parent)
     layout->setSpacing(0);
     layout->addWidget(container);
 #endif
+}
+
+void MapBgfxSurface::togglePaniniProjection()
+{
+    GuiWalkingConfiguration walking = guiConfiguration().walking;
+    walking.panini_projection = !this->view->paniniProjection();
+    this->view->setPaniniProjection(walking.panini_projection);
+    if (!saveGuiWalkingConfiguration(walking))
+        qWarning() << "The projection cannot be saved";
 }
 
 MapBgfxSurface::~MapBgfxSurface()

@@ -55,6 +55,7 @@ public:
     void setPlayerFigure(int index) { this->view->setPlayerFigure(index); }
     void setFigureVariant(int index, int variant) { this->view->setFigureVariant(index, variant); }
     void toggleFigureOption(int index, int option) { this->view->toggleFigureOption(index, option); }
+    void togglePaniniProjection();
     void removeAllPlaced() { this->view->removeAllPlaced(); }
     bool openPersonMenu() { return this->view->openPersonMenu(); }
     void closePersonMenu() { this->view->closePersonMenu(); }

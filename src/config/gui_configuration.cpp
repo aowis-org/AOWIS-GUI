@@ -34,7 +34,7 @@
 //   map_navigation  scroll_zoom_sensitivity, mouse_3d_pan_sensitivity,
 //                   orbit_3d_sensitivity
 //   walking         player_figure, player_variant (ids of a figure and of its variant, see
-//                   GuiWalkingConfiguration)
+//                   GuiWalkingConfiguration), panini_projection
 //   map_performance terrain_detail_reduction, antialiasing_samples
 //   (others: interface -> config/gui_language.cpp, units ->
 //   config/unit_profile_storage.cpp, map_provider_fallback ->
@@ -389,6 +389,7 @@ GuiConfiguration loadConfiguration()
 
     configuration.walking.player_figure = GuiPreferences::value(group_walking, QStringLiteral("player_figure")).toString();
     configuration.walking.player_variant = GuiPreferences::value(group_walking, QStringLiteral("player_variant")).toString();
+    configuration.walking.panini_projection = GuiPreferences::value(group_walking, QStringLiteral("panini_projection")).toBool(false);
 
     const GuiMapPerformanceConfiguration default_map_performance;
     const QJsonValue detail_reduction =
@@ -532,7 +533,8 @@ bool saveGuiMapNavigationConfiguration(const GuiMapNavigationConfiguration &conf
 bool saveGuiWalkingConfiguration(const GuiWalkingConfiguration &configuration)
 {
     const bool saved = GuiPreferences::update(group_walking, QJsonObject{{QStringLiteral("player_figure"), configuration.player_figure},
-                                                                          {QStringLiteral("player_variant"), configuration.player_variant}});
+                                                                          {QStringLiteral("player_variant"), configuration.player_variant},
+                                                                          {QStringLiteral("panini_projection"), configuration.panini_projection}});
     if (saved)
         mutableGuiConfiguration().walking = configuration;
     return saved;

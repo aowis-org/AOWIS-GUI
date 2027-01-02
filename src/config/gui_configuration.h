@@ -85,6 +85,8 @@ struct GuiWalkingConfiguration
     QString player_figure;
     // The id of his variant (figure.json in the pack); empty: the first.
     QString player_variant;
+    // MapBgfxMapView::setPaniniProjection()
+    bool panini_projection = false;
 };
 
 struct GuiMapPerformanceConfiguration

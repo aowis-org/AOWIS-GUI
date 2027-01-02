@@ -487,6 +487,14 @@ Klicken, um Farben zu wählen</translation>
       <translation>Posen</translation>
     </message>
     <message>
+      <source>Panini projection</source>
+      <translation>Panini-Projektion</translation>
+    </message>
+    <message>
+      <source>A wider view without stretched edges</source>
+      <translation>Weiterer Blick ohne verzerrte Ränder</translation>
+    </message>
+    <message>
       <source>Set as player character</source>
       <translation>Als Spielfigur festlegen</translation>
     </message>

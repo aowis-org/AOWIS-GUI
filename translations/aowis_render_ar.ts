@@ -495,6 +495,14 @@ Click to choose colors</source>
       <translation>وضعيات</translation>
     </message>
     <message>
+      <source>Panini projection</source>
+      <translation>إسقاط بانيني</translation>
+    </message>
+    <message>
+      <source>A wider view without stretched edges</source>
+      <translation>عرض أوسع دون تمدد عند الحواف</translation>
+    </message>
+    <message>
       <source>Set as player character</source>
       <translation>تعيين كشخصية اللاعب</translation>
     </message>
