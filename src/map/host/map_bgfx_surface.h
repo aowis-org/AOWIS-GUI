@@ -57,6 +57,7 @@ public:
     void toggleFigureOption(int index, int option) { this->view->toggleFigureOption(index, option); }
     void togglePaniniProjection();
     void toggleSmoothTerrain();
+    void toggleFrameRate();
     // For MapBgfxHud::Action::EyeHeight and EyeHeightReset: shows the new height [m],
     // keeps it once the slider is let go and returns it.
     double changeEyeHeight(const MapBgfxHud::Command &command);

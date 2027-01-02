@@ -499,6 +499,22 @@ Klicken, um Farben zu wählen</translation>
       <translation>Geglättetes Gelände (experimentell)</translation>
     </message>
     <message>
+      <source>Frame rate</source>
+      <translation>Bildrate</translation>
+    </message>
+    <message>
+      <source>Shows how many pictures per second are drawn and how long they take</source>
+      <translation>Zeigt, wie viele Bilder pro Sekunde gezeichnet werden und wie lange sie dauern</translation>
+    </message>
+    <message>
+      <source>%1 frames/s</source>
+      <translation>%1 Bilder/s</translation>
+    </message>
+    <message>
+      <source>%1 ms, slowest %2 ms</source>
+      <translation>%1 ms, langsamstes %2 ms</translation>
+    </message>
+    <message>
       <source>Rounds the terrain around you between the measured heights.
 It adds no real detail; feet and wheels follow it</source>
       <translation>Rundet das Gelände um dich herum zwischen den gemessenen Höhen ab.

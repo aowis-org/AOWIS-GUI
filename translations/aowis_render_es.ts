@@ -499,6 +499,22 @@ Haga clic para elegir los colores</translation>
       <translation>Terreno suavizado (experimental)</translation>
     </message>
     <message>
+      <source>Frame rate</source>
+      <translation>Fotogramas por segundo</translation>
+    </message>
+    <message>
+      <source>Shows how many pictures per second are drawn and how long they take</source>
+      <translation>Muestra cuántas imágenes por segundo se dibujan y cuánto tardan</translation>
+    </message>
+    <message>
+      <source>%1 frames/s</source>
+      <translation>%1 fotogramas/s</translation>
+    </message>
+    <message>
+      <source>%1 ms, slowest %2 ms</source>
+      <translation>%1 ms, el más lento %2 ms</translation>
+    </message>
+    <message>
       <source>Rounds the terrain around you between the measured heights.
 It adds no real detail; feet and wheels follow it</source>
       <translation>Redondea el terreno a tu alrededor entre las alturas medidas.

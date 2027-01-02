@@ -89,6 +89,8 @@ struct GuiWalkingConfiguration
     bool panini_projection = false;
     // EXPERIMENTAL: MapBgfxMapView::setSmoothWalkingTerrain()
     bool smooth_terrain = false;
+    // MapBgfxMapView::setFrameRateShown()
+    bool frame_rate = false;
     // MapGlobeWalking::setEyeHeightM(), which also limits it.
     double eye_height_m = 1.7;
 };

@@ -507,6 +507,22 @@ Click to choose colors</source>
       <translation>تضاريس مصقولة (تجريبي)</translation>
     </message>
     <message>
+      <source>Frame rate</source>
+      <translation>معدل الإطارات</translation>
+    </message>
+    <message>
+      <source>Shows how many pictures per second are drawn and how long they take</source>
+      <translation>يعرض عدد الصور المرسومة في الثانية ومدة رسم كل منها</translation>
+    </message>
+    <message>
+      <source>%1 frames/s</source>
+      <translation>%1 إطار/ث</translation>
+    </message>
+    <message>
+      <source>%1 ms, slowest %2 ms</source>
+      <translation>%1 مللي ثانية، الأبطأ %2 مللي ثانية</translation>
+    </message>
+    <message>
       <source>Rounds the terrain around you between the measured heights.
 It adds no real detail; feet and wheels follow it</source>
       <translation>يجعل التضاريس من حولك مستديرة بين الارتفاعات المقاسة.

@@ -35,7 +35,7 @@
 //                   orbit_3d_sensitivity
 //   walking         player_figure, player_variant (ids of a figure and of its variant, see
 //                   GuiWalkingConfiguration), panini_projection, smooth_terrain,
-//                   eye_height_m
+//                   frame_rate, eye_height_m
 //   map_performance terrain_detail_reduction, antialiasing_samples
 //   (others: interface -> config/gui_language.cpp, units ->
 //   config/unit_profile_storage.cpp, map_provider_fallback ->
@@ -392,6 +392,7 @@ GuiConfiguration loadConfiguration()
     configuration.walking.player_variant = GuiPreferences::value(group_walking, QStringLiteral("player_variant")).toString();
     configuration.walking.panini_projection = GuiPreferences::value(group_walking, QStringLiteral("panini_projection")).toBool(false);
     configuration.walking.smooth_terrain = GuiPreferences::value(group_walking, QStringLiteral("smooth_terrain")).toBool(false);
+    configuration.walking.frame_rate = GuiPreferences::value(group_walking, QStringLiteral("frame_rate")).toBool(false);
     configuration.walking.eye_height_m = GuiPreferences::value(group_walking, QStringLiteral("eye_height_m")).toDouble(1.7);
 
     const GuiMapPerformanceConfiguration default_map_performance;
@@ -539,6 +540,7 @@ bool saveGuiWalkingConfiguration(const GuiWalkingConfiguration &configuration)
                                                                           {QStringLiteral("player_variant"), configuration.player_variant},
                                                                           {QStringLiteral("panini_projection"), configuration.panini_projection},
                                                                           {QStringLiteral("smooth_terrain"), configuration.smooth_terrain},
+                                                                          {QStringLiteral("frame_rate"), configuration.frame_rate},
                                                                           {QStringLiteral("eye_height_m"), configuration.eye_height_m}});
     if (saved)
         mutableGuiConfiguration().walking = configuration;

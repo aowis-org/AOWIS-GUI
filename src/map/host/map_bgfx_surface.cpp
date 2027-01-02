@@ -82,6 +82,7 @@ MapBgfxSurface::MapBgfxSurface(MapModel *model, QWidget *parent)
     });
     this->view->setPaniniProjection(guiConfiguration().walking.panini_projection);
     this->view->setSmoothWalkingTerrain(guiConfiguration().walking.smooth_terrain);
+    this->view->setFrameRateShown(guiConfiguration().walking.frame_rate);
     this->view->setEyeHeightM(guiConfiguration().walking.eye_height_m);
     this->view->setHudLengthFormatter([](double metres)
     {
@@ -222,6 +223,15 @@ void MapBgfxSurface::toggleSmoothTerrain()
     this->view->setSmoothWalkingTerrain(walking.smooth_terrain);
     if (!saveGuiWalkingConfiguration(walking))
         qWarning() << "The terrain setting cannot be saved";
+}
+
+void MapBgfxSurface::toggleFrameRate()
+{
+    GuiWalkingConfiguration walking = guiConfiguration().walking;
+    walking.frame_rate = !this->view->frameRateShown();
+    this->view->setFrameRateShown(walking.frame_rate);
+    if (!saveGuiWalkingConfiguration(walking))
+        qWarning() << "The frame rate setting cannot be saved";
 }
 
 MapBgfxSurface::~MapBgfxSurface()

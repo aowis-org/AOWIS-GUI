@@ -499,6 +499,22 @@ Cliquez pour choisir les couleurs</translation>
       <translation>Terrain lissé (expérimental)</translation>
     </message>
     <message>
+      <source>Frame rate</source>
+      <translation>Fréquence d’images</translation>
+    </message>
+    <message>
+      <source>Shows how many pictures per second are drawn and how long they take</source>
+      <translation>Affiche combien d’images par seconde sont dessinées et combien de temps elles prennent</translation>
+    </message>
+    <message>
+      <source>%1 frames/s</source>
+      <translation>%1 images/s</translation>
+    </message>
+    <message>
+      <source>%1 ms, slowest %2 ms</source>
+      <translation>%1 ms, la plus lente %2 ms</translation>
+    </message>
+    <message>
       <source>Rounds the terrain around you between the measured heights.
 It adds no real detail; feet and wheels follow it</source>
       <translation>Arrondit le terrain autour de vous entre les altitudes mesurées.
