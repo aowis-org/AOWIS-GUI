@@ -495,6 +495,16 @@ Klicken, um Farben zu wählen</translation>
       <translation>Weiterer Blick ohne verzerrte Ränder</translation>
     </message>
     <message>
+      <source>Smooth terrain (experimental)</source>
+      <translation>Geglättetes Gelände (experimentell)</translation>
+    </message>
+    <message>
+      <source>Rounds the terrain around you between the measured heights.
+It adds no real detail; feet and wheels follow it</source>
+      <translation>Rundet das Gelände um dich herum zwischen den gemessenen Höhen ab.
+Echte Details kommen nicht dazu; Füße und Räder folgen ihm</translation>
+    </message>
+    <message>
       <source>View</source>
       <translation>Ansicht</translation>
     </message>

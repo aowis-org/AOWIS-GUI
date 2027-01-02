@@ -1365,6 +1365,10 @@ void MapMonitorContainer::handleBgfxHudAction(int action, int group, int value, 
             if (this->map->walkingModeActive() && this->map->walkingMenuOpen())
                 this->bgfx_surface->togglePaniniProjection();
             break;
+        case MapBgfxHud::Action::ToggleSmoothTerrain:
+            if (this->map->walkingModeActive() && this->map->walkingMenuOpen())
+                this->bgfx_surface->toggleSmoothTerrain();
+            break;
         case MapBgfxHud::Action::RemovePlaced:
             if (this->map->walkingModeActive() && this->map->walkingMenuOpen())
                 this->bgfx_surface->removeAllPlaced();

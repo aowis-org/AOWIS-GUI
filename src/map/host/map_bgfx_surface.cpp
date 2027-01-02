@@ -81,6 +81,7 @@ MapBgfxSurface::MapBgfxSurface(MapModel *model, QWidget *parent)
             : action == GuiShortcutId::WalkSmallMap ? WalkingKey::Map : WalkingKey::None;
     });
     this->view->setPaniniProjection(guiConfiguration().walking.panini_projection);
+    this->view->setSmoothWalkingTerrain(guiConfiguration().walking.smooth_terrain);
     this->view->setEyeHeightM(guiConfiguration().walking.eye_height_m);
     this->view->setHudLengthFormatter([](double metres)
     {
@@ -212,6 +213,15 @@ void MapBgfxSurface::togglePaniniProjection()
     this->view->setPaniniProjection(walking.panini_projection);
     if (!saveGuiWalkingConfiguration(walking))
         qWarning() << "The projection cannot be saved";
+}
+
+void MapBgfxSurface::toggleSmoothTerrain()
+{
+    GuiWalkingConfiguration walking = guiConfiguration().walking;
+    walking.smooth_terrain = !this->view->smoothWalkingTerrain();
+    this->view->setSmoothWalkingTerrain(walking.smooth_terrain);
+    if (!saveGuiWalkingConfiguration(walking))
+        qWarning() << "The terrain setting cannot be saved";
 }
 
 MapBgfxSurface::~MapBgfxSurface()

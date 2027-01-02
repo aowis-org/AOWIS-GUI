@@ -503,6 +503,16 @@ Click to choose colors</source>
       <translation>عرض أوسع دون تمدد عند الحواف</translation>
     </message>
     <message>
+      <source>Smooth terrain (experimental)</source>
+      <translation>تضاريس مصقولة (تجريبي)</translation>
+    </message>
+    <message>
+      <source>Rounds the terrain around you between the measured heights.
+It adds no real detail; feet and wheels follow it</source>
+      <translation>يجعل التضاريس من حولك مستديرة بين الارتفاعات المقاسة.
+لا يضيف تفاصيل حقيقية؛ وتتبعها الأقدام والعجلات</translation>
+    </message>
+    <message>
       <source>View</source>
       <translation>العرض</translation>
     </message>
