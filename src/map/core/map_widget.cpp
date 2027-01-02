@@ -716,6 +716,17 @@ void MapWidget::choosePersonFromMenu(int choice)
     setWalkingMenuOpen(false);
 }
 
+void MapWidget::playAnimationFromMenu(int group, int animation)
+{
+    if (!walkingModeActive() || walkLanding() || !this->walking_menu_open
+        || this->walking->drivingVehicle() || this->walking->boardingVehicle() || !this->animation_handler)
+        return;
+    if (!this->person_menu)
+        this->walking_stance = MapGlobeStance::Upright;
+    this->animation_handler(group, animation);
+    setWalkingMenuOpen(false);
+}
+
 void MapWidget::stopWalkingMode(bool restore_cursor_position)
 {
     if (!walkingModeActive())

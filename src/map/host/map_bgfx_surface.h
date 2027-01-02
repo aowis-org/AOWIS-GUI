@@ -59,6 +59,7 @@ public:
     bool openPersonMenu() { return this->view->openPersonMenu(); }
     void closePersonMenu() { this->view->closePersonMenu(); }
     void choosePerson(int choice) { this->view->choosePerson(static_cast<MapBgfxHud::PersonChoice>(choice)); }
+    void playAnimation(int group, int animation) { this->view->playAnimation(group, animation); }
     bool placingPerson() const { return this->view->placingPerson(); }
     void turnPlacedPerson(double steps) { this->view->turnPlacedPerson(steps); }
     bool finishPlacingPerson(bool confirmed) { return this->view->finishPlacingPerson(confirmed); }

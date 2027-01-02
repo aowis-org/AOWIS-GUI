@@ -398,6 +398,7 @@ MapMonitorContainer::MapMonitorContainer(MapModel *map_model, MapTileRepository 
             [surface]() { surface->closePersonMenu(); },
             [surface](int index, const MapGlobeWalking &walking) { return surface->spawnPerson(index, walking); },
             [surface](int choice) { surface->choosePerson(choice); });
+        this->map->setAnimationHandler([surface](int group, int animation) { surface->playAnimation(group, animation); });
         this->map->setPersonPlacingHandlers(
             [surface]() { return surface->placingPerson(); },
             [surface](double steps) { surface->turnPlacedPerson(steps); },
@@ -1360,6 +1361,9 @@ void MapMonitorContainer::handleBgfxHudAction(int action, int group, int value, 
             break;
         case MapBgfxHud::Action::ChoosePerson:
             this->map->choosePersonFromMenu(value);
+            break;
+        case MapBgfxHud::Action::PlayAnimation:
+            this->map->playAnimationFromMenu(group, value);
             break;
         case MapBgfxHud::Action::CancelMapTiles:
             if (this->tile_repository != nullptr)

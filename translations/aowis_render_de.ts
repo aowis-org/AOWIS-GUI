@@ -463,6 +463,30 @@ Klicken, um Farben zu wählen</translation>
       <translation>Linksklick: aufheben</translation>
     </message>
     <message>
+      <source>Animations</source>
+      <translation>Animationen</translation>
+    </message>
+    <message>
+      <source>Animations of the player character</source>
+      <translation>Animationen der Spielfigur</translation>
+    </message>
+    <message>
+      <source>Stop animation</source>
+      <translation>Animation beenden</translation>
+    </message>
+    <message>
+      <source>Dances</source>
+      <translation>Tänze</translation>
+    </message>
+    <message>
+      <source>Gestures</source>
+      <translation>Gesten</translation>
+    </message>
+    <message>
+      <source>Poses</source>
+      <translation>Posen</translation>
+    </message>
+    <message>
       <source>Set as player character</source>
       <translation>Als Spielfigur festlegen</translation>
     </message>

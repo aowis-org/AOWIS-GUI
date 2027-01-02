@@ -471,6 +471,30 @@ Click to choose colors</source>
       <translation>نقرة بالزر الأيسر: رفع الدراجة</translation>
     </message>
     <message>
+      <source>Animations</source>
+      <translation>الحركات</translation>
+    </message>
+    <message>
+      <source>Animations of the player character</source>
+      <translation>حركات شخصية اللاعب</translation>
+    </message>
+    <message>
+      <source>Stop animation</source>
+      <translation>إيقاف الحركة</translation>
+    </message>
+    <message>
+      <source>Dances</source>
+      <translation>رقصات</translation>
+    </message>
+    <message>
+      <source>Gestures</source>
+      <translation>إيماءات</translation>
+    </message>
+    <message>
+      <source>Poses</source>
+      <translation>وضعيات</translation>
+    </message>
+    <message>
       <source>Set as player character</source>
       <translation>تعيين كشخصية اللاعب</translation>
     </message>

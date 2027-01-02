@@ -463,6 +463,30 @@ Haga clic para elegir los colores</translation>
       <translation>Clic izquierdo: levantar</translation>
     </message>
     <message>
+      <source>Animations</source>
+      <translation>Animaciones</translation>
+    </message>
+    <message>
+      <source>Animations of the player character</source>
+      <translation>Animaciones del personaje jugador</translation>
+    </message>
+    <message>
+      <source>Stop animation</source>
+      <translation>Detener animación</translation>
+    </message>
+    <message>
+      <source>Dances</source>
+      <translation>Bailes</translation>
+    </message>
+    <message>
+      <source>Gestures</source>
+      <translation>Gestos</translation>
+    </message>
+    <message>
+      <source>Poses</source>
+      <translation>Poses</translation>
+    </message>
+    <message>
       <source>Set as player character</source>
       <translation>Establecer como personaje del jugador</translation>
     </message>
