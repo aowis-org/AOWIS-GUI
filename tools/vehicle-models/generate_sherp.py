@@ -41,6 +41,9 @@ scene.unit_settings.length_unit = "METERS"
 # control arrangement, not exact dimensions. This is a fitted design
 # with a simplified adult ergonomic reference (not a measured factory cab).
 FRONT_FLOOR_Z = 1.055
+# Low enough for three people upright on each of the rear benches.
+REAR_FLOOR_Z = 1.11
+REAR_BENCH_TOP = 1.375
 SEAT_X = .36
 SEAT_ADVANCE = .37
 SEAT_RISE = -.05
@@ -312,11 +315,13 @@ for y in [-.90,.90]:
 # Front footwell and rear passenger/cargo aisle. Keep the floor inside
 # the central lower hull; do not lower or alter the exterior chassis.
 cube("Front footwell floor",(0,-.84,1.02),(1.22,1.34,.070),black,.014)
-cube("Rear cargo floor",(0,.765,1.275),(1.22,1.56,.07),black,.016)
-cube("Front to rear floor riser",(0,-.015,1.18),(1.22,.065,.25),hullmat,.008)
+cube("Rear cargo floor",(0,.765,REAR_FLOOR_Z-.035),(1.22,1.56,.07),black,.016)
+cube("Front to rear floor riser",(0,-.015,1.065),(1.22,.065,.08),hullmat,.008)
+# From the floor up to the tailgate, which swings out at its old height.
+cube("Rear threshold riser",(0,1.555,(REAR_FLOOR_Z-.03+1.305)*.5),(1.22,.040,1.305-REAR_FLOOR_Z+.03),hullmat,.008)
 for side in [-1,1]:
     cube("Footwell inner wall",(side*.62,-.80,1.32),(.045,1.25,.58),hullmat,.012)
-    cube("Rear lower inner wall",(side*.62,.765,1.45),(.045,1.56,.27),hullmat,.012)
+    cube("Rear lower inner wall",(side*.62,.765,(REAR_FLOOR_Z-.01+1.585)*.5),(.045,1.56,1.585-REAR_FLOOR_Z+.01),hullmat,.012)
 # Mudguards: profiled plate drops into a step in the gap between the wheels.
 for side in [-1,1]:
     profile=[(-1.65,1.58),(-1.42,1.72),(-.42,1.72),(-.25,1.49),
@@ -943,17 +948,17 @@ for side in [-1,1]:
     # Extend the facing benches into the recovered space behind the
     # shifted front seats. Their tops and back pads stay below glass.
     x=side*.448
-    cube("Rear storage bench base",(x,.685,1.437),(.342,1.51,.254),dashmat,.010)
-    cube("Rear shelf aluminium frame",(x,.685,1.573),(.360,1.54,.035),steel,.006)
-    cube("Rear bench cushion",(x,.685,1.618),(.324,1.49,.066),seatmat,.019)
+    cube("Rear storage bench base",(x,.685,(REAR_FLOOR_Z+REAR_BENCH_TOP-.087)*.5),(.342,1.51,REAR_BENCH_TOP-.087-REAR_FLOOR_Z),dashmat,.010)
+    cube("Rear shelf aluminium frame",(x,.685,REAR_BENCH_TOP-.078),(.360,1.54,.035),steel,.006)
+    cube("Rear bench cushion",(x,.685,REAR_BENCH_TOP-.033),(.324,1.49,.066),seatmat,.019)
     for y in [-.02,1.36]:
-        cube("Rear storage latch",(x-side*.184,y,1.512),(.022,.050,.035),black,.004)
-    cube("Rear padded side bolster",(side*.662,.685,1.731),(.075,1.49,.18),seatmat,.023)
+        cube("Rear storage latch",(x-side*.184,y,REAR_BENCH_TOP-.139),(.022,.050,.035),black,.004)
+    cube("Rear padded side bolster",(side*.662,.685,(REAR_BENCH_TOP-.015+1.821)*.5),(.075,1.49,1.821-REAR_BENCH_TOP+.015),seatmat,.023)
     tube("Rear side grab rail",(side*.687,-.03,1.756),(side*.687,1.40,1.756),.012,black)
 # A transverse insulated engine enclosure directly behind the front
 # seats, above the lower footwell and the raised cargo floor. It is a
 # real step-over surface, with a removable non-slip access lid.
-cube("Engine compartment housing",(0,.125,1.425),(.58,.60,.29),dashmat,.016)
+cube("Engine compartment housing",(0,.125,(REAR_FLOOR_Z-.01+1.57)*.5),(.58,.60,1.57-REAR_FLOOR_Z+.01),dashmat,.016)
 cube("Raised engine service cover",(0,.125,1.582),(.56,.58,.024),hullmat,.007)
 for x in [-.21,.21]:
     for y in [-.12,.37]:
@@ -1077,7 +1082,7 @@ for x in [ENTRY_X-.17,ENTRY_X,ENTRY_X+.17]:
 print("Entrance rig open pose checked: ladder rungs %.3f m / %.3f m; clear hatch aperture." % (lower_step.z,upper_step.z))
 set_entry_pose(False)
 set_rear_pose(REAR_UPPER_DEG,REAR_LOWER_DEG,REAR_LADDER_DEG,REAR_EXT_DEG)
-# Platform should meet the higher rear floor, and the rungs descend
+# Platform should meet the rear threshold, and the rungs descend
 # into the space behind the vehicle without touching the tyres.
 main_step=rear_ladder.matrix_world@(Vector((0,1.68,1.414))-Vector(REAR_LADDER_PIVOT))
 bottom_step=rear_extension.matrix_world@(Vector((0,1.735,1.747))-Vector(REAR_EXT_PIVOT))

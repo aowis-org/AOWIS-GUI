@@ -75,8 +75,9 @@ pp. 17 (front door), 25 (seats and shelves), 38 (interior panels) and
   panel carries the gearbox selector, parking brake and other controls.
 - Flat brushed-metal inner front hatch with perimeter seals, a recessed
   handle, latch hardware and a compact two-section folding ladder.
-- A raised rear cargo floor (1.31 m above ground, versus the 1.055 m
-  front floor), raised storage benches and a central engine enclosure
+- A rear floor slightly above the front one (1.11 m above ground, versus
+  1.055 m), two facing benches (1.375 m) on which three people each sit
+  upright under the roof, and a central engine enclosure
   with service cover at 1.594 m above ground. The narrower front backrests and compact driver-side control pod
   leave the central route clear for crouched boarding. Two large rear passenger
   panes per side have actual apertures in both shell and lining,
@@ -168,7 +169,7 @@ The exported model remains closed and all hinges are pivot-centred.
 
 Enter behind a stopped SHERP starts scripted rear boarding:
 align outside the platform sweep, open, climb, duck under the window,
-step onto the raised cargo floor and over the engine cover, then turn
+step down to the rear floor and over the engine cover, then turn
 into the driver's seat while the rear entrance closes behind the player.
 The cockpit eye remains unchanged. The generator checks the deployed
 rungs, rear aperture and overhead passage through the cabin. Full-body
