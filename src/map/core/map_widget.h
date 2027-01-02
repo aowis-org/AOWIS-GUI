@@ -248,7 +248,12 @@ private:
     bool hasFastKeyboardPanInput() const;
     void advanceNavigation(qreal elapsed_seconds);
     void advanceWalking(qreal elapsed_seconds);
-    void advanceWalkTransition(qreal elapsed_seconds);
+    // The camera flies to where the walk or the map already is; the controls do not wait.
+    void advanceWalkFlight(qreal elapsed_seconds);
+    void endWalkFlight();
+    // Too high above the ground yet to walk: only the view turns, and keys held down are noted.
+    bool walkLanding() const;
+    void beginWalkingOnGround();
     void finishWalkingMode(bool restore_cursor_position);
     bool inputFocusInside() const;
     void releaseWalkingInput();
@@ -382,6 +387,8 @@ private:
     bool walking_both_buttons = false;
     void updateWalkingButtons(Qt::MouseButtons buttons);
     std::optional<MapGlobeWalkTransition> walk_transition;
+    MapCameraViewState view_before_walk; // for who changes his mind on the way down
+    MapGlobeCameraMode camera_mode_before_walk = MapGlobeCameraMode::Orbit;
     QElapsedTimer walking_ground_clock;
     QElapsedTimer walking_request_clock;
     bool zoom_in_key_pressed = false;

@@ -177,7 +177,10 @@ cursor can leave the window between two events. If
 Wayland relative input is unavailable, use repeated left drags to turn.
 The WebAssembly host also uses repeated left drags for now; it does not
 request browser pointer lock. Escape returns to orbit near the current
-position. Leaving the monitor, losing focus, or changing the native
+position. The camera flies between both, but the controls do not wait for it: walking
+begins at once, or 3 km above the ground when coming from farther away (keys held
+down until then count), and the map can be moved as soon as it is left.
+Escape on the way down returns to the map view as it was. Leaving the monitor, losing focus, or changing the native
 surface ends the mode and clears all held input.
 
 Walking is an exploration-only view; the shared editor surface does not

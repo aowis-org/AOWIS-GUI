@@ -382,7 +382,7 @@ void MapWidget::setNavigationFrameDriver(bool external)
         this->pan_timer->stop();
         return;
     }
-    if (walkingModeActive() || this->zoom_motion.active() || hasKeyboardPanInput() || hasKeyboardZoomInput()
+    if (walkingModeActive() || this->walk_transition || this->zoom_motion.active() || hasKeyboardPanInput() || hasKeyboardZoomInput()
         || vectorLength(this->pan_velocity) >= PanVelocityStopThreshold)
     {
         ensurePanAnimationRunning();
@@ -416,7 +416,7 @@ void MapWidget::setOrbitPointerLockWindow(QWindow *window)
 
 void MapWidget::stopPanAnimationIfIdle()
 {
-    if (walkingModeActive() || this->zoom_motion.active() || hasKeyboardPanInput() || hasKeyboardZoomInput() || joystickPanActive()
+    if (walkingModeActive() || this->walk_transition || this->zoom_motion.active() || hasKeyboardPanInput() || hasKeyboardZoomInput() || joystickPanActive()
         || this->controller_turning || this->controller_zoom_active || !controllerPan().isNull()
         || vectorLength(this->pan_velocity) >= PanVelocityStopThreshold)
     {
@@ -481,9 +481,10 @@ void MapWidget::advanceNavigation(qreal elapsed_seconds)
         return;
     }
 
-    if (this->walk_transition)
+    advanceWalkFlight(elapsed_seconds);
+    if (walkLanding())
     {
-        advanceWalkTransition(elapsed_seconds);
+        advanceControllerLook(elapsed_seconds);
         return;
     }
     if (walkingModeActive())
@@ -613,15 +614,20 @@ bool MapWidget::startWalkingMode(const QPointF &activation_position)
     guiControllerBindings().setWalking(this, true);
     MapGlobeCamera camera;
     camera.syncFromMapModel(*this->m_model);
+    this->view_before_walk = this->m_model->cameraViewState();
+    this->camera_mode_before_walk = this->m_model->viewGlobeCameraMode();
+    // Still on the way up from the last walk: down again from there.
+    const MapGlobeEyePose start = this->m_model->globeFlightPose().value_or(camera.orbitEyePose());
+    const double start_distance_m = start.transition_distance_m > 0.0 ? start.transition_distance_m : this->m_model->viewGlobeDistanceM();
     this->walking.emplace(lon, lat, height, -this->m_model->viewGlobeYawDeg());
     this->walking_stance = MapGlobeStance::Upright;
     this->walking_ground_clock.invalidate();
     this->walking_request_clock.invalidate();
     this->walking_input_away = false;
 
-    this->walk_transition = MapGlobeWalkTransition{
-        camera.orbitEyePose(), this->walking->eyePose(), camera.orbitDistanceM()};
+    this->walk_transition = MapGlobeWalkTransition{start, this->walking->eyePose(), start_distance_m};
     this->m_model->setGlobeEyePose(this->walk_transition->pose());
+    this->m_model->setGlobeFlightPose(std::nullopt);
     if (!walkingModeActive())
         return false;
 
@@ -685,7 +691,7 @@ void MapWidget::spawnVehicleFromMenu(MapGlobeVehicleKind kind)
 {
     // Commands are queued from the native HUD. A menu closed by Tab, a
     // mode change, or a previous click must not spawn a stale selection.
-    if (!walkingModeActive() || this->walk_transition || !this->walking_menu_open || this->person_menu
+    if (!walkingModeActive() || walkLanding() || !this->walking_menu_open || this->person_menu
         || this->walking->drivingVehicle() || this->walking->boardingVehicle())
         return;
     const bool spawned = this->vehicle_spawn_handler && this->vehicle_spawn_handler(kind);
@@ -694,7 +700,7 @@ void MapWidget::spawnVehicleFromMenu(MapGlobeVehicleKind kind)
 
 void MapWidget::spawnPersonFromMenu(int index)
 {
-    if (!walkingModeActive() || this->walk_transition || !this->walking_menu_open || this->person_menu
+    if (!walkingModeActive() || walkLanding() || !this->walking_menu_open || this->person_menu
         || this->walking->drivingVehicle() || this->walking->boardingVehicle())
         return;
     const bool spawned = this->person_spawn_handler && this->person_spawn_handler(index, *this->walking);
@@ -713,7 +719,11 @@ void MapWidget::choosePersonFromMenu(int choice)
 void MapWidget::stopWalkingMode(bool restore_cursor_position)
 {
     if (!walkingModeActive())
+    {
+        if (!restore_cursor_position)
+            endWalkFlight();
         return;
+    }
 
     // Focus loss, mode switch and teardown must never leave a flight or a
     // pointer lock alive. Only an explicit user exit animates.
@@ -721,35 +731,46 @@ void MapWidget::stopWalkingMode(bool restore_cursor_position)
         || !this->m_model->globeEyePose())
     {
         finishWalkingMode(restore_cursor_position);
-        return;
-    }
-    if (this->walk_transition)
-    {
-        // Escape during descent reverses the existing path to its original
-        // map view. Repeated Escape while ascending does not restart it.
-        this->walk_transition->entering = false;
+        endWalkFlight();
         return;
     }
 
     const MapGlobeWalking last = *this->walking;
-    const MapGlobeEyePose start = *this->m_model->globeEyePose();
+    const bool on_the_way_down = this->walk_transition.has_value(), landing = walkLanding();
+    const MapGlobeEyePose start = *this->m_model->globeViewPose();
     if (this->walking_menu_open)
         setWalkingMenuOpen(false);
     stopAllPanMovement();
-    // Retain the current explicit eye until we have the exact orbit endpoint.
-    // The map returns to the location reached, rather than the entry point.
-    this->m_model->setViewGlobeCameraMode(MapGlobeCameraMode::Orbit);
-    this->m_model->setViewGlobeFocusAnchor(last.longitudeDeg(), last.latitudeDeg(),
-        last.groundHeightM(), -last.headingDeg(), 60.0,
-        std::max(100.0, this->m_model->viewGlobeMinimumZoomDistanceM(size())),
-        0.0, size());
+    // The picture stays where it is until the map below it is ready.
+    this->m_model->setGlobeFlightPose(start);
+    if (on_the_way_down && !landing)
+    {
+        // Back to the map as it was.
+        const MapCameraViewState &before = this->view_before_walk;
+        this->m_model->setViewGlobeCameraMode(this->camera_mode_before_walk);
+        this->m_model->setViewGlobeFocusAnchor(before.center_lon_deg, before.center_lat_deg,
+            before.globe_vertical_offset_m, before.globe_yaw_deg, before.globe_pitch_deg,
+            before.globe_distance_m, before.globe_collision_lift_m, size());
+    }
+    else if (!on_the_way_down)
+    {
+        // The map returns to the location reached, rather than the entry point.
+        this->m_model->setViewGlobeCameraMode(MapGlobeCameraMode::Orbit);
+        this->m_model->setViewGlobeFocusAnchor(last.longitudeDeg(), last.latitudeDeg(),
+            last.groundHeightM(), -last.headingDeg(), 60.0,
+            std::max(100.0, this->m_model->viewGlobeMinimumZoomDistanceM(size())),
+            0.0, size());
+    }
     if (!walkingModeActive())
         return;
     MapGlobeCamera camera;
     camera.syncFromMapModel(*this->m_model);
     this->walk_transition = MapGlobeWalkTransition{camera.orbitEyePose(), start,
-        this->m_model->viewGlobeDistanceM(), 1.0, false};
-    this->m_model->setGlobeEyePose(this->walk_transition->pose());
+        this->m_model->viewGlobeDistanceM(), 1.0, false,
+        start.transition_distance_m > 0.0 ? start.transition_distance_m : MapGlobeWalkingMotion::ReferenceDistanceM};
+    this->m_model->setGlobeFlightPose(this->walk_transition->pose());
+    // The map has the controls at once; only the picture still rises to it.
+    finishWalkingMode(true);
     ensurePanAnimationRunning();
 }
 
@@ -758,8 +779,7 @@ void MapWidget::finishWalkingMode(bool restore_cursor_position)
     if (!walkingModeActive())
         return;
     const MapGlobeWalking last = *this->walking;
-    const bool was_transition = this->walk_transition.has_value();
-    this->walk_transition.reset();
+    const bool leaving = this->walk_transition && !this->walk_transition->entering;
     this->walking.reset();
     this->walking_input_away = false;
     guiControllerBindings().setWalking(this, false);
@@ -771,9 +791,9 @@ void MapWidget::finishWalkingMode(bool restore_cursor_position)
 
     if (this->m_model->viewMode() == MapViewMode::Globe && this->m_model->globeEyePose())
     {
-        // Flights already have a retained orbit endpoint. Immediate exits
-        // from normal walking keep the pre-existing local return behavior.
-        if (!was_transition && this->m_model->globeEyePose()->ground_walk)
+        // Who leaves with a flight has his map view already, and before the
+        // landing it has never changed. Otherwise the map returns to the walker.
+        if (!leaving && this->m_model->globeEyePose()->ground_walk)
         {
             this->m_model->setViewGlobeCameraMode(MapGlobeCameraMode::Orbit);
             this->m_model->setViewGlobeFocusAnchor(last.longitudeDeg(), last.latitudeDeg(),
@@ -785,37 +805,70 @@ void MapWidget::finishWalkingMode(bool restore_cursor_position)
     }
 }
 
-void MapWidget::advanceWalkTransition(qreal elapsed_seconds)
+bool MapWidget::walkLanding() const
 {
+    return walkingModeActive() && this->walk_transition
+        && !(this->m_model->globeEyePose() && this->m_model->globeEyePose()->ground_walk);
+}
+
+void MapWidget::endWalkFlight()
+{
+    this->walk_transition.reset();
+    this->m_model->setGlobeFlightPose(std::nullopt);
+}
+
+void MapWidget::advanceWalkFlight(qreal elapsed_seconds)
+{
+    if (!this->walk_transition)
+        return;
+    // The end that it flies to has moved with the input since the last frame.
+    const bool landing = walkLanding();
+    if (!walkingModeActive())
+    {
+        MapGlobeCamera camera;
+        camera.syncFromMapModel(*this->m_model);
+        this->walk_transition->orbit = camera.orbitEyePose();
+        this->walk_transition->orbit_distance_m = this->m_model->viewGlobeDistanceM();
+    }
+    else
+        this->walk_transition->walk = landing ? this->walking->eyePose() : *this->m_model->globeEyePose();
+    const bool complete = this->walk_transition->advance(elapsed_seconds);
+    if (landing)
+    {
+        if (!complete && !this->walk_transition->nearGround())
+        {
+            this->m_model->setGlobeEyePose(this->walk_transition->pose());
+            return;
+        }
+        beginWalkingOnGround();
+        if (!this->walk_transition)
+            return;
+    }
+    if (complete)
+        endWalkFlight();
+    else
+        this->m_model->setGlobeFlightPose(this->walk_transition->pose());
+}
+
+void MapWidget::beginWalkingOnGround()
+{
+    // From here on he walks with everything that belongs to it, while only the
+    // picture still comes down to him.
+    const MapGlobeWalking start = *this->walking;
+    this->m_model->setGlobeFlightPose(this->walk_transition->pose());
     if (!this->walk_transition || !walkingModeActive())
         return;
-    const bool complete = this->walk_transition->advance(elapsed_seconds);
-    const bool entering = this->walk_transition->entering;
-    this->m_model->setGlobeEyePose(this->walk_transition->pose());
-    if (!complete || !this->walk_transition || !walkingModeActive())
+    this->m_model->setGlobeEyePose(start.eyePose());
+    if (!this->walk_transition || !walkingModeActive())
         return;
-    if (!entering)
-    {
-        finishWalkingMode(true);
-        return;
-    }
-
-    // Exact endpoint: hand off to the real walking controller only here,
-    // with no movement keys carried over from the flight.
-    const MapGlobeWalking last = *this->walking;
     this->m_model->setViewGlobeCameraMode(MapGlobeCameraMode::Orbit);
-    if (!walkingModeActive())
+    if (!this->walk_transition || !walkingModeActive())
         return;
     const double minimum_distance = MapModel::viewGlobeDistanceMForZoomLevel(
-        MapModel::MaxZoom, last.latitudeDeg(), std::max(1, this->height()));
-    this->m_model->setViewGlobeFocusAnchor(last.longitudeDeg(), last.latitudeDeg(),
-        last.groundHeightM(), -last.headingDeg(), 60.0,
+        MapModel::MaxZoom, start.latitudeDeg(), std::max(1, this->height()));
+    this->m_model->setViewGlobeFocusAnchor(start.longitudeDeg(), start.latitudeDeg(),
+        start.groundHeightM(), -start.headingDeg(), 60.0,
         std::max(MapGlobeWalkingMotion::ReferenceDistanceM, minimum_distance), 0.0, size());
-    if (!this->walk_transition || !walkingModeActive())
-        return;
-    this->walk_transition.reset();
-    this->m_model->setGlobeEyePose(last.eyePose());
-    advanceWalking(0.0);
 }
 
 void MapWidget::advanceWalking(qreal elapsed_seconds)
@@ -954,6 +1007,8 @@ void MapWidget::publishWalkingPose(bool position_changed)
     if (!walkingModeActive())
         return;
     const MapGlobeWalking state = *this->walking;
+    if (walkLanding())
+        return; // the flight follows by itself
     MapGlobeEyePose pose = state.eyePose();
     pose.magnification *= this->walking_zoom.factor();
     this->m_model->setGlobeEyePose(pose);
@@ -1326,7 +1381,7 @@ void MapWidget::updateWalkingButtons(Qt::MouseButtons buttons)
     }
     else if (!left && !right)
         this->walking_both_buttons = false;
-    this->walking_zoom.setHeld(right && !this->walking_both_buttons && !this->walking_menu_open && !this->walk_transition
+    this->walking_zoom.setHeld(right && !this->walking_both_buttons && !this->walking_menu_open && !walkLanding()
                                && walkingModeActive() && !this->walking->boardingVehicle());
 }
 
@@ -1340,7 +1395,7 @@ void MapWidget::finishWalkingClick()
 
 void MapWidget::interactWhileWalking()
 {
-    if (!walkingModeActive() || this->walk_transition || this->walking_menu_open
+    if (!walkingModeActive() || walkLanding() || this->walking_menu_open
         || (this->walking_interaction_clock.isValid() && this->walking_interaction_clock.elapsed() < WalkingInteractionPauseMs))
         return;
     if (placingPerson())
@@ -1435,7 +1490,7 @@ void MapWidget::initController()
 void MapWidget::controllerAction(GuiShortcutId id)
 {
     using Key = MapVehicleMenuInput::Key;
-    if (this->walk_transition)
+    if (walkLanding())
     {
         if (id == GuiShortcutId::WalkLeave)
             stopWalkingMode();
@@ -1554,10 +1609,20 @@ bool MapWidget::handleKeyPressEvent(QKeyEvent *event)
     if (!event)
         return false;
 
-    if (this->walk_transition)
+    if (walkLanding())
     {
-        if (event->key() == Qt::Key_Escape && !event->isAutoRepeat())
-            stopWalkingMode();
+        // Keys held down take effect as soon as he can walk.
+        if (event->key() == Qt::Key_Escape)
+        {
+            if (!event->isAutoRepeat())
+                stopWalkingMode();
+        }
+        else if (mapWalkingRunKey(*event))
+            this->pan_fast_modifier_pressed = true;
+        else if (mapWalkingCrouchKey(*event))
+            this->crouch_key_pressed = true;
+        else if (pressKeyboardPanKey(event))
+            this->pan_fast_modifier_pressed = event->modifiers().testFlag(guiShortcutRegistry().holdModifier(GuiHoldModifierId::WalkRun));
         event->accept();
         return true;
     }
@@ -1702,13 +1767,6 @@ bool MapWidget::handleKeyReleaseEvent(QKeyEvent *event)
 {
     if (!event)
         return false;
-
-    if (this->walk_transition)
-    {
-        event->accept();
-        return true;
-    }
-
 
     if (this->view_3d_orbit_active
         && ((event->key() == guiShortcutRegistry().holdModifierKey(GuiHoldModifierId::GlobeOrbit)
@@ -1902,6 +1960,8 @@ void MapWidget::cancelNavigationInput()
     if (this->view_3d_orbit_active)
         endView3dOrbit(false);
     stopAllPanMovement();
+    if (this->walk_transition && isVisible())
+        ensurePanAnimationRunning();
 }
 
 void MapWidget::clearKeyboardPanInput()
@@ -1980,7 +2040,10 @@ void MapWidget::hideEvent(QHideEvent *event)
             releaseWalkingInput();
     }
     else
+    {
         cancelNavigationInput();
+        endWalkFlight();
+    }
     this->edge_pan_poll_timer->stop();
     QWidget::hideEvent(event);
 }
@@ -2045,7 +2108,7 @@ void MapWidget::wheelEvent(QWheelEvent *event)
 
 void MapWidget::handleWheelEvent(QWheelEvent *event)
 {
-    if (this->walk_transition)
+    if (walkLanding())
     {
         event->accept();
         return;
@@ -2287,7 +2350,7 @@ void MapWidget::endView3dOrbit(bool restore_cursor_position)
 
 void MapWidget::applyView3dOrbitPointerDelta(const QPoint &delta)
 {
-    if (delta.isNull() || this->walk_transition)
+    if (delta.isNull())
         return;
 
     if (this->view_3d_orbit_input == View3dOrbitInput::Walking)
@@ -2368,7 +2431,7 @@ bool MapWidget::eventFilter(QObject *watched, QEvent *event)
             const std::optional<GuiShortcutId> action = mapWalkingAction(*key_event);
             const bool of_view = action == GuiShortcutId::WalkCamera || action == GuiShortcutId::WalkSmallMap;
             const int key = key_event->key();
-            if (this->walk_transition || this->walking_menu_open || this->walking->boardingVehicle()
+            if (walkLanding() || this->walking_menu_open || this->walking->boardingVehicle()
                 || (!of_view && (action == GuiShortcutId::WalkLeave || action == GuiShortcutId::WalkJump
                                  || action == GuiShortcutId::WalkMenu || action == GuiShortcutId::WalkInteract
                                  || key == Qt::Key_Escape || key == Qt::Key_Space || key == Qt::Key_Tab || key == Qt::Key_Backtab
@@ -2471,7 +2534,7 @@ bool MapWidget::handleMousePressEvent(QMouseEvent *event)
     }
     if (walkingModeActive())
     {
-        if (!this->walk_transition && !this->walking_menu_open)
+        if (!walkLanding() && !this->walking_menu_open)
         {
             if (event->button() == Qt::LeftButton)
             {
@@ -2606,7 +2669,7 @@ bool MapWidget::handleMouseMoveEvent(QMouseEvent *event)
     if (!event)
         return false;
 
-    if (this->walking_menu_open || (this->walk_transition && !this->view_3d_orbit_active))
+    if (this->walking_menu_open || (walkLanding() && !this->view_3d_orbit_active))
     {
         event->accept();
         return true;
